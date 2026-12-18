@@ -45,6 +45,47 @@ local function firstOrNull(ls)
   end
 end
 
+---@generic U: flat-options.Named
+---@param u U
+---@return string
+local function notNull(u)
+  return tostring(true) .. " " .. tostring(false) .. " " .. u.name
+end
+
+---@generic U: flat-options.Named
+---@param u U
+---@param fallback U
+---@return string
+local function nameOr(u, fallback)
+  return u.name .. "/" .. fallback.name
+end
+
+---@generic U: flat-options.Named
+---@param u U
+---@return string|temper.Null
+local function nameOf(u)
+  return u.name
+end
+
+---@param i integer
+---@param j integer
+---@return integer
+local function sumOr(i, j)
+  return temper.int32_add(i, j)
+end
+
+---@return integer
+local function counted()
+  temper.log("counted")
+  return 1
+end
+
+---@return boolean
+local function isCounted()
+  counted()
+  return true
+end
+
 ---@generic V
 ---@param a V|temper.Null
 ---@param b V|temper.Null
@@ -163,7 +204,6 @@ local Labeled = temper.type("flat-options.Labeled")
 ---@class flat-options.Tin: flat-options.Sized, flat-options.Labeled
 ---@field size fun(self: flat-options.Tin): integer
 ---@field toString fun(self: flat-options.Tin): string
----@field eq fun(self: flat-options.Tin, other: flat-options.Tin): boolean
 
 ---@class flat-options.Tin.type: temper.Type
 ---@operator call: flat-options.Tin
@@ -183,13 +223,6 @@ end
 ---@return string
 function Tin.methods.toString(this)
   return "tin"
-end
-
----@param this flat-options.Tin
----@param other flat-options.Tin
----@return boolean
-function Tin.methods.eq(this, other)
-  return this:size() == other:size()
 end
 
 with_tostring(Tin)
@@ -216,12 +249,44 @@ local function maybeLabel(v)
   return temper.is_null(v) and "null" or (v --[[@as flat-options.Labeled]]):toString()
 end
 
----@generic U: flat-options.Tin
----@param tin flat-options.Tin
----@param u U
----@return boolean
-local function sameTin(tin, u)
-  return tin:eq(u)
+---@generic T
+---@generic W
+---@generic X
+---@param t T
+---@param w W
+---@param x X
+---@return T[]
+local function chain(t, w, x)
+  return { t, w, x --[[@as any]] }
+end
+
+---@generic X
+---@generic W
+---@generic T
+---@param x X
+---@param w W
+---@param t T
+---@return T[]
+local function forward(x, w, t)
+  return { t, w, x --[[@as any]] }
+end
+
+---@generic S
+---@generic T
+---@generic W
+---@param s S
+---@param t T
+---@param w W
+---@return integer
+local function sides(s, t, w)
+  local ss = { s, w }
+  local ts = { t }
+  return temper.int32_add(temper.list_length(ss), temper.list_length(ts))
+end
+
+---@return integer|temper.Null
+local function noInt()
+  return temper.null
 end
 
 ---@param w string|temper.Null
@@ -351,22 +416,34 @@ local subject = temper.is_null(subject2) and temper.null or (subject2 --[[@as fl
 local subject3 = temper.is_null(oneNamed) and temper.null or (oneNamed --[[@as flat-options.Named]]).name
 local subject4 = firstOrNull({ 3 })
 temper.log((temper.is_null(subject) and "none" or (subject --[[@as string]])) .. " " .. (temper.is_null(subject3) and "none" or (subject3 --[[@as string]])) .. " " .. (temper.is_null(subject4) and -1 or (subject4 --[[@as integer]])))
+local string_ = notNull(Named("n")) .. " " .. nameOr(Named("o"), Named("p")) .. " "
+local subject5 = nameOf(Named("q"))
+temper.log(string_ .. (temper.is_null(subject5) and "none" or (subject5 --[[@as string]])))
+temper.log(sumOr(1, 2) .. " " .. tostring(isCounted()))
 local part3 = eitherOr(temper.null, "b")
 local part4 = eitherOr("a", "b")
-local subject5 = eitherOr(temper.null, temper.null)
-temper.log((temper.is_null(part3) and "null" or (part3 --[[@as string]])) .. " " .. (temper.is_null(part4) and "null" or (part4 --[[@as string]])) .. " " .. (temper.is_null(subject5) and -1 or (subject5 --[[@as integer]])))
+local subject6 = eitherOr(temper.null, temper.null)
+temper.log((temper.is_null(part3) and "null" or (part3 --[[@as string]])) .. " " .. (temper.is_null(part4) and "null" or (part4 --[[@as string]])) .. " " .. (temper.is_null(subject6) and -1 or (subject6 --[[@as integer]])))
 temper.log(tostring(isNull(temper.null)) .. " " .. tostring(isNull("a")) .. " " .. tostring(isNull("a")))
 temper.log(tostring(isNull(temper.null)) .. " " .. tostring(isNull(1)) .. " " .. tostring(isNull(1)))
 temper.log(tostring(isNull(temper.null)) .. " " .. tostring(isNull(Named("n"))))
-local subject6 = orElse(temper.null, "y")
+local subject7 = orElse(temper.null, "y")
 local part5 = orElse("x", "y")
-local subject7 = orElse(temper.null, 2)
-temper.log((temper.is_null(subject6) and "null" or (subject6 --[[@as string]])) .. " " .. (temper.is_null(part5) and "null" or (part5 --[[@as string]])) .. " " .. (temper.is_null(subject7) and -1 or (subject7 --[[@as integer]])))
+local subject8 = orElse(temper.null, 2)
+temper.log((temper.is_null(subject7) and "null" or (subject7 --[[@as string]])) .. " " .. (temper.is_null(part5) and "null" or (part5 --[[@as string]])) .. " " .. (temper.is_null(subject8) and -1 or (subject8 --[[@as integer]])))
 temper.log("firstNonNull: " .. firstNonNull({ temper.null, temper.null, "foo", "bar" }))
 local maybeInts = { temper.null, 4 }
 temper.log(temper.int32_add(firstNonNull(maybeInts), 1) .. " " .. firstNonNull({ Named("m") }).name)
 temper.log(describe(Crate()) .. " " .. describe(temper.null) .. " " .. describeBoth(Crate()))
-temper.log(label(Tin()) .. " " .. labelVia(Tin()) .. " " .. maybeLabel(temper.null) .. " " .. maybeLabel(Tin()) .. " " .. tostring(sameTin(Tin(), Tin())))
+temper.log(label(Tin()) .. " " .. labelVia(Tin()) .. " " .. maybeLabel(temper.null) .. " " .. maybeLabel(Tin()))
+local chained = chain(noInt(), 1, 2)
+local forwards = forward(3, 4, noInt())
+local written = sides(noInt(), noInt(), 5)
+local inferred = sides(noInt(), noInt(), 6)
+local value = temper.list_length(chained) .. " "
+local subject9 = temper.list_get(chained, 0)
+local subject10 = temper.list_get(forwards, 2)
+temper.log(value .. (temper.is_null(subject9) and -1 or (subject9 --[[@as integer]])) .. " " .. (temper.is_null(subject10) and -1 or (subject10 --[[@as integer]])) .. " " .. written .. " " .. inferred)
 local words = { "a", temper.null, "c" }
 
 ---@param w string|temper.Null
@@ -398,46 +475,47 @@ local lastWord = temper.listed_reducefrom(words, noWord, fn2)
 local present = temper.listed_filter(words, function(w) return not temper.is_null(w) end)
 temper.log(shown .. " " .. (temper.is_null(lastWord) and "null" or (lastWord --[[@as string]])) .. " " .. temper.list_length(present) .. " " .. firstNonNull(marked))
 local maybes = listOf2(temper.null, "a")
-local string_ = temper.list_length(maybes) .. " "
-local subject8 = lastOf(maybes)
-local subject9 = lastOf(listOf2(1, temper.null))
-temper.log(string_ .. (temper.is_null(subject8) and "null" or (subject8 --[[@as string]])) .. " " .. (temper.is_null(subject9) and -1 or (subject9 --[[@as integer]])) .. " " .. lastOf(listOf2(2, 3)))
+local string_2 = temper.list_length(maybes) .. " "
+local subject11 = lastOf(maybes)
+local subject12 = lastOf(listOf2(1, temper.null))
+temper.log(string_2 .. (temper.is_null(subject11) and "null" or (subject11 --[[@as string]])) .. " " .. (temper.is_null(subject12) and -1 or (subject12 --[[@as integer]])) .. " " .. lastOf(listOf2(2, 3)))
 local empties = listOf2(temper.empty(), temper.empty())
 local maybeEmpty = eitherOr(temper.null, temper.empty())
 temper.log(temper.list_length(empties) .. " " .. tostring(not temper.is_null(maybeEmpty)) .. " " .. tostring(temper.is_null(firstOrNull({}))) .. " " .. tostring(isNull(temper.empty())))
 local firsts = listOf2(firstOrNull({ "p" }), firstOrNull({}))
-local value = temper.list_length(firsts) .. " "
-local subject10 = relay(temper.list_get(firsts, 0))
-local subject11 = relay(temper.list_get(firsts, 1))
-temper.log(value .. (temper.is_null(subject10) and "null" or (subject10 --[[@as string]])) .. " " .. (temper.is_null(subject11) and "null" or (subject11 --[[@as string]])) .. " " .. tostring(temper.is_null(temper.list_get(firsts, 1))))
-local subject12 = eitherOr(firstOrNull({}), firstOrNull({ "q" }))
-temper.log(temper.is_null(subject12) and "null" or (subject12 --[[@as string]]))
+local string_3 = temper.list_length(firsts) .. " "
+local subject13 = relay(temper.list_get(firsts, 0))
+local subject14 = relay(temper.list_get(firsts, 1))
+temper.log(string_3 .. (temper.is_null(subject13) and "null" or (subject13 --[[@as string]])) .. " " .. (temper.is_null(subject14) and "null" or (subject14 --[[@as string]])) .. " " .. tostring(temper.is_null(temper.list_get(firsts, 1))))
+local subject15 = eitherOr(firstOrNull({}), firstOrNull({ "q" }))
+temper.log(temper.is_null(subject15) and "null" or (subject15 --[[@as string]]))
 local boxed = Box(temper.null)
 local innerBox = Box(firstOrNull({ "r" }))
 local boxedBox = Box(innerBox)
-local subject13 = boxed:get()
-local subject14 = boxedBox:get():get()
-temper.log((temper.is_null(subject13) and "null" or (subject13 --[[@as string]])) .. " " .. (temper.is_null(subject14) and "null" or (subject14 --[[@as string]])))
+local subject16 = boxed:get()
+local subject17 = boxedBox:get():get()
+temper.log((temper.is_null(subject16) and "null" or (subject16 --[[@as string]])) .. " " .. (temper.is_null(subject17) and "null" or (subject17 --[[@as string]])))
 local noString = temper.null
-local subject15 = withDefault("a", noString)
-local subject16 = withDefault("a", "b")
-local subject17 = withDefault("a")
-temper.log((temper.is_null(subject15) and "null" or (subject15 --[[@as string]])) .. " " .. (temper.is_null(subject16) and "null" or (subject16 --[[@as string]])) .. " " .. (temper.is_null(subject17) and "null" or (subject17 --[[@as string]])))
-local subject18 = withDefault(1, temper.null)
-local subject19 = withDefault("c")
-temper.log((temper.is_null(subject18) and -1 or (subject18 --[[@as integer]])) .. " " .. (temper.is_null(subject19) and "null" or (subject19 --[[@as string]])))
+local subject18 = withDefault("a", noString)
+local subject19 = withDefault("a", "b")
+local subject20 = withDefault("a")
+temper.log((temper.is_null(subject18) and "null" or (subject18 --[[@as string]])) .. " " .. (temper.is_null(subject19) and "null" or (subject19 --[[@as string]])) .. " " .. (temper.is_null(subject20) and "null" or (subject20 --[[@as string]])))
+local subject21 = withDefault(1, temper.null)
+local subject22 = withDefault("c")
+temper.log((temper.is_null(subject21) and -1 or (subject21 --[[@as integer]])) .. " " .. (temper.is_null(subject22) and "null" or (subject22 --[[@as string]])))
 local dd = pairWith("d")
 local de = pairWith("d", "e")
-temper.log(temper.list_get(dd, 0) .. temper.list_get(dd, 1) .. " " .. temper.list_get(de, 0) .. temper.list_get(de, 1))
+local df = pairWith("f", temper.null)
+temper.log(temper.list_get(dd, 0) .. temper.list_get(dd, 1) .. " " .. temper.list_get(de, 0) .. temper.list_get(de, 1) .. " " .. temper.list_get(df, 0) .. temper.list_get(df, 1))
 local cells = { Cell(0), Cell(1) }
 temper.list_get(cells, 0).held = temper.null
 local old = temper.list_get(cells, 1):swap(temper.null)
 local heldNow = temper.listed_map(cells, function(c) return c.held end)
-local string_2 = (temper.is_null(old) and -1 or (old --[[@as integer]])) .. " "
-local subject20 = temper.list_get(cells, 1).held
-local subject21 = eitherInt(temper.null, 3)
-local subject22 = lastOf(listOf2(2, temper.null))
-temper.log(string_2 .. (temper.is_null(subject20) and -1 or (subject20 --[[@as integer]])) .. " " .. temper.list_length(heldNow) .. " " .. (temper.is_null(subject21) and -1 or (subject21 --[[@as integer]])) .. " " .. (temper.is_null(subject22) and -1 or (subject22 --[[@as integer]])))
+local string_4 = (temper.is_null(old) and -1 or (old --[[@as integer]])) .. " "
+local subject23 = temper.list_get(cells, 1).held
+local subject24 = eitherInt(temper.null, 3)
+local subject25 = lastOf(listOf2(2, temper.null))
+temper.log(string_4 .. (temper.is_null(subject23) and -1 or (subject23 --[[@as integer]])) .. " " .. temper.list_length(heldNow) .. " " .. (temper.is_null(subject24) and -1 or (subject24 --[[@as integer]])) .. " " .. (temper.is_null(subject25) and -1 or (subject25 --[[@as integer]])))
 local nothing = { temper.null }
 temper.log("before")
 temper.log(firstNonNull(nothing))

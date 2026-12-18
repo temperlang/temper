@@ -1903,7 +1903,7 @@ let f(): Void {
 }
 // A nullable argument binds a bare type parameter to its nullable type,
 // as Kotlin binds it, so it fits no non-nullable bound
-// (`non-nullable-bindings`): `pick(d)` and `new Pen(d)`, `fwdn`'s
+// (`formal-bindings`): `pick(d)` and `new Pen(d)`, `fwdn`'s
 // `pick(x)` for an `x: T?` and `pick<Dog?>(d)`, while `pick<Dog>(d)`
 // misfits its argument (Kotlin then adds "Expected subtype of Dog, but
 // got Invalid"). `Dog` and `Dog?` bind `T` as `Dog?`. The rest pass, in

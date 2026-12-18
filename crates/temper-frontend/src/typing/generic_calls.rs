@@ -262,6 +262,11 @@ impl Settle {
                         *b |= types.mentions(param.ty, &[formal]);
                     }
                 }
+                // Null for a parameter with a default takes the default,
+                // so it binds nothing (`parameter-defaults`).
+                if t == NULL && param.optional {
+                    continue;
+                }
                 if t == NULL {
                     if let TypeData::Param(symbol) = *types.get(param.ty) {
                         let k = formals.iter().position(|&f| f == symbol);
@@ -349,29 +354,31 @@ impl Settle {
         }))
     }
 
-    /// Binds the type parameters a solved type parameter's bound names,
+    /// Binds the type parameters a solved type parameter's bounds name,
     /// where the arguments bind them too, by what it's solved as, as an
     /// argument would: `T` in `f(new Dog(), new Cat())` for `f<T, U
     /// extends T>(x: T, y: U)` is `Animal`, as `Cat` binds it with
     /// `Dog`. Not one nothing else binds, which the type wanted or its own
-    /// bound may ([`Settle::bind_wanted`]). The last first, so a chain, as
-    /// `<T, U extends T, V extends U>`, binds all the way up.
+    /// bound may ([`Settle::bind_wanted`]). Each bound, and a formal before
+    /// those its bounds name ([`Settle::bound_order`] reversed), so a
+    /// chain, as `<T, U extends T, V extends U>`, binds all the way up.
     fn bind_by_bounds(&mut self, formals: &[SymbolId], solution: &mut Solution, all: bool) {
-        for k in (0..formals.len()).rev() {
-            let bound = self.declared_bound(formals[k]);
-            let actual = solution.actuals[k];
-            let types = &mut self.typing.types;
-            let named: Vec<usize> = (0..formals.len())
-                .filter(|&j| types.mentions(bound, &formals[j..=j]))
-                .collect();
-            // Once others are bound, also those still unknown: a formal
-            // bound only through another's bound is solved from it
-            // (`bounds-on-formals`).
-            let bindable = !named.contains(&k)
-                && !named.is_empty()
-                && (all || named.iter().all(|&j| solution.actuals[j] != UNKNOWN));
-            if bindable && types.is_known(actual) {
-                types.unify(bound, actual, formals, solution);
+        for k in self.bound_order(formals).into_iter().rev() {
+            for bound in self.declared_bounds(formals[k]) {
+                let actual = solution.actuals[k];
+                let types = &mut self.typing.types;
+                let named: Vec<usize> = (0..formals.len())
+                    .filter(|&j| types.mentions(bound, &formals[j..=j]))
+                    .collect();
+                // Once others are bound, also those still unknown: a formal
+                // bound only through another's bound is solved from it
+                // (`formal-bindings`).
+                let bindable = !named.contains(&k)
+                    && !named.is_empty()
+                    && (all || named.iter().all(|&j| solution.actuals[j] != UNKNOWN));
+                if bindable && types.is_known(actual) {
+                    types.unify(bound, actual, formals, solution);
+                }
             }
         }
     }
@@ -704,32 +711,31 @@ impl Settle {
             }
         }
         for (&formal, &actual) in solved.formals.iter().zip(&solved.actuals) {
-            let bound = self.declared_bound(formal);
-            let types = &mut self.typing.types;
-            // A bound may name the call's own type parameters, as `K
-            // extends MapKey<K>` or `U extends T` do, so it's checked with
-            // what they're bound to put in; the message shows it as
-            // declared.
-            let wanted = types.substitute(bound, &solved.formals, &solved.actuals);
-            // One without a bound binds any value's type, nullable or not,
-            // but not one that stands for `Void`, `Never<Void>`
-            // (`no-implicit-bound`); `Void` written is an error of its own.
-            let any = types.nullable(ANY_VALUE);
-            let wanted = match bound {
-                UNKNOWN if actual != VOID && types.is_void_like(actual) => any,
-                _ => wanted,
-            };
-            if types.fits_bound(actual, wanted) {
-                continue;
+            // Each bound, which may name the call's own type parameters,
+            // as `K extends MapKey<K>` or `U extends T` do, so it's
+            // checked with what they're bound to put in; the message shows
+            // it as declared. One without a bound binds any value's type,
+            // nullable or not, but not one that stands for `Void`,
+            // `Never<Void>` (`no-implicit-bound`); `Void` written is an
+            // error of its own.
+            let mut bounds = self.declared_bounds(formal);
+            if bounds.is_empty() && actual != VOID && self.typing.types.is_void_like(actual) {
+                bounds.push(self.typing.types.nullable(ANY_VALUE));
             }
-            let shown = if bound == UNKNOWN { wanted } else { bound };
-            let message = Message::TypeFormalBound(
-                self.show_formal(formal),
-                self.show(actual),
-                self.show(shown),
-            );
-            self.lib.report(Level::Error, message, span);
-            return true;
+            for bound in bounds {
+                let types = &mut self.typing.types;
+                let wanted = types.substitute(bound, &solved.formals, &solved.actuals);
+                if types.fits_bound(actual, wanted) {
+                    continue;
+                }
+                let message = Message::TypeFormalBound(
+                    self.show_formal(formal),
+                    self.show(actual),
+                    self.show(bound),
+                );
+                self.lib.report(Level::Error, message, span);
+                return true;
+            }
         }
         self.check_generic_args(&solved);
         true
@@ -1002,7 +1008,15 @@ impl Settle {
         // type arguments give it, which misfits as any other argument.
         let mut reported = false;
         let mut nulls = vec![false; solved.args.len()];
+        // Null for a parameter with a default takes the default, as for
+        // any call (`parameter-defaults`).
+        let defaulted: Vec<bool> = (placed.iter().zip(&arg_types))
+            .map(|(&p, &t)| t == NULL && params.get(p).is_some_and(|p| p.optional))
+            .collect();
         for (i, &p) in placed.iter().enumerate() {
+            if defaulted[i] {
+                continue;
+            }
             let param = params.get(p).map(|p| self.typing.types.get(p.ty));
             let (NULL, Some(&TypeData::Param(symbol))) = (arg_types[i], param) else {
                 continue;
@@ -1034,7 +1048,9 @@ impl Settle {
         // A list literal whose elements have no common type, or none
         // that keeps them apart ([`Settle::list_apart`]), as `["a", 3]`,
         // is checked element by element ([`Settle::check_list_wanted`]).
-        let mut done = nulls;
+        let mut done: Vec<bool> = (nulls.iter().zip(&defaulted))
+            .map(|(&a, &b)| a || b)
+            .collect();
         for (i, &arg) in solved.args.iter().enumerate() {
             let unknown = !self.typing.types.is_known(arg_types[i]);
             if !self.is_list_literal(arg) || !(unknown || self.list_apart(arg)) {
@@ -1046,13 +1062,25 @@ impl Settle {
         }
         // A `Void` argument is "Void expressions cannot be used as values"
         // ([`Settle::check_not_void`]), not a mismatch too.
-        let unfit: Vec<usize> = (0..wanted.len())
+        let mut unfit: Vec<usize> = (0..wanted.len())
             .filter(|&i| {
                 !done[i]
                     && !self.typing.types.is_void_like(arg_types[i])
                     && self.misfits(arg_types[i], wanted[i], solved.args[i])
             })
             .collect();
+        // An agnostic formal's value where an `AnyValue` or `AnyValue?` is
+        // wanted, as `t` in `[t, null]` for a `List<AnyValue?>`, says why
+        // (`agnostic-values`), as does a list of a type inference made
+        // nullable (`formal-bindings`).
+        let count = unfit.len();
+        let call = (&solved.formals[..], &checked[..], &solved.by_type_arg[..]);
+        unfit.retain(|&i| {
+            let (arg, param) = (solved.args[i], params[placed[i]].ty);
+            !self.check_agnostic_value(arg_types[i], wanted[i], arg)
+                && !self.check_promoted_arg(call, param, arg_types[i], arg)
+        });
+        reported |= unfit.len() < count;
         let (Some(&first), Some(&last)) = (unfit.first(), unfit.last()) else {
             return reported;
         };
@@ -1145,7 +1173,7 @@ impl Settle {
             return;
         }
         // Those other formals' bounds name, from what those bind, as `U`
-        // from `T` for `<U, T extends U?>` (`bounds-on-formals`).
+        // from `T` for `<U, T extends U?>` (`formal-bindings`).
         let mut solution = Solution::new(solved.formals.len());
         solution.actuals = solved.actuals.clone();
         self.bind_by_bounds(&solved.formals, &mut solution, true);
@@ -1181,6 +1209,8 @@ impl Settle {
                 *actual = types.nullable(*actual);
             }
         }
+        let (formals, given) = (solved.formals.clone(), solved.by_type_arg.clone());
+        self.promote_bound_formals(&formals, &mut solved.actuals, &given);
     }
 
     /// Reports a call's agnostic formal that only null is passed for and
@@ -1207,12 +1237,38 @@ impl Settle {
         let Some((&null, _)) = null else {
             return false;
         };
-        let given: Vec<String> = (0..solved.formals.len())
-            .map(|j| match j == k {
+        let call = self.null_alone_example(solved);
+        let param = self.typing.types.param(solved.formals[k]);
+        let formal = self.show(param);
+        let message = Message::Kinds(KindMessage::NullAlone(formal, call));
+        let span = self.lib.tree.span(null);
+        self.lib.report(Level::Error, message, span);
+        true
+    }
+
+    /// The call [`Settle::check_null_alone`] reports, with its type
+    /// arguments given, as `id<String?>(null)`: `String?` for each formal
+    /// only null binds, and the others as solved or else as their
+    /// bounds. None where that may not fit: where a bound names a formal,
+    /// or one isn't known.
+    fn null_alone_example(&mut self, solved: &Solved) -> Option<String> {
+        let formals = &solved.formals;
+        for &f in formals {
+            let bounds = self.declared_bounds(f);
+            if (bounds.iter()).any(|&b| self.typing.types.mentions(b, formals)) {
+                return None;
+            }
+        }
+        let shown = self.unsolved_as_bounds(solved);
+        let mut given = Vec::with_capacity(formals.len());
+        for (k, &actual) in shown.iter().enumerate() {
+            let alone = solved.nulled[k] && solved.actuals[k] == UNKNOWN;
+            given.push(match alone {
                 true => "String?".to_string(),
-                false => self.show(solved.actuals[j]),
-            })
-            .collect();
+                false if self.typing.types.is_known(actual) => self.show(actual),
+                false => return None,
+            });
+        }
         let args: Vec<String> = (solved.args.iter())
             .map(|&a| self.lib.source_text(self.lib.tree.span(a)).to_string())
             .collect();
@@ -1221,13 +1277,11 @@ impl Settle {
             self.scopes.resolved_builtin(c) == Some(Builtin::Function(Function::New))
         });
         let new = if new { "new " } else { "" };
-        let call = format!("{new}{callee}<{}>({})", given.join(", "), args.join(", "));
-        let param = self.typing.types.param(solved.formals[k]);
-        let formal = self.show(param);
-        let message = Message::Kinds(KindMessage::NullAlone(formal, call));
-        let span = self.lib.tree.span(null);
-        self.lib.report(Level::Error, message, span);
-        true
+        Some(format!(
+            "{new}{callee}<{}>({})",
+            given.join(", "),
+            args.join(", ")
+        ))
     }
 
     /// Whether a value of type `s` can't be passed where a `t` is wanted,

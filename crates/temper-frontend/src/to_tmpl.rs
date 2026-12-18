@@ -270,6 +270,7 @@ fn translate(
         gaps: gaps.is_some().then(Vec::new),
         catching: Vec::new(),
         pure_core: Default::default(),
+        folded_checks: HashSet::new(),
     };
     let result = translate_with(&mut t);
     if let (Some(out), Some(found)) = (gaps, t.gaps.take()) {
@@ -424,6 +425,9 @@ struct Translator<'a> {
     catching: Vec<DeclId>,
     /// Core's pure declarations, for values whose results are dropped.
     pure_core: temper_tmpl::analysis::PureCore,
+    /// The literals that null checks of values never null fold to
+    /// ([`Self::null_check`]), so an `if` on one is its branch.
+    folded_checks: HashSet<NodeId>,
 }
 
 impl Translator<'_> {
@@ -1843,7 +1847,10 @@ impl Translator<'_> {
                 let [cond, then, els] = children[..] else {
                     return self.not_yet(node, "an if's form");
                 };
-                let cond = self.condition(cond)?;
+                let (cond, taken) = self.if_condition(cond)?;
+                if let Some(taken) = taken {
+                    return self.stmt(if taken { then } else { els }, out);
+                }
                 let then = self.block(then)?;
                 let empty = self.kind(els) == NodeKind::Block && self.children(els).is_empty();
                 let els = if empty { None } else { Some(self.block(els)?) };
@@ -2250,7 +2257,15 @@ impl Translator<'_> {
                 let [cond, then_node, els_node] = self.children(node).to_vec()[..] else {
                     return self.not_yet(node, "an if's form");
                 };
-                let cond = self.condition(cond)?;
+                let (cond, taken) = self.if_condition(cond)?;
+                if let Some(taken) = taken {
+                    return self.assign_branches(
+                        if taken { then_node } else { els_node },
+                        local,
+                        ty,
+                        out,
+                    );
+                }
                 let mut stmts = Vec::new();
                 self.assign_branches(then_node, local, ty, &mut stmts)?;
                 let then = self.b.block(&stmts);
@@ -2650,7 +2665,10 @@ impl Translator<'_> {
                 let [cond, then, els] = self.children(node).to_vec()[..] else {
                     return self.not_yet(node, "an if's form");
                 };
-                let cond = self.condition(cond)?;
+                let (cond, taken) = self.if_condition(cond)?;
+                if let Some(taken) = taken {
+                    return self.tail_stmts(if taken { then } else { els }, out);
+                }
                 let mut branches = Vec::new();
                 for branch in [then, els] {
                     let mut stmts = Vec::new();
@@ -2692,6 +2710,21 @@ impl Translator<'_> {
     fn condition(&mut self, node: FNode) -> Tx<NodeId> {
         let cond = self.expr(node)?;
         Ok(self.fit(cond, TypeId::BOOLEAN))
+    }
+
+    /// An `if`'s condition, and the branch it always takes where it's a
+    /// null check of a value never null ([`Self::null_check`]), as `u ??
+    /// d`'s for a `U`, which is then that branch alone, so no backend
+    /// sees an `if` on a literal.
+    fn if_condition(&mut self, node: FNode) -> Tx<(NodeId, Option<bool>)> {
+        let cond = self.condition(node)?;
+        let taken = match self.b.program().nodes.get(cond) {
+            temper_tmpl::Node::BoolLit { value } if self.folded_checks.contains(&cond) => {
+                Some(value)
+            }
+            _ => None,
+        };
+        Ok((cond, taken))
     }
 
     fn expr(&mut self, node: FNode) -> Tx<NodeId> {
@@ -2940,7 +2973,11 @@ impl Translator<'_> {
             },
             Some(_) => self.expr_ty(node)?,
         };
-        let cond = self.condition(cond)?;
+        let (cond, taken) = self.if_condition(cond)?;
+        if let Some(taken) = taken {
+            let branch = self.block_value(if taken { then } else { els }, ty)?;
+            return Ok(self.fit(branch, ty));
+        }
         let then = self.block_value(then, ty)?;
         let then = self.fit(then, ty);
         let els = self.block_value(els, ty)?;
@@ -3826,6 +3863,35 @@ impl Translator<'_> {
         if ty.is_none() {
             // `null == null`.
             return self.not_yet(node, "a null check of null");
+        }
+        // A value whose type isn't nullable, as a `U`'s or an `Int`'s, is
+        // never null, so the check has one outcome (`bounded-values`), which
+        // no backend need spell: after the value, where reading it may do
+        // more than read.
+        if !self.b.program().types.is_nullable(ty) {
+            let outcome = self.b.bool_lit(f == Some(Function::Ne));
+            let outcome = self.made(outcome, node);
+            self.folded_checks.insert(outcome);
+            // A read of a local or module value, maybe narrowed or upcast.
+            let nodes = &self.b.program().nodes;
+            let mut read = value;
+            while let temper_tmpl::Node::NonNull { value }
+            | temper_tmpl::Node::Upcast { value }
+            | temper_tmpl::Node::Downcast { value } = nodes.get(read)
+            {
+                read = value;
+            }
+            let read = matches!(
+                nodes.get(read),
+                temper_tmpl::Node::Local { .. } | temper_tmpl::Node::GetModuleLet { .. }
+            );
+            if read {
+                return Ok(outcome);
+            }
+            let dropped = self.b.expr_statement(value);
+            let dropped = self.made(dropped, node);
+            let made = self.b.block_value(TypeId::BOOLEAN, &[dropped], outcome);
+            return Ok(self.made(made, node));
         }
         let want = self.b.nullable(ty);
         let value = self.fit(value, want);

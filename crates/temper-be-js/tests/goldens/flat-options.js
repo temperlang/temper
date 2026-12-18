@@ -23,6 +23,62 @@ function firstOrNull(ls) {
 }
 
 /**
+ * @template {Named} U
+ * @param {U} u
+ * @returns {string}
+ */
+function notNull(u) {
+  return `${true} ${false} ${u.name}`;
+}
+
+/**
+ * @template {Named} U
+ * @param {U} u
+ * @param {U} fallback
+ * @returns {string}
+ */
+function nameOr(u, fallback) {
+  return `${u.name}/${fallback.name}`;
+}
+
+/**
+ * @template {Named} U
+ * @param {U} u
+ * @returns {string | null}
+ */
+function nameOf(u) {
+  {
+    return u.name;
+  }
+}
+
+/**
+ * @param {number} i
+ * @param {number} j
+ * @returns {number}
+ */
+function sumOr(i, j) {
+  return (i + j) | 0;
+}
+
+/** @returns {number} */
+function counted() {
+  console.log("counted");
+  return 1;
+}
+
+/** @returns {boolean} */
+function isCounted() {
+  /** @type {boolean} */
+  let t$0;
+  {
+    counted();
+    t$0 = true;
+  }
+  return t$0;
+}
+
+/**
  * @template V
  * @param {V | null} a
  * @param {V | null} b
@@ -138,13 +194,51 @@ function maybeLabel(v) {
 }
 
 /**
- * @template {Tin} U
- * @param {Tin} tin
- * @param {U} u
- * @returns {boolean}
+ * @template T
+ * @template {T} W
+ * @template {W} X
+ * @param {T} t
+ * @param {W} w
+ * @param {X} x
+ * @returns {readonly T[]}
  */
-function sameTin(tin, u) {
-  return tin.eq(u);
+function chain(t, w, x) {
+  return Object.freeze([t, w, x]);
+}
+
+/**
+ * @template {W} X
+ * @template {T} W
+ * @template T
+ * @param {X} x
+ * @param {W} w
+ * @param {T} t
+ * @returns {readonly T[]}
+ */
+function forward(x, w, t) {
+  return Object.freeze([t, w, x]);
+}
+
+/**
+ * @template S
+ * @template T
+ * @template {S & T} W
+ * @param {S} s
+ * @param {T} t
+ * @param {W} w
+ * @returns {number}
+ */
+function sides(s, t, w) {
+  /** @type {readonly S[]} */
+  const ss = Object.freeze([s, w]);
+  /** @type {readonly T[]} */
+  const ts = Object.freeze([t]);
+  return (ss.length + ts.length) | 0;
+}
+
+/** @returns {number | null} */
+function noInt() {
+  return null;
 }
 
 /**
@@ -289,14 +383,6 @@ export class Tin extends type(Sized, Labeled) {
   toString() {
     return "tin";
   }
-
-  /**
-   * @param {Tin} other
-   * @returns {boolean}
-   */
-  eq(other) {
-    return this.size() === other.size();
-  }
 }
 
 /** @template T */
@@ -358,12 +444,14 @@ console.log(`${firstOrNull(Object.freeze([])) ?? "null"} ${firstOrNull(Object.fr
 const noNameds = Object.freeze([]);
 const oneNamed = firstOrNull(Object.freeze([new Named("n")]));
 /** @type {string | null} */
-let t$0;
+let t$1;
 {
   const subject2 = firstOrNull(noNameds);
-  t$0 = subject2 == null ? null : subject2.name;
+  t$1 = subject2 == null ? null : subject2.name;
 }
-console.log(`${t$0 ?? "none"} ${(oneNamed == null ? null : oneNamed.name) ?? "none"} ${firstOrNull(Object.freeze([3])) ?? -1}`);
+console.log(`${t$1 ?? "none"} ${(oneNamed == null ? null : oneNamed.name) ?? "none"} ${firstOrNull(Object.freeze([3])) ?? -1}`);
+console.log(`${notNull(new Named("n"))} ${nameOr(new Named("o"), new Named("p"))} ${nameOf(new Named("q")) ?? "none"}`);
+console.log(`${sumOr(1, 2)} ${isCounted()}`);
 console.log(`${eitherOr(null, "b") ?? "null"} ${eitherOr("a", "b") ?? "null"} ${eitherOr(null, null) ?? -1}`);
 console.log(`${isNull(null)} ${isNull("a")} ${isNull("a")}`);
 console.log(`${isNull(null)} ${isNull(1)} ${isNull(1)}`);
@@ -374,7 +462,14 @@ console.log(`firstNonNull: ${/** @type {string} */ (firstNonNull(Object.freeze([
 const maybeInts = Object.freeze([null, 4]);
 console.log(`${(/** @type {number} */ (firstNonNull(maybeInts)) + 1) | 0} ${/** @type {Named} */ (firstNonNull(Object.freeze([new Named("m")]))).name}`);
 console.log(`${describe(new Crate())} ${describe(null)} ${describeBoth(new Crate())}`);
-console.log(`${label(new Tin())} ${labelVia(new Tin())} ${maybeLabel(null)} ${maybeLabel(new Tin())} ${sameTin(new Tin(), new Tin())}`);
+console.log(`${label(new Tin())} ${labelVia(new Tin())} ${maybeLabel(null)} ${maybeLabel(new Tin())}`);
+/** @type {readonly (number | null)[]} */
+const chained = chain(noInt(), 1, 2);
+/** @type {readonly (number | null)[]} */
+const forwards = forward(3, 4, noInt());
+const written = sides(noInt(), noInt(), 5);
+const inferred = sides(noInt(), noInt(), 6);
+console.log(`${chained.length} ${listedGet(/** @type {(number | null)[]} */ (chained), 0) ?? -1} ${listedGet(/** @type {(number | null)[]} */ (forwards), 2) ?? -1} ${written} ${inferred}`);
 /** @type {readonly (string | null)[]} */
 const words = Object.freeze(["a", null, "c"]);
 
@@ -439,7 +534,9 @@ console.log(`${withDefault(1, null) ?? -1} ${withDefault("c") ?? "null"}`);
 const dd = pairWith("d");
 /** @type {readonly string[]} */
 const de = pairWith("d", "e");
-console.log(`${listedGet(/** @type {string[]} */ (dd), 0)}${listedGet(/** @type {string[]} */ (dd), 1)} ${listedGet(/** @type {string[]} */ (de), 0)}${listedGet(/** @type {string[]} */ (de), 1)}`);
+/** @type {readonly string[]} */
+const df = pairWith("f", null);
+console.log(`${listedGet(/** @type {string[]} */ (dd), 0)}${listedGet(/** @type {string[]} */ (dd), 1)} ${listedGet(/** @type {string[]} */ (de), 0)}${listedGet(/** @type {string[]} */ (de), 1)} ${listedGet(/** @type {string[]} */ (df), 0)}${listedGet(/** @type {string[]} */ (df), 1)}`);
 /** @type {readonly Cell<number>[]} */
 const cells = Object.freeze([new Cell(0), new Cell(1)]);
 listedGet(/** @type {Cell<number>[]} */ (cells), 0).held = null;

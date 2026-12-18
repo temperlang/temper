@@ -998,6 +998,11 @@ impl Settle {
         // Its bound is unknown while it's worked out, as it may name the
         // parameter, as in `<T extends MapKey<T>>`.
         self.typing.types.set_bound(symbol, UNKNOWN);
+        // One whose bounds lead back to it, an error (`no-cyclic-bounds`),
+        // has none, so it's agnostic, whatever the order it's reached in.
+        if self.is_cyclic(symbol) {
+            return self.typing.types.formal_value(symbol);
+        }
         let parts = self.bound_parts(decl);
         let bounds: Vec<TypeId> = parts.iter().map(|&b| self.eval_type(b)).collect();
         let types = &mut self.typing.types;
@@ -1072,6 +1077,25 @@ impl Settle {
         match self.bound_parts(decl)[..] {
             [bound] => self.eval_type(bound),
             _ => UNKNOWN,
+        }
+    }
+
+    /// Each of a type parameter's bounds as declared, as
+    /// [`Settle::declared_bound`] gives one: `Foo` and `Bar` for `T
+    /// extends Foo & Bar`, `Foo?` for `V extends Foo?`; none for `<T>`.
+    pub(crate) fn declared_bounds(&mut self, symbol: SymbolId) -> Vec<TypeId> {
+        if let Some(decl) = self.type_param_decl(symbol) {
+            let parts = self.bound_parts(decl);
+            return parts.into_iter().map(|b| self.eval_type(b)).collect();
+        }
+        let types = &mut self.typing.types;
+        let bounds: Vec<TypeId> = (types.bound_of(symbol).into_iter())
+            .filter(|&b| b != UNKNOWN)
+            .chain(types.more_bounds(symbol).iter().copied())
+            .collect();
+        match types.kind(symbol) {
+            Kind::Nullable => bounds.into_iter().map(|b| types.nullable(b)).collect(),
+            _ => bounds,
         }
     }
 
@@ -2367,20 +2391,21 @@ impl Settle {
             }
         }
         for (&formal, &actual) in formals.iter().zip(&actuals) {
-            let bound = self.declared_bound(formal);
-            let types = &mut self.typing.types;
-            let wanted = types.substitute(bound, &formals, &actuals);
-            if !types.is_known(actual) || types.fits_bound(actual, wanted) {
-                continue;
+            for bound in self.declared_bounds(formal) {
+                let types = &mut self.typing.types;
+                let wanted = types.substitute(bound, &formals, &actuals);
+                if !types.is_known(actual) || types.fits_bound(actual, wanted) {
+                    continue;
+                }
+                let message = Message::TypeFormalBound(
+                    self.show_formal(formal),
+                    self.show(actual),
+                    self.show(bound),
+                );
+                let span = self.lib.tree.span(node);
+                self.lib.report(Level::Error, message, span);
+                return;
             }
-            let message = Message::TypeFormalBound(
-                self.show_formal(formal),
-                self.show(actual),
-                self.show(bound),
-            );
-            let span = self.lib.tree.span(node);
-            self.lib.report(Level::Error, message, span);
-            return;
         }
     }
 

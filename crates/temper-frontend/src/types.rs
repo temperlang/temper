@@ -348,7 +348,7 @@ impl Types {
     }
 
     /// The agnostic formal's value made nullable anywhere in `t`, if any
-    /// (`agnostic-no-question`): `T` for `T?`, `List<T?>`, or a function
+    /// (`question-on-formals`): `T` for `T?`, `List<T?>`, or a function
     /// type taking a `T?`.
     pub fn agnostic_question(&self, t: TypeId) -> Option<TypeId> {
         match self.get(t) {
@@ -432,7 +432,7 @@ impl Types {
                 None => t,
             },
             // A nullable formal's value is what it binds, which is
-            // nullable unless that's an error (`nullable-bindings`), as
+            // nullable unless that's an error (`formal-bindings`), as
             // `Foo` written; then as written, so the error stays alone.
             TypeData::Nullable(inner) => match *self.get(inner) {
                 TypeData::Param(symbol) if self.kind(symbol) == Kind::Nullable => {
@@ -583,7 +583,7 @@ impl Types {
                 }
                 // A nullable formal binds a type made nullable, as its
                 // hidden non-nullable formal binds the type
-                // (`nullable-bindings`); not an agnostic one, an error.
+                // (`formal-bindings`); not an agnostic one, an error.
                 let actual = match self.kind(symbol) {
                     Kind::Nullable if !self.is_agnostic(actual) => self.nullable(actual),
                     _ => actual,

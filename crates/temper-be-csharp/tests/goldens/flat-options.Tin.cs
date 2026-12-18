@@ -15,9 +15,4 @@ public class Tin : ISized, ILabeled
     {
         return "tin";
     }
-
-    public bool Eq(Tin other)
-    {
-        return this.Size() == other.Size();
-    }
 }

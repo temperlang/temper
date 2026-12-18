@@ -207,6 +207,7 @@ error before `@json class E(public x: Int) {`: No member decodeFromJson in E
 === OrNullJsonAdapter takes non-nullable types only
 // `core-std-bounds`: `OrNullJsonAdapter<T extends AnyValue>` writes `T?`,
 // so it binds only non-nullable types, as `@json`'s adapters bind it.
+// Its formal is std's, so the message doesn't say to declare it.
 let { JsonAdapter, OrNullJsonAdapter } = import("std/json");
 let ok(a: JsonAdapter<String>): JsonAdapter<String?> { new OrNullJsonAdapter<String>(a) }
 let bad(a: JsonAdapter<String?>): Void { new OrNullJsonAdapter<String?>(a); }
@@ -214,5 +215,5 @@ let bad(a: JsonAdapter<String?>): Void { new OrNullJsonAdapter<String?>(a); }
 let adapter = C.jsonAdapter();
 console.log("made");
 --- settled
-error `new OrNullJsonAdapter<String?>(a)`: <T extends AnyValue> is non-nullable and can't bind String?; pass a String, or declare <T extends AnyValue?>
+error `new OrNullJsonAdapter<String?>(a)`: <T extends AnyValue> is non-nullable and can't bind String?; pass a String
 log made

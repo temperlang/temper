@@ -2667,8 +2667,12 @@ impl<'a> Translator<'a> {
                 let to = p.nodes.ty(id);
                 let v = self.expr(value)?;
                 match p.types.get(p.types.non_null(from)) {
+                    // Not where both are written the same, as `object`
+                    // for type parameters that are their bounds
+                    // (pyright's `reportUnnecessaryCast`).
                     TypeData::TypeParam { decl }
-                        if !py_bound_fits(p, decl, p.types.non_null(to)) =>
+                        if !py_bound_fits(p, decl, p.types.non_null(to))
+                            && self.ann_raw(to)?.0 != self.ann_raw(from)?.0 =>
                     {
                         let cast = self.import("typing", "cast");
                         let ann = self.ann_raw(to)?.0;

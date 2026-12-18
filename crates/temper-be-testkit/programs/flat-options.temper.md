@@ -15,7 +15,7 @@ an option. The log is what the interpreter gives. The run ends in
 ## First or null
 
 A non-nullable formal's `U?` is a type like any other
-(`agnostic-no-question`).
+(`question-on-formals`).
 
     export class Named(public name: String) {}
 
@@ -33,12 +33,39 @@ null foo
 none n 3
 ```
 
+A non-nullable formal's value is never null, so null checks on it each
+have one outcome, as on a `String` (`bounded-values`), which translation
+folds, here leaving `fallback` read only by its own `.name`.
+
+    let notNull<U extends Named>(u: U): String { "${u != null} ${null == u} ${u.name}" }
+    let nameOr<U extends Named>(u: U, fallback: U): String { "${(u ?? fallback).name}/${fallback.name}" }
+    let nameOf<U extends Named>(u: U): String? { u?.name }
+
+    console.log("${notNull(new Named("n"))} ${nameOr(new Named("o"), new Named("p"))} ${nameOf(new Named("q")) ?? "none"}");
+
+```log
+true false n o/p q
+```
+
+So it is for `Int`, which no backend can compare to null itself, and a
+value that does more than read still runs.
+
+    let sumOr(i: Int, j: Int): Int { (i ?? j) + j }
+    let counted(): Int { console.log("counted"); 1 }
+    let isCounted(): Boolean { counted() != null }
+
+    console.log("${sumOr(1, 2)} ${isCounted()}");
+
+```log
+counted
+3 true
+```
+
 ## Either or
 
-A nullable formal's value may be checked for null (`null-checks`), and
-once checked is still a `V` (`nullable-narrowing`). Where inference
-picks a type that isn't nullable, it binds it with `?`
-(`nullable-bindings`): `eitherOr("a", "b")` is a `String?`.
+A nullable formal's value may be checked for null, and once checked is
+still a `V` (`bounded-values`). Where inference picks a type that isn't
+nullable, it binds it with `?` (`formal-bindings`): `eitherOr("a", "b")` is a `String?`.
 
     let eitherOr<V extends AnyValue?>(a: V, b: V): V {
       if (a != null) { a } else { b }
@@ -62,8 +89,8 @@ y x 2
 
 ## First non-null
 
-A checked `T extends U?` is a `U` (`nullable-narrowing`), and `U` is
-solved from what binds `T` (`bounds-on-formals`). A list with no
+A checked `T extends U?` is a `U` (`bounded-values`), and `U` is
+solved from what binds `T` (`formal-bindings`). A list with no
 non-null element is a bug here, so it panics (below).
 
     let firstNonNull<U extends AnyValue, T extends U?>(ls: List<T>): U {
@@ -88,7 +115,7 @@ firstNonNull: foo
 
 A nullable formal's several bounds are its hidden non-nullable
 formal's, so once checked its value has each bound's members
-(`nullable-bounds`, `nullable-narrowing`), through a bound that's a
+(`nullable-bounds`, `bounded-values`), through a bound that's a
 formal too.
 
     export interface Titled { public title(): String; }
@@ -113,25 +140,47 @@ crate: 3 none crate 3
 
 A nullable or non-nullable formal's value shows in a string by a
 `toString()` that one of its bounds has, not only the first, or through
-a bound that's a formal. It has no `==` of its own, but a class's `==`
-may take one (`bounded-values`).
+a bound that's a formal (`bounded-values`).
 
     export interface Labeled { public toString(): String; }
     export class Tin extends Sized & Labeled {
       public size(): Int { 1 }
       public toString(): String { "tin" }
-      @operator("==") public eq(other: Tin): Boolean { size() == other.size() }
     }
 
     let label<U extends Sized & Labeled>(u: U): String { "${u}" }
     let labelVia<U extends Sized & Labeled, W extends U>(w: W): String { "${w}" }
     let maybeLabel<V extends Sized? & Labeled?>(v: V): String { "${v}" }
-    let sameTin<U extends Tin>(tin: Tin, u: U): Boolean { tin == u }
 
-    console.log("${label(new Tin())} ${labelVia<Tin, Tin>(new Tin())} ${maybeLabel<Tin?>(null)} ${maybeLabel<Tin?>(new Tin())} ${sameTin(new Tin(), new Tin())}");
+    console.log("${label(new Tin())} ${labelVia<Tin, Tin>(new Tin())} ${maybeLabel<Tin?>(null)} ${maybeLabel<Tin?>(new Tin())}");
 
 ```log
-tin tin null tin true
+tin tin null tin
+```
+
+## Bounds on formals
+
+A formal bounded by formals binds a nullable type where any of them
+does, settled in the order bounds name formals, so a chain, a forward
+reference, and several bounds all bind `Int?` (`formal-bindings`).
+
+    let chain<T, W extends T, X extends W>(t: T, w: W, x: X): List<T> { [t, w, x] }
+    let forward<X extends W, W extends T, T>(x: X, w: W, t: T): List<T> { [t, w, x] }
+    let sides<S, T, W extends S & T>(s: S, t: T, w: W): Int {
+      let ss: List<S> = [s, w];
+      let ts: List<T> = [t];
+      ss.length + ts.length
+    }
+
+    let noInt(): Int? { null }
+    let chained = chain(noInt(), 1, 2);
+    let forwards = forward(3, 4, noInt());
+    let written = sides<Int?, Int?, Int?>(noInt(), noInt(), 5);
+    let inferred = sides(noInt(), noInt(), 6);
+    console.log("${chained.length} ${chained[0] ?? -1} ${forwards[2] ?? -1} ${written} ${inferred}");
+
+```log
+3 -1 3 3 3
 ```
 
 ## Nullable lists and callbacks
@@ -216,12 +265,13 @@ default, which a null passed takes too (`parameter-defaults`).
     console.log("${withDefault<Int?>(1, null) ?? -1} ${withDefault("c") ?? "null"}");
     let dd = pairWith("d");
     let de = pairWith("d", "e");
-    console.log("${dd[0]}${dd[1]} ${de[0]}${de[1]}");
+    let df = pairWith("f", null);
+    console.log("${dd[0]}${dd[1]} ${de[0]}${de[1]} ${df[0]}${df[1]}");
 
 ```log
 a b a
 1 c
-dd de
+dd de ff
 ```
 
 ## Nested

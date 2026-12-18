@@ -16,10 +16,11 @@ from typing import Generic as _Generic, TypeVar as _TypeVar, cast as _cast
 __all__ = ('Named', 'Titled', 'Sized', 'Crate', 'Labeled', 'Tin', 'Box')
 
 _U = _TypeVar('_U')
+_U_2 = _TypeVar('_U_2', bound='Named')
 _V = _TypeVar('_V')
 _T = _TypeVar('_T')
 _W = _TypeVar('_W', bound='Titled')
-_U_2 = _TypeVar('_U_2', bound='Sized')
+_U_3 = _TypeVar('_U_3', bound='Sized')
 
 
 class Named:
@@ -39,6 +40,32 @@ def _first_or_null(ls: _Sequence[_U], /) -> _U | None:
         return None
     else:
         return _list_get(ls, 0)
+
+
+def _not_null(u: Named, /) -> str:
+    return f'{_boolean_to_string(True)} {_boolean_to_string(False)} {u.name}'
+
+
+def _name_or(u: _U_2, fallback: _U_2, /) -> str:
+    return f'{u.name}/{fallback.name}'
+
+
+def _name_of(u: Named, /) -> str | None:
+    return u.name
+
+
+def _sum_or(i: int, j: int, /) -> int:
+    return _int_add(i, j)
+
+
+def _counted() -> int:
+    _console.log('counted')
+    return 1
+
+
+def _is_counted() -> bool:
+    _counted()
+    return True
 
 
 def _either_or(a: _V | None, b: _V | None, /) -> _V | None:
@@ -130,12 +157,6 @@ class Tin(Sized, Labeled):
     def __str__(self, /) -> str:
         return self.to_string()
 
-    def eq(self, other: 'Tin', /) -> bool:
-        return self.size() == other.size()
-
-    def __eq__(self, other: object, /) -> bool:
-        return isinstance(other, Tin) and self.eq(other)
-
 
 def _label(u: Sized, /) -> str:
     return _cast('Labeled', u).to_string()
@@ -149,8 +170,22 @@ def _maybe_label(v: Sized | None, /) -> str:
     return 'null' if v is None else _cast('Labeled', v).to_string()
 
 
-def _same_tin(tin: Tin, u: Tin, /) -> bool:
-    return tin == u
+def _chain(t: _T, w: object, x: object, /) -> _Sequence[_T]:
+    return (t, _cast('_T', w), _cast('_T', x))
+
+
+def _forward(x: object, w: object, t: _T, /) -> _Sequence[_T]:
+    return (t, _cast('_T', w), _cast('_T', x))
+
+
+def _sides(s: object, t: object, w: object, /) -> int:
+    ss = (s, w)
+    ts = (t,)
+    return _int_add(len(ss), len(ts))
+
+
+def _no_int() -> int | None:
+    return None
 
 
 def _or_null(w: str | None, /) -> str:
@@ -237,16 +272,23 @@ _console.log(f"{'null' if (_part := _first_or_null(())) is None else _part} {'nu
 _no_nameds: _Sequence[Named] = ()
 _one_named: Named | None = _first_or_null((Named('n'),))
 _console.log(f"{'none' if (_subject := None if (_subject2 := _first_or_null(_no_nameds)) is None else _subject2.name) is None else _subject} {'none' if (_subject3 := None if _one_named is None else _one_named.name) is None else _subject3} {-1 if (_subject4 := _first_or_null((3,))) is None else _subject4}")
-_console.log(f"{'null' if (_part3 := _either_or(None, 'b')) is None else _part3} {'null' if (_part4 := _either_or('a', 'b')) is None else _part4} {-1 if (_subject5 := _either_or(None, None)) is None else _subject5}")
+_console.log(f"{_not_null(Named('n'))} {_name_or(Named('o'), Named('p'))} {'none' if (_subject5 := _name_of(Named('q'))) is None else _subject5}")
+_console.log(f'{_sum_or(1, 2)} {_boolean_to_string(_is_counted())}')
+_console.log(f"{'null' if (_part3 := _either_or(None, 'b')) is None else _part3} {'null' if (_part4 := _either_or('a', 'b')) is None else _part4} {-1 if (_subject6 := _either_or(None, None)) is None else _subject6}")
 _console.log(f"{_boolean_to_string(_is_null(None))} {_boolean_to_string(_is_null('a'))} {_boolean_to_string(_is_null('a'))}")
 _console.log(f'{_boolean_to_string(_is_null(None))} {_boolean_to_string(_is_null(1))} {_boolean_to_string(_is_null(1))}')
 _console.log(f"{_boolean_to_string(_is_null(None))} {_boolean_to_string(_is_null(Named('n')))}")
-_console.log(f"{'null' if (_subject6 := _or_else(None, 'y')) is None else _subject6} {'null' if (_part5 := _or_else('x', 'y')) is None else _part5} {-1 if (_subject7 := _or_else(None, 2)) is None else _subject7}")
+_console.log(f"{'null' if (_subject7 := _or_else(None, 'y')) is None else _subject7} {'null' if (_part5 := _or_else('x', 'y')) is None else _part5} {-1 if (_subject8 := _or_else(None, 2)) is None else _subject8}")
 _console.log(f"firstNonNull: {_cast('str', _first_non_null((None, None, 'foo', 'bar')))}")
 _maybe_ints: _Sequence[int | None] = (None, 4)
 _console.log(f"{_int_add(_cast('int', _first_non_null(_maybe_ints)), 1)} {_cast('Named', _first_non_null((Named('m'),))).name}")
 _console.log(f'{_describe(Crate())} {_describe(None)} {_describe_both(Crate())}')
-_console.log(f'{_label(Tin())} {_label_via(Tin())} {_maybe_label(None)} {_maybe_label(Tin())} {_boolean_to_string(_same_tin(Tin(), Tin()))}')
+_console.log(f'{_label(Tin())} {_label_via(Tin())} {_maybe_label(None)} {_maybe_label(Tin())}')
+_chained: _Sequence[int | None] = _chain(_no_int(), 1, 2)
+_forwards: _Sequence[int | None] = _forward(3, 4, _no_int())
+_written: int = _sides(_no_int(), _no_int(), 5)
+_inferred: int = _sides(_no_int(), _no_int(), 6)
+_console.log(f'{len(_chained)} {-1 if (_subject9 := _list_get(_chained, 0)) is None else _subject9} {-1 if (_subject10 := _list_get(_forwards, 2)) is None else _subject10} {_written} {_inferred}')
 _words: _Sequence[str | None] = ('a', None, 'c')
 
 
@@ -273,28 +315,29 @@ _last_word: str | None = _listed_reduce_from(_words, _no_word, _fn2)
 _present: _Sequence[str | None] = _list_filter(_words, lambda w: w is not None)
 _console.log(f"{_shown} {'null' if _last_word is None else _last_word} {len(_present)} {_cast('str', _first_non_null(_marked))}")
 _maybes: _Sequence[str | None] = _list_of2(None, 'a')
-_console.log(f"{len(_maybes)} {'null' if (_subject8 := _last_of(_maybes)) is None else _subject8} {-1 if (_subject9 := _last_of(_list_of2(1, None))) is None else _subject9} {_last_of(_list_of2(2, 3))}")
+_console.log(f"{len(_maybes)} {'null' if (_subject11 := _last_of(_maybes)) is None else _subject11} {-1 if (_subject12 := _last_of(_list_of2(1, None))) is None else _subject12} {_last_of(_list_of2(2, 3))}")
 _empties: _Sequence[tuple[()]] = _list_of2((), ())
 _maybe_empty: tuple[()] | None = _either_or(None, ())
 _console.log(f'{len(_empties)} {_boolean_to_string(_maybe_empty is not None)} {_boolean_to_string(_first_or_null(()) is None)} {_boolean_to_string(_is_null(()))}')
 _firsts: _Sequence[str | None] = _list_of2(_first_or_null(('p',)), _first_or_null(()))
-_console.log(f"{len(_firsts)} {'null' if (_subject10 := _relay(_list_get(_firsts, 0))) is None else _subject10} {'null' if (_subject11 := _relay(_list_get(_firsts, 1))) is None else _subject11} {_boolean_to_string(_list_get(_firsts, 1) is None)}")
-_console.log('null' if (_subject12 := _either_or(_first_or_null(()), _first_or_null(('q',)))) is None else _subject12)
+_console.log(f"{len(_firsts)} {'null' if (_subject13 := _relay(_list_get(_firsts, 0))) is None else _subject13} {'null' if (_subject14 := _relay(_list_get(_firsts, 1))) is None else _subject14} {_boolean_to_string(_list_get(_firsts, 1) is None)}")
+_console.log('null' if (_subject15 := _either_or(_first_or_null(()), _first_or_null(('q',)))) is None else _subject15)
 _boxed: Box[str | None] = Box(None)
 _inner_box: Box[str | None] = Box(_first_or_null(('r',)))
 _boxed_box: Box[Box[str | None]] = Box(_inner_box)
-_console.log(f"{'null' if (_subject13 := _boxed.get()) is None else _subject13} {'null' if (_subject14 := _boxed_box.get().get()) is None else _subject14}")
+_console.log(f"{'null' if (_subject16 := _boxed.get()) is None else _subject16} {'null' if (_subject17 := _boxed_box.get().get()) is None else _subject17}")
 _no_string: str | None = None
-_console.log(f"{'null' if (_subject15 := _with_default('a', _no_string)) is None else _subject15} {'null' if (_subject16 := _with_default('a', 'b')) is None else _subject16} {'null' if (_subject17 := _with_default('a')) is None else _subject17}")
-_console.log(f"{-1 if (_subject18 := _with_default(1, None)) is None else _subject18} {'null' if (_subject19 := _with_default('c')) is None else _subject19}")
+_console.log(f"{'null' if (_subject18 := _with_default('a', _no_string)) is None else _subject18} {'null' if (_subject19 := _with_default('a', 'b')) is None else _subject19} {'null' if (_subject20 := _with_default('a')) is None else _subject20}")
+_console.log(f"{-1 if (_subject21 := _with_default(1, None)) is None else _subject21} {'null' if (_subject22 := _with_default('c')) is None else _subject22}")
 _dd: _Sequence[str] = _pair_with('d')
 _de: _Sequence[str] = _pair_with('d', 'e')
-_console.log(f'{_list_get(_dd, 0)}{_list_get(_dd, 1)} {_list_get(_de, 0)}{_list_get(_de, 1)}')
+_df: _Sequence[str] = _pair_with('f', None)
+_console.log(f'{_list_get(_dd, 0)}{_list_get(_dd, 1)} {_list_get(_de, 0)}{_list_get(_de, 1)} {_list_get(_df, 0)}{_list_get(_df, 1)}')
 _cells: _Sequence[_Cell[int]] = (_Cell(0), _Cell(1))
 _list_get(_cells, 0).held = None
 _old: int | None = _list_get(_cells, 1).swap(None)
 _held_now: _Sequence[int | None] = _list_map(_cells, lambda c: c.held)
-_console.log(f'{-1 if _old is None else _old} {-1 if (_subject20 := _list_get(_cells, 1).held) is None else _subject20} {len(_held_now)} {-1 if (_subject21 := _either_int(None, 3)) is None else _subject21} {-1 if (_subject22 := _last_of(_list_of2(2, None))) is None else _subject22}')
+_console.log(f'{-1 if _old is None else _old} {-1 if (_subject23 := _list_get(_cells, 1).held) is None else _subject23} {len(_held_now)} {-1 if (_subject24 := _either_int(None, 3)) is None else _subject24} {-1 if (_subject25 := _last_of(_list_of2(2, None))) is None else _subject25}')
 _nothing: _Sequence[str | None] = (None,)
 _console.log('before')
 _console.log(_cast('str', _first_non_null(_nothing)))

@@ -54,9 +54,10 @@ never nested ([nullable type formals](../language/types.md#nullable-type-formals
   parameter of type `T` with a default, are errors. `null` alone no
   longer binds a `T`: write `id<String?>(null)`.
 - `<U extends AnyValue>`, or any bound without `?`, is never null:
-  `U?` is a type, and a null check on a `U` is an error.
-- `==` and `!=` on a `U`'s or `V`'s values are errors for now, even
-  with bounds such as `Equatable<U>` or `MapKey<U>`, until
+  `U?` is a type.
+- `==` and `!=` on a `U`'s or `V`'s values are errors for now, on
+  either side, even with bounds such as `Equatable<U>` or `MapKey<U>`,
+  until
   [RFC 670](https://github.com/temperlang/temper/issues/670) settles how
   bounds give formals operators. So are `"${u}"` and `"${v}"` unless a
   bound has a `toString()`. Both failed in translation before.
@@ -64,7 +65,8 @@ never nested ([nullable type formals](../language/types.md#nullable-type-formals
   inferring `String?` from a `String`; a checked `V` has its bounds'
   members. Write `V`, not `V?`.
 - Bounds that mix kinds, and cyclic bounds, are errors. `AnyValue?`
-  no longer fits a bound of `AnyValue`.
+  no longer fits a bound of `AnyValue`. A formal with several bounds
+  now binds only types that fit each.
 - Core's `Mapper`, `Accumulator`, `Supplier`, and `EntryMapper`
   results, `Generator`'s and `Promise`'s type formals, and their
   relatives are agnostic, so they may give nullable types. std's

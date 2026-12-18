@@ -2184,8 +2184,9 @@ by themselves, which of three kinds it is (RFC 684, flat options):
   may be null; write `V`, not `V?`.
 
 Mixing kinds, as `<W extends Foo & Bar?>`, is an error, as is a bound
-that leads back to its own formal. A nullable formal may have several
-bounds, all nullable, as `<V extends Named? & Sized?>`.
+that leads back to its own formal; such a formal counts as agnostic. A
+nullable formal may have several bounds, all nullable, as
+`<V extends Named? & Sized?>`.
 
 ```temper
 let firstNonNull<U extends AnyValue, T extends U?>(ls: List<T>): U {
@@ -2204,8 +2205,9 @@ console.log(eitherOr<String?>(null, "b") ?? "none");
 
 What each kind allows:
 
-- A null check (`== null`, `!= null`, `??`, `?.`, `is X?`) needs a `V`
-  or a `U?`. A `U` is never null, and a `T` can't be checked.
+- A null check (`== null`, `!= null`, `??`, `?.`, `is X?`) on a `T` is
+  an error. On a `U`, it's allowed as on any non-nullable type, with
+  one outcome.
 - A `V` known not to be null has the members of `V`'s bounds without
   `?`, and is still a `V`.
 - A `T` may be stored, returned, and passed where a `T` is wanted. It
@@ -2214,23 +2216,26 @@ What each kind allows:
   `AnyValue?`. To compare or show one, pass a `Comparator<T>` or a
   `Mapper<T, String>`. `T?` is an error, as is an expression that would
   make one, such as `t ?? null`.
-- A `U` or a `V` can't be compared with `==` or `!=` yet, even with a
-  bound such as `Equatable<U>`, but may be compared by a class's `==`
-  that takes one, as `bar == u` for `<U extends Bar>`. How bounds give
-  formals operators is [RFC 670](https://github.com/temperlang/temper/issues/670)'s to settle, so this waits for it;
-  allowing it later breaks nothing. It shows in a string by a
+- A `U` or a `V` can't be compared with `==` or `!=` yet, on either
+  side, even with a bound such as `MapKey<U>` or `Equatable<U>`. How
+  bounds give formals operators is [RFC 670](https://github.com/temperlang/temper/issues/670)'s to settle, so this
+  waits for it; allowing it later breaks nothing. It shows in a string by a
   `toString()` that one of its bounds has, through bounds that are
   formals too; without one, it's an error. As for a `T`, pass a
   `Comparator<U>` or a `Mapper<U, String>`.
-- A parameter with a default can't be of type `T`.
+- A parameter with a default can't be of type `T`. One of type `U` or
+  `V` takes its default where `null` is passed, as any parameter does.
 
 Bindings follow the kinds. A `<T>` binds any type. A `<U extends Bar>`
 binds only non-nullable types and formals. A `<V extends Bar?>` binds
 nullable types and formals; an inferred non-nullable type is made
 nullable (`eitherOr("a", "b")` binds `String?`), and a written one is
-an error. In `<T, W extends T>`, `W` must be nullable where `T` is.
-`null` alone binds no formal: `id(null)` for `let id<T>(x: T): T` is
-an error asking for `id<String?>(null)`.
+an error. In `<T, W extends T>`, or `<W extends S & T>`, `W` must be
+nullable where any formal it extends is, carried down chains of bounds
+in any order. Making a binding nullable works only at the top level: a
+`List<String>` doesn't convert to a `List<String?>`. `null` alone binds
+no agnostic formal: `id(null)` for `let id<T>(x: T): T` is an error
+asking for `id<String?>(null)`.
 
 `AnyValue` isn't nullable, so a nullable type doesn't fit a bound of
 `AnyValue`. Core's and std's formals that may bind nullable types, such

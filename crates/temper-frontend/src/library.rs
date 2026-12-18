@@ -78,32 +78,35 @@ pub enum KindMessage {
     PickALane(String, String, Option<String>),
     /// `no-cyclic-bounds`: the formal.
     CyclicBound(String),
-    /// `agnostic-no-question`: the agnostic formal written or made `T?`.
+    /// `question-on-formals`: the agnostic formal written or made `T?`.
     AgnosticQuestion(String),
-    /// `nullable-no-question`: the nullable formal written `V?`.
+    /// `question-on-formals`: the nullable formal written `V?`.
     NullableQuestion(String),
-    /// `null-checks` on an agnostic formal's value.
+    /// `agnostic-values` on an agnostic formal's value.
     AgnosticNullCheck(String),
-    /// `null-checks` on a non-nullable formal's value.
-    NeverNull(String),
-    /// `non-nullable-bindings` of a nullable type: the formal with its
+    /// `formal-bindings` of a nullable type: the formal with its
     /// bounds, the type, as `Foo?`, its non-null part, and the formal with
-    /// its bounds made nullable.
-    NonNullableBinding(String, String, String, String),
-    /// `non-nullable-bindings` of a formal that may be or is nullable:
+    /// its bounds made nullable, unless it's core's or std's, which a
+    /// user can't declare.
+    NonNullableBinding(String, String, String, Option<String>),
+    /// `formal-bindings` of a formal that may be or is nullable:
     /// the formal with its bounds, the formal it would bind, whether that
     /// one is nullable (or else agnostic), and it with the bounds to
     /// declare.
     NonNullableBindsFormal(String, String, bool, String),
-    /// `nullable-bindings`, written: the formal with its bounds, and the
+    /// `formal-bindings`, written: the formal with its bounds, and the
     /// type to write.
     WriteNullable(String, String),
-    /// `nullable-bindings`: the formal with its bounds, the agnostic
+    /// `formal-bindings`: the formal with its bounds, the agnostic
     /// formal it would bind, and that formal's bounds to declare.
     NullableBindsAgnostic(String, String, String),
-    /// `bounds-on-formals`, written: the formal, the formal it extends,
+    /// `formal-bindings`, written: the formal, the formal it extends,
     /// what that binds, and the type to write.
     BoundOnFormal(String, String, String, String),
+    /// `formal-bindings` made a formal nullable,
+    /// which doesn't reach inside a type: why it binds what it does, the
+    /// argument's type, and the type wanted.
+    NoNestedPromotion(String, String, String),
     /// `agnostic-values`: the agnostic formal, and the type it's used as.
     AgnosticAs(String, String),
     /// `agnostic-values`: `is` or `as` on an agnostic formal's value.
@@ -120,8 +123,8 @@ pub enum KindMessage {
     /// string template, with no bound that has a `toString()`.
     FormalShow(String),
     /// `no-implicit-bound`: the formal only null would bind, and the call
-    /// with it given, as `id<String?>(null)`.
-    NullAlone(String, String),
+    /// with it given, as `id<String?>(null)`, where one surely fits.
+    NullAlone(String, Option<String>),
     /// `parameter-defaults`: the agnostic parameter's type.
     AgnosticDefault(String),
 }
@@ -145,12 +148,12 @@ impl KindMessage {
             AgnosticNullCheck(t) => format!(
                 "Can't check whether a {t} is null, as {t} may or may not be nullable; declare <{t} extends AnyValue?> to check"
             ),
-            NeverNull(u) => {
-                format!("A {u} is never null; remove the check, or use {u}? where it may be")
-            }
-            NonNullableBinding(formal, actual, inner, declare) => format!(
+            NonNullableBinding(formal, actual, inner, Some(declare)) => format!(
                 "<{formal}> is non-nullable and can't bind {actual}; pass a {inner}, or declare <{declare}>"
             ),
+            NonNullableBinding(formal, actual, inner, None) => {
+                format!("<{formal}> is non-nullable and can't bind {actual}; pass a {inner}")
+            }
             NonNullableBindsFormal(formal, w, nullable, declare) => {
                 let which = if *nullable { "is" } else { "may be" };
                 format!(
@@ -164,6 +167,9 @@ impl KindMessage {
             BoundOnFormal(w, t, binds, write) => format!(
                 "{w} extends {t}, which binds {binds}, so {w} must be nullable too; write {write}"
             ),
+            NoNestedPromotion(why, got, wanted) => {
+                format!("{why}, and a {got} doesn't convert to a {wanted}; pass a {wanted}")
+            }
             AgnosticAs(t, other) => format!(
                 "A {t} can't be used as {other}, as {t} may or may not be nullable; {}",
                 both(t)
@@ -179,12 +185,15 @@ impl KindMessage {
                 "Can't show a {t} in a string, as {t} may or may not be nullable; pass a Mapper<{t}, String> to show it"
             ),
             FormalEq(t) => format!(
-                "Can't compare {t} values, as {t} is a type formal; pass a Comparator<{t}> to compare them"
+                "Can't compare {t} values with == until RFC 670 lets a bound such as MapKey<{t}> or Equatable<{t}> give them one; pass a Comparator<{t}> to compare them"
             ),
             FormalShow(t) => format!(
                 "Can't show a {t} in a string, as no bound of {t} has a toString(); pass a Mapper<{t}, String> to show it"
             ),
-            NullAlone(t, call) => format!("null alone doesn't bind {t}; give it, as {call}"),
+            NullAlone(t, Some(call)) => format!("null alone doesn't bind {t}; give it, as {call}"),
+            NullAlone(t, None) => {
+                format!("null alone doesn't bind {t}; give it as a type argument")
+            }
             AgnosticDefault(t) => format!(
                 "A parameter of type {t} can't have a default, as {t} may be nullable; {}",
                 both(t)

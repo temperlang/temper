@@ -7,6 +7,8 @@ namespace FlatOptions;
 
 public static class FlatOptionsGlobal
 {
+    internal static readonly ILoggingConsole console;
+
     internal static Optional<U> FirstOrNull<U>(IReadOnlyList<U> ls)
     {
         if (ls.Count == 0)
@@ -17,6 +19,43 @@ public static class FlatOptionsGlobal
         {
             return Listed.Get(ls, 0);
         }
+    }
+
+    internal static string NotNull<U>(U u)
+        where U : Named
+    {
+        return (true ? "true" : "false") + " " + (false ? "true" : "false") + " " + u.Name;
+    }
+
+    internal static string NameOr<U>(U u, U fallback)
+        where U : Named
+    {
+        return u.Name + "/" + fallback.Name;
+    }
+
+    internal static string? NameOf<U>(U u)
+        where U : Named
+    {
+        {
+            return u.Name;
+        }
+    }
+
+    internal static int SumOr(int i, int j)
+    {
+        return i + j;
+    }
+
+    internal static int Counted()
+    {
+        console.Log("counted");
+        return 1;
+    }
+
+    internal static bool IsCounted()
+    {
+        Counted();
+        return true;
     }
 
     internal static Optional<V> EitherOr<V>(Optional<V> a, Optional<V> b)
@@ -116,10 +155,31 @@ public static class FlatOptionsGlobal
         return v == null ? "null" : ((ILabeled)v).ToString();
     }
 
-    internal static bool SameTin<U>(Tin tin, U u)
-        where U : Tin
+    internal static IReadOnlyList<T> Chain<T, W, X>(T t, W w, X x)
+        where W : T
+        where X : W
     {
-        return tin.Eq(u);
+        return Listed.CreateReadOnlyList<T>(t, w, x);
+    }
+
+    internal static IReadOnlyList<T> Forward<X, W, T>(X x, W w, T t)
+        where X : W
+        where W : T
+    {
+        return Listed.CreateReadOnlyList<T>(t, w, x);
+    }
+
+    internal static int Sides<S, T, W>(S s, T t, W w)
+        where W : S, T
+    {
+        IReadOnlyList<S> ss = Listed.CreateReadOnlyList<S>(s, w);
+        IReadOnlyList<T> ts = Listed.CreateReadOnlyList<T>(t);
+        return ss.Count + ts.Count;
+    }
+
+    internal static int? NoInt()
+    {
+        return null;
     }
 
     internal static string OrNull(string? w)
@@ -185,7 +245,7 @@ public static class FlatOptionsGlobal
 
     static FlatOptionsGlobal()
     {
-        ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("FlatOptions");
+        console = Support.Logging.LoggingConsoleFactory.CreateConsole("FlatOptions");
         string? part = Optional.OrNull<string>(FirstOrNull(Listed.CreateReadOnlyList<string>()));
         string? part2 = Optional.OrNull<string>(FirstOrNull(Listed.CreateReadOnlyList<string>("foo")));
         console.Log((part == null ? "null" : part) + " " + (part2 == null ? "null" : part2));
@@ -197,22 +257,34 @@ public static class FlatOptionsGlobal
         string? subject3 = oneNamed == null ? null : oneNamed.Name;
         int? subject4 = Optional.ToNullable<int>(FirstOrNull(Listed.CreateReadOnlyList<int>(3)));
         console.Log((subject == null ? "none" : subject) + " " + (subject3 == null ? "none" : subject3) + " " + (subject4 == null ? -1 : subject4.Value).ToString(CultureInfo.InvariantCulture));
+        string @string = NotNull(new Named("n")) + " " + NameOr(new Named("o"), new Named("p")) + " ";
+        string? subject5 = NameOf(new Named("q"));
+        console.Log(@string + (subject5 == null ? "none" : subject5));
+        console.Log(SumOr(1, 2).ToString(CultureInfo.InvariantCulture) + " " + (IsCounted() ? "true" : "false"));
         string? part3 = Optional.OrNull<string>(EitherOr<string>(Optional<string>.None, Optional.Of<string>("b")));
         string? part4 = Optional.OrNull<string>(EitherOr(Optional.Of<string>("a"), Optional.Of<string>("b")));
-        int? subject5 = Optional.ToNullable<int>(EitherOr<int>(Optional<int>.None, Optional<int>.None));
-        console.Log((part3 == null ? "null" : part3) + " " + (part4 == null ? "null" : part4) + " " + (subject5 == null ? -1 : subject5.Value).ToString(CultureInfo.InvariantCulture));
+        int? subject6 = Optional.ToNullable<int>(EitherOr<int>(Optional<int>.None, Optional<int>.None));
+        console.Log((part3 == null ? "null" : part3) + " " + (part4 == null ? "null" : part4) + " " + (subject6 == null ? -1 : subject6.Value).ToString(CultureInfo.InvariantCulture));
         console.Log((IsNull<string>(Optional<string>.None) ? "true" : "false") + " " + (IsNull(Optional.Of<string>("a")) ? "true" : "false") + " " + (IsNull(Optional.Of<string>("a")) ? "true" : "false"));
         console.Log((IsNull<int>(Optional<int>.None) ? "true" : "false") + " " + (IsNull(Optional.Of<int>(1)) ? "true" : "false") + " " + (IsNull(Optional.Of<int>(1)) ? "true" : "false"));
         console.Log((IsNull<Named>(Optional<Named>.None) ? "true" : "false") + " " + (IsNull(Optional.Of<Named>(new Named("n"))) ? "true" : "false"));
-        string? subject6 = Optional.OrNull<string>(OrElse<string>(Optional<string>.None, Optional.Of<string>("y")));
+        string? subject7 = Optional.OrNull<string>(OrElse<string>(Optional<string>.None, Optional.Of<string>("y")));
         string? part5 = Optional.OrNull<string>(OrElse(Optional.Of<string>("x"), Optional.Of<string>("y")));
-        int? subject7 = Optional.ToNullable<int>(OrElse<int>(Optional<int>.None, Optional.Of<int>(2)));
-        console.Log((subject6 == null ? "null" : subject6) + " " + (part5 == null ? "null" : part5) + " " + (subject7 == null ? -1 : subject7.Value).ToString(CultureInfo.InvariantCulture));
+        int? subject8 = Optional.ToNullable<int>(OrElse<int>(Optional<int>.None, Optional.Of<int>(2)));
+        console.Log((subject7 == null ? "null" : subject7) + " " + (part5 == null ? "null" : part5) + " " + (subject8 == null ? -1 : subject8.Value).ToString(CultureInfo.InvariantCulture));
         console.Log("firstNonNull: " + FirstNonNull<string, string>(Listed.CreateReadOnlyList<Optional<string>>(Optional<string>.None, Optional<string>.None, Optional.Of<string>("foo"), Optional.Of<string>("bar"))));
         IReadOnlyList<Optional<int>> maybeInts = Listed.CreateReadOnlyList<Optional<int>>(Optional<int>.None, Optional.Of<int>(4));
         console.Log((FirstNonNull<int, int>(maybeInts) + 1).ToString(CultureInfo.InvariantCulture) + " " + FirstNonNull<Named, Named>(Listed.CreateReadOnlyList<Optional<Named>>(Optional.Of<Named>(new Named("m")))).Name);
         console.Log(Describe(new Crate()) + " " + Describe<Crate>(null) + " " + DescribeBoth<Crate, Crate>(new Crate()));
-        console.Log(Label(new Tin()) + " " + LabelVia<Tin, Tin>(new Tin()) + " " + MaybeLabel<Tin>(null) + " " + MaybeLabel(new Tin()) + " " + (SameTin(new Tin(), new Tin()) ? "true" : "false"));
+        console.Log(Label(new Tin()) + " " + LabelVia<Tin, Tin>(new Tin()) + " " + MaybeLabel<Tin>(null) + " " + MaybeLabel(new Tin()));
+        IReadOnlyList<Optional<int>> chained = Chain(Optional.Of<int>(NoInt()), Optional.Of<int>(1), Optional.Of<int>(2));
+        IReadOnlyList<Optional<int>> forwards = Forward(Optional.Of<int>(3), Optional.Of<int>(4), Optional.Of<int>(NoInt()));
+        int written = Sides(Optional.Of<int>(NoInt()), Optional.Of<int>(NoInt()), Optional.Of<int>(5));
+        int inferred = Sides(Optional.Of<int>(NoInt()), Optional.Of<int>(NoInt()), Optional.Of<int>(6));
+        string value = chained.Count.ToString(CultureInfo.InvariantCulture) + " ";
+        int? subject9 = Optional.ToNullable<int>(Listed.Get(chained, 0));
+        int? subject10 = Optional.ToNullable<int>(Listed.Get(forwards, 2));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{value}{(subject9 == null ? -1 : subject9.Value)} {(subject10 == null ? -1 : subject10.Value)} {written} {inferred}"));
         IReadOnlyList<Optional<string>> words = Listed.CreateReadOnlyList<Optional<string>>(Optional.Of<string>("a"), Optional<string>.None, Optional.Of<string>("c"));
         string? fn(string? w)
         {
@@ -249,37 +321,38 @@ public static class FlatOptionsGlobal
         IReadOnlyList<Optional<string>> present = Listed.Filter(words, (Optional<string> a5) => fn3(Optional.OrNull<string>(a5)));
         console.Log(shown + " " + (lastWord == null ? "null" : lastWord) + " " + present.Count.ToString(CultureInfo.InvariantCulture) + " " + FirstNonNull<string, string>(marked));
         IReadOnlyList<Optional<string>> maybes = ListOf2<Optional<string>>(Optional<string>.None, Optional.Of<string>("a"));
-        string @string = maybes.Count.ToString(CultureInfo.InvariantCulture) + " ";
-        string? subject8 = Optional.OrNull<string>(LastOf(maybes));
-        int? subject9 = Optional.ToNullable<int>(LastOf(ListOf2<Optional<int>>(Optional.Of<int>(1), Optional<int>.None)));
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{@string}{(subject8 == null ? "null" : subject8)} {(subject9 == null ? -1 : subject9.Value)} {LastOf(ListOf2(2, 3))}"));
+        string @string2 = maybes.Count.ToString(CultureInfo.InvariantCulture) + " ";
+        string? subject11 = Optional.OrNull<string>(LastOf(maybes));
+        int? subject12 = Optional.ToNullable<int>(LastOf(ListOf2<Optional<int>>(Optional.Of<int>(1), Optional<int>.None)));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{@string2}{(subject11 == null ? "null" : subject11)} {(subject12 == null ? -1 : subject12.Value)} {LastOf(ListOf2(2, 3))}"));
         IReadOnlyList<Tuple<object?>> empties = ListOf2(Core.Empty(), Core.Empty());
         Tuple<object?>? maybeEmpty = Optional.OrNull<Tuple<object?>>(EitherOr<Tuple<object?>>(Optional<Tuple<object?>>.None, Optional.Of<Tuple<object?>>(Core.Empty())));
         console.Log(empties.Count.ToString(CultureInfo.InvariantCulture) + " " + (maybeEmpty != null ? "true" : "false") + " " + (Optional.OrNull<Tuple<object?>>(FirstOrNull(Listed.CreateReadOnlyList<Tuple<object?>>())) == null ? "true" : "false") + " " + (IsNull(Optional.Of<Tuple<object?>>(Core.Empty())) ? "true" : "false"));
         IReadOnlyList<Optional<string>> firsts = ListOf2(FirstOrNull(Listed.CreateReadOnlyList<string>("p")), FirstOrNull(Listed.CreateReadOnlyList<string>()));
-        string value = firsts.Count.ToString(CultureInfo.InvariantCulture) + " ";
-        string? subject10 = Optional.OrNull<string>(Relay(Listed.Get(firsts, 0)));
-        string? subject11 = Optional.OrNull<string>(Relay(Listed.Get(firsts, 1)));
-        console.Log(value + (subject10 == null ? "null" : subject10) + " " + (subject11 == null ? "null" : subject11) + " " + (Optional.OrNull<string>(Listed.Get(firsts, 1)) == null ? "true" : "false"));
-        string? subject12 = Optional.OrNull<string>(EitherOr(FirstOrNull(Listed.CreateReadOnlyList<string>()), FirstOrNull(Listed.CreateReadOnlyList<string>("q"))));
-        console.Log(subject12 == null ? "null" : subject12);
+        string @string3 = firsts.Count.ToString(CultureInfo.InvariantCulture) + " ";
+        string? subject13 = Optional.OrNull<string>(Relay(Listed.Get(firsts, 0)));
+        string? subject14 = Optional.OrNull<string>(Relay(Listed.Get(firsts, 1)));
+        console.Log(@string3 + (subject13 == null ? "null" : subject13) + " " + (subject14 == null ? "null" : subject14) + " " + (Optional.OrNull<string>(Listed.Get(firsts, 1)) == null ? "true" : "false"));
+        string? subject15 = Optional.OrNull<string>(EitherOr(FirstOrNull(Listed.CreateReadOnlyList<string>()), FirstOrNull(Listed.CreateReadOnlyList<string>("q"))));
+        console.Log(subject15 == null ? "null" : subject15);
         Box<Optional<string>> boxed = new Box<Optional<string>>(Optional<string>.None);
         Box<Optional<string>> innerBox = new Box<Optional<string>>(FirstOrNull(Listed.CreateReadOnlyList<string>("r")));
         Box<Box<Optional<string>>> boxedBox = new Box<Box<Optional<string>>>(innerBox);
-        string? subject13 = Optional.OrNull<string>(boxed.Get());
-        string? subject14 = Optional.OrNull<string>(boxedBox.Get().Get());
-        console.Log((subject13 == null ? "null" : subject13) + " " + (subject14 == null ? "null" : subject14));
+        string? subject16 = Optional.OrNull<string>(boxed.Get());
+        string? subject17 = Optional.OrNull<string>(boxedBox.Get().Get());
+        console.Log((subject16 == null ? "null" : subject16) + " " + (subject17 == null ? "null" : subject17));
         string? noString = null;
-        string? subject15 = Optional.OrNull<string>(WithDefault(Optional.Of<string>("a"), Optional.Of<string>(noString)));
-        string? subject16 = Optional.OrNull<string>(WithDefault(Optional.Of<string>("a"), Optional.Of<string>("b")));
-        string? subject17 = Optional.OrNull<string>(WithDefault(Optional.Of<string>("a")));
-        console.Log((subject15 == null ? "null" : subject15) + " " + (subject16 == null ? "null" : subject16) + " " + (subject17 == null ? "null" : subject17));
-        int? subject18 = Optional.ToNullable<int>(WithDefault<int>(Optional.Of<int>(1), Optional<int>.None));
-        string? subject19 = Optional.OrNull<string>(WithDefault(Optional.Of<string>("c")));
-        console.Log((subject18 == null ? -1 : subject18.Value).ToString(CultureInfo.InvariantCulture) + " " + (subject19 == null ? "null" : subject19));
+        string? subject18 = Optional.OrNull<string>(WithDefault(Optional.Of<string>("a"), Optional.Of<string>(noString)));
+        string? subject19 = Optional.OrNull<string>(WithDefault(Optional.Of<string>("a"), Optional.Of<string>("b")));
+        string? subject20 = Optional.OrNull<string>(WithDefault(Optional.Of<string>("a")));
+        console.Log((subject18 == null ? "null" : subject18) + " " + (subject19 == null ? "null" : subject19) + " " + (subject20 == null ? "null" : subject20));
+        int? subject21 = Optional.ToNullable<int>(WithDefault<int>(Optional.Of<int>(1), Optional<int>.None));
+        string? subject22 = Optional.OrNull<string>(WithDefault(Optional.Of<string>("c")));
+        console.Log((subject21 == null ? -1 : subject21.Value).ToString(CultureInfo.InvariantCulture) + " " + (subject22 == null ? "null" : subject22));
         IReadOnlyList<string> dd = PairWith("d");
         IReadOnlyList<string> de = PairWith("d", Optional.Of<string>("e"));
-        console.Log(Listed.Get(dd, 0) + Listed.Get(dd, 1) + " " + Listed.Get(de, 0) + Listed.Get(de, 1));
+        IReadOnlyList<string> df = PairWith<string>("f", Optional<string>.None);
+        console.Log(Listed.Get(dd, 0) + Listed.Get(dd, 1) + " " + Listed.Get(de, 0) + Listed.Get(de, 1) + " " + Listed.Get(df, 0) + Listed.Get(df, 1));
         IReadOnlyList<Cell<int>> cells = Listed.CreateReadOnlyList<Cell<int>>(new Cell<int>(Optional.Of<int>(0)), new Cell<int>(Optional.Of<int>(1)));
         Listed.Get(cells, 0).Held = Optional<int>.None;
         int? old = Optional.ToNullable<int>(Listed.Get(cells, 1).Swap(Optional<int>.None));
@@ -288,11 +361,11 @@ public static class FlatOptionsGlobal
             return Optional.ToNullable<int>(c.Held);
         }
         IReadOnlyList<Optional<int>> heldNow = Listed.Map(cells, (Cell<int> a6) => Optional.Of<int>(fn4(a6)));
-        string @string2 = (old == null ? -1 : old.Value).ToString(CultureInfo.InvariantCulture) + " ";
-        int? subject20 = Optional.ToNullable<int>(Listed.Get(cells, 1).Held);
-        int? subject21 = EitherInt(null, 3);
-        int? subject22 = Optional.ToNullable<int>(LastOf(ListOf2<Optional<int>>(Optional.Of<int>(2), Optional<int>.None)));
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{@string2}{(subject20 == null ? -1 : subject20.Value)} {heldNow.Count} {(subject21 == null ? -1 : subject21.Value)} {(subject22 == null ? -1 : subject22.Value)}"));
+        string @string4 = (old == null ? -1 : old.Value).ToString(CultureInfo.InvariantCulture) + " ";
+        int? subject23 = Optional.ToNullable<int>(Listed.Get(cells, 1).Held);
+        int? subject24 = EitherInt(null, 3);
+        int? subject25 = Optional.ToNullable<int>(LastOf(ListOf2<Optional<int>>(Optional.Of<int>(2), Optional<int>.None)));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{@string4}{(subject23 == null ? -1 : subject23.Value)} {heldNow.Count} {(subject24 == null ? -1 : subject24.Value)} {(subject25 == null ? -1 : subject25.Value)}"));
         IReadOnlyList<Optional<string>> nothing = Listed.CreateReadOnlyList<Optional<string>>(Optional<string>.None);
         console.Log("before");
         console.Log(FirstNonNull<string, string>(nothing));

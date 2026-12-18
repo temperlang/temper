@@ -10,8 +10,4 @@ public final class Tin implements Sized, Labeled {
     public String toString() {
         return "tin";
     }
-
-    public boolean eq(Tin other) {
-        return this.size() == other.size();
-    }
 }

@@ -325,7 +325,7 @@ fn goldens() {
 
 /// A null check of an agnostic type parameter's value, `x == null` for
 /// `x: T`, which Rust can't make, as `T` may be bound to an `Option` or
-/// not, is the frontend's error (RFC 684's `null-checks`), so Rust
+/// not, is the frontend's error (RFC 684's `agnostic-values`), so Rust
 /// translates it as that error, failing where it runs, and never checks
 /// a bare `T`.
 #[test]
