@@ -1,81 +1,81 @@
 tmpl 1 model 1 library `getter-constness` 0.0.0
 
-uses `temper-core`#25 0.0.0-alpha.0.0 {
-  class Int32#26 {
-    connected method toString#27(radix?: Int32): String;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  interface Console#28 {
-    connected method log#29(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#33(name?: String): Console#28;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `getter-constness`#0 {
-  let ~console#30: Console#28;
+module `getter-constness` {
+  let ~console: Console;
 
-  interface HasState#1 {
-    abstract get state#5(): Int32;
-    abstract set state#6(x#23: Int32): Void;
+  interface HasState {
+    abstract get state(): Int32;
+    abstract set state~2(x: Int32): Void;
   }
 
-  class Holder#2 extends HasState#1 {
-    private var current#7: Int32;
-    constructor constructor#11(): Holder#2 {
-      this.current#7 = 0;
+  class Holder extends HasState {
+    private var current: Int32;
+    constructor constructor(): Holder {
+      this.current = 0;
     }
-    get state#8(): Int32 {
-      return this.current#7;
+    get state~3(): Int32 {
+      return this.current;
     }
-    set state#9(x#24: Int32): Void {
-      this.current#7 = x#24;
+    set state~4(x~2: Int32): Void {
+      this.current = x~2;
     }
-    method describe#10(): String {
-      return %String.cat("state ", this.state#8().toString#27(omitted));
+    method describe(): String {
+      return %String.cat("state ", this.state~3().toString(omitted));
     }
   }
 
-  let holder#20: Holder#2;
+  let holder: Holder;
 
-  let hasState#21: HasState#1;
+  let hasState: HasState;
 
-  class Node#3 {
-    let name#12: String;
-    constructor constructor#17(name#31: String): Node#3 {
-      this.name#12 = name#31;
+  class Node {
+    let name: String;
+    constructor constructor~2(name~2: String): Node {
+      this.name = name~2;
     }
-    get me#13(): Node#3 {
+    get me(): Node {
       return this;
     }
-    get myName#14(): String {
-      return this.me#13().name#12;
+    get myName(): String {
+      return this.me().name;
     }
-    method wrap#15(): Wrapper#4 {
-      return new constructor#19(this);
+    method wrap(): Wrapper {
+      return new constructor~3(this);
     }
-    method wrappedName#16(): String {
-      return this.wrap#15().node#18.name#12;
-    }
-  }
-
-  class Wrapper#4 {
-    let node#18: Node#3;
-    constructor constructor#19(node#32: Node#3): Wrapper#4 {
-      this.node#18 = node#32;
+    method wrappedName(): String {
+      return this.wrap().node.name;
     }
   }
 
-  let node#22: Node#3;
+  class Wrapper {
+    let node: Node;
+    constructor constructor~3(node~2: Node): Wrapper {
+      this.node = node~2;
+    }
+  }
+
+  let node~3: Node;
 
   init {
-    init ~console#30 = getConsole#33(omitted);
-    init holder#20 = new constructor#11();
-    holder#20.state#9(2);
-    ~console#30.log#29(holder#20.describe#10());
-    init hasState#21 = (upcast(holder#20)): HasState#1;
-    hasState#21.state#6(3);
-    ~console#30.log#29(hasState#21.state#5().toString#27(omitted));
-    init node#22 = new constructor#17("n");
-    ~console#30.log#29(node#22.myName#14());
-    ~console#30.log#29(node#22.wrappedName#16());
+    init ~console = getConsole(omitted);
+    init holder = new constructor();
+    holder.state~4(2);
+    ~console.log(holder.describe());
+    init hasState = (upcast(holder)): HasState;
+    hasState.state~2(3);
+    ~console.log(hasState.state().toString(omitted));
+    init node~3 = new constructor~2("n");
+    ~console.log(node~3.myName());
+    ~console.log(node~3.wrappedName());
   }
 }

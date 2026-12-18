@@ -85,15 +85,18 @@ use temper_frontend::library_tests::{Tally, TestOptions, test_libraries};
 use temper_frontend::log::{LogFormat, task};
 use temper_frontend::project::{self, ignore_file, work_root};
 use temper_frontend::sources::{Entry, Sources};
+use temper_os::path::{slashed, slashed_path};
 use temper_tmpl::Backend;
 use temper_tmpl::tools;
 
+// docs: if-change(docs/tools/cli.md#exit-code-table)
 /// Exit codes.
 const FAILED: u8 = 1;
 const USAGE: u8 = 2;
 const NOT_YET_CODE: u8 = 3;
 /// A panic, a bug in tempest, as Rust's own panics exit.
 const PANICKED: u8 = 101;
+// docs: end
 
 fn main() -> ExitCode {
     // Runtimes, std, and core name this build's version, from git.
@@ -135,6 +138,7 @@ fn run_command(args: &[String]) -> u8 {
         print!("{}", help::command(name).unwrap_or_default());
         return 0;
     }
+    // docs: if-change(docs/tools/cli.md#command-table)
     let code = match name.as_str() {
         "build" => build_command(rest),
         "test" => test_command(rest),
@@ -164,6 +168,7 @@ fn run_command(args: &[String]) -> u8 {
             USAGE
         }
     };
+    // docs: end
     // `--timings`' table, once the command's done.
     if let Some(table) = temper_frontend::timings::report() {
         eprint!("{table}");
@@ -210,8 +215,9 @@ struct Flags {
 }
 
 /// Each option: its long name, its short one if any, and whether it
-/// takes a value.
+/// takes a value; the REPL's own last.
 const OPTIONS: [(&str, Option<&str>, bool); 22] = [
+    // docs: if-change(docs/tools/cli.md#option-table)
     ("std", None, true),
     ("workroot", Some("w"), true),
     ("ignorefile", Some("ign"), true),
@@ -226,14 +232,16 @@ const OPTIONS: [(&str, Option<&str>, bool); 22] = [
     ("tokens", None, true),
     ("fuel", None, true),
     ("timeout", None, true),
+    ("check", None, false),
+    ("timings", None, false),
+    // docs: next-if-change(docs/tools/repl.md#repl-options)
+    ("no-workroot", None, false),
     ("exec-before", Some("e"), true),
     ("separator", None, true),
     ("prompt", None, true),
     ("color", None, true),
     ("no-history", None, false),
-    ("no-workroot", None, false),
-    ("timings", None, false),
-    ("check", None, false),
+    // docs: end
 ];
 
 /// Parses a command's arguments, allowing the options in `allowed` (by
@@ -329,10 +337,11 @@ impl Flags {
     }
 
     /// The work root: `-w`'s, or else found from `from`, as Kotlin's
-    /// default is from the current directory.
+    /// default is from the current directory; `/`-separated either way,
+    /// as messages name it.
     fn root(&self, sources: &Sources, from: &str) -> String {
         match &self.workroot {
-            Some(root) => root.clone(),
+            Some(root) => slashed(root),
             None => work_root(sources, from),
         }
     }
@@ -681,7 +690,7 @@ fn init_command(args: &[String]) -> u8 {
             println!(
                 "Initialized new Temper project \"{}\" in {}",
                 made.name,
-                made.dir.display()
+                slashed_path(&made.dir)
             );
             0
         }
@@ -751,7 +760,7 @@ fn fmt_command(args: &[String]) -> u8 {
         } else {
             eprintln!(
                 "temper fmt: {} isn't a .temper or .temper.md file",
-                path.display()
+                slashed_path(path)
             );
             return USAGE;
         }
@@ -770,7 +779,7 @@ fn fmt_command(args: &[String]) -> u8 {
                     std::io::ErrorKind::InvalidData => "isn't UTF-8 text".to_string(),
                     _ => why.to_string(),
                 };
-                eprintln!("temper fmt: {}: {why}", file.display());
+                eprintln!("temper fmt: {}: {why}", slashed_path(file));
                 failed = true;
                 continue;
             }
@@ -798,7 +807,7 @@ fn fmt_command(args: &[String]) -> u8 {
                 eprintln!(
                     "temper fmt: {}: internal error (a bug in temper fmt, not in your code): \
                      {why}; left as written",
-                    file.display()
+                    slashed_path(file)
                 );
                 failed = true;
                 continue;
@@ -809,19 +818,19 @@ fn fmt_command(args: &[String]) -> u8 {
             Ok(_) if flags.check => {
                 unformatted += 1;
                 // A reader that stopped, as `head` does, needs no more.
-                if writeln!(stdout, "{}", file.display()).is_err() {
+                if writeln!(stdout, "{}", slashed_path(file)).is_err() {
                     return FAILED;
                 }
                 failed = true;
             }
             Ok(formatted) => {
                 if let Err(why) = replace_file(file, &formatted) {
-                    eprintln!("temper fmt: {}: {why}", file.display());
+                    eprintln!("temper fmt: {}: {why}", slashed_path(file));
                     failed = true;
                 }
             }
             Err(why) => {
-                eprintln!("temper fmt: {}: {why}", file.display());
+                eprintln!("temper fmt: {}: {why}", slashed_path(file));
                 failed = true;
             }
         }
@@ -943,7 +952,7 @@ impl Walk<'_> {
         let read = match std::fs::read_dir(dir) {
             Ok(entries) => entries,
             Err(why) => {
-                eprintln!("temper fmt: {}: {why}", dir.display());
+                eprintln!("temper fmt: {}: {why}", slashed_path(dir));
                 return false;
             }
         };
@@ -965,7 +974,10 @@ impl Walk<'_> {
                         };
                         if wanted {
                             let path = dir.join(&name);
-                            eprintln!("temper fmt: {}: a name that isn't UTF-8", path.display());
+                            eprintln!(
+                                "temper fmt: {}: a name that isn't UTF-8",
+                                slashed_path(&path)
+                            );
                             ok = false;
                         }
                         None

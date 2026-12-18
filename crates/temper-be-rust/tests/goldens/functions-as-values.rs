@@ -20,19 +20,22 @@ pub(crate) fn hello(how: impl ToArcString) {
     println!("Called {how}!");
 }
 
-pub(crate) fn call_it(f: Arc<dyn Fn(Arc<String>) + Send + Sync>) {
+/// Parameters: `s`.
+pub(crate) type StringSink = Arc<dyn Fn(Arc<String>) + Send + Sync>;
+
+pub(crate) fn call_it(f: StringSink) {
     f(Arc::new("by a function".to_string()));
 }
 
 struct DelayedFunctionStruct {
-    f: Arc<dyn Fn(Arc<String>) + Send + Sync>,
+    f: StringSink,
 }
 
 #[derive(Clone)]
 pub(crate) struct DelayedFunction(Arc<DelayedFunctionStruct>);
 
 impl DelayedFunction {
-    pub fn new(f: Arc<dyn Fn(Arc<String>) + Send + Sync>) -> DelayedFunction {
+    pub fn new(f: StringSink) -> DelayedFunction {
         DelayedFunction(Arc::new(DelayedFunctionStruct { f }))
     }
 

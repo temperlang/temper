@@ -57,7 +57,7 @@ Three callers use it:
 - the playground's wasm ([`run`](../../../crates/temper-wasm/src/lib.rs)),
   with a step budget;
 - [`run-temper`](../../../crates/temper-frontend/src/bin/run-temper.rs),
-  which `compat/check_functional.py` and the benchmarks drive.
+  which `compat/check_functional.py` and the stats workflow drive.
 
 ## Decisions
 
@@ -494,9 +494,10 @@ would give.
 
 ## Speed and size
 
-`compat/bench_interp.py` measures loops, calls, closures, and `fib`
-against Kotlin's warm JVM: 7–15 times faster before flat frames, and
-flat frames cut the cost of a call or loop turn by about two thirds
+On the loops, calls, closures, and `fib` in `benchmarks/interp/`, the
+interpreter was 7–15 times faster than Kotlin's on a warm JVM before
+flat frames (measured by a comparison script since removed with Kotlin
+Temper), and flat frames cut the cost of a call or loop turn by about two thirds
 ([size-and-speed.md](../../../notes/size-and-speed.md), "Interpreter").
 On Ordable's property tests, the interpreter roughly matches Python's
 generated code and takes 2–3 times Lua's time. Peak memory for a test

@@ -1,113 +1,113 @@
 tmpl 1 model 1 library indices 0.0.0
 
-uses `temper-core`#2 0.0.0-alpha.0.0 {
-  interface StringIndexOption#3 {
-    connected operator("<=>") method compareTo#27(other: StringIndexOption#3): Int32;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface StringIndexOption {
+    connected operator("<=>") method compareTo(other: StringIndexOption): Int32;
   }
-  class StringIndex#13 extends StringIndexOption#3 {
-    connected static let none#21: NoStringIndex#22;
+  class StringIndex extends StringIndexOption {
+    connected static let none: NoStringIndex;
   }
-  class String#15 {
-    connected static let begin#16: StringIndex#13;
-    connected method hasIndex#18(index: StringIndex#13): Boolean;
-    connected method get#19(index: StringIndex#13): Int32;
-    connected method next#20(index: StringIndex#13): StringIndex#13;
-    connected static fromCodePoint#32(codePoint: Int32): String throws Bubble;
-    connected method slice#66(begin: StringIndex#13, end: StringIndex#13): String;
-    connected get end#67(): StringIndex#13;
+  class String {
+    connected static let begin: StringIndex;
+    connected method hasIndex(index: StringIndex): Boolean;
+    connected method get(index: StringIndex): Int32;
+    connected method next(index: StringIndex): StringIndex;
+    connected static fromCodePoint(codePoint: Int32): String throws Bubble;
+    connected method slice(begin: StringIndex, end: StringIndex): String;
+    connected get end(): StringIndex;
   }
-  class NoStringIndex#22 extends StringIndexOption#3 {}
-  interface Console#29 {
-    connected method log#30(message: String): Void;
+  class NoStringIndex extends StringIndexOption {}
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class List#47<T#48> extends Listed#49<T#48> {
-    connected get length#51(): Int32;
-    connected method get#52(index: Int32): T#48;
+  class List<T> extends Listed<T> {
+    connected get length(): Int32;
+    connected method get~2(index: Int32): T;
   }
-  interface Listed#49<T#50> {}
-  class StringBuilder#58 {
-    connected constructor constructor#60(): StringBuilder#58;
-    connected method append#61(substring: String): Void;
-    connected get end#63(): StringIndex#13;
-    connected method toString#65(): String;
+  interface Listed<T~2> {}
+  class StringBuilder {
+    connected constructor constructor(): StringBuilder;
+    connected method append(substring: String): Void;
+    connected get end~2(): StringIndex;
+    connected method toString(): String;
   }
-  connected fn getConsole#68(name?: String): Console#29;
+  connected fn getConsole(name?: String): Console;
 }
 
-module indices#0 {
-  let ~console#31: Console#29;
+module indices {
+  let ~console: Console;
 
-  fn indexOfChar#1(s#11: String, c#12: Int32): StringIndexOption#3 {
-    var i#14: StringIndex#13 = begin#16;
-    ~loop#17: while (s#11.hasIndex#18(i#14)) {
-      if (%Int32.eq(s#11.get#19(i#14), c#12)) {
-        return (upcast(i#14)): StringIndexOption#3;
+  fn indexOfChar(s: String, c: Int32): StringIndexOption {
+    var i: StringIndex = begin;
+    ~loop: while (s.hasIndex(i)) {
+      if (%Int32.eq(s.get(i), c)) {
+        return (upcast(i)): StringIndexOption;
       }
-      i#14 = s#11.next#20(i#14);
+      i = s.next(i);
     }
-    return (upcast(none#21)): StringIndexOption#3;
+    return (upcast(none)): StringIndexOption;
   }
 
-  fn comparePositions#4(s#23: String, a#24: Int32, b#25: Int32): Void {
-    let delta#26: Int32 = indexOfChar#1(s#23, a#24).compareTo#27(indexOfChar#1(s#23, b#25));
-    let relPos#28: String = (if (%Int32.lt(delta#26, 0)) "before" else (if (%Int32.eq(delta#26, 0)) "at" else "after"): String): String;
-    ~console#31.log#30(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("'", (orelse(fromCodePoint#32(a#24)^, "?")): String), "' is "), relPos#28), " '"), (orelse(fromCodePoint#32(b#25)^, "?")): String), "' in \""), s#23), "\"."));
+  fn comparePositions(s~2: String, a: Int32, b: Int32): Void {
+    let delta: Int32 = indexOfChar(s~2, a).compareTo(indexOfChar(s~2, b));
+    let relPos: String = (if (%Int32.lt(delta, 0)) "before" else (if (%Int32.eq(delta, 0)) "at" else "after"): String): String;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("'", (orelse(fromCodePoint(a)^, "?")): String), "' is "), relPos), " '"), (orelse(fromCodePoint(b)^, "?")): String), "' in \""), s~2), "\"."));
   }
 
-  fn has0#5(s#33: String, c#34: Int32): Boolean {
-    return is(indexOfChar#1(s#33, c#34), StringIndex#13);
+  fn has0(s~3: String, c~2: Int32): Boolean {
+    return is(indexOfChar(s~3, c~2), StringIndex);
   }
 
-  fn has1#6(s#35: String, c#36: Int32): Boolean {
-    let i#37: StringIndexOption#3 = indexOfChar#1(s#35, c#36);
-    return is(i#37, StringIndex#13);
+  fn has1(s~4: String, c~3: Int32): Boolean {
+    let i~2: StringIndexOption = indexOfChar(s~4, c~3);
+    return is(i~2, StringIndex);
   }
 
-  fn has2#7(s#38: String, c#39: Int32): Boolean {
-    let i#40: StringIndexOption#3 = indexOfChar#1(s#38, c#39);
-    return %Boolean.not(is(i#40, NoStringIndex#22));
+  fn has2(s~5: String, c~4: Int32): Boolean {
+    let i~3: StringIndexOption = indexOfChar(s~5, c~4);
+    return %Boolean.not(is(i~3, NoStringIndex));
   }
 
-  fn has3#8(s#41: String, c#42: Int32): Boolean {
-    let i#43: StringIndexOption#3 = indexOfChar#1(s#41, c#42);
-    return (orelse((value { (as(i#43)^): StringIndex#13; true }): Boolean, false)): Boolean;
+  fn has3(s~6: String, c~5: Int32): Boolean {
+    let i~4: StringIndexOption = indexOfChar(s~6, c~5);
+    return (orelse((value { (as(i~4)^): StringIndex; true }): Boolean, false)): Boolean;
   }
 
-  fn has4#9(s#44: String, c#45: Int32): Boolean {
-    let i#46: StringIndexOption#3 = indexOfChar#1(s#44, c#45);
-    return (orelse((value { (as(i#46)^): NoStringIndex#22; false }): Boolean, true)): Boolean;
+  fn has4(s~7: String, c~6: Int32): Boolean {
+    let i~5: StringIndexOption = indexOfChar(s~7, c~6);
+    return (orelse((value { (as(i~5)^): NoStringIndex; false }): Boolean, true)): Boolean;
   }
 
-  let s#10: String;
+  let s~8: String;
 
   init {
-    init ~console#31 = getConsole#68(omitted);
-    comparePositions#4("cookie", 99, 105);
-    comparePositions#4("cookie", 107, 111);
-    comparePositions#4("cookie", 107, 107);
-    comparePositions#4("cookie", 120, 99);
-    comparePositions#4("cookie", 101, 120);
-    comparePositions#4("cookie", 120, 121);
-    init s#10 = "cookie";
+    init ~console = getConsole(omitted);
+    comparePositions("cookie", 99, 105);
+    comparePositions("cookie", 107, 111);
+    comparePositions("cookie", 107, 107);
+    comparePositions("cookie", 120, 99);
+    comparePositions("cookie", 101, 120);
+    comparePositions("cookie", 120, 121);
+    init s~8 = "cookie";
     {
-      let ~list#53: List#47<Int32> = (list(111, 105, 122)): List#47<Int32>;
-      let ~length#54: Int32 = ~list#53.length#51();
-      var ~i#55: Int32 = 0;
-      ~loop#56: while (%Int32.lt(~i#55, ~length#54)) {
-        let c#57: Int32 = ~list#53.get#52(~i#55);
-        ~i#55 = %Int32.add(~i#55, 1);
-        ~console#31.log#30(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("'", (orelse(fromCodePoint#32(c#57)^, "?")): String), "' in \""), s#10), "\": "), (if (has0#5(s#10, c#57)) "y" else "n"): String), ", "), (if (has1#6(s#10, c#57)) "y" else "n"): String), ", "), (if (has2#7(s#10, c#57)) "y" else "n"): String), ", "), (if (has3#8(s#10, c#57)) "y" else "n"): String), ", "), (if (has4#9(s#10, c#57)) "y" else "n"): String));
+      let ~list: List<Int32> = (list(111, 105, 122)): List<Int32>;
+      let ~length: Int32 = ~list.length();
+      var ~i: Int32 = 0;
+      ~loop~2: while (%Int32.lt(~i, ~length)) {
+        let c~7: Int32 = ~list.get~2(~i);
+        ~i = %Int32.add(~i, 1);
+        ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("'", (orelse(fromCodePoint(c~7)^, "?")): String), "' in \""), s~8), "\": "), (if (has0(s~8, c~7)) "y" else "n"): String), ", "), (if (has1(s~8, c~7)) "y" else "n"): String), ", "), (if (has2(s~8, c~7)) "y" else "n"): String), ", "), (if (has3(s~8, c~7)) "y" else "n"): String), ", "), (if (has4(s~8, c~7)) "y" else "n"): String));
       }
     }
     {
-      let stringBuilder#59: StringBuilder#58 = new constructor#60();
-      stringBuilder#59.append#61("Hello");
-      stringBuilder#59.append#61(",");
-      let afterComma#62: StringIndex#13 = stringBuilder#59.end#63();
-      stringBuilder#59.append#61(" World!");
-      let str#64: String = stringBuilder#59.toString#65();
-      ~console#31.log#30(str#64.slice#66(begin#16, afterComma#62));
-      ~console#31.log#30(str#64.slice#66(afterComma#62, str#64.end#67()));
+      let stringBuilder: StringBuilder = new constructor();
+      stringBuilder.append("Hello");
+      stringBuilder.append(",");
+      let afterComma: StringIndex = stringBuilder.end~2();
+      stringBuilder.append(" World!");
+      let str: String = stringBuilder.toString();
+      ~console.log(str.slice(begin, afterComma));
+      ~console.log(str.slice(afterComma, str.end()));
     }
   }
 }

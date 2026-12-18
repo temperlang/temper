@@ -434,6 +434,7 @@ struct Reader<'a> {
 }
 
 impl Reader<'_> {
+    // docs: if-change(docs/backends/README.md#config-rules)
     /// Reads an export's value into what its config says; one of a class
     /// set `twice` is checked, but not kept.
     fn read(&self, key: &str, value: Option<Val>, place: &Place, twice: bool, said: &mut Said) {
@@ -523,6 +524,7 @@ impl Reader<'_> {
             }
         }
     }
+    // docs: end
 }
 
 /// What's wrong with a string the config exports, if anything. Package

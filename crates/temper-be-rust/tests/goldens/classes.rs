@@ -627,9 +627,10 @@ pub(crate) fn shape(x: Shape) -> Shape {
     x.clone()
 }
 
-pub(crate) fn compared(
-    eq: Arc<dyn Fn(Option<Loose>, Option<Loose>) -> bool + Send + Sync>,
-) -> Arc<String> {
+/// Parameters: `a`, `b`.
+pub(crate) type LooseEq = Arc<dyn Fn(Option<Loose>, Option<Loose>) -> bool + Send + Sync>;
+
+pub(crate) fn compared(eq: LooseEq) -> Arc<String> {
     let ns: temper_core::List<i32> = Arc::new(vec![0, 1, -1, 2]);
     let out: temper_core::ListBuilder<Arc<String>> = temper_core::listed::new_builder();
     {

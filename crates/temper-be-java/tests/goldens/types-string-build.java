@@ -7,6 +7,11 @@ import temper.core.Core.Console;
 public final class BuildGlobal {
     private BuildGlobal() {}
 
+    static String spaced(StringBuilder b, String s) {
+        b.append(" ");
+        return s;
+    }
+
     static {
         Console console = Core.getConsole(Logger.getLogger("build"));
         StringBuilder builder = new StringBuilder();
@@ -57,5 +62,16 @@ public final class BuildGlobal {
         StringBuilderOwner owner = new StringBuilderOwner(new StringBuilder());
         owner.builder.append("Hi from inside.");
         console.log(owner.builder.toString());
+        builder.setLength(0);
+        builder.append("a");
+        builder.append(spaced(builder, "b"));
+        String cd = "cd";
+        Core.stringBuilderAppendBetween(builder, spaced(builder, cd), 0, cd.length());
+        console.log("[" + builder.toString() + "]");
+        Joiner joiner = new Joiner(new StringBuilder());
+        joiner.add("x");
+        joiner.add("y");
+        joiner.add("z");
+        console.log("[" + joiner.parts.toString() + "]");
     }
 }

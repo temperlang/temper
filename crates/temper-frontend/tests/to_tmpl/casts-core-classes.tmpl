@@ -1,75 +1,75 @@
 tmpl 1 model 1 library `core-classes` 0.0.0
 
-uses std#4 0.0.0-alpha.0.0 {
-  module collections#5 {
-    connected class BitVector#6 {
-      connected constructor constructor#16(capacity: Int32): BitVector#6;
+uses std 0.0.0-alpha.0.0 {
+  module collections {
+    connected class BitVector {
+      connected constructor constructor(capacity: Int32): BitVector;
     }
-    connected class Queue#36<T#37> {
-      connected constructor constructor#38(): Queue#36<T#37>;
+    connected class Queue<T> {
+      connected constructor constructor~2(): Queue<T>;
     }
   }
 }
 
-uses `temper-core`#8 0.0.0-alpha.0.0 {
-  class List#9<T#10> extends Listed#11<T#10> {}
-  interface Listed#11<T#12> {}
-  interface Console#17 {
-    connected method log#18(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class List<T~2> extends Listed<T~2> {}
+  interface Listed<T~3> {}
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Pair#20<K#21, V#22> {
-    connected constructor constructor#23(key: K#21, value: V#22): Pair#20<K#21, V#22>;
+  class Pair<K, V> {
+    connected constructor constructor~3(key: K, value: V): Pair<K, V>;
   }
-  class Map#24<K#25 extends MapKey#27<K#25>, V#26> extends Mapped#29<K#25, V#26> {
-    connected constructor constructor#32(entries: List#9<Pair#20<K#25, V#26>>): Map#24<K#25, V#26>;
+  class Map<K~2 extends MapKey<K~2>, V~2> extends Mapped<K~2, V~2> {
+    connected constructor constructor~4(entries: List<Pair<K~2, V~2>>): Map<K~2, V~2>;
   }
-  interface MapKey#27<EQ#28> {}
-  interface Mapped#29<K#30 extends MapKey#27<K#30>, V#31> {}
-  class ListBuilder#33<T#34> extends Listed#11<T#34> {
-    connected constructor constructor#35(): ListBuilder#33<T#34>;
+  interface MapKey<EQ> {}
+  interface Mapped<K~3 extends MapKey<K~3>, V~3> {}
+  class ListBuilder<T~4> extends Listed<T~4> {
+    connected constructor constructor~5(): ListBuilder<T~4>;
   }
-  class Boolean#40 {
-    connected method toString#41(): String;
+  class Boolean {
+    connected method toString(): String;
   }
-  connected fn getConsole#42(name?: String): Console#17;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `core-classes`#0 {
-  let ~console#19: Console#17;
+module `core-classes` {
+  let ~console: Console;
 
-  class Thing#1 {
-    constructor constructor#2(): Thing#1 {}
+  class Thing {
+    constructor constructor~6(): Thing {}
   }
 
-  fn describe#3(x#15: AnyValue): String {
-    if (is(x#15, Thing#1)) {
+  fn describe(x: AnyValue): String {
+    if (is(x, Thing)) {
       return "thing";
     }
-    return (orelse((value { (as(x#15)^): Thing#1; "thing, as" }): String, "other")): String;
+    return (orelse((value { (as(x)^): Thing; "thing, as" }): String, "other")): String;
   }
 
-  let bits#7: BitVector#6;
+  let bits: BitVector;
 
-  let ints#13: List#9<Int32>;
+  let ints: List<Int32>;
 
-  fn isThing#14(x#39: AnyValue): Boolean {
-    return is(x#39, Thing#1);
+  fn isThing(x~2: AnyValue): Boolean {
+    return is(x~2, Thing);
   }
 
   init {
-    init ~console#19 = getConsole#42(omitted);
-    init bits#7 = new constructor#16(8);
-    init ints#13 = (list(1, 2)): List#9<Int32>;
-    ~console#19.log#18(describe#3((upcast(new constructor#2())): AnyValue));
-    ~console#19.log#18(describe#3((upcast(new constructor#23<String, Int32>("a", 1))): AnyValue));
-    ~console#19.log#18(describe#3((upcast(bits#7)): AnyValue));
-    ~console#19.log#18(describe#3((upcast("s")): AnyValue));
-    ~console#19.log#18(describe#3((upcast(1)): AnyValue));
-    ~console#19.log#18(describe#3((upcast(ints#13)): AnyValue));
-    ~console#19.log#18(describe#3((upcast(new constructor#32<String, Int32>((list(new constructor#23<String, Int32>("m", 2))): List#9<Pair#20<String, Int32>>))): AnyValue));
-    ~console#19.log#18(describe#3((upcast(new constructor#35<Int32>())): AnyValue));
-    ~console#19.log#18(describe#3((upcast(new constructor#38<Int32>())): AnyValue));
-    ~console#19.log#18(isThing#14((upcast(new constructor#2())): AnyValue).toString#41());
-    ~console#19.log#18(isThing#14((upcast(bits#7)): AnyValue).toString#41());
+    init ~console = getConsole(omitted);
+    init bits = new constructor(8);
+    init ints = (list(1, 2)): List<Int32>;
+    ~console.log(describe((upcast(new constructor~6())): AnyValue));
+    ~console.log(describe((upcast(new constructor~3<String, Int32>("a", 1))): AnyValue));
+    ~console.log(describe((upcast(bits)): AnyValue));
+    ~console.log(describe((upcast("s")): AnyValue));
+    ~console.log(describe((upcast(1)): AnyValue));
+    ~console.log(describe((upcast(ints)): AnyValue));
+    ~console.log(describe((upcast(new constructor~4<String, Int32>((list(new constructor~3<String, Int32>("m", 2))): List<Pair<String, Int32>>))): AnyValue));
+    ~console.log(describe((upcast(new constructor~5<Int32>())): AnyValue));
+    ~console.log(describe((upcast(new constructor~2<Int32>())): AnyValue));
+    ~console.log(isThing((upcast(new constructor~6())): AnyValue).toString());
+    ~console.log(isThing((upcast(bits)): AnyValue).toString());
   }
 }

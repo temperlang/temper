@@ -8,7 +8,7 @@ output it should give, checked in beside it.
 
 | In Kotlin Temper | Here |
 |---|---|
-| Lexer and parser tests | `.cases` files in `temper-syntax`: `tests/*.cases` for tokens ([`lex.rs`](../../crates/temper-syntax/tests/lex.rs)), `tests/parse/` for trees, `tests/ast/` for the grammar step, and `tests/module/` for what comes after it. `compat/check_lex.py`, `check_parse.py`, and `check_ast.py` compare the same inputs with Kotlin Temper |
+| Lexer and parser tests | `.cases` files in `temper-syntax`: `tests/*.cases` for tokens ([`lex.rs`](../../crates/temper-syntax/tests/lex.rs)), `tests/parse/` for trees, `tests/ast/` for the grammar step, and `tests/module/` for what comes after it |
 | Stage tests (`frontend/src/commonTest/resources/.../stage-tests/`) | `.cases` files in `temper-frontend`'s `tests/settle/` ([`settle.rs`](../../crates/temper-frontend/tests/settle.rs)): names, macros, and builtins; typing in `types.cases`, `class-types.cases`, `flow.cases`, and `fields-first.cases`; the interpreter in `run.cases`. A new `.cases` file there is picked up as it is |
 | The functional test suite (`functional-test-suite/src/commonMain/resources/`) | The same tests, begun as Kotlin's, in [`temper-funtests`'s `cases/`](../../crates/temper-funtests/cases/config.temper.md), which that crate reads. `compat/check_functional.py` runs them all on the interpreter |
 | A backend's functional tests (`PyFunctionalTest` and the like) | The functional tests a backend covers, by the groups in [`temper-be-testkit`](../../crates/temper-be-testkit/src/lib.rs) (`CLASSES`, `NULLABLES`, …), with a golden per test in the backend crate's `tests/goldens/` |
@@ -54,6 +54,29 @@ review the diff:
     UPDATE_SNAPSHOTS=1 cargo test -p temper-be-py
 
 `REPL_DOCS_FIX=1` does the same for the docs' REPL transcripts.
+
+The syntax and settle cases show where each diagnostic, comment, and
+jump target is by the source text it spans, not by byte offsets, so
+editing one part of a case doesn't rewrite the expectations for the
+rest: ``error `sign("x")`#2: message``, ``(Break @`while (b) { f() }`)``. The text is escaped to one line (`\n`,
+`` \` ``), and over 40 characters keeps its first 24 and last 12 around
+`…`. `#n` appears only when the same text occurs more than once (as
+whole words, if the span is one), saying which. An empty span is
+``before `text` ``, the rest of its line, or `at end`
+([`print::quote_span`](../../crates/temper-syntax/src/print.rs)). The
+lexer cases keep byte offsets, as their tokens' spans are what they
+test.
+
+Settled trees, in the settle and REPL cases, name locals without
+numbers for the same reason: a local goes bare, `^x` where it's
+declared and `x` where it's used, unless another symbol in the case
+has its name. Then the second and later, in the order the tree
+declares them, are `x~2`, `x~3`, …, as in
+[tmpl goldens](detail/05-tmpl.md#goldens-without-ids); a builtin of
+that name, always bare, comes first. Compiler temporaries count apart
+by name, always numbered: `t#1`, `t#2`
+([`print`](../../crates/temper-frontend/src/print.rs),
+[`symbols.cases`](../../crates/temper-frontend/tests/settle/symbols.cases)).
 
 ## Running some of the tests
 

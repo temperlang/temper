@@ -41,7 +41,7 @@ mod strings;
 
 use crate::builtins::{Builtin, Constant, Function, TYPES};
 use crate::core::{
-    self, CLASS_CONNECTED, CLASS_INTERFACE, MEMBER_CONNECTED, MEMBER_OPERATOR_CMP,
+    self, CLASS_CONNECTED, CLASS_FUN, CLASS_INTERFACE, MEMBER_CONNECTED, MEMBER_OPERATOR_CMP,
     MEMBER_OPERATOR_EQ, MEMBER_PRIVATE, MEMBER_STATIC, ROLE_CONSTRUCTOR, ROLE_GETTER, ROLE_MASK,
     ROLE_METHOD, ROLE_PARAM, ROLE_SETTER,
 };
@@ -841,6 +841,7 @@ impl Interp<'_> {
         };
         match function {
             Val::Fn(ref closure) => self.call(s, closure.node, closure.captures.clone(), args),
+            // docs: if-change(docs/language/builtins.md#fn-new)
             Val::Builtin(Function::New) => match args.split_first() {
                 Some((Val::Class(class), rest)) => self.construct(s, class.clone(), rest.to_vec()),
                 Some((Val::BuiltinType(t), [])) if TYPES[*t as usize] == "ListBuilder" => {
@@ -867,8 +868,14 @@ impl Interp<'_> {
                 Some((Val::BuiltinType(t), [])) if TYPES[*t as usize] == "PromiseBuilder" => {
                     Ok(Val::PromiseBuilder(Rc::default()))
                 }
+                // A conversion to core's `@fun` interface, as `Mapper(f)`,
+                // gives the same value.
+                Some((Val::BuiltinType(t), [f])) if crate::typing::is_core_fun_interface(*t) => {
+                    Ok(f.clone())
+                }
                 _ => Err(fail("new needs a class")),
             },
+            // docs: next-if-change(docs/language/builtins.md#fn-as, #fn-is)
             Val::Builtin(f @ (Function::As | Function::Is)) => {
                 let [value, ty] =
                     <[Val; 2]>::try_from(args).map_err(|_| fail("Expected a value and a type"))?;
@@ -886,6 +893,10 @@ impl Interp<'_> {
                     }
                     (_, Val::Class(_)) => false,
                     (_, Val::BuiltinType(t)) => is_builtin_type(&value, TYPES[*t as usize]),
+                    // A type parameter or a function type, not made
+                    // nullable, as `x as T` for an `x: T?`, which bubbles
+                    // for null as backends' checks do.
+                    (Val::Null, Val::Type) => false,
                     _ => true,
                 };
                 match f {
@@ -894,6 +905,7 @@ impl Interp<'_> {
                     _ => Err(Abrupt::Fail(None)),
                 }
             }
+            // docs: end
             // Interpolated objects are their `toString()`.
             Val::Builtin(Function::Cat) if args.iter().any(|a| matches!(a, Val::Object(_))) => {
                 let to_string = s
@@ -912,6 +924,7 @@ impl Interp<'_> {
                 }
                 self.builtin(Function::Cat, parts)
             }
+            // docs: if-change(docs/language/builtins.md#op-eq, #op-cmp)
             // `a == b` and `a <=> b`, and so `a < b` and the like, call
             // `a`'s method marked `@operator`, if it has one; `a == null`
             // is a null check.
@@ -926,10 +939,12 @@ impl Interp<'_> {
             ) if matches!(*args, [Val::Object(_), ref b] if !matches!(b, Val::Null)) => {
                 self.class_operator(s, f, args)
             }
+            // docs: next-if-change(docs/language/builtins.md#fn-dopure)
             Val::Builtin(Function::DoPure) => match <[Val; 1]>::try_from(args) {
                 Ok([f]) => self.apply(s, f, Vec::new()),
                 Err(_) => Err(fail("doPure takes a function")),
             },
+            // docs: end
             Val::Builtin(Function::Async) => self.start_async(s, args),
             Val::Connected(decl) => self.connected_function(s, decl, args),
             Val::Callout(ref callouts) => compile_time::call_callout(callouts, args),
@@ -1018,7 +1033,9 @@ impl Interp<'_> {
             (Index, [Val::ListBuilder(items), Val::Int(i)]) => list_get(&items.borrow(), *i),
             (Index, [Val::Str(text), Val::StringIndex(i)]) => strings::get(text, *i),
             (Index, [map @ (Val::Map(_) | Val::MapBuilder(_)), key]) => maps::get(map, key),
+            // docs: if-change(docs/language/builtins.md#fn-char)
             (Char, parts) => strings::char_tag(parts),
+            // docs: end
             (Raw, [Val::List(parts), Val::List(values)]) => {
                 let mut text = String::new();
                 for (i, part) in parts.iter().enumerate() {
@@ -1029,15 +1046,20 @@ impl Interp<'_> {
                 }
                 Ok(Val::Str(text.into()))
             }
+            // docs: if-change(docs/language/builtins.md#fn-ignore)
             (Ignore, [_]) => Ok(Val::Void),
+            // docs: end
             (Empty, []) => Ok(Val::Empty),
             (DoneResult, []) => Ok(Val::DoneResult),
+            // docs: if-change(docs/language/builtins.md#fn-getconsole)
             // Every console logs alike here, whatever its name.
             (GetConsole, [] | [Val::Str(_)]) => Ok(Val::Console),
+            // docs: next-if-change(docs/language/builtins.md#op-cmp)
             (Cmp, [a, b]) => {
                 let ordering = compare(a, b).ok_or_else(|| fail("Can't compare these"))?;
                 Ok(Val::Int(ordering as i32))
             }
+            // docs: next-if-change(docs/language/builtins.md#fn-cat)
             (Cat, parts) => {
                 let mut text = String::new();
                 for part in parts {
@@ -1045,13 +1067,19 @@ impl Interp<'_> {
                 }
                 Ok(Val::Str(text.into()))
             }
+            // docs: next-if-change(docs/language/builtins.md#op-not)
             (Not, [Val::Bool(b)]) => Ok(Val::Bool(!b)),
+            // docs: next-if-change(docs/language/builtins.md#op-sub)
             (Sub, [Val::Int(n)]) => Ok(Val::Int(n.wrapping_neg())),
             (Sub, [Val::Int64(n)]) => Ok(Val::Int64(n.wrapping_neg())),
             (Sub, [Val::Float(n)]) => Ok(Val::Float(-n)),
-            (Add, [Val::Int(n)]) => Ok(Val::Int(*n)),
+            // docs: next-if-change(docs/language/builtins.md#op-add)
+            // Unary `+`, which only numbers take, is its operand.
+            (Add, [n @ (Val::Int(_) | Val::Int64(_) | Val::Float(_))]) => Ok(n.clone()),
+            // docs: next-if-change(docs/language/builtins.md#op-bitnot)
             (BitNot, [Val::Int(n)]) => Ok(Val::Int(!n)),
             (BitNot, [Val::Int64(n)]) => Ok(Val::Int64(!n)),
+            // docs: next-if-change(docs/language/builtins.md#op-shl, #op-shr, #op-ushr)
             // Shift distances wrap at the width, as in Java; an `Int64`'s is an `Int`.
             (Shl | Shr | UShr, [Val::Int(a), Val::Int(b)]) => Ok(Val::Int(match f {
                 Shl => a.wrapping_shl(*b as u32),
@@ -1063,8 +1091,10 @@ impl Interp<'_> {
                 Shr => a.wrapping_shr(*b as u32),
                 _ => (*a as u64).wrapping_shr(*b as u32) as i64,
             })),
+            // docs: next-if-change(docs/language/builtins.md#op-eq, #op-ne)
             (Eq, [a, b]) => Ok(Val::Bool(equal(a, b))),
             (Ne, [a, b]) => Ok(Val::Bool(!equal(a, b))),
+            // docs: next-if-change(docs/language/builtins.md#op-lt, #op-le, #op-gt, #op-ge)
             (Lt | Le | Gt | Ge, [a, b]) => {
                 let ordering = compare(a, b).ok_or_else(|| fail("Can't compare these"))?;
                 Ok(Val::Bool(match f {
@@ -1074,15 +1104,19 @@ impl Interp<'_> {
                     _ => ordering.is_ge(),
                 }))
             }
+            // docs: end
             // `i32::MIN / -1` overflows `i32` but not `i64`, and wraps back.
             (_, [Val::Int(a), Val::Int(b)]) => {
                 int_op(f, *a as i64, *b as i64).map(|n| Val::Int(n as i32))
             }
             (_, [Val::Int64(a), Val::Int64(b)]) => int_op(f, *a, *b).map(Val::Int64),
+            // docs: if-change(docs/language/builtins.md#op-div, #op-rem)
             // Like integers', and unlike IEEE 754's, float division fails
             // for a zero divisor.
             (Div | Mod, [Val::Float(_), Val::Float(b)]) if *b == 0.0 => Err(Abrupt::Fail(None)),
+            // docs: next-if-change(docs/language/builtins.md#op-pow)
             (Pow, [Val::Float(a), Val::Float(b)]) => Ok(Val::Float(a.powf(*b))),
+            // docs: next-if-change(docs/language/builtins.md#op-add, #op-sub, #op-mul, #op-div, #op-rem)
             (Add | Sub | Mul | Div | Mod, [Val::Float(a), Val::Float(b)]) => {
                 Ok(Val::Float(match f {
                     Add => a + b,
@@ -1092,7 +1126,9 @@ impl Interp<'_> {
                     _ => a % b,
                 }))
             }
+            // docs: next-if-change(docs/language/builtins.md#fn-panic)
             (Panic, _) => Err(Abrupt::Panic("panic()".into())),
+            // docs: end
             _ => Err(fail(format!(
                 "Can't apply {} to these arguments",
                 Builtin::Function(f).name()
@@ -1283,8 +1319,9 @@ fn no_method(object: &Val, name: &str) -> R {
 }
 
 impl Interp<'_> {
-    /// `List` and `ListBuilder` methods, which may call back. Callbacks
-    /// get a snapshot of a builder's items, so they may change it.
+    /// `List` and `ListBuilder` methods, which may call back. Walks hold
+    /// no borrow of a builder's items while a callback runs, so it may
+    /// change them.
     fn list_method(&mut self, s: &Settled, this: &Val, name: &str, args: Vec<Val>) -> R {
         if let Val::ListBuilder(builder) = this {
             if BUILDER_METHODS.contains(&name) {
@@ -1334,33 +1371,40 @@ impl Interp<'_> {
             }
             _ => {}
         }
-        let items = snapshot(this);
+        // Walks read item 0, 1, 2, … while the index is less than the
+        // list's length at that moment, so a callback that changes a
+        // builder it walks sees its changes as they happen.
+        let item = |i: usize| with_items(this, |items| items.get(i).cloned());
         match name {
             "map" | "filter" => {
                 let f = arg()?;
-                let mut out = Vec::with_capacity(items.len());
-                for item in items.iter() {
+                let mut out = Vec::new();
+                let mut i = 0;
+                while let Some(item) = item(i) {
                     let result = self.apply(s, f.clone(), vec![item.clone()])?;
                     match (name, result) {
                         ("map", result) => out.push(result),
-                        (_, Val::Bool(true)) => out.push(item.clone()),
+                        (_, Val::Bool(true)) => out.push(item),
                         (_, Val::Bool(false)) => {}
                         _ => return Err(fail("filter's predicate didn't return a Boolean")),
                     }
+                    i += 1;
                 }
                 Ok(Val::List(out.into()))
             }
             // Only `List` has `forEach` so far, as in Kotlin Temper's core.
             "forEach" if matches!(this, Val::List(_)) => {
                 let f = arg()?;
-                for item in items.iter() {
-                    self.apply(s, f.clone(), vec![item.clone()])?;
+                let mut i = 0;
+                while let Some(item) = item(i) {
+                    self.apply(s, f.clone(), vec![item])?;
+                    i += 1;
                 }
                 Ok(Val::Void)
             }
             "reduce" | "reduceFrom" | "reduceFromIndex" => {
-                let (mut result, start) = match name {
-                    "reduce" => (list_get(&items, 0)?, 1),
+                let (mut result, mut i) = match name {
+                    "reduce" => (with_items(this, |items| list_get(items, 0))?, 1),
                     "reduceFrom" => (arg()?, 0),
                     // Past the end gives the initial value, and a negative
                     // index fails, as core's body reads `listed[-1]`.
@@ -1371,14 +1415,15 @@ impl Interp<'_> {
                             _ => return Err(fail("reduceFromIndex's index isn't an Int")),
                         };
                         if index < 0 {
-                            list_get(&items, index)?;
+                            with_items(this, |items| list_get(items, index))?;
                         }
-                        (initial, (index as usize).min(items.len()))
+                        (initial, index as usize)
                     }
                 };
                 let f = arg()?;
-                for item in &items[start..] {
-                    result = self.apply(s, f.clone(), vec![result, item.clone()])?;
+                while let Some(item) = item(i) {
+                    result = self.apply(s, f.clone(), vec![result, item])?;
+                    i += 1;
                 }
                 Ok(result)
             }
@@ -1388,20 +1433,23 @@ impl Interp<'_> {
                     return Err(fail("join's separator isn't a String"));
                 };
                 let mut text = String::new();
-                for (i, item) in items.iter().enumerate() {
+                let mut i = 0;
+                while let Some(item) = item(i) {
                     if i > 0 {
                         text.push_str(separator);
                     }
-                    match self.apply(s, f.clone(), vec![item.clone()])? {
+                    match self.apply(s, f.clone(), vec![item])? {
                         Val::Str(ref part) => text.push_str(part),
                         _ => return Err(fail("join's stringify didn't return a String")),
                     }
+                    i += 1;
                 }
                 Ok(Val::Str(text.into()))
             }
             "sorted" => {
                 let f = arg()?;
-                Ok(Val::List(self.sort(s, items.to_vec(), &f)?.into()))
+                let items = with_items(this, <[Val]>::to_vec);
+                Ok(Val::List(self.sort(s, items, &f)?.into()))
             }
             _ => self.method(this, name, args.collect()),
         }
@@ -1549,6 +1597,13 @@ impl Interp<'_> {
                 && (!connected || compile_time::connected_allowed(s, class.node, None)))
         {
             return Err(compile_time::refused(class_name(s, class.node)));
+        }
+        // A `@fun` interface's, `new Check(f)`, as `Check(f)` becomes,
+        // converts a function value to it, which here is the same value.
+        if tree.data(class.node) & CLASS_FUN != 0 {
+            if let [f] = &args[..] {
+                return Ok(f.clone());
+            }
         }
         if tree.data(class.node) & CLASS_INTERFACE != 0 {
             return Err(fail(format!(
@@ -2112,15 +2167,19 @@ fn builtin_value(b: Builtin) -> Option<Val> {
 fn int_op(f: Function, a: i64, b: i64) -> Result<i64, Abrupt> {
     use Function::*;
     Ok(match f {
+        // docs: if-change(docs/language/builtins.md#op-add, #op-sub, #op-mul)
         Add => a.wrapping_add(b),
         Sub => a.wrapping_sub(b),
         Mul => a.wrapping_mul(b),
+        // docs: next-if-change(docs/language/builtins.md#op-div, #op-rem)
         Div | Mod if b == 0 => return Err(Abrupt::Fail(None)),
         Div => a.wrapping_div(b),
         Mod => a.wrapping_rem(b),
+        // docs: next-if-change(docs/language/builtins.md#op-bitand, #op-bitor, #op-bitxor)
         BitAnd => a & b,
         BitOr => a | b,
         BitXor => a ^ b,
+        // docs: end
         _ => {
             return Err(fail(format!(
                 "Can't apply {} to numbers",
@@ -2130,6 +2189,7 @@ fn int_op(f: Function, a: i64, b: i64) -> Result<i64, Abrupt> {
     })
 }
 
+// docs: if-change(docs/language/builtins.md#op-eq)
 fn equal(a: &Val, b: &Val) -> bool {
     match (a, b) {
         (Val::Void, Val::Void) | (Val::Null, Val::Null) | (Val::Empty, Val::Empty) => true,
@@ -2158,7 +2218,7 @@ fn equal(a: &Val, b: &Val) -> bool {
         _ => false,
     }
 }
-
+// docs: next-if-change(docs/language/builtins.md#op-cmp)
 fn compare(a: &Val, b: &Val) -> Option<std::cmp::Ordering> {
     match (a, b) {
         (Val::Int(a), Val::Int(b)) => Some(a.cmp(b)),
@@ -2181,6 +2241,7 @@ fn compare(a: &Val, b: &Val) -> Option<std::cmp::Ordering> {
         _ => None,
     }
 }
+// docs: end
 
 fn type_name(value: &Val) -> &'static str {
     match value {

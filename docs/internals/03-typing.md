@@ -60,10 +60,10 @@ console.log(s);
 ```
 
 `run-temper --tree` prints the same kind of settled tree as before,
-then the error, with its byte span:
+then the error, at the source text it spans:
 
 ```text
-error 50..60: Cannot assign to String from Int32
+error `triple(14)`: Cannot assign to String from Int32
 ```
 
 The error is a value in the library's diagnostics, and the tree still

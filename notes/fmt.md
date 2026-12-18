@@ -1,5 +1,9 @@
 # `temper fmt`
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [rewrite plan](README.md); for
 [#681](https://github.com/temperlang/temper/issues/681). User docs, and
 the spec: [the formatting rules](../docs/tools/fmt.md) and
@@ -436,7 +440,7 @@ census shows authors already agree on almost everything else.
   literal's first token, to its body's `{`), or four from a `(`'s line
   when it continues the statement starting there (each line and open
   bracket remembers the line it's on): the code before
-  didn't end with `;`, `;;` (an old block signature's), `{`, `}`, `,`,
+  didn't end with `;`, `{`, `}`, `,`,
   `=>` or a label's `:` (in `( )` and `[ ]`, `,`,
   or `;` if their contents start on a line of their own, as in
   `for (\n  a;\n  b;`), or it starts with an infix operator, as `.`,
