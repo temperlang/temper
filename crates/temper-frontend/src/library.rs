@@ -94,6 +94,9 @@ pub enum Message {
     OfDeclarationInitializer,
     /// A name declared after a statement's macro name resolved past it.
     DeclaredAfterUse(String),
+    /// A second declaration of a name at a module's top level, outside the
+    /// REPL, where it would be unclear which one a use means.
+    Redeclared(String),
     /// In a `when` block, something that's not a case.
     InvalidBlockContent,
     /// A `when` case without `->` and a value.
@@ -506,6 +509,7 @@ impl Message {
             Message::OfDeclarationInitializer => {
                 "Initializer not allowed on `of` declaration".into()
             }
+            Message::Redeclared(n) => format!("{n} is already declared in this module"),
             Message::DeclaredAfterUse(n) => {
                 format!("{n} is declared after a use that it would shadow")
             }

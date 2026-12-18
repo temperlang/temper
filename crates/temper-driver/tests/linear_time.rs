@@ -27,10 +27,12 @@ fn items(n: usize, item: impl Fn(usize) -> String) -> String {
 fn make(what: &str, n: usize) -> Vec<(String, String)> {
     let text = match what {
         // Once quadratic: each same-named declaration's numbered name
-        // tried every number taken before it.
-        "the same top-level name" => "let x = 1;\n".repeat(n),
-        "the same top-level name in markdown blocks" => {
-            let text = "Prose.\n\n```temper\nlet x = 1;\n```\n".repeat(n);
+        // tried every number taken before it. Names are numbered across
+        // the module, so a block's local does; a module's top-level
+        // names are declared once.
+        "the same name in many blocks" => "do { let x = 1; }\n".repeat(n),
+        "the same name in many markdown blocks" => {
+            let text = "Prose.\n\n```temper\ndo { let x = 1; }\n```\n".repeat(n);
             return vec![("a.temper.md".into(), text)];
         }
         // Once quadratic in Java, Lua, C#, and C++: each module's
@@ -109,8 +111,8 @@ fn building_time_grows_linearly() {
     // grows a little faster than linearly, but the parser's depth cap
     // bounds it.
     let shapes = [
-        ("the same top-level name", 250),
-        ("the same top-level name in markdown blocks", 250),
+        ("the same name in many blocks", 250),
+        ("the same name in many markdown blocks", 250),
         ("distinct top-level names", 250),
         ("many functions", 125),
         ("a long function body", 500),
