@@ -1069,13 +1069,14 @@ impl Parser {
             if self.is_chars_leaf(part) {
                 let tokens = self.tree.children(part).to_vec();
                 let mut copy_from = 0;
-                if let (Some(&last), Some(&current)) = (leaf.last(), tokens.first()) {
-                    if hex_like(self, last) && hex_like(self, current) {
-                        // Spanning both parts. Kotlin keeps the first's span.
-                        let joined = self.join_tokens(&[last, current]);
-                        *leaf.last_mut().unwrap() = joined;
-                        copy_from = 1;
-                    }
+                if let (Some(&last), Some(&current)) = (leaf.last(), tokens.first())
+                    && hex_like(self, last)
+                    && hex_like(self, current)
+                {
+                    // Spanning both parts. Kotlin keeps the first's span.
+                    let joined = self.join_tokens(&[last, current]);
+                    *leaf.last_mut().unwrap() = joined;
+                    copy_from = 1;
                 }
                 leaf.extend_from_slice(&tokens[copy_from..]);
             } else if self.is_empty_hole(part) {

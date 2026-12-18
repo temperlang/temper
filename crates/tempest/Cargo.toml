@@ -34,7 +34,7 @@ lua = ["temper-driver/lua"]
 # input, completion, highlighting).
 # History is kept in memory only; temper reads and writes its file
 # itself, through one checked descriptor (src/repl/history.rs).
-rustyline = { version = "17.0.2", default-features = false, features = ["custom-bindings"] }
+rustyline = { version = "19.0.0", default-features = false, features = ["custom-bindings"] }
 temper-analysis = { path = "../temper-analysis" }
 temper-driver = { path = "../temper-driver", default-features = false }
 temper-frontend = { path = "../temper-frontend", default-features = false }

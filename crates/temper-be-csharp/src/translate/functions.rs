@@ -171,10 +171,10 @@ impl Translator<'_> {
     /// [`ROLES`] that delegate.
     pub(crate) fn delegate(&mut self, ty: TypeId) -> R<String> {
         let p = self.p;
-        if let TypeData::Nominal { decl, .. } = p.types.get(ty) {
-            if self.wide_fun(decl) {
-                return self.ty(ty);
-            }
+        if let TypeData::Nominal { decl, .. } = p.types.get(ty)
+            && self.wide_fun(decl)
+        {
+            return self.ty(ty);
         }
         if let TypeData::Nominal { decl, args } = p.types.get(ty) {
             let qname = self.qname(decl);

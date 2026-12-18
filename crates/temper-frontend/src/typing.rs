@@ -1351,12 +1351,12 @@ impl Settle {
                 TypeData::Applied { base, .. } => *base,
                 _ => t,
             };
-            if let TypeData::Builtin(i) = *self.typing.types.get(base) {
-                if FULL_TYPES.contains(&crate::builtins::TYPES[i as usize]) {
-                    let message = Message::IncompatibleUsage(name, owner_text);
-                    self.lib.report(Level::Error, message, span);
-                    return;
-                }
+            if let TypeData::Builtin(i) = *self.typing.types.get(base)
+                && FULL_TYPES.contains(&crate::builtins::TYPES[i as usize])
+            {
+                let message = Message::IncompatibleUsage(name, owner_text);
+                self.lib.report(Level::Error, message, span);
+                return;
             }
         }
         if self.lib.tree.data(member) & core::MEMBER_PRIVATE == 0 || classes.contains(&owner) {
@@ -1583,12 +1583,11 @@ impl Settle {
                 self.check_reference(node);
                 self.check_bare_fn_type(node);
                 self.check_type_args(node);
-                if let [callee, subject, target] = *self.lib.tree.children(node) {
-                    if let Some(Builtin::Function(Function::Is | Function::As)) =
+                if let [callee, subject, target] = *self.lib.tree.children(node)
+                    && let Some(Builtin::Function(Function::Is | Function::As)) =
                         self.scopes.resolved_builtin(callee)
-                    {
-                        self.check_bare_generics(target, Some(subject));
-                    }
+                {
+                    self.check_bare_generics(target, Some(subject));
                 }
                 self.record_trailing_block(node);
                 let args = self
@@ -1910,14 +1909,14 @@ impl Settle {
                 // A function that may be null, as `act(i)` for `act: (fn
                 // (Int): Void)?`, as Kotlin Temper reports it; the
                 // arguments are checked against what it is when not null.
-                if let TypeData::Nullable(inner) = *self.typing.types.get(callee_type) {
-                    if let Some(f) = self.typing.types.as_fn(inner) {
-                        let (to, from) = (self.show(inner), self.show(callee_type));
-                        let span = self.lib.tree.span(callee);
-                        self.lib
-                            .report(Level::Error, Message::ExpectedSubType(to, from), span);
-                        callee_type = f;
-                    }
+                if let TypeData::Nullable(inner) = *self.typing.types.get(callee_type)
+                    && let Some(f) = self.typing.types.as_fn(inner)
+                {
+                    let (to, from) = (self.show(inner), self.show(callee_type));
+                    let span = self.lib.tree.span(callee);
+                    self.lib
+                        .report(Level::Error, Message::ExpectedSubType(to, from), span);
+                    callee_type = f;
                 }
                 match self.typing.types.get(callee_type) {
                     TypeData::Fn { params, .. } => params.clone(),

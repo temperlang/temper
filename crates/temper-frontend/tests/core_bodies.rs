@@ -354,11 +354,11 @@ fn results(run: &Run) -> BTreeMap<usize, String> {
     let mut found = BTreeMap::new();
     let mut current = None;
     for line in &run.output {
-        if let Some((case, result)) = (line.strip_prefix('c')).and_then(|l| l.split_once('=')) {
-            if let Ok(case) = case.parse() {
-                found.insert(case, result.to_string());
-                continue;
-            }
+        if let Some((case, result)) = (line.strip_prefix('c')).and_then(|l| l.split_once('='))
+            && let Ok(case) = case.parse()
+        {
+            found.insert(case, result.to_string());
+            continue;
         }
         let line = line.trim();
         if let Some(name) = line.strip_prefix("<testcase name='c") {

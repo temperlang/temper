@@ -42,18 +42,18 @@ pub fn test_backend(
     let built = build::build(sources, root, &[backend], build_options, out, err)?;
     let json = options.log == LogFormat::Json;
     let wanted = |name: &str| options.library.is_none_or(|l| l == name);
-    if let Some(name) = options.library {
-        if !built.tests.iter().any(|(l, _)| l == name) {
-            let text = format!("No library named {name} under {root}");
-            problem(
-                options.log,
-                err,
-                "NoSuchLibrary",
-                &text,
-                &[name.into(), root.into()],
-            );
-            return None;
-        }
+    if let Some(name) = options.library
+        && !built.tests.iter().any(|(l, _)| l == name)
+    {
+        let text = format!("No library named {name} under {root}");
+        problem(
+            options.log,
+            err,
+            "NoSuchLibrary",
+            &text,
+            &[name.into(), root.into()],
+        );
+        return None;
     }
     // Libraries with errors still built, and their tests run, as on the
     // interpreter and in Kotlin's `temper test`, but the run fails.

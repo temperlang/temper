@@ -1245,10 +1245,10 @@ impl<'a> Translator<'a> {
                 },
                 _ => None,
             });
-            if let Some((f, tests)) = found {
-                if !f.exported {
-                    items.push(tests_only(Item::Prototype(f.clone()), tests));
-                }
+            if let Some((f, tests)) = found
+                && !f.exported
+            {
+                items.push(tests_only(Item::Prototype(f.clone()), tests));
             }
         }
         items.extend(accessors);

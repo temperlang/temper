@@ -34,18 +34,18 @@ impl Settle {
         while let Some(node) = stack.pop() {
             let tree = &self.lib.tree;
             let children = tree.children(node);
-            if let (NodeKind::If, &[condition, then, otherwise]) = (tree.kind(node), children) {
-                if let Some(value) = self.known_bool(condition) {
-                    let (live, dead) = if value {
-                        (then, otherwise)
-                    } else {
-                        (otherwise, then)
-                    };
-                    if self.has_error(dead) {
-                        self.become_node(node, live);
-                        stack.push(node);
-                        continue;
-                    }
+            if let (NodeKind::If, &[condition, then, otherwise]) = (tree.kind(node), children)
+                && let Some(value) = self.known_bool(condition)
+            {
+                let (live, dead) = if value {
+                    (then, otherwise)
+                } else {
+                    (otherwise, then)
+                };
+                if self.has_error(dead) {
+                    self.become_node(node, live);
+                    stack.push(node);
+                    continue;
                 }
             }
             stack.extend_from_slice(self.lib.tree.children(node));
@@ -74,13 +74,13 @@ impl Settle {
                     (true, false) => Some(b),
                     _ => None,
                 };
-                if let (Some(equal), Some(missing)) = (equal, missing) {
-                    if self.is_undeclared_name(missing) {
-                        let span = self.lib.tree.span(node);
-                        let value = self.lib.add_value(Value::Bool(!equal), span, node);
-                        self.become_node(node, value);
-                        continue;
-                    }
+                if let (Some(equal), Some(missing)) = (equal, missing)
+                    && self.is_undeclared_name(missing)
+                {
+                    let span = self.lib.tree.span(node);
+                    let value = self.lib.add_value(Value::Bool(!equal), span, node);
+                    self.become_node(node, value);
+                    continue;
                 }
             }
             stack.extend_from_slice(self.lib.tree.children(node));

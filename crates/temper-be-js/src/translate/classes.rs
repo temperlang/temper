@@ -64,10 +64,10 @@ impl Translator<'_> {
         }
         for &t in p.decls.supers(decl) {
             let up = nominal_decl(p, t).and_then(|up| self.class_nodes.get(&up).copied());
-            if let Some(node) = up {
-                if self.home_is_here(node) {
-                    self.class_after_supers(node, done, body)?;
-                }
+            if let Some(node) = up
+                && self.home_is_here(node)
+            {
+                self.class_after_supers(node, done, body)?;
             }
         }
         if temper_tmpl::host::uses_host(p, decl, super::NAMES) {
@@ -353,12 +353,12 @@ impl Translator<'_> {
     fn forwarded(&self, class: DeclId) -> Vec<DeclId> {
         let p = self.p;
         let mut own: HashSet<String> = HashSet::new();
-        if let Some(&node) = self.class_nodes.get(&class) {
-            if let Node::Class { members, .. } = p.nodes.get(node) {
-                for &m in p.nodes.list(members) {
-                    if let Node::Field { decl } | Node::Method { decl, .. } = p.nodes.get(m) {
-                        own.insert(self.name(decl));
-                    }
+        if let Some(&node) = self.class_nodes.get(&class)
+            && let Node::Class { members, .. } = p.nodes.get(node)
+        {
+            for &m in p.nodes.list(members) {
+                if let Node::Field { decl } | Node::Method { decl, .. } = p.nodes.get(m) {
+                    own.insert(self.name(decl));
                 }
             }
         }

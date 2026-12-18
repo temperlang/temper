@@ -39,7 +39,7 @@ To set up Temper's command-line tool, do the following:
    `temper`, with Temper's standard library built in.
 3. Add that directory to your system path.
 
-Or build it from source, with [Rust](https://rustup.rs/) 1.85 or later,
+Or build it from source, with [Rust](https://rustup.rs/) 1.100 or later,
 in a clone of this repository: `cargo build --release -p tempest` writes
 `target/release/temper`.
 

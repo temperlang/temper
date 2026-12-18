@@ -790,10 +790,11 @@ fn fmt_command(args: &[String]) -> u8 {
         std::panic::set_hook(Box::new(|_| {}));
         let formatted = std::panic::catch_unwind(|| {
             #[cfg(debug_assertions)]
-            if let Ok(marker) = std::env::var("TEMPER_TEST_FMT_PANIC_ON") {
-                if !marker.is_empty() && text.contains(&marker) {
-                    panic!("test hook: {marker}");
-                }
+            if let Ok(marker) = std::env::var("TEMPER_TEST_FMT_PANIC_ON")
+                && !marker.is_empty()
+                && text.contains(&marker)
+            {
+                panic!("test hook: {marker}");
             }
             temper_syntax::fmt::format(&text, kind)
         });
@@ -1023,11 +1024,11 @@ fn serve(name: &str, args: &[String]) -> u8 {
         Ok(flags) => flags,
         Err(code) => return code,
     };
-    if let Some(tokens) = &flags.tokens {
-        if !["add", "full", "none"].contains(&tokens.as_str()) {
-            eprintln!("temper {name}: --tokens is add, full, or none, not {tokens}");
-            return USAGE;
-        }
+    if let Some(tokens) = &flags.tokens
+        && !["add", "full", "none"].contains(&tokens.as_str())
+    {
+        eprintln!("temper {name}: --tokens is add, full, or none, not {tokens}");
+        return USAGE;
     }
     if let Some(port) = &flags.port {
         eprintln!(

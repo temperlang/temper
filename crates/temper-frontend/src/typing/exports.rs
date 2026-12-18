@@ -215,10 +215,11 @@ impl Settle {
             (members.iter()).any(|&m| role(self, m) == ROLE_CONSTRUCTOR && !is_static(self, m));
         if !has_ctor {
             for &m in &members {
-                if role(self, m) == ROLE_PARAM && !public(self, m) {
-                    if let Some(ty) = core::let_parts(&self.lib.tree, m).1 {
-                        self.check_type_expr(module, ty, errors);
-                    }
+                if role(self, m) == ROLE_PARAM
+                    && !public(self, m)
+                    && let Some(ty) = core::let_parts(&self.lib.tree, m).1
+                {
+                    self.check_type_expr(module, ty, errors);
                 }
             }
         }
@@ -229,10 +230,10 @@ impl Settle {
     fn check_type_expr(&self, module: ScopeId, node: NodeId, errors: &mut Vec<(Span, String)>) {
         let tree = &self.lib.tree;
         if tree.kind(node) == NodeKind::RightName {
-            if let Some(b) = self.scopes.resolved(node) {
-                if let Some(name) = self.hidden_type(module, b) {
-                    errors.push((tree.span(node), name));
-                }
+            if let Some(b) = self.scopes.resolved(node)
+                && let Some(name) = self.hidden_type(module, b)
+            {
+                errors.push((tree.span(node), name));
             }
             return;
         }

@@ -125,7 +125,7 @@ page doesn't repeat those.
 
 - **Docs:** the previous CONTRIBUTING asks for JDK 21, Java 8 and 17,
   Maven, Lua 5.1 or 5.4, .NET 6, Node 18, Python 3.11, and Rust 1.71.1.
-- **This compiler:** Rust 1.85.0, uv, and each language's tools to run every
+- **This compiler:** Rust 1.100.0, uv, and each language's tools to run every
   backend's tests ([contributing](contributing/README.md#testing)).
 - **Suggested:** each repository keeps its own list; no change needed
   until the previous compiler's repository retires.

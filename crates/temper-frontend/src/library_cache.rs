@@ -370,10 +370,10 @@ fn load_imports(
         let first_named = modules.len();
         for file in &files[scanned..] {
             for dir in imports.get(file).into_iter().flatten() {
-                if let Some(module) = arena.module_at(dir) {
-                    if seen.insert(module) {
-                        modules.push(module);
-                    }
+                if let Some(module) = arena.module_at(dir)
+                    && seen.insert(module)
+                {
+                    modules.push(module);
                 }
             }
         }

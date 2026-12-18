@@ -737,10 +737,10 @@ impl Translator<'_> {
         let (have_null, want_null) = (types.is_nullable(have), types.is_nullable(want));
         if want_null && !have_null {
             // A narrowed read where its nullable type is wanted again.
-            if let Node::NonNull { value: read } = self.b.program().nodes.get(value) {
-                if self.b.program().nodes.ty(read) == want {
-                    return read;
-                }
+            if let Node::NonNull { value: read } = self.b.program().nodes.get(value)
+                && self.b.program().nodes.ty(read) == want
+            {
+                return read;
             }
             let types = &self.b.program().types;
             let inner = types.non_null(want);

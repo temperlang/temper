@@ -282,15 +282,14 @@ impl<'a> Translator<'a> {
                     object,
                     value,
                 } = p.nodes.get(id)
+                    && self.updated_under_lock(field, object, value)
                 {
-                    if self.updated_under_lock(field, object, value) {
-                        walk(p, value, &mut |read| {
-                            if matches!(p.nodes.get(read), Node::GetField { field: f, .. } if f == field)
-                            {
-                                under_lock.insert(read);
-                            }
-                        });
-                    }
+                    walk(p, value, &mut |read| {
+                        if matches!(p.nodes.get(read), Node::GetField { field: f, .. } if f == field)
+                        {
+                            under_lock.insert(read);
+                        }
+                    });
                 }
             });
         }
@@ -358,13 +357,13 @@ impl<'a> Translator<'a> {
                     let Some((d, _)) = self.member_decl(m) else {
                         continue;
                     };
-                    if let Some(f) = self.provider(class, d) {
-                        if self.kind(f) == DeclKind::Field {
-                            match self.kind(d) {
-                                DeclKind::Getter => self.getters.insert(f),
-                                _ => self.setters.insert(f),
-                            };
-                        }
+                    if let Some(f) = self.provider(class, d)
+                        && self.kind(f) == DeclKind::Field
+                    {
+                        match self.kind(d) {
+                            DeclKind::Getter => self.getters.insert(f),
+                            _ => self.setters.insert(f),
+                        };
                     }
                 }
             }
@@ -1714,15 +1713,15 @@ impl<'a> Translator<'a> {
                 e
             });
         }
-        if matches!(p.nodes.get(object), Node::This {}) {
-            if let Some(local) = self.ctor_fields.get(&field) {
-                let e = Expr::path(local.clone());
-                return Ok(if owned && !copy {
-                    e.method("clone", Vec::new())
-                } else {
-                    e
-                });
-            }
+        if matches!(p.nodes.get(object), Node::This {})
+            && let Some(local) = self.ctor_fields.get(&field)
+        {
+            let e = Expr::path(local.clone());
+            return Ok(if owned && !copy {
+                e.method("clone", Vec::new())
+            } else {
+                e
+            });
         }
         // The field's guard, in an update under its lock.
         if let Some((_, guard)) = self.guard.as_ref().filter(|(g, _)| *g == field) {
@@ -1757,11 +1756,11 @@ impl<'a> Translator<'a> {
         let p = self.p;
         // A constructor's field set in a branch, its local
         // (`constructor_in_branches`).
-        if matches!(p.nodes.get(object), Node::This {}) {
-            if let Some(local) = self.ctor_fields.get(&field).cloned() {
-                let value = self.expr(value, Want::Owned)?;
-                return Ok(Stmt::Assign(Expr::path(local), value));
-            }
+        if matches!(p.nodes.get(object), Node::This {})
+            && let Some(local) = self.ctor_fields.get(&field).cloned()
+        {
+            let value = self.expr(value, Want::Owned)?;
+            return Ok(Stmt::Assign(Expr::path(local), value));
         }
         if self.updated_under_lock(field, object, value) {
             return self.update_field(field, object, value);
@@ -1899,12 +1898,14 @@ impl<'a> Translator<'a> {
             // the method, as Kotlin's.
             let reference =
                 |n: NodeId| matches!(p.nodes.get(n), Node::NonNull { .. } | Node::This {});
-            if let [other] = args {
-                if self.eq_hook(method) && !reference(receiver) && !reference(*other) {
-                    let a = self.expr(receiver, Want::Borrowed)?;
-                    let b = self.expr(*other, Want::Borrowed)?;
-                    return Ok(Expr::bin(Bin::Eq, a, b));
-                }
+            if let [other] = args
+                && self.eq_hook(method)
+                && !reference(receiver)
+                && !reference(*other)
+            {
+                let a = self.expr(receiver, Want::Borrowed)?;
+                let b = self.expr(*other, Want::Borrowed)?;
+                return Ok(Expr::bin(Bin::Eq, a, b));
             }
             let recv = self.expr(receiver, Want::Borrowed)?;
             let args = self.args(call, method, args)?;
