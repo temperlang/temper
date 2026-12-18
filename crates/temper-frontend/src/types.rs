@@ -824,10 +824,9 @@ impl Types {
                     .iter()
                     .find(|&&(sub, _)| sub == TYPES[*i as usize]);
                 if let Some(index) = sup.and_then(|&(_, sup)| TYPES.iter().position(|&n| n == sup))
+                    && let Some(&id) = self.ids.get(&TypeData::Builtin(index as u8))
                 {
-                    if let Some(&id) = self.ids.get(&TypeData::Builtin(index as u8)) {
-                        out.push(id);
-                    }
+                    out.push(id);
                 }
             }
             _ => return Vec::new(),

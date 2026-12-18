@@ -268,12 +268,11 @@ impl Settle {
                     return self.core_key(object, &name, true);
                 }
                 // `f<T>(…)`: what `f` calls.
-                if let [angle, inner, ..] = *tree.children(callee) {
-                    if self.scopes.resolved_builtin(angle)
+                if let [angle, inner, ..] = *tree.children(callee)
+                    && self.scopes.resolved_builtin(angle)
                         == Some(Builtin::Function(Function::Angle))
-                    {
-                        return self.resolve_callee_in(inner, depth);
-                    }
+                {
+                    return self.resolve_callee_in(inner, depth);
                 }
             }
             _ => {}
@@ -388,10 +387,9 @@ impl Settle {
         if matches!(
             f,
             Function::Cmp | Function::Lt | Function::Le | Function::Gt | Function::Ge
-        ) {
-            if let Some(OperatorMethod::Method { method, .. }) = self.class_operator(f, types[0]) {
-                return Some(Resolved::Decl(method));
-            }
+        ) && let Some(OperatorMethod::Method { method, .. }) = self.class_operator(f, types[0])
+        {
+            return Some(Resolved::Decl(method));
         }
         if matches!(
             f,

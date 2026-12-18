@@ -793,11 +793,11 @@ impl<'a> Reader<'a> {
                     let before = out.len();
                     self.member(*target, is_static, out);
                     // `@operator("==")`.
-                    if let Some((Some("operator"), [op])) = self.call_parts(*decorator) {
-                        if let Some(Value::String(op)) = self.ast.value(*op) {
-                            for m in &mut out[before..] {
-                                m.operator = Some(op.to_string());
-                            }
+                    if let Some((Some("operator"), [op])) = self.call_parts(*decorator)
+                        && let Some(Value::String(op)) = self.ast.value(*op)
+                    {
+                        for m in &mut out[before..] {
+                            m.operator = Some(op.to_string());
                         }
                     }
                 }

@@ -139,10 +139,10 @@ impl Settle {
         object: NodeId,
         forced: bool,
     ) -> Result<Option<(Receiver, bool)>, Fact> {
-        if self.lib.tree.kind(object) == NodeKind::RightName {
-            if let Some(class) = (self.scopes.resolved(object)).and_then(|b| self.type_decl(b)) {
-                return Ok(Some((self.own_receiver(class, true), true)));
-            }
+        if self.lib.tree.kind(object) == NodeKind::RightName
+            && let Some(class) = (self.scopes.resolved(object)).and_then(|b| self.type_decl(b))
+        {
+            return Ok(Some((self.own_receiver(class, true), true)));
         }
         let t = self.expr_type(object, forced)?;
         Ok(self.receiver(t).map(|r| (r, false)))

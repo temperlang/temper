@@ -402,10 +402,11 @@ impl Settle {
             .zip(given_params.iter().map(|p| p.ty)))
         .chain([(ret, given_ret)]);
         for (part, given) in parts {
-            if let CoreType::Param(j) = part {
-                if bound[*j as usize] == UNKNOWN && types.is_known(given) {
-                    bound[*j as usize] = given;
-                }
+            if let CoreType::Param(j) = part
+                && bound[*j as usize] == UNKNOWN
+                && types.is_known(given)
+            {
+                bound[*j as usize] = given;
             }
         }
         if types.is_known(f) {
@@ -931,13 +932,11 @@ impl Settle {
         callee: bool,
         forced: bool,
     ) -> Result<Option<(NodeId, Receiver, Option<TypeId>)>, Fact> {
-        if self.lib.tree.kind(object) == NodeKind::RightName {
-            if let Some(class) = (self.scopes.resolved(object)).and_then(|b| self.type_decl(b)) {
-                let receiver = self.own_receiver(class, true);
-                return Ok(
-                    (self.member_named(class, name, true, callee)).map(|m| (m, receiver, None))
-                );
-            }
+        if self.lib.tree.kind(object) == NodeKind::RightName
+            && let Some(class) = (self.scopes.resolved(object)).and_then(|b| self.type_decl(b))
+        {
+            let receiver = self.own_receiver(class, true);
+            return Ok((self.member_named(class, name, true, callee)).map(|m| (m, receiver, None)));
         }
         let t = self.expr_type(object, forced)?;
         let Some(receiver) = self.receiver(t) else {

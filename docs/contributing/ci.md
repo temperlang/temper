@@ -183,7 +183,7 @@ last step, `temper`'s tests with backends, builds without, as
 | Java, JUnit, NullAway | 21, 5.9.2, 0.14.4 | 21, 5.9.2, 0.14.4 | 21, 5.9.2, 0.14.4 | 21, 5.9.2, 0.14.4 |
 | .NET | 6 | 6 | 6 | 6 |
 | C++ | g++ 13, sanitized, and `strict` by g++ 12 and 14 and clang++ | Apple's clang, through CMake | MSVC, through CMake (Ninja) | MSVC, through CMake (Ninja) |
-| Rust | 1.85.0 | 1.85.0 | 1.85.0 | 1.85.0 |
+| Rust | 1.100.0 | 1.100.0 | 1.100.0 | 1.100.0 |
 
 What's left out, and why:
 
@@ -286,8 +286,8 @@ the GitHub release, a pre-release for an alpha, beta, or rc tag
   the version in a comment (`uses: actions/checkout@<sha> # v4.4.0`).
   `dtolnay/rust-toolchain` has no version tags: it's pinned to the
   commit of a version's branch, which installs that version and
-  ignores `toolchain:` (`1.85.0`, and `1.71.1` for the newer lints), or,
-  for a version with no branch (1.100.1), of `master`, which installs
+  ignores `toolchain:` (`1.100.0`; `1.100.1` and `1.71.1` for the newer
+  lints), or, for a version with no branch, of `master`, which installs
   the `toolchain:` given.
 - **Tokens:** every workflow's token is read-only (`permissions:
   contents: read`) except where a job needs more: the `release` and
@@ -326,9 +326,9 @@ the GitHub release, a pre-release for an alpha, beta, or rc tag
   `packaging` 25.0 and node-semver 7.7.2, by exact version, into the
   job's temp directory; LuaRocks' sources at v3.11.1's commit; Maven
   and the .NET SDK as the image has them.
-- **Packing a release** (release.yml's `packages`): Rust 1.99.0 (its
-  `dtolnay/rust-toolchain` branch's SHA), as only cargo 1.90 and later
-  packs temper-std beside an unpublished temper-core; hatchling 1.27.0,
+- **Packing a release** (release.yml's `packages`): the workspace's Rust,
+  1.100.0, as only cargo 1.90 and later packs temper-std beside an
+  unpublished temper-core; hatchling 1.27.0,
   which builds the wheels and sdists (`PY_BUILD_CONSTRAINTS` in
   release.py); LuaRocks, zip, and unzip from Ubuntu's archive; Java 21,
   .NET 6, and Node 24, as the tests', and Java 8, the Maven toolchain
@@ -440,7 +440,7 @@ baseline says.
   https://github.com/dtolnay/rust-toolchain refs/heads/<version>`;
   `<major>.<minor>` branches install `.0`), or `master`'s with
   `toolchain:` where there's none:
-  - the compiler's MSRV, 1.85.0, the workspace's `rust-version`, which
+  - the compiler's MSRV, 1.100.0, the workspace's `rust-version`, which
     every job builds and tests with: bump the SHA everywhere and the
     `rust-version` together;
   - the lint toolchain, 1.100.1, `newer-lints`' clippy: pinned, never

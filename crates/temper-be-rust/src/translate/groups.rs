@@ -231,10 +231,11 @@ impl Translator<'_> {
         let mut used = Vec::new();
         for &s in rest.iter().filter(|s| !group.lets.contains(s)) {
             walk(p, s, &mut |id| {
-                if let Node::Local { local } = p.nodes.get(id) {
-                    if group.members.contains(&local) && !used.contains(&local) {
-                        used.push(local);
-                    }
+                if let Node::Local { local } = p.nodes.get(id)
+                    && group.members.contains(&local)
+                    && !used.contains(&local)
+                {
+                    used.push(local);
                 }
             });
         }

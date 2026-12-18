@@ -208,11 +208,11 @@ impl Settle {
                 };
                 // A generic function's reference binds once the others
                 // have ([`Settle::bind_references`]).
-                if let Some(r) = self.generic_reference(arg, forced)? {
-                    if r.given.is_empty() {
-                        references.push((r, param.ty));
-                        continue;
-                    }
+                if let Some(r) = self.generic_reference(arg, forced)?
+                    && r.given.is_empty()
+                {
+                    references.push((r, param.ty));
+                    continue;
                 }
                 // A function value has no type of its own (F5
                 // `target-typed-values`): where the call has a type wanted,
@@ -262,11 +262,11 @@ impl Settle {
                         *b |= types.mentions(param.ty, &[formal]);
                     }
                 }
-                if t == NULL {
-                    if let TypeData::Param(symbol) = *types.get(param.ty) {
-                        let k = formals.iter().position(|&f| f == symbol);
-                        k.into_iter().for_each(|k| nulled[k] = true);
-                    }
+                if t == NULL
+                    && let TypeData::Param(symbol) = *types.get(param.ty)
+                {
+                    let k = formals.iter().position(|&f| f == symbol);
+                    k.into_iter().for_each(|k| nulled[k] = true);
                 }
                 if !list {
                     types.unify(param.ty, t, &formals, &mut solution);

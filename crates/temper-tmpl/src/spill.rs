@@ -57,10 +57,10 @@ pub fn spill_with(p: &Program, also: &dyn Fn(NodeId) -> bool) -> Option<Program>
             find(p, root, m.decl, &hoists, &mut sites);
             find_choices(p, root, m.decl, &hoists_with, &mut choices);
             crate::analysis::walk(p, root, &mut |n| {
-                if let Node::While { cond, .. } = p.nodes.get(n) {
-                    if hoists_with.of(cond) {
-                        loops.push(n);
-                    }
+                if let Node::While { cond, .. } = p.nodes.get(n)
+                    && hoists_with.of(cond)
+                {
+                    loops.push(n);
                 }
             });
         }

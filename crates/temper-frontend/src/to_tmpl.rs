@@ -715,12 +715,11 @@ impl Translator<'_> {
                 ft::STRING,
                 ft::ANY_VALUE,
             ];
-            if !scalar.contains(&t) {
-                if let Some(d) = self.core_decl(crate::builtins::TYPES[i as usize]) {
-                    if self.b.program().decls.type_params(d).is_empty() {
-                        return Ok(self.b.nominal(d));
-                    }
-                }
+            if !scalar.contains(&t)
+                && let Some(d) = self.core_decl(crate::builtins::TYPES[i as usize])
+                && self.b.program().decls.type_params(d).is_empty()
+            {
+                return Ok(self.b.nominal(d));
             }
         }
         Ok(match t {
@@ -912,10 +911,10 @@ impl Translator<'_> {
         }
         self.externals.insert(c, d);
         // A `@fun` interface's `apply`, which its type stands for.
-        if decl.facts.contains(Facts::FUN) {
-            if let Some(apply) = temper_tmpl::analysis::fun_apply(cat, c) {
-                self.external(apply);
-            }
+        if decl.facts.contains(Facts::FUN)
+            && let Some(apply) = temper_tmpl::analysis::fun_apply(cat, c)
+        {
+            self.external(apply);
         }
         d
     }
@@ -2505,15 +2504,16 @@ impl Translator<'_> {
             };
             let continues = self.continues_to(body, node);
             // `do { body } while (cond)`: `next` checks.
-            if let Some((cond, then)) = self.while_shape(next, node) {
-                if self.kind(then) == NodeKind::Block && self.children(then).is_empty() {
-                    if continues {
-                        return self.not_yet(node, "continue in a do … while loop");
-                    }
-                    let body = self.block(body)?;
-                    let cond = self.condition(cond)?;
-                    return Ok(self.b.do_while(label, body, cond));
+            if let Some((cond, then)) = self.while_shape(next, node)
+                && self.kind(then) == NodeKind::Block
+                && self.children(then).is_empty()
+            {
+                if continues {
+                    return self.not_yet(node, "continue in a do … while loop");
                 }
+                let body = self.block(body)?;
+                let cond = self.condition(cond)?;
+                return Ok(self.b.do_while(label, body, cond));
             }
             // `for (…; cond; next) { body }`, `next` copied before each
             // `continue`, which a step that declares or loops can't be.
@@ -2693,14 +2693,14 @@ impl Translator<'_> {
         // own type, which runs on where the target runs ill-typed code.
         let span = self.s.library.tree.span(node);
         let span = (span.start, span.end);
-        if self.as_written != Some(span) {
-            if let Some(message) = self.type_errors.get(&span).cloned() {
-                let outer = self.as_written.replace(span);
-                let value = self.expr(node);
-                self.as_written = outer;
-                let made = self.b.type_error(TypeId::NONE, &message, value?);
-                return Ok(self.own(made, node));
-            }
+        if self.as_written != Some(span)
+            && let Some(message) = self.type_errors.get(&span).cloned()
+        {
+            let outer = self.as_written.replace(span);
+            let value = self.expr(node);
+            self.as_written = outer;
+            let made = self.b.type_error(TypeId::NONE, &message, value?);
+            return Ok(self.own(made, node));
         }
         let lib = &self.s.library;
         match self.kind(node) {
@@ -2947,14 +2947,15 @@ impl Translator<'_> {
     fn block_value(&mut self, node: FNode, ty: TypeId) -> Tx<NodeId> {
         let span = self.s.library.tree.span(node);
         let span = (span.start, span.end);
-        if self.kind(node) == NodeKind::Block && self.as_written != Some(span) {
-            if let Some(message) = self.type_errors.get(&span).cloned() {
-                let outer = self.as_written.replace(span);
-                let value = self.block_value(node, ty);
-                self.as_written = outer;
-                let made = self.b.type_error(TypeId::NONE, &message, value?);
-                return Ok(self.own(made, node));
-            }
+        if self.kind(node) == NodeKind::Block
+            && self.as_written != Some(span)
+            && let Some(message) = self.type_errors.get(&span).cloned()
+        {
+            let outer = self.as_written.replace(span);
+            let value = self.block_value(node, ty);
+            self.as_written = outer;
+            let made = self.b.type_error(TypeId::NONE, &message, value?);
+            return Ok(self.own(made, node));
         }
         // One whose value is wanted, as `do { c.p = v }`'s: the value
         // assigned ([`Self::expr`]).
@@ -3465,10 +3466,10 @@ impl Translator<'_> {
             if let Some(op) = Op::named(key) {
                 return self.op(node, op, Some(object), &args);
             }
-            if args.is_empty() {
-                if let Some(made) = self.core_as_op(node, key, object)? {
-                    return Ok(made);
-                }
+            if args.is_empty()
+                && let Some(made) = self.core_as_op(node, key, object)?
+            {
+                return Ok(made);
             }
             return self.core_method(node, key, object, &args);
         }
@@ -3592,10 +3593,10 @@ impl Translator<'_> {
     fn core_receiver(&mut self, object: FNode) -> Tx<NodeId> {
         let value = self.expr(object)?;
         let p = self.b.program();
-        if let TypeData::TypeParam { decl } = p.types.get(p.nodes.ty(value)) {
-            if let Some(&bound) = p.decls.supers(decl).first() {
-                return Ok(self.fit(value, bound));
-            }
+        if let TypeData::TypeParam { decl } = p.types.get(p.nodes.ty(value))
+            && let Some(&bound) = p.decls.supers(decl).first()
+        {
+            return Ok(self.fit(value, bound));
         }
         Ok(value)
     }

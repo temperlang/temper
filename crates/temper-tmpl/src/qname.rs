@@ -556,10 +556,10 @@ impl QNames {
         }
         let mut groups: HashMap<QName, Vec<DeclId>> = HashMap::new();
         for id in p.decls.ids() {
-            if let Some(q) = &names[id.index()] {
-                if !overridden[id.index()] {
-                    groups.entry(q.clone()).or_default().push(id);
-                }
+            if let Some(q) = &names[id.index()]
+                && !overridden[id.index()]
+            {
+                groups.entry(q.clone()).or_default().push(id);
             }
         }
         for ids in groups.into_values() {

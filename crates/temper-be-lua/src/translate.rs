@@ -915,10 +915,10 @@ impl<'a> Translator<'a> {
         let p = self.p;
         let state = module_state(p, module);
         for &item in items.iter().chain(&init) {
-            if let Node::ModuleLet { decl } = p.nodes.get(item) {
-                if self.type_connection(p.decls.get(decl).ty) == Some(TypeConnection::Erased) {
-                    self.erased.insert(decl);
-                }
+            if let Node::ModuleLet { decl } = p.nodes.get(item)
+                && self.type_connection(p.decls.get(decl).ty) == Some(TypeConnection::Erased)
+            {
+                self.erased.insert(decl);
             }
         }
         // The module's own declarations, in source order.
@@ -932,20 +932,20 @@ impl<'a> Translator<'a> {
                 _ => None,
             })
             .collect();
-        if host.is_none() {
-            if let Some(&(_, decl)) = (declared.iter()).find(|&&(_, d)| uses_host(p, d, NAMES)) {
-                if self.here.is_none() {
-                    return not_yet(format!(
-                        "host code for what only tests reach, {}",
-                        p.name(decl)
-                    ));
-                }
+        if host.is_none()
+            && let Some(&(_, decl)) = (declared.iter()).find(|&&(_, d)| uses_host(p, d, NAMES))
+        {
+            if self.here.is_none() {
                 return not_yet(format!(
-                    "{}'s host code, with no {}",
-                    p.name(decl),
-                    host_path(module)
+                    "host code for what only tests reach, {}",
+                    p.name(decl)
                 ));
             }
+            return not_yet(format!(
+                "{}'s host code, with no {}",
+                p.name(decl),
+                host_path(module)
+            ));
         }
         // Module `var`s that functions or members write, and functions
         // that may do what `Effects` doesn't see, through members.
@@ -1927,10 +1927,10 @@ impl<'a> Translator<'a> {
                 };
                 let name = self.name(local);
                 self.literal(init, decl, params, body, Some(name))?;
-                if self.forward.contains(&local) {
-                    if let Some(Stmt::Function { local, .. }) = self.pre.last_mut() {
-                        *local = false;
-                    }
+                if self.forward.contains(&local)
+                    && let Some(Stmt::Function { local, .. }) = self.pre.last_mut()
+                {
+                    *local = false;
                 }
                 out.append(&mut self.pre);
             }
@@ -2389,11 +2389,11 @@ impl<'a> Translator<'a> {
                 Node::Op { op, args, .. }
                     if ops::spelling(op) == Some(Spelling::Helper("int64_unm")) =>
                 {
-                    if let [arg] = p.nodes.list(args)[..] {
-                        if let Node::Int64Lit { value } = p.nodes.get(arg) {
-                            negated.insert(arg);
-                            values.insert(value.wrapping_neg());
-                        }
+                    if let [arg] = p.nodes.list(args)[..]
+                        && let Node::Int64Lit { value } = p.nodes.get(arg)
+                    {
+                        negated.insert(arg);
+                        values.insert(value.wrapping_neg());
                     }
                 }
                 Node::Int64Lit { value } if !negated.contains(&id) => {
@@ -2534,10 +2534,10 @@ impl<'a> Translator<'a> {
                 // Lua's `and` and `or` skip their right side when the left
                 // decides, so `Boolean`'s order is the runtime's where the
                 // right side does something.
-                if let (Spelling::BoolOrder(cmp), [_, right]) = (spelling, list) {
-                    if self.has_effects(*right) {
-                        spelling = Spelling::CmpWith("bool_cmp", cmp);
-                    }
+                if let (Spelling::BoolOrder(cmp), [_, right]) = (spelling, list)
+                    && self.has_effects(*right)
+                {
+                    spelling = Spelling::CmpWith("bool_cmp", cmp);
                 }
                 let args: Vec<Expr> = list.iter().map(|&a| self.expr(a)).collect::<R<_>>()?;
                 if ops::helper(spelling).is_some() {

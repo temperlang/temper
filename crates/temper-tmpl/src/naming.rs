@@ -1106,10 +1106,10 @@ impl Live {
         let end = self.end.entry(d).or_insert(self.pos);
         *end = (*end).max(self.pos);
         self.uses.entry(d).or_default().push(self.pos);
-        if self.in_value > 0 {
-            if let Some(held) = self.held.last_mut() {
-                held.push(d);
-            }
+        if self.in_value > 0
+            && let Some(held) = self.held.last_mut()
+        {
+            held.push(d);
         }
     }
 

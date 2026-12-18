@@ -1323,10 +1323,10 @@ impl Interp<'_> {
     /// no borrow of a builder's items while a callback runs, so it may
     /// change them.
     fn list_method(&mut self, s: &Settled, this: &Val, name: &str, args: Vec<Val>) -> R {
-        if let Val::ListBuilder(builder) = this {
-            if BUILDER_METHODS.contains(&name) {
-                return self.builder_method(s, builder, name, &args);
-            }
+        if let Val::ListBuilder(builder) = this
+            && BUILDER_METHODS.contains(&name)
+        {
+            return self.builder_method(s, builder, name, &args);
         }
         let mut args = args.into_iter();
         let mut arg = || {
@@ -1600,10 +1600,10 @@ impl Interp<'_> {
         }
         // A `@fun` interface's, `new Check(f)`, as `Check(f)` becomes,
         // converts a function value to it, which here is the same value.
-        if tree.data(class.node) & CLASS_FUN != 0 {
-            if let [f] = &args[..] {
-                return Ok(f.clone());
-            }
+        if tree.data(class.node) & CLASS_FUN != 0
+            && let [f] = &args[..]
+        {
+            return Ok(f.clone());
         }
         if tree.data(class.node) & CLASS_INTERFACE != 0 {
             return Err(fail(format!(
@@ -1854,14 +1854,14 @@ impl Interp<'_> {
                 if symbol.input {
                     continue;
                 }
-                if let (true, Some(decl)) = (n == name, symbol.decl) {
-                    if wanted(tree.data(decl)) {
-                        let found = (class.clone(), decl, symbol.slot as usize);
-                        if !is_abstract(decl) {
-                            return Ok(Some(found));
-                        }
-                        abstract_found.get_or_insert(found);
+                if let (true, Some(decl)) = (n == name, symbol.decl)
+                    && wanted(tree.data(decl))
+                {
+                    let found = (class.clone(), decl, symbol.slot as usize);
+                    if !is_abstract(decl) {
+                        return Ok(Some(found));
                     }
+                    abstract_found.get_or_insert(found);
                 }
             }
             for sup in self.supers(s, &class)?.iter() {

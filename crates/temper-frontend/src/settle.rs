@@ -887,10 +887,10 @@ impl Settle {
                 self.passed.push((s, name, span));
             }
         }
-        if let Lookup::Found(b) = result {
-            if let Some(decl) = self.scopes.symbol(b).decl {
-                self.read(decl);
-            }
+        if let Lookup::Found(b) = result
+            && let Some(decl) = self.scopes.symbol(b).decl
+        {
+            self.read(decl);
         }
         result
     }
