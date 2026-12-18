@@ -713,6 +713,22 @@ impl Translator<'_> {
 
     // Conversions.
 
+    /// `value` as one of a non-nullable type, where it's provably never
+    /// null: one of such a type itself, as a `U`'s or an `Int`'s, or a
+    /// nullable view of one, `asNullable(v)`, as a `?.` on a `U` folds
+    /// to (`bounded-values`). Null checks, `?.`, and `??` on it fold to
+    /// their one outcome, showing it in a string doesn't check it, and an
+    /// inferred `let` of it is of its type ([`Self::let_stmt`]), so reads
+    /// of the `let` are never null too.
+    pub(super) fn never_null(&self, value: NodeId) -> Option<NodeId> {
+        let p = self.b.program();
+        match p.nodes.get(value) {
+            Node::AsNullable { value } => Some(value),
+            _ if p.types.is_nullable(p.nodes.ty(value)) => None,
+            _ => Some(value),
+        }
+    }
+
     /// `value` as `want`: itself if it has that type, else upcast to it if
     /// it's a subtype, or downcast if it's a supertype that typing found
     /// narrowed.

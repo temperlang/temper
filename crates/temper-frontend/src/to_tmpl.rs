@@ -2030,20 +2030,25 @@ impl Translator<'_> {
             }
             None => None,
         };
-        // A `let` of a type inferred nullable whose value never is null,
-        // as the temporary `u?.name ?? d` holds `u?.name` in for a `U`
-        // (`bounded-values`), is of the value's type, so checks of it
-        // fold as of any value never null ([`Self::null_check`]). Not a
-        // `var`, nor one declared nullable, as `let f: F? = g`, which is
-        // so on purpose, nor one read before here, as a local function
-        // may.
+        // A `let` whose type is inferred holds the one value it's given,
+        // so where that's never null ([`Self::never_null`]), as the
+        // `u?.name` that `u?.name ?? d` holds for a `U` (`bounded-values`),
+        // so is the `let`, of the value's type. Not a `var`, which may
+        // later hold null, nor one declared nullable, as `let f: F? = g`,
+        // which is so on purpose, nor one read before here, as a local
+        // function may.
         let var = self.data(node) & LET_VAR != 0;
-        let init = match init.map(|i| self.b.program().nodes.get(i)) {
-            Some(temper_tmpl::Node::AsNullable { value })
-                if !declared && written.is_none() && !var =>
+        let p = self.b.program();
+        let plain = p.types.non_null(ty);
+        let init = match init.and_then(|i| self.never_null(i)) {
+            Some(value)
+                if plain != ty
+                    && p.nodes.ty(value) == plain
+                    && !declared
+                    && written.is_none()
+                    && !var =>
             {
-                let ty = self.b.program().nodes.ty(value);
-                self.b.set_decl_type(local, ty);
+                self.b.set_decl_type(local, plain);
                 Some(value)
             }
             _ => init,
@@ -2737,13 +2742,18 @@ impl Translator<'_> {
     /// sees an `if` on a literal.
     fn if_condition(&mut self, node: FNode) -> Tx<(NodeId, Option<bool>)> {
         let cond = self.condition(node)?;
-        let taken = match self.b.program().nodes.get(cond) {
+        Ok((cond, self.folded(cond)))
+    }
+
+    /// The outcome a null check folded to ([`Self::null_check`]), if
+    /// `cond` is one.
+    fn folded(&self, cond: NodeId) -> Option<bool> {
+        match self.b.program().nodes.get(cond) {
             temper_tmpl::Node::BoolLit { value } if self.folded_checks.contains(&cond) => {
                 Some(value)
             }
             _ => None,
-        };
-        Ok((cond, taken))
+        }
     }
 
     fn expr(&mut self, node: FNode) -> Tx<NodeId> {
@@ -2969,7 +2979,15 @@ impl Translator<'_> {
     /// Temper's solver types it.
     fn if_value_in(&mut self, node: FNode, outer: TypeId) -> Tx<NodeId> {
         if let Some((left, right, and)) = self.and_or(node) {
-            let (left, right) = (self.expr(left)?, self.expr(right)?);
+            // After a folded null check, as `b ?? true` on a `Boolean` `b`
+            // leaves, `(b == null) || b`: what it then always is.
+            let left = self.expr(left)?;
+            match self.folded(left) {
+                Some(value) if value == and => return self.expr(right),
+                Some(_) => return Ok(left),
+                None => {}
+            }
+            let right = self.expr(right)?;
             let made = if and {
                 self.b.and(left, right)
             } else {
@@ -3917,11 +3935,11 @@ impl Translator<'_> {
             // `null == null`.
             return self.not_yet(node, "a null check of null");
         }
-        // A value whose type isn't nullable, as a `U`'s or an `Int`'s, is
-        // never null, so the check has one outcome (`bounded-values`), which
-        // no backend need spell: after the value, where reading it may do
+        // A check of a value never null ([`Self::never_null`]), as a
+        // `U`'s or an `Int`'s, has one outcome (`bounded-values`), which no
+        // backend need spell: after the value, where reading it may do
         // more than read.
-        if !self.b.program().types.is_nullable(ty) {
+        if let Some(value) = self.never_null(value) {
             let outcome = self.b.bool_lit(f == Some(Function::Ne));
             let outcome = self.made(outcome, node);
             self.folded_checks.insert(outcome);
@@ -4295,8 +4313,9 @@ impl Translator<'_> {
             }
             rest = after;
             let value = self.expr(part)?;
-            let ty = self.b.program().nodes.ty(value);
-            let value = if self.b.program().types.is_nullable(ty) {
+            let value = if let Some(value) = self.never_null(value) {
+                self.part_string(value, part)?
+            } else {
                 // `if (t == null) "null" else string(t)`, with `t` held in a
                 // local first unless it's one: `{ let t = value; … }`.
                 let (stmt, local) = match self.b.program().nodes.get(value) {
@@ -4326,8 +4345,6 @@ impl Translator<'_> {
                     }
                     None => made,
                 }
-            } else {
-                self.part_string(value, part)?
             };
             joined = Some(self.joined(joined, value, node));
         }

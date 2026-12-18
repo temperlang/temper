@@ -91,9 +91,11 @@ pub struct Translator<'a> {
     /// gives back its own type parameter, which are `def`s
     /// ([`Translator::literal`]).
     widen: BTreeSet<NodeId>,
-    /// Nullable locals that a default set in place, which pyright then
-    /// takes to be never null.
-    defaulted: BTreeSet<DeclId>,
+    /// Nullable locals pyright takes to be never null where it reads
+    /// them, so a null check of one looks unneeded to it: those a default
+    /// set in place, and those first given a value never null,
+    /// `asNullable(v)`, as `let x: String? = "a"`.
+    narrowed: BTreeSet<DeclId>,
     /// Constructions whose type arguments an annotated local gives
     /// checkers, so [`Translator::with_type_args`] leaves them be.
     annotated_news: BTreeSet<NodeId>,
@@ -183,7 +185,7 @@ impl<'a> Translator<'a> {
             widen: BTreeSet::new(),
             awaiters: Vec::new(),
             bindings: Bindings::default(),
-            defaulted: BTreeSet::new(),
+            narrowed: BTreeSet::new(),
             annotated_news: BTreeSet::new(),
         }
     }
@@ -1777,7 +1779,8 @@ impl<'a> Translator<'a> {
         let done = self.stmt_inner(id, out);
         // pyright narrows a `var` by what's assigned to it, so a later
         // null check may look unneeded to it, though another path may
-        // assign null.
+        // assign null; so too a nullable local first given a value never
+        // null (`narrowed`), whose check Temper keeps.
         if std::mem::replace(&mut self.var_null_check, outer) && out.len() > start {
             let last = out.pop().unwrap();
             let rule = "pyright: ignore[reportUnnecessaryComparison]".to_string();
@@ -1815,7 +1818,7 @@ impl<'a> Translator<'a> {
                 let (param, value) = self.in_place_default(local, init).unwrap();
                 if !matches!(p.nodes.get(value), Node::Null {}) {
                     if p.types.is_nullable(p.decls.get(local).ty) {
-                        self.defaulted.insert(local);
+                        self.narrowed.insert(local);
                     }
                     let name = Expr::name(self.name(param));
                     let mut then = Vec::new();
@@ -1829,6 +1832,9 @@ impl<'a> Translator<'a> {
             }
             Node::Let { local, init } => {
                 let target = self.name(local);
+                if init.is_some_and(|i| matches!(p.nodes.get(i), Node::AsNullable { .. })) {
+                    self.narrowed.insert(local);
+                }
                 match init {
                     Some(init) => {
                         // Nullable ones are annotated, so a later value
@@ -2572,7 +2578,7 @@ impl<'a> Translator<'a> {
             Node::IsNull { value } => {
                 if let Node::Local { local } = p.nodes.get(value) {
                     self.var_null_check |= p.decls.get(local).facts.contains(Facts::VAR)
-                        || self.defaulted.contains(&local);
+                        || self.narrowed.contains(&local);
                 }
                 Expr::bin(Bin::Is, self.expr(value)?, Expr::None)
             }

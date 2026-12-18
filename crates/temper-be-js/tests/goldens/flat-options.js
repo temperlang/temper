@@ -63,6 +63,34 @@ function nameOrElse(u, fallback) {
 }
 
 /**
+ * @template {Named} U
+ * @param {U} u
+ * @returns {string}
+ */
+function heldName(u) {
+  const name = u.name;
+  const empty_ = !name;
+  return `${true} ${empty_} ${u.name}`;
+}
+
+/**
+ * @template {Named} U
+ * @param {U} u
+ * @param {string} fallback
+ * @returns {string}
+ */
+function keptName(u, fallback) {
+  const declared = u.name;
+  /** @type {string | null} */
+  let changing = u.name;
+  if (fallback === "x") {
+    changing = null;
+  }
+  const first = declared == null ? fallback : declared;
+  return `${first} ${(changing == null ? fallback : changing) ?? "null"}`;
+}
+
+/**
  * @param {number} i
  * @param {number} j
  * @returns {number}
@@ -456,6 +484,7 @@ let t$1;
 }
 console.log(`${t$1 ?? "none"} ${(oneNamed == null ? null : oneNamed.name) ?? "none"} ${firstOrNull(Object.freeze([3])) ?? -1}`);
 console.log(`${notNull(new Named("n"))} ${nameOr(new Named("o"), new Named("p"))} ${nameOf(new Named("q")) ?? "none"} ${nameOrElse(new Named("r"), "s")}`);
+console.log(`${heldName(new Named("t"))} ${keptName(new Named("v"), "v")} ${keptName(new Named("w"), "x")}`);
 console.log(`${sumOr(1, 2)} ${isCounted()}`);
 console.log(`${eitherOr(null, "b") ?? "null"} ${eitherOr("a", "b") ?? "null"} ${eitherOr(null, null) ?? -1}`);
 console.log(`${isNull(null)} ${isNull("a")} ${isNull("a")}`);

@@ -58,6 +58,21 @@ def _name_or_else(u: Named, fallback: str, /) -> str:
     return f'{u.name}/{fallback}'
 
 
+def _held_name(u: Named, /) -> str:
+    name = u.name
+    empty = not name
+    return f'{_boolean_to_string(True)} {_boolean_to_string(empty)} {u.name}'
+
+
+def _kept_name(u: Named, fallback: str, /) -> str:
+    declared: str | None = u.name
+    changing: str | None = u.name
+    if fallback == 'x':
+        changing = None
+    first = fallback if declared is None else declared  # pyright: ignore[reportUnnecessaryComparison]
+    return f"{first} {'null' if (part := fallback if changing is None else changing) is None else part}"  # pyright: ignore[reportUnnecessaryComparison]
+
+
 def _sum_or(i: int, j: int, /) -> int:
     return _int_add(i, j)
 
@@ -273,6 +288,7 @@ _no_nameds: _Sequence[Named] = ()
 _one_named: Named | None = _first_or_null((Named('n'),))
 _console.log(f"{'none' if (_subject := None if (_subject2 := _first_or_null(_no_nameds)) is None else _subject2.name) is None else _subject} {'none' if (_subject3 := None if _one_named is None else _one_named.name) is None else _subject3} {-1 if (_subject4 := _first_or_null((3,))) is None else _subject4}")
 _console.log(f"{_not_null(Named('n'))} {_name_or(Named('o'), Named('p'))} {'none' if (_subject5 := _name_of(Named('q'))) is None else _subject5} {_name_or_else(Named('r'), 's')}")
+_console.log(f"{_held_name(Named('t'))} {_kept_name(Named('v'), 'v')} {_kept_name(Named('w'), 'x')}")
 _console.log(f'{_sum_or(1, 2)} {_boolean_to_string(_is_counted())}')
 _console.log(f"{'null' if (_part3 := _either_or(None, 'b')) is None else _part3} {'null' if (_part4 := _either_or('a', 'b')) is None else _part4} {-1 if (_subject6 := _either_or(None, None)) is None else _subject6}")
 _console.log(f"{_boolean_to_string(_is_null(None))} {_boolean_to_string(_is_null('a'))} {_boolean_to_string(_is_null('a'))}")

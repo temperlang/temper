@@ -374,9 +374,9 @@ def _primitive_roles() -> None:
     scalers = (double_it, _scaler(3.0))
     maybe_tiny: _Callable[[float], bool] | None = tiny
     tiny_again = _or_never(maybe_tiny)
-    kept = _list_filter(floats, (lambda x: True) if maybe_tiny is None else maybe_tiny)
+    kept = _list_filter(floats, (lambda x: True) if maybe_tiny is None else maybe_tiny)  # pyright: ignore[reportUnnecessaryComparison]
     _console.log(f'held {_float64_to_string(_list_get(scalers, 1)(2.0))} {_float64_to_string(_list_get(_scale_all(floats, _list_get(scalers, 0)), 1))} {_bump_with(1)} {_bump_with(2, incr)} {_boolean_to_string(tiny_again(0.5))} {len(_list_filter(floats, tiny_again))} {_boolean_to_string(_or_never(None)(0.5))} {len(kept)}')
-    checks = ((lambda x: True) if maybe_tiny is None else maybe_tiny, tiny)
+    checks = ((lambda x: True) if maybe_tiny is None else maybe_tiny, tiny)  # pyright: ignore[reportUnnecessaryComparison]
     bumps: _Sequence[_Callable[[int], int]] = ((lambda x2: _int_add(x2, 1)),)
     _console.log(f'listed {_boolean_to_string(_list_get(checks, 0)(0.5))} {len(_list_filter(floats, _list_get(checks, 1)))} {_list_get(bumps, 0)(2)}')
 
@@ -715,7 +715,7 @@ def _specialized() -> None:
         return 7
     maybe_l: _Callable[[int], bool] | None = p_l
     no_l: _Callable[[int], bool] | None = None
-    _console.log(f'tested {len(_list_filter(halves, p_d))} {len(_list_filter(counts, p_i))} {len(_list_filter(longs, p_l))} {_boolean_to_string(p_d(0.5))} {_boolean_to_string(p_i(1))} {_boolean_to_string(p_l(2))} {_boolean_to_string(s_b())} {_float64_to_string(s_d())} {s_i()} {str(s_l())} {len(_list_filter(longs, (lambda n: True) if maybe_l is None else maybe_l))} {len(_list_filter(longs, (lambda n: True) if no_l is None else no_l))}')
+    _console.log(f'tested {len(_list_filter(halves, p_d))} {len(_list_filter(counts, p_i))} {len(_list_filter(longs, p_l))} {_boolean_to_string(p_d(0.5))} {_boolean_to_string(p_i(1))} {_boolean_to_string(p_l(2))} {_boolean_to_string(s_b())} {_float64_to_string(s_d())} {s_i()} {str(s_l())} {len(_list_filter(longs, (lambda n: True) if maybe_l is None else maybe_l))} {len(_list_filter(longs, (lambda n: True) if no_l is None else no_l))}')  # pyright: ignore[reportUnnecessaryComparison]
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)

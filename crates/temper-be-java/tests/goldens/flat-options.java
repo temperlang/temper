@@ -38,6 +38,24 @@ public final class FlatOptionsGlobal {
         return u.name + "/" + fallback;
     }
 
+    static <U extends Named> String heldName(U u) {
+        String name = u.name;
+        boolean empty = name.isEmpty();
+        return true + " " + empty + " " + u.name;
+    }
+
+    static <U extends Named> String keptName(U u, String fallback) {
+        @Nullable String declared = u.name;
+        @Nullable String changing = u.name;
+        if (fallback.equals("x")) {
+            changing = null;
+        }
+        String first = declared == null ? fallback : declared;
+        String t = first + " ";
+        @Nullable String part = changing == null ? fallback : changing;
+        return t + (part == null ? "null" : part);
+    }
+
     static int sumOr(int i, int j) {
         return i + j;
     }
@@ -198,6 +216,7 @@ public final class FlatOptionsGlobal {
         String t4 = notNull(new Named("n")) + " " + nameOr(new Named("o"), new Named("p")) + " ";
         @Nullable String subject5 = nameOf(new Named("q"));
         console.log(t4 + (subject5 == null ? "none" : subject5) + " " + nameOrElse(new Named("r"), "s"));
+        console.log(heldName(new Named("t")) + " " + keptName(new Named("v"), "v") + " " + keptName(new Named("w"), "x"));
         console.log(sumOr(1, 2) + " " + isCounted());
         @Nullable String part3 = eitherOr(null, "b");
         String t5 = (part3 == null ? "null" : part3) + " ";

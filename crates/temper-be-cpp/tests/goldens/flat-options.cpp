@@ -174,6 +174,25 @@ static core::Str nameOrElse(U u, core::Str const & fallback) {
   return u->name + "/" + fallback;
 }
 
+template <class U>
+static core::Str heldName(U u) {
+  core::Str name = u->name;
+  bool empty = name.empty();
+  return core::Boolean::toString(true) + " " + core::Boolean::toString(empty) + " " + u->name;
+}
+
+template <class U>
+static core::Str keptName(U u, core::Str const & fallback) {
+  core::NullableParam<core::Str> declared = u->name;
+  core::NullableParam<core::Str> changing = u->name;
+  if (fallback == TEMPER_STR("x")) {
+    changing = nullptr;
+  }
+  core::Str first = declared == nullptr ? fallback : declared.value;
+  core::NullableParam<core::Str> part = changing == nullptr ? core::NullableParam<core::Str>(fallback) : changing;
+  return first + " " + (part == nullptr ? TEMPER_STR("null") : part.value);
+}
+
 static int32_t sumOr(int32_t i, int32_t j) {
   return core::Int::add(i, j);
 }
@@ -387,6 +406,7 @@ void global_init_init() {
     core::Str string = flat_options::notNull<std::shared_ptr<Named>>(Named::make(TEMPER_STR("n"))) + " " + flat_options::nameOr<std::shared_ptr<Named>>(Named::make(TEMPER_STR("o")), Named::make(TEMPER_STR("p"))) + " ";
     core::NullableParam<core::Str> subject5 = flat_options::nameOf<std::shared_ptr<Named>>(Named::make(TEMPER_STR("q")));
     core::Console::log(temper_globals::console.value, string + (subject5 == nullptr ? TEMPER_STR("none") : subject5.value) + " " + flat_options::nameOrElse<std::shared_ptr<Named>>(Named::make(TEMPER_STR("r")), TEMPER_STR("s")));
+    core::Console::log(temper_globals::console.value, flat_options::heldName<std::shared_ptr<Named>>(Named::make(TEMPER_STR("t"))) + " " + flat_options::keptName<std::shared_ptr<Named>>(Named::make(TEMPER_STR("v")), TEMPER_STR("v")) + " " + flat_options::keptName<std::shared_ptr<Named>>(Named::make(TEMPER_STR("w")), TEMPER_STR("x")));
     core::Console::log(temper_globals::console.value, std::to_string(sumOr(1, 2)) + " " + core::Boolean::toString(isCounted()));
     core::NullableParam<core::Str> part3 = flat_options::eitherOr<core::Str>(nullptr, TEMPER_STR("b"));
     core::NullableParam<core::Str> part4 = flat_options::eitherOr<core::Str>(TEMPER_STR("a"), TEMPER_STR("b"));

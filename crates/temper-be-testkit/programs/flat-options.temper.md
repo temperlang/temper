@@ -49,6 +49,30 @@ folds, here leaving `fallback` read only by its own `.name`; so is a
 true false n o/p q r/s
 ```
 
+A `let` whose type is inferred holds the value it's given, so one given
+a value never null is never null too: through a chain of `?.`, in a
+null check, and shown in a string, nothing checks it. One declared
+nullable, or a `var`, may hold null, so checks of it stay.
+
+    let heldName<U extends Named>(u: U): String {
+      let name = u?.name;
+      let empty = name?.isEmpty;
+      "${name != null} ${empty ?? true} ${u?.name}"
+    }
+    let keptName<U extends Named>(u: U, fallback: String): String {
+      let declared: String? = u?.name;
+      var changing = u?.name;
+      if (fallback == "x") { changing = null; }
+      let first = declared ?? fallback;
+      "${first} ${changing ?? fallback}"
+    }
+
+    console.log("${heldName(new Named("t"))} ${keptName(new Named("v"), "v")} ${keptName(new Named("w"), "x")}");
+
+```log
+true false t v v w x
+```
+
 So it is for `Int`, which no backend can compare to null itself, and a
 value that does more than read still runs.
 

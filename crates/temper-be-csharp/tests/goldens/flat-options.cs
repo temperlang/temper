@@ -47,6 +47,28 @@ public static class FlatOptionsGlobal
         return u.Name + "/" + fallback;
     }
 
+    internal static string HeldName<U>(U u)
+        where U : Named
+    {
+        string name = u.Name;
+        bool empty = name.Length == 0;
+        return (true ? "true" : "false") + " " + (empty ? "true" : "false") + " " + u.Name;
+    }
+
+    internal static string KeptName<U>(U u, string fallback)
+        where U : Named
+    {
+        string? declared = u.Name;
+        string? changing = u.Name;
+        if (fallback == "x")
+        {
+            changing = null;
+        }
+        string first = declared == null ? fallback : declared;
+        string? part1 = changing == null ? fallback : changing;
+        return first + " " + (part1 == null ? "null" : part1);
+    }
+
     internal static int SumOr(int i, int j)
     {
         return i + j;
@@ -247,9 +269,9 @@ public static class FlatOptionsGlobal
     static FlatOptionsGlobal()
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("FlatOptions");
-        string? part = Optional.OrNull<string>(FirstOrNull(Listed.CreateReadOnlyList<string>()));
+        string? part6 = Optional.OrNull<string>(FirstOrNull(Listed.CreateReadOnlyList<string>()));
         string? part2 = Optional.OrNull<string>(FirstOrNull(Listed.CreateReadOnlyList<string>("foo")));
-        console.Log((part == null ? "null" : part) + " " + (part2 == null ? "null" : part2));
+        console.Log((part6 == null ? "null" : part6) + " " + (part2 == null ? "null" : part2));
         IReadOnlyList<Named> noNameds = Listed.CreateReadOnlyList<Named>();
         Named? oneNamed = Optional.OrNull<Named>(FirstOrNull(Listed.CreateReadOnlyList<Named>(new Named("n"))));
         string? subject;
@@ -261,6 +283,7 @@ public static class FlatOptionsGlobal
         string @string = NotNull(new Named("n")) + " " + NameOr(new Named("o"), new Named("p")) + " ";
         string? subject5 = NameOf(new Named("q"));
         console.Log(@string + (subject5 == null ? "none" : subject5) + " " + NameOrElse(new Named("r"), "s"));
+        console.Log(HeldName(new Named("t")) + " " + KeptName(new Named("v"), "v") + " " + KeptName(new Named("w"), "x"));
         console.Log(SumOr(1, 2).ToString(CultureInfo.InvariantCulture) + " " + (IsCounted() ? "true" : "false"));
         string? part3 = Optional.OrNull<string>(EitherOr<string>(Optional<string>.None, Optional.Of<string>("b")));
         string? part4 = Optional.OrNull<string>(EitherOr(Optional.Of<string>("a"), Optional.Of<string>("b")));

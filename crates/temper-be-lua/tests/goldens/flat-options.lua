@@ -75,6 +75,31 @@ local function nameOrElse(u, fallback)
   return u.name .. "/" .. fallback
 end
 
+---@generic U: flat-options.Named
+---@param u U
+---@return string
+local function heldName(u)
+  local name = u.name
+  local empty = name == ""
+  return tostring(true) .. " " .. tostring(empty) .. " " .. u.name
+end
+
+---@generic U: flat-options.Named
+---@param u U
+---@param fallback string
+---@return string
+local function keptName(u, fallback)
+  local declared = u.name
+  ---@type string|temper.Null
+  local changing = u.name
+  if fallback == "x" then
+    changing = temper.null
+  end
+  local first = temper.is_null(declared) and fallback or (declared --[[@as string]])
+  local part = temper.is_null(changing) and fallback or changing
+  return first .. " " .. (temper.is_null(part) and "null" or (part --[[@as string]]))
+end
+
 ---@param i integer
 ---@param j integer
 ---@return integer
@@ -422,6 +447,7 @@ temper.log((temper.is_null(subject) and "none" or (subject --[[@as string]])) ..
 local string_ = notNull(Named("n")) .. " " .. nameOr(Named("o"), Named("p")) .. " "
 local subject5 = nameOf(Named("q"))
 temper.log(string_ .. (temper.is_null(subject5) and "none" or (subject5 --[[@as string]])) .. " " .. nameOrElse(Named("r"), "s"))
+temper.log(heldName(Named("t")) .. " " .. keptName(Named("v"), "v") .. " " .. keptName(Named("w"), "x"))
 temper.log(sumOr(1, 2) .. " " .. tostring(isCounted()))
 local part3 = eitherOr(temper.null, "b")
 local part4 = eitherOr("a", "b")

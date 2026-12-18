@@ -310,11 +310,15 @@ impl<'a> Translator<'a> {
 
     /// Whether a declaration's value says too little of its type `ty`,
     /// which its JSDoc then gives: `[]` or `new Map()` of their type
-    /// arguments, and a function literal of its parameters' types. Not
-    /// `null`, cast instead ([`Self::decl_value`]).
-    fn says_too_little(&self, value: NodeId, ty: TypeId) -> bool {
-        let null = matches!(self.p.nodes.get(value), Node::Null {});
-        !null && (self.has_args(ty) || self.holds_literal(value))
+    /// arguments, and a function literal of its parameters' types; and,
+    /// for a `var`, one of a narrower type, as `asNullable(v)`, whose
+    /// type TypeScript would take as the `let`'s, so `x = null` later
+    /// wouldn't fit. Not `null`, cast instead ([`Self::decl_value`]).
+    fn says_too_little(&self, value: NodeId, ty: TypeId, var: bool) -> bool {
+        let node = self.p.nodes.get(value);
+        let narrower = matches!(node, Node::AsNullable { .. } | Node::Upcast { .. });
+        let null = matches!(node, Node::Null {});
+        !null && (self.has_args(ty) || self.holds_literal(value) || var && narrower)
     }
 
     /// A declaration's value, `null` alone cast to the declared type `ty`:
@@ -757,7 +761,7 @@ impl<'a> Translator<'a> {
                                 continue;
                             }
                             let ty = p.decls.get(target).ty;
-                            let ty = match self.says_too_little(value, ty) {
+                            let ty = match self.says_too_little(value, ty, var) {
                                 true => Some(self.ty(ty)?),
                                 false => None,
                             };
@@ -1372,16 +1376,13 @@ impl<'a> Translator<'a> {
             }
             Node::Let { local, init } => {
                 let name = self.name(local);
+                let var = self.assigned.contains(&local);
                 out.push(match init {
                     Some(init) => Stmt::Decl {
                         export: false,
-                        keyword: if self.assigned.contains(&local) {
-                            Keyword::Let
-                        } else {
-                            Keyword::Const
-                        },
+                        keyword: if var { Keyword::Let } else { Keyword::Const },
                         name,
-                        ty: match self.says_too_little(init, p.decls.get(local).ty) {
+                        ty: match self.says_too_little(init, p.decls.get(local).ty, var) {
                             true => Some(self.ty(p.decls.get(local).ty)?),
                             false => None,
                         },

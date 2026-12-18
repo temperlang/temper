@@ -54,6 +54,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 },
                 name_or_else(Named::new("r"), "s")
             );
+            println!(
+                "{} {} {}",
+                held_name(Named::new("t")),
+                kept_name(Named::new("v"), "v"),
+                kept_name(Named::new("w"), "x")
+            );
             println!("{} {}", sum_or(1, 2), is_counted());
             println!(
                 "{} {} {}",
@@ -431,6 +437,37 @@ pub(crate) fn name_or_else<U: Clone + Send + Sync + 'static + Into<Named>>(
         "{}/{fallback}",
         Into::<Named>::into(u.clone()).0.name
     ))
+}
+
+pub(crate) fn held_name<U: Clone + Send + Sync + 'static + Into<Named>>(u: U) -> Arc<String> {
+    let name = Into::<Named>::into(u.clone()).0.name.clone();
+    let empty = name.is_empty();
+    Arc::new(format!(
+        "{} {empty} {}",
+        true,
+        Into::<Named>::into(u.clone()).0.name
+    ))
+}
+
+pub(crate) fn kept_name<U: Clone + Send + Sync + 'static + Into<Named>>(
+    u: U,
+    fallback: impl ToArcString,
+) -> Arc<String> {
+    let fallback = fallback.to_arc_string();
+    let declared = Some(Into::<Named>::into(u.clone()).0.name.clone());
+    let mut changing = Some(Into::<Named>::into(u.clone()).0.name.clone());
+    if fallback.as_str() == "x" {
+        changing = None;
+    }
+    let first = declared.clone().unwrap_or_else(|| fallback.clone());
+    Arc::new(format!("{first} {}", {
+        let part = if changing.is_none() {
+            Some(fallback.clone())
+        } else {
+            changing.clone()
+        };
+        part.clone().unwrap_or_else(|| Arc::new("null".to_string()))
+    }))
 }
 
 pub(crate) fn sum_or(i: i32, j: i32) -> i32 {
