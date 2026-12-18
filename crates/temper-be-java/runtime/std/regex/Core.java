@@ -94,8 +94,9 @@ class Core {
     static @Nullable Match regexCompiledFind(Regex regex, Object compiled, String text, int begin, RegexRefs refs) {
         InternalPattern internal = ((InternalPattern) compiled);
         Matcher matcher = internal.pattern.matcher(text);
-        matcher.region(begin, text.length());
-        if (!matcher.find()) {
+        // From `begin` on the whole text, so `^` and `\b` see its real start
+        // and what's before `begin`, as a region wouldn't.
+        if (!matcher.find(begin)) {
             return null;
         }
         return new ConvertGroups(internal, text).convertGroups(matcher);
@@ -120,11 +121,6 @@ class Core {
         return sb.toString();
     }
 
-    static List<String> regexCompiledSplit(Regex regex, Object compiled, String sourceText, RegexRefs refs) {
-        InternalPattern internal = ((InternalPattern) compiled);
-        return temper.core.Core.listOf(internal.pattern.split(sourceText));
-    }
-
     static void regexFormatterPushCodeTo(RegexFormatter ignored, StringBuilder out, int code, boolean insideCodeSet) {
         String result;
         if (code < 32) {
@@ -134,8 +130,21 @@ class Core {
         } else if (code < 256) {
             result = new Formatter().format("\\x%02x", code).toString();
         } else {
-            result = new Formatter().format("\\u{%x}", code).toString();
+            result = new Formatter().format("\\x{%x}", code).toString();
         }
         out.append(result);
     }
+
+    /** The end of the text only: Java's {@code $} also matches before a final line end. */
+    static void regexFormatterPushEnd(RegexFormatter ignored, StringBuilder out) {
+        out.append("\\z");
+    }
+
+    /** An ASCII word boundary, which Java's {@code \b} isn't before JDK 19. */
+    static void regexFormatterPushWordBoundary(RegexFormatter ignored, StringBuilder out) {
+        out.append(ASCII_WORD_BOUNDARY);
+    }
+
+    private static final String ASCII_WORD_BOUNDARY =
+        "(?:(?<=[0-9A-Z_a-z])(?![0-9A-Z_a-z])|(?<![0-9A-Z_a-z])(?=[0-9A-Z_a-z]))";
 }

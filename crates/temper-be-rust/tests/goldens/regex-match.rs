@@ -1,5 +1,6 @@
 use std::convert::Infallible;
 use std::sync::{Arc, OnceLock};
+use temper_core::ToArcString;
 
 pub(crate) fn init() -> temper_core::Result<()> {
     static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
@@ -374,7 +375,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 ))
                 .data(),
             ]));
-            let word = temper_std::regex::RegexNodeTrait::compiled(
+            let word2 = temper_std::regex::RegexNodeTrait::compiled(
                 &temper_std::regex::Sequence::new(Arc::new(vec![
                     temper_std::regex::RegexNode::new(temper_std::regex::word_boundary()),
                     id_start.clone(),
@@ -392,7 +393,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 let subject19 = {
                     let subject20 = {
                         let subject21 =
-                            word.find(Arc::new(format!("123_abc {expected} ghi_789")), None);
+                            word2.find(Arc::new(format!("123_abc {expected} ghi_789")), None);
                         subject21.as_ref().map(|subject21| subject21.full())
                     };
                     subject20.as_ref().map(|subject20| subject20.value())
@@ -481,6 +482,402 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     println!("{line};");
                 }
             }
+            ABC.set(Arc::new("abcbc".to_string()))
+                .unwrap_or_else(|_| panic!());
+            let after_a = temper_core::string::next(abc(), 0usize);
+            let caret = {
+                let subject24 = {
+                    let subject25 = {
+                        let subject26 = temper_std::regex::RegexNodeTrait::compiled(
+                            &temper_std::regex::Sequence::new(Arc::new(vec![
+                                temper_std::regex::RegexNode::new(temper_std::regex::begin()),
+                                temper_std::regex::RegexNode::new(
+                                    temper_std::regex::CodePoints::new("b"),
+                                ),
+                            ])),
+                        )
+                        .find(abc(), Some(after_a));
+                        subject26.as_ref().map(|subject26| subject26.full())
+                    };
+                    subject25.as_ref().map(|subject25| subject25.value())
+                };
+                subject24
+                    .clone()
+                    .unwrap_or_else(|| Arc::new("-".to_string()))
+            };
+            let edge = {
+                let subject27 = {
+                    let subject28 = {
+                        let subject29 = temper_std::regex::RegexNodeTrait::compiled(
+                            &temper_std::regex::Sequence::new(Arc::new(vec![
+                                temper_std::regex::RegexNode::new(
+                                    temper_std::regex::word_boundary(),
+                                ),
+                                temper_std::regex::RegexNode::new(
+                                    temper_std::regex::CodePoints::new("b"),
+                                ),
+                            ])),
+                        )
+                        .find(abc(), Some(after_a));
+                        subject29.as_ref().map(|subject29| subject29.full())
+                    };
+                    subject28.as_ref().map(|subject28| subject28.value())
+                };
+                subject27
+                    .clone()
+                    .unwrap_or_else(|| Arc::new("-".to_string()))
+            };
+            let later = {
+                let subject30 = temper_std::regex::RegexNodeTrait::compiled(
+                    &temper_std::regex::Sequence::new(Arc::new(vec![
+                        temper_std::regex::RegexNode::new(temper_std::regex::CodePoints::new("b")),
+                        temper_std::regex::RegexNode::new(temper_std::regex::Capture::new(
+                            "c",
+                            temper_std::regex::RegexNode::new(temper_std::regex::CodePoints::new(
+                                "c",
+                            )),
+                        )),
+                    ])),
+                )
+                .find(abc(), Some(temper_core::string::next(abc(), after_a)));
+                subject30.clone().unwrap_or_else(|| panic!())
+            };
+            let later_c =
+                temper_core::MappedTrait::get(&later.groups(), Arc::new("c".to_string()))?;
+            println!("from 1: ^b {caret}, \\bb {edge}");
+            println!(
+                "from 2: full at {}, c at {}",
+                at(later.full().begin()),
+                at(later_c.begin())
+            );
+            let top_basic =
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::CodeSet::new(
+                    Arc::new(vec![temper_std::regex::CodePart::new(
+                        temper_std::regex::CodeRange::new(65520, 65535),
+                    )]),
+                    None,
+                ));
+            println!(
+                "U+FFFF: {} {}",
+                top_basic.found("x￿"),
+                temper_std::regex::RegexNodeTrait::found(
+                    &temper_std::regex::CodePoints::new("￿"),
+                    Arc::new("￿".to_string()),
+                )
+            );
+            let named = {
+                let subject31 = temper_std::regex::RegexNodeTrait::compiled(
+                    &temper_std::regex::Sequence::new(Arc::new(vec![
+                        temper_std::regex::RegexNode::new(temper_std::regex::Capture::new(
+                            "a",
+                            temper_std::regex::RegexNode::new(temper_std::regex::CodePoints::new(
+                                "x",
+                            )),
+                        )),
+                        temper_std::regex::RegexNode::new(temper_std::regex::Repeat::new(
+                            temper_std::regex::RegexNode::new(temper_std::regex::Capture::new(
+                                "b",
+                                temper_std::regex::RegexNode::new(
+                                    temper_std::regex::CodePoints::new("y"),
+                                ),
+                            )),
+                            0,
+                            Some(1),
+                            Some(false),
+                        )),
+                        temper_std::regex::RegexNode::new(temper_std::regex::Capture::new(
+                            "c",
+                            temper_std::regex::RegexNode::new(temper_std::regex::CodePoints::new(
+                                "z",
+                            )),
+                        )),
+                    ])),
+                )
+                .find("xz", None);
+                subject31.clone().unwrap_or_else(|| panic!())
+            };
+            println!(
+                "groups: {}",
+                temper_core::listed::join(
+                    &*temper_core::MappedTrait::keys(&named.groups()),
+                    Arc::new(",".to_string()),
+                    &(|it: Arc<String>| it.clone()),
+                )
+            );
+            show_split(
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Capture::new(
+                    "d",
+                    temper_std::regex::RegexNode::new(temper_std::regex::CodeSet::new(
+                        Arc::new(vec![temper_std::regex::CodePart::new(
+                            temper_std::regex::CodeRange::new(48, 57),
+                        )]),
+                        Some(false),
+                    )),
+                )),
+                "a1b2c",
+            );
+            show_split(
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Or::new(Arc::new(
+                    vec![
+                        temper_std::regex::RegexNode::new(temper_std::regex::Capture::new(
+                            "x",
+                            temper_std::regex::RegexNode::new(temper_std::regex::CodePoints::new(
+                                "-",
+                            )),
+                        )),
+                        temper_std::regex::RegexNode::new(temper_std::regex::CodePoints::new(",")),
+                    ],
+                ))),
+                "a-b,c",
+            );
+            show_split(
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Repeat::new(
+                    temper_std::regex::RegexNode::new(temper_std::regex::CodePoints::new("x")),
+                    0,
+                    None,
+                    Some(false),
+                )),
+                "axb",
+            );
+            show_split(
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::CodePoints::new(
+                    ",",
+                )),
+                ",a,b,",
+            );
+            show_split(
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::CodePoints::new(
+                    ",",
+                )),
+                "",
+            );
+            show_split(
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Repeat::new(
+                    temper_std::regex::RegexNode::new(temper_std::regex::CodePoints::new("x")),
+                    0,
+                    None,
+                    Some(false),
+                )),
+                "",
+            );
+            println!(
+                "replaced: [{}]",
+                temper_core::into_ok(
+                    temper_std::regex::RegexNodeTrait::compiled(
+                        &temper_std::regex::CodePoints::new("a"),
+                    )
+                    .replace::<Infallible>(
+                        "ab",
+                        Arc::new(move |_m: temper_std::regex::Match| Ok(Arc::new(String::new()))),
+                    ),
+                )
+            );
+            let dot_text = Arc::new("a\rb c\u{85}d🌍".to_string());
+            let dots: temper_core::List<Arc<String>> =
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Repeat::new(
+                    temper_std::regex::RegexNode::new(temper_std::regex::dot()),
+                    1,
+                    None,
+                    Some(false),
+                ))
+                .split(dot_text.clone());
+            println!(
+                "dot: {} {} {} {}",
+                temper_core::ListedTrait::len(&dots),
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Sequence::new(
+                    Arc::new(vec![
+                        temper_std::regex::RegexNode::new(temper_std::regex::begin()),
+                        temper_std::regex::RegexNode::new(temper_std::regex::dot()),
+                        temper_std::regex::RegexNode::new(temper_std::regex::end()),
+                    ]),
+                ))
+                .found("🌍"),
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Sequence::new(
+                    Arc::new(vec![
+                        temper_std::regex::RegexNode::new(temper_std::regex::begin()),
+                        temper_std::regex::RegexNode::new(temper_std::regex::dot()),
+                        temper_std::regex::RegexNode::new(temper_std::regex::end()),
+                    ]),
+                ))
+                .found("\u{85}"),
+                {
+                    let subject32 = {
+                        let subject33 = {
+                            let subject34 = temper_std::regex::RegexNodeTrait::compiled(
+                                &temper_std::regex::dot(),
+                            )
+                            .find("🌍", None);
+                            subject34.as_ref().map(|subject34| subject34.full())
+                        };
+                        subject33.as_ref().map(|subject33| subject33.value())
+                    };
+                    subject32
+                        .clone()
+                        .unwrap_or_else(|| Arc::new("-".to_string()))
+                }
+            );
+            println!(
+                "end: {} {}",
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Sequence::new(
+                    Arc::new(vec![
+                        temper_std::regex::RegexNode::new(temper_std::regex::CodePoints::new("a")),
+                        temper_std::regex::RegexNode::new(temper_std::regex::end()),
+                    ]),
+                ))
+                .found("a\n"),
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Sequence::new(
+                    Arc::new(vec![
+                        temper_std::regex::RegexNode::new(temper_std::regex::CodePoints::new("a")),
+                        temper_std::regex::RegexNode::new(temper_std::regex::end()),
+                    ]),
+                ))
+                .found("a")
+            );
+            println!(
+                "digit: {} {}",
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::digit()).found("٣"),
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::CodeSet::new(
+                    Arc::new(vec![temper_std::regex::CodePart::new(
+                        temper_std::regex::digit(),
+                    )]),
+                    Some(false),
+                ))
+                .found("٣")
+            );
+            println!(
+                "word: {} {}",
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::word()).found("é"),
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::CodeSet::new(
+                    Arc::new(vec![temper_std::regex::CodePart::new(
+                        temper_std::regex::word(),
+                    )]),
+                    Some(true),
+                ))
+                .found("é")
+            );
+            println!(
+                "boundary: {} {}",
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Sequence::new(
+                    Arc::new(vec![
+                        temper_std::regex::RegexNode::new(temper_std::regex::CodePoints::new("a")),
+                        temper_std::regex::RegexNode::new(temper_std::regex::word_boundary()),
+                    ]),
+                ))
+                .found("aπ"),
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Sequence::new(
+                    Arc::new(vec![
+                        temper_std::regex::RegexNode::new(temper_std::regex::word_boundary()),
+                        temper_std::regex::RegexNode::new(temper_std::regex::CodePoints::new("π")),
+                    ]),
+                ))
+                .found("π")
+            );
+            let spaces = Arc::new("\t\n\u{b}\u{c}\r         　\u{feff}".to_string());
+            println!(
+                "space: {} {} {}",
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Sequence::new(
+                    Arc::new(vec![
+                        temper_std::regex::RegexNode::new(temper_std::regex::begin()),
+                        temper_std::regex::RegexNode::new(temper_std::regex::Repeat::new(
+                            temper_std::regex::RegexNode::new(temper_std::regex::space()),
+                            1,
+                            None,
+                            Some(false),
+                        )),
+                        temper_std::regex::RegexNode::new(temper_std::regex::end()),
+                    ]),
+                ))
+                .found(spaces.clone()),
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Sequence::new(
+                    Arc::new(vec![
+                        temper_std::regex::RegexNode::new(temper_std::regex::begin()),
+                        temper_std::regex::RegexNode::new(temper_std::regex::Repeat::new(
+                            temper_std::regex::RegexNode::new(temper_std::regex::CodeSet::new(
+                                Arc::new(vec![temper_std::regex::CodePart::new(
+                                    temper_std::regex::space(),
+                                )]),
+                                Some(false),
+                            )),
+                            1,
+                            None,
+                            Some(false),
+                        )),
+                        temper_std::regex::RegexNode::new(temper_std::regex::end()),
+                    ]),
+                ))
+                .found(spaces.clone()),
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::CodeSet::new(
+                    Arc::new(vec![temper_std::regex::CodePart::new(
+                        temper_std::regex::space(),
+                    )]),
+                    Some(true),
+                ))
+                .found(" ")
+            );
+            println!(
+                "not space: {} {}",
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::space())
+                    .found("\u{e}\u{85}᠎\u{200b}"),
+                {
+                    let subject35 = {
+                        let subject36 = {
+                            let subject37 = temper_std::regex::RegexNodeTrait::compiled(
+                                &temper_std::regex::Repeat::new(
+                                    temper_std::regex::RegexNode::new(
+                                        temper_std::regex::CodeSet::new(
+                                            Arc::new(vec![temper_std::regex::CodePart::new(
+                                                temper_std::regex::space(),
+                                            )]),
+                                            Some(true),
+                                        ),
+                                    ),
+                                    1,
+                                    None,
+                                    Some(false),
+                                ),
+                            )
+                            .find(" x　", None);
+                            subject37.as_ref().map(|subject37| subject37.full())
+                        };
+                        subject36.as_ref().map(|subject36| subject36.value())
+                    };
+                    subject35
+                        .clone()
+                        .unwrap_or_else(|| Arc::new("-".to_string()))
+                }
+            );
+            let repeated = {
+                let subject38 =
+                    temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Repeat::new(
+                        temper_std::regex::RegexNode::new(temper_std::regex::Or::new(Arc::new(
+                            vec![
+                                temper_std::regex::RegexNode::new(temper_std::regex::Capture::new(
+                                    "a",
+                                    temper_std::regex::RegexNode::new(
+                                        temper_std::regex::CodePoints::new("a"),
+                                    ),
+                                )),
+                                temper_std::regex::RegexNode::new(
+                                    temper_std::regex::CodePoints::new("b"),
+                                ),
+                            ],
+                        ))),
+                        1,
+                        None,
+                        Some(false),
+                    ))
+                    .find("ab", None);
+                subject38.clone().unwrap_or_else(|| panic!())
+            };
+            println!(
+                "repeated: {}",
+                temper_core::MappedTrait::get_or(
+                    &repeated.groups(),
+                    Arc::new("a".to_string()),
+                    repeated.full(),
+                )
+                .value()
+            );
             Ok(())
         })
         .clone()
@@ -506,4 +903,28 @@ static MORE_TEXT: OnceLock<Arc<String>> = OnceLock::new();
 
 pub(crate) fn more_text() -> Arc<String> {
     crate::support::initialized(|| MORE_TEXT.get()).clone()
+}
+
+static ABC: OnceLock<Arc<String>> = OnceLock::new();
+
+pub(crate) fn abc() -> Arc<String> {
+    crate::support::initialized(|| ABC.get()).clone()
+}
+
+pub(crate) fn at(index: usize) -> Arc<String> {
+    Arc::new(temper_core::string::count_between(abc(), 0usize, index).to_string())
+}
+
+pub(crate) fn show_split(regex: temper_std::regex::Regex, text: impl ToArcString) {
+    let text = text.to_arc_string();
+    let parts: temper_core::List<Arc<String>> = regex.split(text.clone());
+    println!(
+        "split {text}: {} [{}]",
+        temper_core::ListedTrait::len(&parts),
+        temper_core::listed::join(
+            &parts,
+            Arc::new("|".to_string()),
+            &(|it: Arc<String>| it.clone()),
+        )
+    );
 }

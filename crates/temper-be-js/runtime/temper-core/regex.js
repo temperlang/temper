@@ -80,10 +80,12 @@ export const regexCompiledReplace = (_, compiled, text, replacer, regexRefs) => 
   let result = "";
   let begin = 0;
   let keepBegin = begin;
+  // Whether anything matched, which an empty result doesn't say.
+  let matched = false;
   do {
     let match = regexCompiledFindEx(_, /** @type {RegExp} */ (compiled), text, begin, regexRefs);
     if (match === null) {
-      if (result == "") {
+      if (!matched) {
         // Manually handle no match case for our manual replace logic.
         return text;
       } else {
@@ -91,6 +93,7 @@ export const regexCompiledReplace = (_, compiled, text, replacer, regexRefs) => 
         break;
       }
     }
+    matched = true;
     result += text.slice(keepBegin, match.full.begin);
     result += replacer(match);
     keepBegin = match.full.end;
@@ -107,7 +110,11 @@ export const regexCompiledReplace = (_, compiled, text, replacer, regexRefs) => 
  * @returns {Readonly<string[]>}
  */
 export const regexCompiledSplit = (_, compiled, text, regexRefs) => {
-  return Object.freeze(text.split(/** @type {RegExp} */ (compiled)));
+  // A capture that took no part gives `undefined`, which std's `String`
+  // can't hold, so it's empty.
+  return Object.freeze(
+    text.split(/** @type {RegExp} */ (compiled)).map((part) => part ?? "")
+  );
 };
 
 /**

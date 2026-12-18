@@ -539,12 +539,16 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::StdStatic("temper.std.regex.Core", "regexCompiledReplace"),
     ),
     (
-        "std/regex.type Regex.compiledSplit()",
-        Connection::StdStatic("temper.std.regex.Core", "regexCompiledSplit"),
-    ),
-    (
         "std/regex.type RegexFormatter.pushCodeTo()",
         Connection::StdStatic("temper.std.regex.Core", "regexFormatterPushCodeTo"),
+    ),
+    (
+        "std/regex.type RegexFormatter.pushEnd()",
+        Connection::StdStatic("temper.std.regex.Core", "regexFormatterPushEnd"),
+    ),
+    (
+        "std/regex.type RegexFormatter.pushWordBoundary()",
+        Connection::StdStatic("temper.std.regex.Core", "regexFormatterPushWordBoundary"),
     ),
     (
         "std/regex.type RegexFormatter.regexCompileFormatted()",
@@ -1484,8 +1488,9 @@ pub const STD: &[&str] = &[
     "std/regex.type Regex.compiledFind()",
     "std/regex.type Regex.compiledFound()",
     "std/regex.type Regex.compiledReplace()",
-    "std/regex.type Regex.compiledSplit()",
     "std/regex.type RegexFormatter.pushCodeTo()",
+    "std/regex.type RegexFormatter.pushEnd()",
+    "std/regex.type RegexFormatter.pushWordBoundary()",
     "std/regex.type RegexFormatter.regexCompileFormatted()",
     "std/temporal.type Date",
     "std/temporal.type Date.constructor()",

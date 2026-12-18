@@ -204,6 +204,7 @@ patches that made them (other docs cite these numbers):
 | C++ | 0035 | A generator's step fails with the `BrokenGenerator` its body throws, which `next` gives as it is, where it wrapped any failure (2026-12-01) |
 | C++ | 0036 | A list builder's `splice` of its own values copies them first, where inserting a vector into itself was undefined |
 | C++ | 0037 | Each plain callback form (`map`, `filter`, `join`, `reduce*`, `Mapped::forEach` and `toListWith`) is its `try` form given a callback that can't fail (`List::CantFail`); `Mapped`'s `try` forms walk a copy of the entries, as the plain forms did (2026-12-02) |
+| C++ | 0038 | std regex: `compiledSplit` gone (std's Temper body splits as JavaScript does, by `compiledFind`) (2026-12-18) |
 | C# | 0009 | Run async steps one at a time on one thread, and hold top-level code in a turn |
 | C# | 0014 | Let host code swap the runner, block on a promise only where that can't deadlock, and resume after an await outside any turn |
 | C# | 0026 | A distinct bubble, `TemperLang.Core.Bubble`, which `Core.Bubble()`, `Core.Cast<T>` (`as`), and `CastToNonNull` throw; builtins that threw host exceptions bubble (number parses and conversions, code points, string index casts, `Mapped.Get` and `RemoveGet` for a missing key, `Date` and `FromIsoString`, a regex that finds nothing), and `GetPromiseResult` turns a broken promise's exception into one |
@@ -217,6 +218,7 @@ patches that made them (other docs cite these numbers):
 | C# | 0035 | Generators as tmpl's state machines (2026-12-01): `Core.AdaptGeneratorFn<T>(step)` and `Core.Done<T>()`; `Async.LaunchGeneratorAsync` takes the factory and `Async.AwakeUpon(task, generator)` queues its next step; `AdaptGenerator`, its predicate of declared errors, and the iterator-driven steps are gone |
 | C# | 0036 | Core's errors named as the program's (`ParseException`, was `ParseError`); an error class's constructor takes its cause last, `Exception? cause = null`, so Temper's `cause` is `InnerException`, and `Core.WithCause` and `Core.Cause` are gone (2026-12-02) |
 | C# | 0041 | Sorts take `Comparison<T>`, core's `Comparator` as .NET names it, where they took `Func<T, T, int>` |
+| C# | 0042 | std regex: a match's `groups` leaves out group `0`; `replace` gives the replaced text when every replacement is empty, where it gave the text unchanged; a set reaching past U+FFFF tries surrogate pairs before its basic set, so `.` matches a whole code point; `PushEnd` (`\z`) and `PushWordBoundary` (ASCII, by lookaround); `CompiledSplit` gone, for std's Temper body (2026-12-18) |
 | Java | 0008 | Run async steps one at a time on one runner; add `Core.awakeUpon` and the top-level turn; make `Generator` `Iterable` |
 | Java | 0016 | Connect and send std/net requests on the common pool, never in the async step that calls `stdNetSend` |
 | Java | 0026 | A distinct bubble, `temper.core.Bubble` (unchecked, no stack trace), which `Core.bubble()` makes; `Core.cast`, `castToNonNull`, `check`, and `requireNonNull` bubble for `as`; builtins that threw host exceptions bubble (number parses, code points, string index casts, std's `Date` through `temper.std.temporal.Core`, a regex that finds nothing), `getPromiseResult` bubbles for a broken promise (a panic's `Error` passes), and regex `replace` no longer swallows its callback's exceptions |
@@ -229,6 +231,7 @@ patches that made them (other docs cite these numbers):
 | Java | 0038 | `@Nullable` where the runtime takes or keeps null (`float64Near`'s tolerances, `listSplice`'s optional arguments, `throwAssertionError`'s message, `NextIterator`'s element, `cast`'s value, `castToNonNull`'s value; `cast`'s, `castToNonNull`'s, `check`'s, and `requireNonNull`'s results are `@NonNull`, as they panic where they'd give null), so NullAway passes on it |
 | Java | 0039 | `@LateInit`, for fields the compiler sets after construction; type parameters take nullable types (`<E extends @Nullable Object>`, but maps' keys), so NullAway's JSpecify mode passes on the runtime and its callers |
 | Java | 0040 | std regex's `regexCompiledReplace` takes std's `Replacer` interface, where it took `Function<Match, String>` |
+| Java | 0041 | std regex: `find` from an index searches the whole text (`Matcher.find(begin)`), so `^` and `\b` see its start, where a region made `^` match at the index; code points past U+00FF written `\x{…}`, which `Pattern` reads, where `\u{…}` failed; `regexFormatterPushEnd` (`\z`) and `regexFormatterPushWordBoundary` (ASCII, by lookaround); `regexCompiledSplit` gone, for std's Temper body (2026-12-18) |
 | JS | 0001 | Fix the JSDoc types of eight helpers, so strict `tsc` takes generated calls without casts |
 | JS | 0002 | Fix `listBuilderSplice`'s JSDoc types, likewise |
 | JS | 0004 | Make `breakPromise`'s reason optional in its JSDoc |
@@ -240,6 +243,7 @@ patches that made them (other docs cite these numbers):
 | JS | 0031 | No bubble (2026-11-27): `Bubble`, `isBubble`, and `bubble` are gone; handlers check failures by `instanceof` (`isFailure` for any) |
 | JS | 0034 | No error marker (2026-11-28): `isFailure`, `failureCause`, and `failureBase` are gone (`errorCause`, `namedErrors`); `isError`, any `Error` but an `AssertionError`, a panic too, what a handler of core's `Error` catches; `blockPanics` loses its failure check (its block can't throw an error, 2026-11-30); `generatorNext` gone; each await of a broken promise throws a new `BrokenPromise`, caused by what broke it |
 | JS | 0035 | List builders' `addAll` and `splice`, `filter`, and `String.fromCodePoints` take more values than a call's arguments can hold (about 120,000); `splice` clamps a negative index to 0, as core says, where JS's own counts from the end |
+| JS | 0036 | std regex: `replace` gives the replaced text when every replacement is empty, where it gave the text unchanged; `split` gives an empty string for a capture that took no part, where it gave `undefined` (2026-12-18) |
 | Lua | 0006 | Add promises and async blocks, which Kotlin's Lua calls but its runtime lacks |
 | Lua | 0011 | Queue promise waiters behind one drain loop; make generators callable tables that `for`-`in` steps and a failed step leaves done |
 | Lua | 0018 | std/net through a pluggable client (`temper.set_net_client`), by default LuaSocket's `socket.http`, on sockets that never block a turn |
@@ -254,6 +258,7 @@ patches that made them (other docs cite these numbers):
 | Lua | 0035 | `float64_max` and `float64_min` NaN if either argument is, where LuaJIT's `math.max` and `math.min` drop a NaN first argument (so `Float64.near` with a NaN tolerance, too) |
 | Lua | 0036 | A list builder's `splice` clamps its index and count, as core says, where it bubbled or removed past the end; `splice` and `addAll` move the values after the change once, not once per value, so 200,000 values take linear time, not quadratic; both copy a builder's own values first |
 | Lua | 0037 | `Float64.log10` on Lua 5.1, whose `math.log` takes no base: `math.log10` where Lua has it |
+| Lua | 0038 | std regex: `compiledSplit` left to std's Temper body (`regex_compiledsplit` gone); in the bundled engine, `\s` has U+000B (not U+000E), space, and JavaScript's white space past ASCII, `.` excludes line ends (it excluded only U+0000), `\b` is ASCII, special sets inside a set count, `find` and `found` try a match at the end of the text, and a DFA's start includes what empty edges reach, so empty matches are found (2026-12-18) |
 | Python | 0007 | Run async steps one at a time on one runner, settle promises by queueing waiters, and make promises awaitable from asyncio |
 | Python | 0013 | Annotate promises and std/net's futures as `TemperFuture`, so strict checkers take a bare `await` of them |
 | Python | 0026 | A distinct bubble, `temper_core.Bubble`, which `bubble()` raises, a `RuntimeError` as Kotlin's bubble is, so host code catches it as before; builtins that raised host errors raise it (casts, `Int` and `Float64` division by zero through `int_div`, `float64_div`, and the like, number parses and conversions, code points, string index casts, `mapped_get` and `map_builder_remove` for a missing key, `date_of` and `date_from_iso_string`, a regex that finds nothing), an awaited promise broken by any `Exception` bubbles, `list_map_dropping` drops only bubbles, and settling a settled promise catches only `InvalidStateError` |
@@ -264,6 +269,7 @@ patches that made them (other docs cite these numbers):
 | Python | 0033 | No bubble (2026-11-27): `Bubble` and `bubble()` are gone, so handlers `except` error classes alone |
 | Python | 0034 | No error marker (2026-11-28): `Failure` and `failure_cause` are gone (`error_cause` takes any exception; `CoreError` is an `Exception` with `__str__`); `block_panics` loses its failure check (its block can't throw an error, 2026-11-30); `generator_next` gone (generated bodies wrap their declared errors); each await of a broken promise raises a new `BrokenPromise`, caused by what broke it |
 | Python | 0035 | Index a `Pair` as its key and value: `__getitem__`, which was misspelled `__subscript__` |
+| Python | 0036 | std regex: `regex_formatter_push_end` (`\Z`); `regex_compiled_split` gone, for std's Temper body (2026-12-18) |
 | Rust | 0003 | Make `Promise` a std `Future`, so Rust code can `.await` Temper promises on any executor |
 | Rust | 0010 | Queue resumes on the runner (`AsyncRunner::awake_upon`), guard turns, and make `SafeGenerator` an `Iterator` |
 | Rust | 0017 | Let work outside any turn hold the runner (`AsyncRunner::hold`), so `run_all_blocking` waits for the tasks it will queue |
@@ -273,6 +279,7 @@ patches that made them (other docs cite these numbers):
 | Rust | 0033 | A list builder's `addAll` and `splice` take its own values, which deadlocked reading them under its write lock; `splice` clamps an index past the end, which overflowed |
 | Rust | 0034 | Each wait for a broken promise gives a new `BrokenPromise`, caused by the one `break_promise` made (2026-11-30) |
 | Rust | 0035 | Each plain callback form is its `try_` form given a callback that can't fail; the `try_` forms walk a copy of the items, as the plain forms did; `mapped::{for_each, to_list_with, try_for_each, try_to_list_with}`, were `mapped_to_list_with` and `mapped_try_*`; `TestWork` behind the `test-work` feature, which generated crates' tests turn on; core's errors by one `core_error!` macro, each message made once (2026-12-02) |
+| Rust | 0036 | std regex: `compiled_find` searches the whole text from its index (`captures_at`), where it searched a slice, so positions were from the index and `^` matched there; `push_word_boundary` (`(?-u:\b)`); `compiled_split` gone, for std's Temper body (2026-12-18) |
 
 ### Versions: one version, spelled for each ecosystem
 

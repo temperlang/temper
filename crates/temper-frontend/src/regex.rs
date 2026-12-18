@@ -18,11 +18,13 @@
 //! - **Matching** ([`Regex`]) is what the interpreter's connected `Regex`
 //!   methods use, compiled from std's objects rather than their formatted
 //!   text. It's leftmost-first backtracking over code points, as the JVM's
-//!   and JS's engines are, following std's docs and formatter for the
-//!   rest: `.` matches all but `\n`, `^` and `$` only the text's ends, `\s`
-//!   is `[ \t\n\x0B\f\r]`, `\w` and `\b` are ASCII, an empty `Or` matches
+//!   and JS's engines are, following std's docs (JavaScript's meanings)
+//!   and formatter for the rest: `.` matches all but `\n`, `\r`, U+2028,
+//!   and U+2029, `^` and `$` only the text's ends, `\s` is JavaScript's
+//!   white space, `\d`, `\w`, and `\b` are ASCII, an empty `Or` matches
 //!   the empty string and an empty set nothing (negated, anything). A
-//!   capture in a repeat keeps its last pass. Deep inputs recurse deeply:
+//!   capture in a repeat keeps its last pass, as all but JavaScript's do
+//!   (std leaves this open). Deep inputs recurse deeply:
 //!   each pass of a repeat takes a few stack frames.
 
 use crate::builtins::{Builtin, Function};
@@ -569,12 +571,30 @@ fn matches_char(node: &Node, c: char) -> bool {
         Node::Chars(chars) => chars.contains(c),
         &Node::Range(min, max) => (min..=max).contains(&(c as u32)),
         Node::Set(items, negated) => items.iter().any(|item| matches_char(item, c)) != *negated,
-        Node::Special(Special::Dot) => c != '\n',
+        Node::Special(Special::Dot) => !matches!(c, '\n' | '\r' | '\u{2028}' | '\u{2029}'),
         Node::Special(Special::Digit) => c.is_ascii_digit(),
-        Node::Special(Special::Space) => matches!(c, ' ' | '\t' | '\n' | '\x0B' | '\x0C' | '\r'),
+        Node::Special(Special::Space) => is_space(c),
         Node::Special(Special::Word) => is_word(c),
         _ => false,
     }
+}
+
+/// JavaScript's white space (`\s`), as std's `Space`.
+fn is_space(c: char) -> bool {
+    matches!(
+        c,
+        '\t'..='\r'
+            | ' '
+            | '\u{A0}'
+            | '\u{1680}'
+            | '\u{2000}'..='\u{200A}'
+            | '\u{2028}'
+            | '\u{2029}'
+            | '\u{202F}'
+            | '\u{205F}'
+            | '\u{3000}'
+            | '\u{FEFF}'
+    )
 }
 
 fn is_word(c: char) -> bool {

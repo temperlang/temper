@@ -57,8 +57,8 @@ now?
 
 You can also return match details, or `null` where the pattern isn't found, as
 `find(text) ?? fallback` handles. The returned groups map contains an entry for
-each key in the order defined in the regex pattern. If no "full" group is
-defined, one is added automatically to capture the full matched text.
+each capture that took part, in the order defined in the regex pattern. The
+full matched text is the match's `full` group.
 
 In the future, we intend to support customized match types with fields to match
 capture groups, statically checked where possible.
@@ -72,7 +72,10 @@ capture groups, statically checked where possible.
 ```
 
 Replace and split functions are also available. Both apply to all matches in
-the string, replacing all or splitting at all. A regex node's `replace` takes a
+the string, replacing all or splitting at all. As JavaScript's `split`, `split`
+puts each capture's text (or an empty string, for one that took no part)
+between the pieces, never splits by an empty match where a piece starts or at
+the very end, and keeps empty pieces. A regex node's `replace` takes a
 callback that can't fail; a compiled `Regex`'s `replace` takes one that may.
 
 ```
@@ -151,18 +154,24 @@ export class CodePoints(
 A number of special match forms exist. In the data model, these are empty
 classes.
 
-- `.` - `Dot` In default mode, matches any Unicode code point except newline.
-- `^` - `Begin` in default mode matches zero-length at the beginning of a
-  string.
-- `$` - `End` in default mode matches zero-length at the end of a string.
-- `\b` - `WordBoundary` matches zero-length at the boundary between word and
-  non-word code points. More sophisticated Unicode compliance is TBD.
-- `\s` (negated as `\S`) - `Space` matches any horizontal space code point.
-  Details are TBD.
-- `\w` (negated as `\W`) - `Word` matches any word code point. Details are TBD.
-  This is currently defined in terms of old ASCII definitions because those are
-  clear. Perhaps this will stay that way, and Unicode properties like `\p{L}`
-  will be used for human language needs.
+Each means what it does in JavaScript (with its `u` flag), on every
+backend:
+
+- `.` - `Dot` matches any code point but a line end: `\n`, `\r`, U+2028,
+  or U+2029.
+- `^` - `Begin` matches zero-length at the beginning of the text, even
+  for a `find` from later in it.
+- `$` - `End` matches zero-length at the end of the text, not before a
+  final newline.
+- `\b` - `WordBoundary` matches zero-length between a word code point
+  (`\w`) and another code point or either end of the text.
+- `\d` (negated as `\D`) - `Digit` matches an ASCII digit, `0` to `9`.
+- `\s` (negated as `\S`) - `Space` matches JavaScript's white space:
+  `\t`, `\n`, `\v`, `\f`, `\r`, space, U+00A0, U+1680, U+2000 to
+  U+200A, U+2028, U+2029, U+202F, U+205F, U+3000, and U+FEFF.
+- `\w` (negated as `\W`) - `Word` matches an ASCII word code point:
+  `0` to `9`, `A` to `Z`, `_`, and `a` to `z`. Unicode properties like
+  `\p{L}` may come later for human language needs.
 - `\X` - `GraphemeCluster` might not be supported, but [here is some discussion
   of how to implement it](
   https://github.com/rust-lang/regex/issues/54#issuecomment-661905060).
@@ -348,8 +357,14 @@ export class Sequence(
 ## Match Objects
 
 For detailed match results, call `find` on a regex to get a `Match` object
-including a map from `String` keys to `Group` values. The iteration order of the
-group map is undefined.
+including a map from `String` keys to `Group` values: one for each capture
+that took part in the match, in the order the pattern names them.
+
+One difference between backends remains: a capture inside a repeat that
+took part in an earlier pass but not the last, as `a` in
+`/(?:(?a=a)|b)+/` matching `"ab"`, is left out on JavaScript but keeps
+its earlier text on other backends. Which of these std promises is still
+to be decided.
 
 We might support custom match types in the future with static properties instead
 of string-keyed groups. For example: `regex.find<MyCapture>("....")`
@@ -477,12 +492,52 @@ TODO(tjp, regex): Any static checking for stable frontend regex values?
     regexRefs: RegexRefs,
   ): String throws E;
 
+  // JavaScript's `split`, which hosts' own splits differ from, by `find`.
+  // Each piece goes in with each capture's text after it, or an empty
+  // string for one that took no part. An empty match never splits where a
+  // piece starts or at the very end, and empty text splits into nothing
+  // if the regex matches it.
   @connected
   private compiledSplit(
     compiled: AnyValue,
     text: String,
     regexRefs: RegexRefs,
-  ): List<String>;
+  ): List<String> {
+    let parts = new ListBuilder<String>();
+    if (text.isEmpty) {
+      if (compiledFind(compiled, text, String.begin, regexRefs) == null) {
+        parts.add(text);
+      }
+      return parts.toList();
+    }
+    let names = new ListBuilder<String>();
+    captureNames(data, names);
+    var last = String.begin;
+    var from = String.begin;
+    while (text.hasIndex(from)) {
+      let match = compiledFind(compiled, text, from, regexRefs);
+      if (match == null) {
+        break;
+      }
+      let full = match.full;
+      if (!text.hasIndex(full.begin)) {
+        break;
+      }
+      if (full.end == last) {
+        // Empty, where the piece starts.
+        from = text.next(full.begin);
+      } else {
+        parts.add(text.slice(last, full.begin));
+        for (var i = 0; i < names.length; i += 1) {
+          parts.add(match.groups.getOr(names[i], null)?.value ?? "");
+        }
+        last = full.end;
+        from = last;
+      }
+    }
+    parts.add(text.slice(last, text.end));
+    parts.toList()
+  }
 ```
 
 </details>
@@ -536,18 +591,32 @@ class RegexFormatter {
       is Or -> pushOr(regex);
       is Repeat -> pushRepeat(regex);
       is Sequence -> pushSequence(regex);
-      // Specials.
-      // Some of these will need to be customized on future backends.
+      // Specials, which mean what JavaScript's do. Hosts differ on `$`
+      // and `\b`, and on the specials below, so these are written in
+      // forms every host reads the same way.
       Begin -> out.append("^");
-      Dot -> out.append(".");
-      End -> out.append("$");
-      WordBoundary -> out.append("\\b");
+      Dot -> pushCodeSet(dotCodeSet);
+      End -> pushEnd(out);
+      WordBoundary -> pushWordBoundary(out);
       // Special sets.
-      Digit -> out.append("\\d");
-      Space -> out.append("\\s");
-      Word -> out.append("\\w");
+      Digit -> pushCodeSet(new CodeSet([Digit]));
+      Space -> pushCodeSet(new CodeSet([Space]));
+      Word -> pushCodeSet(new CodeSet([Word]));
       // ...
     }
+  }
+
+  // The end of the text only, not before a final newline.
+  @connected
+  private pushEnd(out: StringBuilder): Void {
+    out.append("$");
+  }
+
+  // Between an ASCII word code point (`\w`) and another code point, or
+  // the start or end of the text.
+  @connected
+  private pushWordBoundary(out: StringBuilder): Void {
+    out.append("\\b");
   }
 
   private pushCapture(capture: Capture): Void {
@@ -639,7 +708,7 @@ class RegexFormatter {
   }
 
   private pushCodeSet(codeSet: CodeSet): Void {
-    let adjusted = adjustCodeSet(codeSet, regexRefs);
+    let adjusted = adjustCodeSet(expandSpecialSets(codeSet), regexRefs);
     when (adjusted) {
       is CodeSet -> do {
         if (adjusted.items.isEmpty) {
@@ -669,6 +738,32 @@ class RegexFormatter {
 
   @connected
   private adjustCodeSet(codeSet: CodeSet, regexRefs: RegexRefs): RegexNode { codeSet }
+
+  // The set with its special sets written out as the code points they
+  // mean, since hosts differ on them.
+  private expandSpecialSets(codeSet: CodeSet): CodeSet {
+    let items = codeSet.items;
+    var hasSpecial = false;
+    for (var i = 0; i < items.length; i += 1) {
+      if (items[i] is SpecialSet) {
+        hasSpecial = true;
+      }
+    }
+    if (!hasSpecial) {
+      return codeSet;
+    }
+    let expanded = new ListBuilder<CodePart>();
+    for (var i = 0; i < items.length; i += 1) {
+      let item = items[i];
+      when (item) {
+        Digit -> expanded.addAll(digitParts);
+        Space -> expanded.addAll(spaceParts);
+        Word -> expanded.addAll(wordParts);
+        else -> expanded.add(item);
+      }
+    }
+    new CodeSet(expanded.toList(), codeSet.negated)
+  }
 
   private pushCodeSetItem(codePart: CodePart): Void {
     when (codePart) {
@@ -757,10 +852,54 @@ class RegexFormatter {
       // Others below are easy for now.
       is CodeRange -> codePart.max;
       Digit -> Codes.digit9;
-      Space -> Codes.space;
+      Space -> 0xFEFF;
       Word -> Codes.lowerZ;
       // Actually unexpected, ever, but eh.
       else -> null;
+    }
+  }
+}
+
+// What `.` and the special sets mean, as JavaScript has them: `.` is
+// any code point but a line end, `\d` and `\w` are ASCII, and `\s` is
+// JavaScript's white space, which has some past ASCII.
+let dotCodeSet = doPure {
+  new CodeSet([new CodePoints("\n\r\u{2028}\u{2029}")], true)
+};
+let digitParts: List<CodePart> = doPure { (): List<CodePart> =>
+  [new CodeRange(char'0', char'9')]
+};
+let spaceParts: List<CodePart> = doPure { (): List<CodePart> =>
+  [
+    new CodeRange(char'\t', char'\r'),
+    new CodePoints(" \u{a0}\u{1680}"),
+    new CodeRange(0x2000, 0x200A),
+    new CodePoints("\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}"),
+  ]
+};
+let wordParts: List<CodePart> = doPure { (): List<CodePart> =>
+  [
+    new CodeRange(char'0', char'9'),
+    new CodeRange(char'A', char'Z'),
+    new CodePoints("_"),
+    new CodeRange(char'a', char'z'),
+  ]
+};
+
+// The names of the captures in `regex`, in the pattern's order.
+let captureNames(regex: RegexNode, names: ListBuilder<String>): Void {
+  if (regex is Capture) {
+    names.add(regex.name);
+    captureNames(regex.item, names);
+  } else if (regex is Repeat) {
+    captureNames(regex.item, names);
+  } else if (regex is Or) {
+    for (var i = 0; i < regex.items.length; i += 1) {
+      captureNames(regex.items[i], names);
+    }
+  } else if (regex is Sequence) {
+    for (var i = 0; i < regex.items.length; i += 1) {
+      captureNames(regex.items[i], names);
     }
   }
 }

@@ -557,44 +557,6 @@ namespace temper {
                 return result;
             }
 
-            template<class T, class RegexRefsT>
-            std::shared_ptr<std::vector<Str>> compiledSplit(
-            std::shared_ptr<T> self,
-            std::shared_ptr<AnyValueBase> compiled,
-            const Str& text,
-            std::shared_ptr<RegexRefsT> regexRefs
-            ) {
-                std::shared_ptr<CompiledRegex> cr = std::dynamic_pointer_cast<CompiledRegex>(compiled);
-                std::shared_ptr<std::vector<Str>> parts = std::make_shared<std::vector<Str>>();
-                if (cr == nullptr) {
-                    parts->push_back(text); return parts;
-                }
-                int32_t begin_pos = 0;
-                int32_t textLen = static_cast<int32_t>(text.size());
-                while (begin_pos <= textLen) {
-                    std::pair<bool, decltype(regexRefs->get_match())> found =
-                    compiledFindImpl(self, compiled, text, begin_pos, regexRefs);
-                    if (!found.first) {
-                        parts->push_back(String::slice(text, begin_pos, textLen));
-                        break;
-                    }
-                    decltype(regexRefs->get_match()) match = found.second;
-                    decltype(match->get_full()) fullGroup = match->get_full();
-                    int32_t mBegin = fullGroup->get_begin();
-                    int32_t mEnd = fullGroup->get_end();
-                    parts->push_back(String::slice(text, begin_pos, mBegin));
-                    if (mEnd == begin_pos) {
-                        if (begin_pos < textLen) {
-                            parts->push_back(String::slice(text, begin_pos, begin_pos + 1));
-                        }
-                        begin_pos = begin_pos + 1;
-                    } else {
-                        begin_pos = mEnd;
-                    }
-                }
-                return parts;
-            }
-
             template<class T>
             void pushCaptureName(std::shared_ptr<T>, std::shared_ptr<std::ostringstream> out, const Str& name) {
                 *out << "?<" << name << ">";

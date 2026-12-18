@@ -16,11 +16,17 @@ local CodeRange = require("std/regex").CodeRange
 local Begin = require("std/regex").Begin
 local WordBoundary = require("std/regex").WordBoundary
 local Dot = require("std/regex").Dot
+local End = require("std/regex").End
+local Digit = require("std/regex").Digit
+local Word = require("std/regex").Word
+local Space = require("std/regex").Space
 
 ---@type string
 local text
 ---@type string
 local moreText
+---@type string
+local abc
 
 ---@param group std.regex.Group
 local function checkGroup(group)
@@ -31,6 +37,19 @@ local function checkGroup(group)
   local size = tostring(temper.string_countbetween(text, begin, end_))
   local begin2 = tostring(temper.string_countbetween(text, 1, begin))
   temper.log("match group '" .. name .. "': '" .. value .. "' at " .. begin2 .. " size " .. size)
+end
+
+---@param index integer
+---@return string
+local function at(index)
+  return tostring(temper.string_countbetween(abc, 1, index))
+end
+
+---@param regex std.regex.Regex
+---@param text string
+local function showSplit(regex, text)
+  local parts = regex:split(text)
+  temper.log("split " .. text .. ": " .. temper.list_length(parts) .. " [" .. temper.listed_join(parts, "|", function(it) return it end) .. "]")
 end
 
 local regex = Sequence({ oneOrMore(CodeSet({ CodePoints("ab") })), CodePoints("c") }):compiled()
@@ -158,5 +177,53 @@ do
     temper.log(line .. ";")
   end
 end
+abc = "abcbc"
+local afterA = temper.string_next(abc, 1)
+local subject26 = Sequence({ Begin, CodePoints("b") }):compiled():find(abc, afterA)
+local subject25 = temper.is_null(subject26) and temper.null or (subject26 --[[@as std.regex.Match]]).full
+local subject24 = temper.is_null(subject25) and temper.null or (subject25 --[[@as std.regex.Group]]).value
+local caret = temper.is_null(subject24) and "-" or (subject24 --[[@as string]])
+local subject29 = Sequence({ WordBoundary, CodePoints("b") }):compiled():find(abc, afterA)
+local subject28 = temper.is_null(subject29) and temper.null or (subject29 --[[@as std.regex.Match]]).full
+local subject27 = temper.is_null(subject28) and temper.null or (subject28 --[[@as std.regex.Group]]).value
+local edge = temper.is_null(subject27) and "-" or (subject27 --[[@as string]])
+local subject30 = Sequence({ CodePoints("b"), Capture("c", CodePoints("c")) }):compiled():find(abc, temper.string_next(abc, afterA))
+local later = temper.is_null(subject30) and error("panic") or (subject30 --[[@as std.regex.Match]])
+local laterC = temper.mapped_get(later.groups, "c")
+temper.log("from 1: ^b " .. caret .. ", \\bb " .. edge)
+temper.log("from 2: full at " .. at(later.full.begin) .. ", c at " .. at(laterC.begin))
+local topBasic = CodeSet({ CodeRange(65520, 65535) }):compiled()
+temper.log("U+FFFF: " .. tostring(topBasic:found("x￿")) .. " " .. tostring(CodePoints("￿"):found("￿")))
+local subject31 = Sequence({ Capture("a", CodePoints("x")), Repeat(Capture("b", CodePoints("y")), 0, 1, false), Capture("c", CodePoints("z")) }):compiled():find("xz")
+local named = temper.is_null(subject31) and error("panic") or (subject31 --[[@as std.regex.Match]])
+temper.log("groups: " .. temper.listed_join(temper.mapped_keys(named.groups), ",", function(it) return it end))
+showSplit(Capture("d", CodeSet({ CodeRange(48, 57) }, false)):compiled(), "a1b2c")
+showSplit(Or({ Capture("x", CodePoints("-")), CodePoints(",") }):compiled(), "a-b,c")
+showSplit(Repeat(CodePoints("x"), 0, temper.null, false):compiled(), "axb")
+showSplit(CodePoints(","):compiled(), ",a,b,")
+showSplit(CodePoints(","):compiled(), "")
+showSplit(Repeat(CodePoints("x"), 0, temper.null, false):compiled(), "")
+temper.log("replaced: [" .. CodePoints("a"):compiled():replace("ab", function(m) return "" end) .. "]")
+local dotText = "a\rb\226\128\168c\194\133d🌍"
+local dots = Repeat(Dot, 1, temper.null, false):compiled():split(dotText)
+local value = "dot: " .. temper.list_length(dots) .. " " .. tostring(Sequence({ Begin, Dot, End }):compiled():found("🌍")) .. " " .. tostring(Sequence({ Begin, Dot, End }):compiled():found("\194\133")) .. " "
+local subject34 = Dot:compiled():find("🌍")
+local subject33 = temper.is_null(subject34) and temper.null or (subject34 --[[@as std.regex.Match]]).full
+local subject32 = temper.is_null(subject33) and temper.null or (subject33 --[[@as std.regex.Group]]).value
+temper.log(value .. (temper.is_null(subject32) and "-" or (subject32 --[[@as string]])))
+temper.log("end: " .. tostring(Sequence({ CodePoints("a"), End }):compiled():found("a\n")) .. " " .. tostring(Sequence({ CodePoints("a"), End }):compiled():found("a")))
+temper.log("digit: " .. tostring(Digit:compiled():found("٣")) .. " " .. tostring(CodeSet({ Digit }, false):compiled():found("٣")))
+temper.log("word: " .. tostring(Word:compiled():found("é")) .. " " .. tostring(CodeSet({ Word }, true):compiled():found("é")))
+temper.log("boundary: " .. tostring(Sequence({ CodePoints("a"), WordBoundary }):compiled():found("aπ")) .. " " .. tostring(Sequence({ WordBoundary, CodePoints("π") }):compiled():found("π")))
+local spaces = "\t\n\011\012\r     \226\128\168\226\128\169  　\239\187\191"
+temper.log("space: " .. tostring(Sequence({ Begin, Repeat(Space, 1, temper.null, false), End }):compiled():found(spaces)) .. " " .. tostring(Sequence({ Begin, Repeat(CodeSet({ Space }, false), 1, temper.null, false), End }):compiled():found(spaces)) .. " " .. tostring(CodeSet({ Space }, true):compiled():found(" ")))
+local string_2 = "not space: " .. tostring(Space:compiled():found("\014\194\133᠎\226\128\139")) .. " "
+local subject37 = Repeat(CodeSet({ Space }, true), 1, temper.null, false):compiled():find(" x　")
+local subject36 = temper.is_null(subject37) and temper.null or (subject37 --[[@as std.regex.Match]]).full
+local subject35 = temper.is_null(subject36) and temper.null or (subject36 --[[@as std.regex.Group]]).value
+temper.log(string_2 .. (temper.is_null(subject35) and "-" or (subject35 --[[@as string]])))
+local subject38 = Repeat(Or({ Capture("a", CodePoints("a")), CodePoints("b") }), 1, temper.null, false):compiled():find("ab")
+local repeated = temper.is_null(subject38) and error("panic") or (subject38 --[[@as std.regex.Match]])
+temper.log("repeated: " .. temper.mapped_getor(repeated.groups, "a", repeated.full).value)
 
 return {}

@@ -1,9 +1,12 @@
 import {
   MissingKey,
   listedGet,
+  listedJoin,
   mappedGet,
+  mappedGetOr,
   panic,
   stringCountBetween,
+  stringNext,
 } from "@temperlang/core";
 import {
   Begin,
@@ -12,13 +15,18 @@ import {
   CodePoints,
   CodeRange,
   CodeSet,
+  Digit,
   Dot,
+  End,
   Group,
   Match,
   Or,
+  Regex,
   RegexNode,
   Repeat,
   Sequence,
+  Space,
+  Word,
   WordBoundary,
   entire,
   oneOrMore,
@@ -33,6 +41,24 @@ function checkGroup(group) {
   const size = stringCountBetween(text, begin, end).toString();
   const begin2 = stringCountBetween(text, 0, begin).toString();
   console.log(`match group '${name}': '${value}' at ${begin2} size ${size}`);
+}
+
+/**
+ * @param {number} index
+ * @returns {string}
+ */
+function at(index) {
+  return stringCountBetween(abc, 0, index).toString();
+}
+
+/**
+ * @param {Regex} regex
+ * @param {string} text
+ */
+function showSplit(regex, text) {
+  /** @type {readonly string[]} */
+  const parts = regex.split(text);
+  console.log(`split ${text}: ${parts.length} [${listedJoin(/** @type {string[]} */ (parts), "|", (it) => it)}]`);
 }
 
 const regex = /** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (oneOrMore(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodeSet(Object.freeze([/** @type {CodePart} */ (/** @type {unknown} */ (new CodePoints("ab")))]))))))), /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("c")))])))).compiled();
@@ -216,3 +242,83 @@ const comboLines = "It was the best\nof times.\r\n\rIt was the worst of times.";
     console.log(`${line};`);
   }
 }
+const abc = "abcbc";
+const afterA = stringNext(abc, 0);
+/** @type {string | null} */
+let t$12;
+{
+  /** @type {Group | null} */
+  let t$13;
+  {
+    const subject26 = /** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (Begin)), /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("b")))])))).compiled().find(abc, afterA);
+    t$13 = subject26 == null ? null : subject26.full;
+  }
+  const subject25 = t$13;
+  t$12 = subject25 == null ? null : subject25.value;
+}
+const caret = t$12 ?? "-";
+/** @type {string | null} */
+let t$14;
+{
+  /** @type {Group | null} */
+  let t$15;
+  {
+    const subject29 = /** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (WordBoundary)), /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("b")))])))).compiled().find(abc, afterA);
+    t$15 = subject29 == null ? null : subject29.full;
+  }
+  const subject28 = t$15;
+  t$14 = subject28 == null ? null : subject28.value;
+}
+const edge = t$14 ?? "-";
+const later = /** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("b"))), /** @type {RegexNode} */ (/** @type {unknown} */ (new Capture("c", /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("c"))))))])))).compiled().find(abc, stringNext(abc, afterA)) ?? panic();
+const laterC = mappedGet(later.groups, "c");
+console.log(`from 1: ^b ${caret}, \\bb ${edge}`);
+console.log(`from 2: full at ${at(later.full.begin)}, c at ${at(laterC.begin)}`);
+const topBasic = /** @type {RegexNode} */ (/** @type {unknown} */ (new CodeSet(Object.freeze([/** @type {CodePart} */ (/** @type {unknown} */ (new CodeRange(65520, 65535)))])))).compiled();
+console.log(`U+FFFF: ${topBasic.found("x￿")} ${/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("￿"))).found("￿")}`);
+const named = /** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (new Capture("a", /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("x")))))), /** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (new Capture("b", /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("y")))))), 0, 1, false))), /** @type {RegexNode} */ (/** @type {unknown} */ (new Capture("c", /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("z"))))))])))).compiled().find("xz") ?? panic();
+console.log(`groups: ${listedJoin(/** @type {string[]} */ (Object.freeze(Array.from(named.groups.keys()))), ",", (it) => it)}`);
+showSplit(/** @type {RegexNode} */ (/** @type {unknown} */ (new Capture("d", /** @type {RegexNode} */ (/** @type {unknown} */ (new CodeSet(Object.freeze([/** @type {CodePart} */ (/** @type {unknown} */ (new CodeRange(48, 57)))]), false)))))).compiled(), "a1b2c");
+showSplit(/** @type {RegexNode} */ (/** @type {unknown} */ (new Or(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (new Capture("x", /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("-")))))), /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints(",")))])))).compiled(), "a-b,c");
+showSplit(/** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("x"))), 0, null, false))).compiled(), "axb");
+showSplit(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints(","))).compiled(), ",a,b,");
+showSplit(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints(","))).compiled(), "");
+showSplit(/** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("x"))), 0, null, false))).compiled(), "");
+console.log(`replaced: [${/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("a"))).compiled().replace("ab", (m) => "")}]`);
+const dotText = "a\rb\u2028c\x85d🌍";
+/** @type {readonly string[]} */
+const dots = /** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (Dot)), 1, null, false))).compiled().split(dotText);
+/** @type {string | null} */
+let t$16;
+{
+  /** @type {Group | null} */
+  let t$17;
+  {
+    const subject34 = /** @type {RegexNode} */ (/** @type {unknown} */ (Dot)).compiled().find("🌍");
+    t$17 = subject34 == null ? null : subject34.full;
+  }
+  const subject33 = t$17;
+  t$16 = subject33 == null ? null : subject33.value;
+}
+console.log(`dot: ${dots.length} ${/** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (Begin)), /** @type {RegexNode} */ (/** @type {unknown} */ (Dot)), /** @type {RegexNode} */ (/** @type {unknown} */ (End))])))).compiled().found("🌍")} ${/** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (Begin)), /** @type {RegexNode} */ (/** @type {unknown} */ (Dot)), /** @type {RegexNode} */ (/** @type {unknown} */ (End))])))).compiled().found("\x85")} ${t$16 ?? "-"}`);
+console.log(`end: ${/** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("a"))), /** @type {RegexNode} */ (/** @type {unknown} */ (End))])))).compiled().found("a\n")} ${/** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("a"))), /** @type {RegexNode} */ (/** @type {unknown} */ (End))])))).compiled().found("a")}`);
+console.log(`digit: ${/** @type {RegexNode} */ (/** @type {unknown} */ (Digit)).compiled().found("٣")} ${/** @type {RegexNode} */ (/** @type {unknown} */ (new CodeSet(Object.freeze([/** @type {CodePart} */ (/** @type {unknown} */ (Digit))]), false))).compiled().found("٣")}`);
+console.log(`word: ${/** @type {RegexNode} */ (/** @type {unknown} */ (Word)).compiled().found("é")} ${/** @type {RegexNode} */ (/** @type {unknown} */ (new CodeSet(Object.freeze([/** @type {CodePart} */ (/** @type {unknown} */ (Word))]), true))).compiled().found("é")}`);
+console.log(`boundary: ${/** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("a"))), /** @type {RegexNode} */ (/** @type {unknown} */ (WordBoundary))])))).compiled().found("aπ")} ${/** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (WordBoundary)), /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("π")))])))).compiled().found("π")}`);
+const spaces = "\t\n\x0b\x0c\r     \u2028\u2029  　\ufeff";
+console.log(`space: ${/** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (Begin)), /** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (Space)), 1, null, false))), /** @type {RegexNode} */ (/** @type {unknown} */ (End))])))).compiled().found(spaces)} ${/** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (Begin)), /** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodeSet(Object.freeze([/** @type {CodePart} */ (/** @type {unknown} */ (Space))]), false))), 1, null, false))), /** @type {RegexNode} */ (/** @type {unknown} */ (End))])))).compiled().found(spaces)} ${/** @type {RegexNode} */ (/** @type {unknown} */ (new CodeSet(Object.freeze([/** @type {CodePart} */ (/** @type {unknown} */ (Space))]), true))).compiled().found(" ")}`);
+/** @type {string | null} */
+let t$18;
+{
+  /** @type {Group | null} */
+  let t$19;
+  {
+    const subject37 = /** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodeSet(Object.freeze([/** @type {CodePart} */ (/** @type {unknown} */ (Space))]), true))), 1, null, false))).compiled().find(" x　");
+    t$19 = subject37 == null ? null : subject37.full;
+  }
+  const subject36 = t$19;
+  t$18 = subject36 == null ? null : subject36.value;
+}
+console.log(`not space: ${/** @type {RegexNode} */ (/** @type {unknown} */ (Space)).compiled().found("\x0e\x85᠎\u200b")} ${t$18 ?? "-"}`);
+const repeated = /** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (new Or(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (new Capture("a", /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("a")))))), /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("b")))])))), 1, null, false))).compiled().find("ab") ?? panic();
+console.log(`repeated: ${mappedGetOr(repeated.groups, "a", repeated.full).value}`);

@@ -529,16 +529,16 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Import("temper_core.regex", "regex_compiled_replace"),
     ),
     (
-        "std/regex.type Regex.compiledSplit()",
-        Connection::Import("temper_core.regex", "regex_compiled_split"),
-    ),
-    (
         "std/regex.type RegexFormatter.pushCaptureName()",
         Connection::Import("temper_core.regex", "regex_formatter_push_capture_name"),
     ),
     (
         "std/regex.type RegexFormatter.pushCodeTo()",
         Connection::Import("temper_core.regex", "regex_formatter_push_code_to"),
+    ),
+    (
+        "std/regex.type RegexFormatter.pushEnd()",
+        Connection::Import("temper_core.regex", "regex_formatter_push_end"),
     ),
     (
         "std/regex.type RegexFormatter.regexCompileFormatted()",
@@ -813,9 +813,9 @@ pub const STD: &[&str] = &[
     "std/regex.type Regex.compiledFind()",
     "std/regex.type Regex.compiledFound()",
     "std/regex.type Regex.compiledReplace()",
-    "std/regex.type Regex.compiledSplit()",
     "std/regex.type RegexFormatter.pushCaptureName()",
     "std/regex.type RegexFormatter.pushCodeTo()",
+    "std/regex.type RegexFormatter.pushEnd()",
     "std/regex.type RegexFormatter.regexCompileFormatted()",
     "std/temporal.type Date",
     "std/temporal.type Date.constructor()",

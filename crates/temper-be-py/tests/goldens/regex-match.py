@@ -5,8 +5,10 @@ from temper_core import (
     boolean_to_string as _boolean_to_string,
     int_add as _int_add,
     list_get as _list_get,
+    list_join as _list_join,
     mapped_get as _mapped_get,
     string_count_between as _string_count_between,
+    string_next as _string_next,
 )
 from temper_std.regex import (
     Capture as _Capture,
@@ -21,9 +23,13 @@ from temper_std.regex import (
     Repeat as _Repeat,
     Sequence as _Sequence,
     begin as _begin_,
+    digit as _digit,
     dot as _dot,
+    end as _end,
     entire as _entire,
     one_or_more as _one_or_more,
+    space as _space,
+    word as _word_,
     word_boundary as _word_boundary,
 )
 
@@ -38,6 +44,15 @@ def _check_group(group: _Group, /) -> None:
     size = str(_string_count_between(_text, begin, end))
     begin2 = str(_string_count_between(_text, 0, begin))
     _console.log(f"match group '{name}': '{value}' at {begin2} size {size}")
+
+
+def _at(index: int, /) -> str:
+    return str(_string_count_between(_abc, 0, index))
+
+
+def _show_split(regex: _Regex, text: str, /) -> None:
+    parts = regex.split(text)
+    _console.log(f"split {text}: {len(parts)} [{_list_join(parts, '|', lambda it: it)}]")
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
@@ -155,3 +170,49 @@ while _i2 < _length2:
     _line = _list_get(_list, _i2)
     _i2 = _int_add(_i2, 1)
     _console.log(f'{_line};')
+_abc: str = 'abcbc'
+_after_a: int = _string_next(_abc, 0)
+_caret: str = '-' if (_subject24 := None if (_subject25 := None if (_subject26 := _Sequence((_begin_, _CodePoints('b'))).compiled().find(_abc, _after_a)) is None else _subject26.full) is None else _subject25.value) is None else _subject24
+_edge: str = '-' if (_subject27 := None if (_subject28 := None if (_subject29 := _Sequence((_word_boundary, _CodePoints('b'))).compiled().find(_abc, _after_a)) is None else _subject29.full) is None else _subject28.value) is None else _subject27
+_t_5: _Match
+if (_subject30 := _Sequence((_CodePoints('b'), _Capture('c', _CodePoints('c')))).compiled().find(_abc, _string_next(_abc, _after_a))) is None:
+    raise BaseException('panic')
+else:
+    _t_5 = _subject30
+_later: _Match = _t_5
+_later_c: _Group = _mapped_get(_later.groups, 'c')
+_console.log(f'from 1: ^b {_caret}, \\bb {_edge}')
+_console.log(f'from 2: full at {_at(_later.full.begin)}, c at {_at(_later_c.begin)}')
+_top_basic: _Regex = _CodeSet((_CodeRange(65520, 65535),)).compiled()
+_console.log(f"U+FFFF: {_boolean_to_string(_top_basic.found('x￿'))} {_boolean_to_string(_CodePoints('￿').found('￿'))}")
+_t_6: _Match
+if (_subject31 := _Sequence((_Capture('a', _CodePoints('x')), _Repeat(_Capture('b', _CodePoints('y')), 0, 1, False), _Capture('c', _CodePoints('z')))).compiled().find('xz')) is None:
+    raise BaseException('panic')
+else:
+    _t_6 = _subject31
+_named: _Match = _t_6
+_console.log(f"groups: {_list_join(list(_named.groups.keys()), ',', lambda it: it)}")
+_show_split(_Capture('d', _CodeSet((_CodeRange(48, 57),), False)).compiled(), 'a1b2c')
+_show_split(_Or((_Capture('x', _CodePoints('-')), _CodePoints(','))).compiled(), 'a-b,c')
+_show_split(_Repeat(_CodePoints('x'), 0, None, False).compiled(), 'axb')
+_show_split(_CodePoints(',').compiled(), ',a,b,')
+_show_split(_CodePoints(',').compiled(), '')
+_show_split(_Repeat(_CodePoints('x'), 0, None, False).compiled(), '')
+_console.log(f"replaced: [{_CodePoints('a').compiled().replace('ab', lambda m: '')}]")
+_dot_text: str = 'a\rb\u2028c\x85d🌍'
+_dots: _Sequence_[str] = _Repeat(_dot, 1, None, False).compiled().split(_dot_text)
+_console.log('dot: ' + str(len(_dots)) + ' ' + _boolean_to_string(_Sequence((_begin_, _dot, _end)).compiled().found('🌍')) + ' ' + _boolean_to_string(_Sequence((_begin_, _dot, _end)).compiled().found('\x85')) + ' ' + ('-' if (_subject32 := None if (_subject33 := None if (_subject34 := _dot.compiled().find('🌍')) is None else _subject34.full) is None else _subject33.value) is None else _subject32))
+_console.log('end: ' + _boolean_to_string(_Sequence((_CodePoints('a'), _end)).compiled().found('a\n')) + ' ' + _boolean_to_string(_Sequence((_CodePoints('a'), _end)).compiled().found('a')))
+_console.log(f"digit: {_boolean_to_string(_digit.compiled().found('٣'))} {_boolean_to_string(_CodeSet((_digit,), False).compiled().found('٣'))}")
+_console.log(f"word: {_boolean_to_string(_word_.compiled().found('é'))} {_boolean_to_string(_CodeSet((_word_,), True).compiled().found('é'))}")
+_console.log(f"boundary: {_boolean_to_string(_Sequence((_CodePoints('a'), _word_boundary)).compiled().found('aπ'))} {_boolean_to_string(_Sequence((_word_boundary, _CodePoints('π'))).compiled().found('π'))}")
+_spaces: str = '\t\n\x0b\x0c\r     \u2028\u2029  　\ufeff'
+_console.log(f"space: {_boolean_to_string(_Sequence((_begin_, _Repeat(_space, 1, None, False), _end)).compiled().found(_spaces))} {_boolean_to_string(_Sequence((_begin_, _Repeat(_CodeSet((_space,), False), 1, None, False), _end)).compiled().found(_spaces))} {_boolean_to_string(_CodeSet((_space,), True).compiled().found(' '))}")
+_console.log('not space: ' + _boolean_to_string(_space.compiled().found('\x0e\x85᠎\u200b')) + ' ' + ('-' if (_subject35 := None if (_subject36 := None if (_subject37 := _Repeat(_CodeSet((_space,), True), 1, None, False).compiled().find(' x　')) is None else _subject37.full) is None else _subject36.value) is None else _subject35))
+_t_7: _Match
+if (_subject38 := _Repeat(_Or((_Capture('a', _CodePoints('a')), _CodePoints('b'))), 1, None, False).compiled().find('ab')) is None:
+    raise BaseException('panic')
+else:
+    _t_7 = _subject38
+_repeated: _Match = _t_7
+_console.log(f"repeated: {_repeated.groups.get('a', _repeated.full).value}")

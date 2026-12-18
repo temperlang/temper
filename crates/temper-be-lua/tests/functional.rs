@@ -13,7 +13,6 @@
 //! as coroutines (`kit::ASYNC`), the tests run as tests (`kit::TESTS`),
 //! and those importing std's `regex`, `json`, and `temporal`
 //! (`kit::WITH_STD`, each beside std's output, under `timeout`;
-//! `regex/zero-advance` gives what Kotlin's issue 166 expects, and
 //! `regex`'s don't run on LuaJIT, which lacks `utf8`),
 //! std `net`'s (`kit::NET`), through LuaSocket under a Lua that loads it
 //! by LuaRocks' paths or its own (the `LUA` that runs the rest, or else
@@ -434,14 +433,6 @@ fn cases() -> Vec<Case> {
     ]
     .concat();
     let mut cases = kit::cases_with("lua", &kit::PROGRAMS, &tests);
-    // Kotlin's suite expects `regex/zero-advance` to fail on Lua (its
-    // issue 166): the runtime's engine replaces nothing for `(^|,)\s*`
-    // (`^` alone matches, and `,\s*` leaves the space), so the slice
-    // drops the "a" of "apples". The log expected here is what it gives,
-    // so a fix shows as a change.
-    for case in cases.iter_mut().filter(|c| c.key == "regex-zero-advance") {
-        case.expected = vec!["pples, bananas, cherries".into()];
-    }
     let hiding_log = HIDING_LOG.iter().map(|s| s.to_string()).collect();
     cases.push(Case::inline(
         "hiding",

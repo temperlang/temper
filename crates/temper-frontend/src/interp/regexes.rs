@@ -1,10 +1,11 @@
 //! std's `regex` connecteds, as Kotlin Temper's `RegexExec.kt` has them.
 //! `RegexFormatter.regexCompileFormatted` compiles a `RegexNode`'s objects
 //! into a [`Regex`], not its formatted text, which goes unused; `Regex`'s
-//! `compiledFound`, `compiledFind` (null for no match), `compiledReplace`
-//! and `compiledSplit` match with it, making `Match` and `Group` objects of the classes of
-//! `regexRefs`' examples. `replace` and `split` go through matches as
-//! Kotlin's `Regex` does, a char past an empty match. A match's `groups`
+//! `compiledFound`, `compiledFind` (null for no match), and
+//! `compiledReplace` match with it, making `Match` and `Group` objects of
+//! the classes of `regexRefs`' examples (`compiledSplit` is std's Temper,
+//! by `compiledFind`). `replace` goes through matches as Kotlin's `Regex`
+//! does, a char past an empty match. A match's `groups`
 //! has the captures that took part, in the pattern's order.
 //! `RegexFormatter.pushCodeTo`, for codes the formatter has no plainer form
 //! for, appends `\u{…}`.
@@ -64,16 +65,6 @@ impl Interp<'_> {
                 }
                 out.push_str(&text[last..]);
                 Ok(Val::Str(out.into()))
-            }
-            ("compiledSplit", [Val::Regex(regex), Val::Str(text), _]) => {
-                let mut parts = Vec::new();
-                let mut last = 0;
-                for found in regex.find_all(text) {
-                    parts.push(Val::Str(text[last..found.begin].into()));
-                    last = found.end;
-                }
-                parts.push(Val::Str(text[last..].into()));
-                Ok(Val::List(parts.into()))
             }
             ("pushCodeTo", [Val::StringBuilder(out), Val::Int(code), _]) => {
                 out.borrow_mut().push_str(&format!("\\u{{{code:x}}}"));

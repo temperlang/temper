@@ -8,6 +8,7 @@ from temper_core import (
     InvalidCodePoint as _InvalidCodePoint,
     Pair as _Pair,
     int_add as _int_add,
+    list_builder_add_all as _list_builder_add_all,
     list_get as _list_get,
     map_constructor as _map_constructor,
     string_from_code_point as _string_from_code_point,
@@ -19,9 +20,9 @@ from temper_core.regex import (
     regex_compiled_find as _regex_compiled_find,
     regex_compiled_found as _regex_compiled_found,
     regex_compiled_replace as _regex_compiled_replace,
-    regex_compiled_split as _regex_compiled_split,
     regex_formatter_push_capture_name as _regex_formatter_push_capture_name,
     regex_formatter_push_code_to as _regex_formatter_push_code_to,
+    regex_formatter_push_end as _regex_formatter_push_end,
 )
 from types import MappingProxyType as _MappingProxyType
 from typing import ClassVar as _ClassVar, TypeAlias as _TypeAlias
@@ -547,17 +548,20 @@ class _RegexFormatter:
         elif regex.eq(begin):
             self._out.append('^')
         elif regex.eq(dot):
-            self._out.append('.')
+            self._push_code_set(_dot_code_set)
         elif regex.eq(end):
-            self._out.append('$')
+            _regex_formatter_push_end(self, self._out)
         elif regex.eq(word_boundary):
-            self._out.append('\\b')
+            self._push_word_boundary(self._out)
         elif regex.eq(digit):
-            self._out.append('\\d')
+            self._push_code_set(CodeSet((digit,)))
         elif regex.eq(space):
-            self._out.append('\\s')
+            self._push_code_set(CodeSet((space,)))
         elif regex.eq(word):
-            self._out.append('\\w')
+            self._push_code_set(CodeSet((word,)))
+
+    def _push_word_boundary(self, out: list[str], /) -> None:
+        out.append('\\b')
 
     def _push_capture(self, capture: Capture, /) -> None:
         self._out.append('(')
@@ -621,7 +625,7 @@ class _RegexFormatter:
         self._push_code(code_range.max, True)
 
     def _push_code_set(self, code_set: CodeSet, /) -> None:
-        adjusted = self._adjust_code_set(code_set, _regex_refs)
+        adjusted = self._adjust_code_set(self._expand_special_sets(code_set), _regex_refs)
         if isinstance(adjusted, CodeSet):
             if not adjusted.items:
                 if adjusted.negated:
@@ -642,6 +646,31 @@ class _RegexFormatter:
 
     def _adjust_code_set(self, code_set: CodeSet, regex_refs: _RegexRefs, /) -> RegexNode:
         return code_set
+
+    def _expand_special_sets(self, code_set: CodeSet, /) -> CodeSet:
+        items = code_set.items
+        has_special = False
+        i = 0
+        while i < len(items):
+            if isinstance(_list_get(items, i), SpecialSet):
+                has_special = True
+            i = _int_add(i, 1)
+        if not has_special:
+            return code_set
+        expanded: _MutableSequence[CodePart] = []
+        i = 0
+        while i < len(items):
+            item = _list_get(items, i)
+            if item.eq(digit):
+                _list_builder_add_all(expanded, _digit_parts)
+            elif item.eq(space):
+                _list_builder_add_all(expanded, _space_parts)
+            elif item.eq(word):
+                _list_builder_add_all(expanded, _word_parts)
+            else:
+                expanded.append(item)
+            i = _int_add(i, 1)
+        return CodeSet(tuple(expanded), code_set.negated)
 
     def _push_code_set_item(self, code_part: CodePart, /) -> None:
         if isinstance(code_part, CodePoints):
@@ -711,7 +740,7 @@ class _RegexFormatter:
         elif code_part.eq(digit):
             return _Codes.digit9
         elif code_part.eq(space):
-            return _Codes.space
+            return 65279
         elif code_part.eq(word):
             return _Codes.lower_z
         else:
@@ -720,6 +749,24 @@ class _RegexFormatter:
 
 Replacer: _TypeAlias = _Callable[[Match], str]
 'Parameters: `match`.'
+
+
+def _capture_names(regex: RegexNode, names: _MutableSequence[str], /) -> None:
+    if isinstance(regex, Capture):
+        names.append(regex.name)
+        _capture_names(regex.item, names)
+    elif isinstance(regex, Repeat):
+        _capture_names(regex.item, names)
+    elif isinstance(regex, Or):
+        i = 0
+        while i < len(regex.items):
+            _capture_names(_list_get(regex.items, i), names)
+            i = _int_add(i, 1)
+    elif isinstance(regex, Sequence):
+        i = 0
+        while i < len(regex.items):
+            _capture_names(_list_get(regex.items, i), names)
+            i = _int_add(i, 1)
 
 
 class Regex:
@@ -748,7 +795,37 @@ class Regex:
         return _regex_compiled_replace(self, self._compiled, text, replacer, _regex_refs)
 
     def split(self, text: str, /) -> _Sequence[str]:
-        return _regex_compiled_split(self, self._compiled, text, _regex_refs)
+        return self._compiled_split(self._compiled, text, _regex_refs)
+
+    def _compiled_split(self, compiled: object, text: str, regex_refs: _RegexRefs, /) -> _Sequence[str]:
+        parts: _MutableSequence[str] = []
+        if not text:
+            if _regex_compiled_find(self, compiled, text, 0, regex_refs) is None:
+                parts.append(text)
+            return tuple(parts)
+        names: _MutableSequence[str] = []
+        _capture_names(self._data, names)
+        last = 0
+        from_ = 0
+        while len(text) > from_:
+            match: Match | None = _regex_compiled_find(self, compiled, text, from_, regex_refs)
+            if match is None:
+                break
+            full = match.full
+            if not len(text) > full.begin:
+                break
+            if full.end == last:
+                from_ = _string_next(text, full.begin)
+            else:
+                parts.append(text[last : full.begin])
+                i = 0
+                while i < len(names):
+                    parts.append('' if (subject := None if (subject2 := match.groups.get(_list_get(names, i), None)) is None else subject2.value) is None else subject)
+                    i = _int_add(i, 1)
+                last = full.end
+                from_ = last
+        parts.append(text[last : len(text)])
+        return tuple(parts)
 
 
 def entire(item: RegexNode, /) -> RegexNode:
@@ -769,6 +846,7 @@ def optional(item: RegexNode, reluctant: bool | None = None, /) -> Repeat:
 
 begin: Special = _Begin()
 dot: Special = _Dot()
+_dot_code_set: CodeSet = CodeSet((CodePoints('\n\r\u2028\u2029'),), True)
 end: Special = _End()
 word_boundary: Special = _WordBoundary()
 digit: SpecialSet = _Digit()
@@ -814,3 +892,6 @@ _needs_simple_escape: int = 2
 _needs_numeric_escape: int = 1
 _escape_needs: _Sequence[int] = _build_escape_needs()
 _regex_refs: _RegexRefs = _RegexRefs()
+_digit_parts: _Sequence[CodePart] = (CodeRange(48, 57),)
+_space_parts: _Sequence[CodePart] = (CodeRange(9, 13), CodePoints('   '), CodeRange(8192, 8202), CodePoints('\u2028\u2029  　\ufeff'))
+_word_parts: _Sequence[CodePart] = (CodeRange(48, 57), CodeRange(65, 90), CodePoints('_'), CodeRange(97, 122))

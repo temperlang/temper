@@ -85,22 +85,8 @@ namespace TemperLang.Std.Regex
                     case CodeRange range:
                         ranges.Add(new IntRange(range.Min, range.Max + 1));
                         break;
-                    case Digit:
-                        ranges.Add(new IntRange('0', '9' + 1));
-                        break;
-                    case Space:
-                        foreach (var code in " \t\n\r\x0C\x0B")
-                        {
-                            ranges.Add(new IntRange(code));
-                        }
-                        break;
-                    case Word:
-                        // Go ascii for now.
-                        ranges.Add(new IntRange('_'));
-                        ranges.Add(new IntRange('0', '9' + 1));
-                        ranges.Add(new IntRange('A', 'Z' + 1));
-                        ranges.Add(new IntRange('a', 'z' + 1));
-                        break;
+                    // std's formatter writes out special sets (`Digit`,
+                    // `Space`, `Word`) before they get here.
                 }
             }
             IntRangeSet.Merge(ranges);
@@ -129,8 +115,10 @@ namespace TemperLang.Std.Regex
                 return null;
             }
             var resultGroups = new List<KeyValuePair<string, Group>>();
-            foreach (R::Group group in match.Groups)
+            // Group 0 is the full match, not a capture.
+            for (var g = 1; g < match.Groups.Count; g += 1)
             {
+                var group = match.Groups[g];
                 if (!group.Success)
                 {
                     continue;
@@ -165,12 +153,14 @@ namespace TemperLang.Std.Regex
             var builder = new StringBuilder();
             var begin = 0;
             var keepBegin = begin;
+            // Whether anything matched, which an empty builder doesn't say.
+            var matched = false;
             do
             {
                 var match = CompiledFindEx((R::Regex)compiled, text, begin);
                 if (match == null)
                 {
-                    if (builder.Length == 0)
+                    if (!matched)
                     {
                         // Just shortcircuit any string building.
                         return text;
@@ -181,6 +171,7 @@ namespace TemperLang.Std.Regex
                         break;
                     }
                 }
+                matched = true;
                 builder.Append(text.Substring(keepBegin, match.Full.Begin - keepBegin));
                 builder.Append(replacer(match));
                 // Keep all skipped text, but always advance to avoid infinite loop.
@@ -188,16 +179,6 @@ namespace TemperLang.Std.Regex
                 begin = Math.Max(keepBegin, begin + 1);
             } while (begin <= text.Length); // `<=` to see string end
             return builder.ToString();
-        }
-
-        internal static IReadOnlyList<string> CompiledSplit(
-            Regex regex,
-            object compiled,
-            string text,
-            RegexRefs regexRefs
-        )
-        {
-            return ((R::Regex)compiled).Split(text).AsReadOnly();
         }
 
         static IRegexNode IntRangeSetToUtf16CodePattern(List<IntRange> ranges)
@@ -224,11 +205,6 @@ namespace TemperLang.Std.Regex
                         // Add the part below in the supplemental range.
                         basicParts.Add(new CodeRange(range.Start, MaxBasicCodePoint));
                         range = new IntRange(MinSupplementalCodePoint, range.End);
-                    }
-                    if (orItems.Count == 0 && basicParts.Count > 0)
-                    {
-                        // For prettiness, put the small ones on the front.
-                        orItems.Add(new CodeSet(basicParts));
                     }
                     // Supplemental space.
                     if (range.Count == 1)
@@ -301,6 +277,12 @@ namespace TemperLang.Std.Regex
                 // Nothing supplemental, such as for `[\d]`.
                 return new CodeSet(basicParts);
             }
+            if (basicParts.Count > 0)
+            {
+                // After the pairs, so a basic set reaching the surrogates
+                // doesn't match half of a pair, as `.` would.
+                orItems.Add(new CodeSet(basicParts));
+            }
             return new Or(orItems);
         }
 
@@ -325,6 +307,18 @@ namespace TemperLang.Std.Regex
                 PushCode16To(@out, pair[1]);
             }
         }
+
+        // The end of the text only: .NET's `$` also matches before a final
+        // newline.
+        internal static void PushEnd(RegexFormatter formatter, StringBuilder @out) =>
+            @out.Append(@"\z");
+
+        // An ASCII word boundary, which .NET's `\b` isn't.
+        internal static void PushWordBoundary(RegexFormatter formatter, StringBuilder @out) =>
+            @out.Append(AsciiWordBoundary);
+
+        private const string AsciiWordBoundary =
+            "(?:(?<=[0-9A-Z_a-z])(?![0-9A-Z_a-z])|(?<![0-9A-Z_a-z])(?=[0-9A-Z_a-z]))";
 
         static void PushCode16To(StringBuilder @out, int code)
         {

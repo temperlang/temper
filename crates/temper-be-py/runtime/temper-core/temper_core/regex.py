@@ -41,16 +41,17 @@ def regex_compiled_replace(
     return compiled.sub(adapted_replacer, text)
 
 
-def regex_compiled_split(_, compiled: re.Pattern, text: str, regex_refs):
-    return compiled.split(text)
-
-
 def regex_compile_formatted(_, formatted: str):
     return re.compile(formatted, re.ASCII)
 
 
 def regex_formatter_push_capture_name(_, out: typing.MutableSequence[str], name: str):
     out.append(rf"?P<{name}>")
+
+
+def regex_formatter_push_end(_, out: typing.MutableSequence[str]):
+    # Python's `$` also matches before a final newline.
+    out.append(r"\Z")
 
 
 def regex_formatter_push_code_to(

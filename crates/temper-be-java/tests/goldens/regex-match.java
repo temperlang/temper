@@ -28,6 +28,7 @@ public final class MatchGlobal {
     static final Console console;
     static final String text;
     static final String moreText;
+    static final String abc;
 
     static void checkGroup(Group group) {
         String name = group.name;
@@ -37,6 +38,15 @@ public final class MatchGlobal {
         String size = Integer.toString(Core.stringCountBetween(text, begin, end));
         String begin2 = Integer.toString(Core.stringCountBetween(text, 0, begin));
         console.log("match group '" + name + "': '" + value + "' at " + begin2 + " size " + size);
+    }
+
+    static String at(int index) {
+        return Integer.toString(Core.stringCountBetween(abc, 0, index));
+    }
+
+    static void showSplit(Regex regex, String text) {
+        List<String> parts = regex.split(text);
+        console.log("split " + text + ": " + parts.size() + " [" + Core.listJoinObj(parts, "|", it -> it) + "]");
     }
 
     static {
@@ -160,5 +170,53 @@ public final class MatchGlobal {
                 console.log(line + ";");
             }
         }
+        abc = "abcbc";
+        int afterA = Core.stringNext(abc, 0);
+        @Nullable Match subject26 = new Sequence(List.<RegexNode>of(RegexGlobal.Begin, new CodePoints("b"))).compiled().find(abc, afterA);
+        @Nullable Group subject25 = subject26 == null ? null : subject26.full;
+        @Nullable String subject24 = subject25 == null ? null : subject25.value;
+        String caret = subject24 == null ? "-" : subject24;
+        @Nullable Match subject29 = new Sequence(List.<RegexNode>of(RegexGlobal.WordBoundary, new CodePoints("b"))).compiled().find(abc, afterA);
+        @Nullable Group subject28 = subject29 == null ? null : subject29.full;
+        @Nullable String subject27 = subject28 == null ? null : subject28.value;
+        String edge = subject27 == null ? "-" : subject27;
+        @Nullable Match subject30 = new Sequence(List.<RegexNode>of(new CodePoints("b"), new Capture("c", new CodePoints("c")))).compiled().find(abc, Core.stringNext(abc, afterA));
+        Match later = subject30 == null ? Core.throwAssertionError("panic") : subject30;
+        Group laterC = Core.mappedGet(later.groups, "c");
+        console.log("from 1: ^b " + caret + ", \\bb " + edge);
+        console.log("from 2: full at " + at(later.full.begin) + ", c at " + at(laterC.begin));
+        Regex topBasic = new CodeSet(List.<CodePart>of(new CodeRange(65520, 65535))).compiled();
+        console.log("U+FFFF: " + topBasic.found("x￿") + " " + new CodePoints("￿").found("￿"));
+        @Nullable Match subject31 = new Sequence(List.<RegexNode>of(new Capture("a", new CodePoints("x")), new Repeat(new Capture("b", new CodePoints("y")), 0, 1, false), new Capture("c", new CodePoints("z")))).compiled().find("xz");
+        Match named = subject31 == null ? Core.throwAssertionError("panic") : subject31;
+        console.log("groups: " + Core.listJoinObj(List.copyOf(named.groups.keySet()), ",", it -> it));
+        showSplit(new Capture("d", new CodeSet(List.<CodePart>of(new CodeRange(48, 57)), false)).compiled(), "a1b2c");
+        showSplit(new Or(List.<RegexNode>of(new Capture("x", new CodePoints("-")), new CodePoints(","))).compiled(), "a-b,c");
+        showSplit(new Repeat(new CodePoints("x"), 0, null, false).compiled(), "axb");
+        showSplit(new CodePoints(",").compiled(), ",a,b,");
+        showSplit(new CodePoints(",").compiled(), "");
+        showSplit(new Repeat(new CodePoints("x"), 0, null, false).compiled(), "");
+        console.log("replaced: [" + new CodePoints("a").compiled().replace("ab", m -> "") + "]");
+        String dotText = "a\rb\u2028c\u0085d🌍";
+        List<String> dots = new Repeat(RegexGlobal.Dot, 1, null, false).compiled().split(dotText);
+        String t = "dot: " + dots.size() + " " + new Sequence(List.<RegexNode>of(RegexGlobal.Begin, RegexGlobal.Dot, RegexGlobal.End)).compiled().found("🌍") + " " + new Sequence(List.<RegexNode>of(RegexGlobal.Begin, RegexGlobal.Dot, RegexGlobal.End)).compiled().found("\u0085") + " ";
+        @Nullable Match subject34 = RegexGlobal.Dot.compiled().find("🌍");
+        @Nullable Group subject33 = subject34 == null ? null : subject34.full;
+        @Nullable String subject32 = subject33 == null ? null : subject33.value;
+        console.log(t + (subject32 == null ? "-" : subject32));
+        console.log("end: " + new Sequence(List.<RegexNode>of(new CodePoints("a"), RegexGlobal.End)).compiled().found("a\n") + " " + new Sequence(List.<RegexNode>of(new CodePoints("a"), RegexGlobal.End)).compiled().found("a"));
+        console.log("digit: " + RegexGlobal.Digit.compiled().found("٣") + " " + new CodeSet(List.<CodePart>of(RegexGlobal.Digit), false).compiled().found("٣"));
+        console.log("word: " + RegexGlobal.Word.compiled().found("é") + " " + new CodeSet(List.<CodePart>of(RegexGlobal.Word), true).compiled().found("é"));
+        console.log("boundary: " + new Sequence(List.<RegexNode>of(new CodePoints("a"), RegexGlobal.WordBoundary)).compiled().found("aπ") + " " + new Sequence(List.<RegexNode>of(RegexGlobal.WordBoundary, new CodePoints("π"))).compiled().found("π"));
+        String spaces = "\t\n\u000b\f\r     \u2028\u2029  　\ufeff";
+        console.log("space: " + new Sequence(List.<RegexNode>of(RegexGlobal.Begin, new Repeat(RegexGlobal.Space, 1, null, false), RegexGlobal.End)).compiled().found(spaces) + " " + new Sequence(List.<RegexNode>of(RegexGlobal.Begin, new Repeat(new CodeSet(List.<CodePart>of(RegexGlobal.Space), false), 1, null, false), RegexGlobal.End)).compiled().found(spaces) + " " + new CodeSet(List.<CodePart>of(RegexGlobal.Space), true).compiled().found(" "));
+        String t2 = "not space: " + RegexGlobal.Space.compiled().found("\u000e\u0085᠎\u200b") + " ";
+        @Nullable Match subject37 = new Repeat(new CodeSet(List.<CodePart>of(RegexGlobal.Space), true), 1, null, false).compiled().find(" x　");
+        @Nullable Group subject36 = subject37 == null ? null : subject37.full;
+        @Nullable String subject35 = subject36 == null ? null : subject36.value;
+        console.log(t2 + (subject35 == null ? "-" : subject35));
+        @Nullable Match subject38 = new Repeat(new Or(List.<RegexNode>of(new Capture("a", new CodePoints("a")), new CodePoints("b"))), 1, null, false).compiled().find("ab");
+        Match repeated = subject38 == null ? Core.throwAssertionError("panic") : subject38;
+        console.log("repeated: " + repeated.groups.getOrDefault("a", repeated.full).value);
     }
 }

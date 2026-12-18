@@ -10,6 +10,7 @@ public static class MatchGlobal
     internal static readonly ILoggingConsole console;
     internal static readonly string text;
     internal static readonly string moreText;
+    internal static readonly string abc;
 
     internal static void CheckGroup(Group group)
     {
@@ -20,6 +21,17 @@ public static class MatchGlobal
         string size = StringUtil.CountBetween(text, begin, end).ToString(CultureInfo.InvariantCulture);
         string begin2 = StringUtil.CountBetween(text, 0, begin).ToString(CultureInfo.InvariantCulture);
         console.Log("match group '" + name + "': '" + value + "' at " + begin2 + " size " + size);
+    }
+
+    internal static string At(int index)
+    {
+        return StringUtil.CountBetween(abc, 0, index).ToString(CultureInfo.InvariantCulture);
+    }
+
+    internal static void ShowSplit(Regex regex, string text)
+    {
+        IReadOnlyList<string> parts = regex.Split(text);
+        console.Log("split " + text + ": " + parts.Count.ToString(CultureInfo.InvariantCulture) + " [" + Listed.Join(parts, "|", (string it) => it) + "]");
     }
 
     static MatchGlobal()
@@ -217,5 +229,93 @@ public static class MatchGlobal
                 console.Log(line + ";");
             }
         }
+        abc = "abcbc";
+        int afterA = StringUtil.Next(abc, 0);
+        string caret;
+        string? subject24;
+        Group? subject25;
+        global::TemperLang.Std.Regex.Match? subject26 = ((IRegexNode)new Sequence(Listed.CreateReadOnlyList<IRegexNode>(RegexGlobal.Begin, new CodePoints("b")))).Compiled().Find(abc, afterA);
+        subject25 = subject26 == null ? null : subject26.Full;
+        subject24 = subject25 == null ? null : subject25.Value;
+        caret = subject24 == null ? "-" : subject24;
+        string edge;
+        string? subject27;
+        Group? subject28;
+        global::TemperLang.Std.Regex.Match? subject29 = ((IRegexNode)new Sequence(Listed.CreateReadOnlyList<IRegexNode>(RegexGlobal.WordBoundary, new CodePoints("b")))).Compiled().Find(abc, afterA);
+        subject28 = subject29 == null ? null : subject29.Full;
+        subject27 = subject28 == null ? null : subject28.Value;
+        edge = subject27 == null ? "-" : subject27;
+        global::TemperLang.Std.Regex.Match later;
+        global::TemperLang.Std.Regex.Match? subject30 = ((IRegexNode)new Sequence(Listed.CreateReadOnlyList<IRegexNode>(new CodePoints("b"), new Capture("c", new CodePoints("c"))))).Compiled().Find(abc, StringUtil.Next(abc, afterA));
+        global::TemperLang.Std.Regex.Match match6;
+        if (subject30 == null)
+        {
+            throw Core.Panic("panic");
+        }
+        else
+        {
+            match6 = subject30;
+        }
+        later = match6;
+        Group laterC = Mapped.Get(later.Groups, "c");
+        console.Log("from 1: ^b " + caret + ", \\bb " + edge);
+        console.Log("from 2: full at " + At(later.Full.Begin) + ", c at " + At(laterC.Begin));
+        Regex topBasic = ((IRegexNode)new CodeSet(Listed.CreateReadOnlyList<ICodePart>(new CodeRange(65520, 65535)))).Compiled();
+        console.Log("U+FFFF: " + (topBasic.Found("x\uFFFF") ? "true" : "false") + " " + (((IRegexNode)new CodePoints("\uFFFF")).Found("\uFFFF") ? "true" : "false"));
+        global::TemperLang.Std.Regex.Match named;
+        global::TemperLang.Std.Regex.Match? subject31 = ((IRegexNode)new Sequence(Listed.CreateReadOnlyList<IRegexNode>(new Capture("a", new CodePoints("x")), new Repeat(new Capture("b", new CodePoints("y")), 0, 1, false), new Capture("c", new CodePoints("z"))))).Compiled().Find("xz");
+        global::TemperLang.Std.Regex.Match match7;
+        if (subject31 == null)
+        {
+            throw Core.Panic("panic");
+        }
+        else
+        {
+            match7 = subject31;
+        }
+        named = match7;
+        console.Log("groups: " + Listed.Join(Mapped.Keys(named.Groups), ",", (string it) => it));
+        ShowSplit(((IRegexNode)new Capture("d", new CodeSet(Listed.CreateReadOnlyList<ICodePart>(new CodeRange(48, 57)), false))).Compiled(), "a1b2c");
+        ShowSplit(((IRegexNode)new Or(Listed.CreateReadOnlyList<IRegexNode>(new Capture("x", new CodePoints("-")), new CodePoints(",")))).Compiled(), "a-b,c");
+        ShowSplit(((IRegexNode)new Repeat(new CodePoints("x"), 0, null, false)).Compiled(), "axb");
+        ShowSplit(((IRegexNode)new CodePoints(",")).Compiled(), ",a,b,");
+        ShowSplit(((IRegexNode)new CodePoints(",")).Compiled(), "");
+        ShowSplit(((IRegexNode)new Repeat(new CodePoints("x"), 0, null, false)).Compiled(), "");
+        console.Log("replaced: [" + ((IRegexNode)new CodePoints("a")).Compiled().Replace("ab", (global::TemperLang.Std.Regex.Match m) => "") + "]");
+        string dotText = "a\rb\u2028c\u0085d🌍";
+        IReadOnlyList<string> dots = ((IRegexNode)new Repeat(RegexGlobal.Dot, 1, null, false)).Compiled().Split(dotText);
+        string @string2 = "dot: " + dots.Count.ToString(CultureInfo.InvariantCulture) + " " + (((IRegexNode)new Sequence(Listed.CreateReadOnlyList<IRegexNode>(RegexGlobal.Begin, RegexGlobal.Dot, RegexGlobal.End))).Compiled().Found("🌍") ? "true" : "false") + " " + (((IRegexNode)new Sequence(Listed.CreateReadOnlyList<IRegexNode>(RegexGlobal.Begin, RegexGlobal.Dot, RegexGlobal.End))).Compiled().Found("\u0085") ? "true" : "false") + " ";
+        string? subject32;
+        Group? subject33;
+        global::TemperLang.Std.Regex.Match? subject34 = ((IRegexNode)RegexGlobal.Dot).Compiled().Find("🌍");
+        subject33 = subject34 == null ? null : subject34.Full;
+        subject32 = subject33 == null ? null : subject33.Value;
+        console.Log(@string2 + (subject32 == null ? "-" : subject32));
+        console.Log("end: " + (((IRegexNode)new Sequence(Listed.CreateReadOnlyList<IRegexNode>(new CodePoints("a"), RegexGlobal.End))).Compiled().Found("a\n") ? "true" : "false") + " " + (((IRegexNode)new Sequence(Listed.CreateReadOnlyList<IRegexNode>(new CodePoints("a"), RegexGlobal.End))).Compiled().Found("a") ? "true" : "false"));
+        console.Log("digit: " + (((IRegexNode)RegexGlobal.Digit).Compiled().Found("٣") ? "true" : "false") + " " + (((IRegexNode)new CodeSet(Listed.CreateReadOnlyList<ICodePart>(RegexGlobal.Digit), false)).Compiled().Found("٣") ? "true" : "false"));
+        console.Log("word: " + (((IRegexNode)RegexGlobal.Word).Compiled().Found("é") ? "true" : "false") + " " + (((IRegexNode)new CodeSet(Listed.CreateReadOnlyList<ICodePart>(RegexGlobal.Word), true)).Compiled().Found("é") ? "true" : "false"));
+        console.Log("boundary: " + (((IRegexNode)new Sequence(Listed.CreateReadOnlyList<IRegexNode>(new CodePoints("a"), RegexGlobal.WordBoundary))).Compiled().Found("aπ") ? "true" : "false") + " " + (((IRegexNode)new Sequence(Listed.CreateReadOnlyList<IRegexNode>(RegexGlobal.WordBoundary, new CodePoints("π")))).Compiled().Found("π") ? "true" : "false"));
+        string spaces = "\t\n\u000B\u000C\r     \u2028\u2029  　\uFEFF";
+        console.Log("space: " + (((IRegexNode)new Sequence(Listed.CreateReadOnlyList<IRegexNode>(RegexGlobal.Begin, new Repeat(RegexGlobal.Space, 1, null, false), RegexGlobal.End))).Compiled().Found(spaces) ? "true" : "false") + " " + (((IRegexNode)new Sequence(Listed.CreateReadOnlyList<IRegexNode>(RegexGlobal.Begin, new Repeat(new CodeSet(Listed.CreateReadOnlyList<ICodePart>(RegexGlobal.Space), false), 1, null, false), RegexGlobal.End))).Compiled().Found(spaces) ? "true" : "false") + " " + (((IRegexNode)new CodeSet(Listed.CreateReadOnlyList<ICodePart>(RegexGlobal.Space), true)).Compiled().Found(" ") ? "true" : "false"));
+        string @string3 = "not space: " + (((IRegexNode)RegexGlobal.Space).Compiled().Found("\u000E\u0085᠎\u200B") ? "true" : "false") + " ";
+        string? subject35;
+        Group? subject36;
+        global::TemperLang.Std.Regex.Match? subject37 = ((IRegexNode)new Repeat(new CodeSet(Listed.CreateReadOnlyList<ICodePart>(RegexGlobal.Space), true), 1, null, false)).Compiled().Find(" x　");
+        subject36 = subject37 == null ? null : subject37.Full;
+        subject35 = subject36 == null ? null : subject36.Value;
+        console.Log(@string3 + (subject35 == null ? "-" : subject35));
+        global::TemperLang.Std.Regex.Match repeated;
+        global::TemperLang.Std.Regex.Match? subject38 = ((IRegexNode)new Repeat(new Or(Listed.CreateReadOnlyList<IRegexNode>(new Capture("a", new CodePoints("a")), new CodePoints("b"))), 1, null, false)).Compiled().Find("ab");
+        global::TemperLang.Std.Regex.Match match8;
+        if (subject38 == null)
+        {
+            throw Core.Panic("panic");
+        }
+        else
+        {
+            match8 = subject38;
+        }
+        repeated = match8;
+        console.Log("repeated: " + Mapped.GetOrDefault(repeated.Groups, "a", repeated.Full).Value);
     }
 }

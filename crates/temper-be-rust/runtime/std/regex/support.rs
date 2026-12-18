@@ -63,7 +63,9 @@ mod with_regex {
         _regex_refs: RegexRefs,
     ) -> Option<Match> {
         let compiled = cast::<Compiled>(compiled).unwrap().0;
-        let captures = compiled.captures(&text[begin..])?;
+        // From `begin` in the whole text, so `^` and `\b` see its real
+        // start and what's before `begin`, and positions are the text's.
+        let captures = compiled.captures_at(&text, begin)?;
         Some(captures_to_match(&compiled, &captures))
     }
 
@@ -101,18 +103,9 @@ mod with_regex {
         })
     }
 
-    pub(crate) fn compiled_split(
-        _regex: &Regex,
-        compiled: AnyValue,
-        text: Arc<String>,
-        _regex_refs: RegexRefs,
-    ) -> Arc<Vec<Arc<String>>> {
-        Arc::new(
-            (cast::<Compiled>(compiled).unwrap().0)
-                .split(&text)
-                .map(|s| Arc::new(s.to_string()))
-                .collect(),
-        )
+    /// An ASCII word boundary: the crate's `\b` is Unicode's.
+    pub(crate) fn push_word_boundary(_regex: &RegexFormatter, out: Arc<RwLock<String>>) {
+        out.write().unwrap().push_str(r"(?-u:\b)");
     }
 
     pub(crate) fn push_code_to(
@@ -164,12 +157,7 @@ mod without_regex {
         panic!()
     }
 
-    pub(crate) fn compiled_split(
-        _regex: &Regex,
-        compiled: AnyValue,
-        text: Arc<String>,
-        _regex_refs: RegexRefs,
-    ) -> Arc<Vec<Arc<String>>> {
+    pub(crate) fn push_word_boundary(_regex: &RegexFormatter, out: Arc<RwLock<String>>) {
         panic!()
     }
 

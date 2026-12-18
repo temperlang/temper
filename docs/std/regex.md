@@ -4,9 +4,10 @@
 let { Regex, Match, Group } = import("std/regex");
 ```
 
-Temper has its own regular expression dialect, which every backend
-runs the same way. Write a literal, `/…/`, or build a pattern as data
-from `RegexNode`s; either way, it compiles to a `Regex`:
+Temper has its own regular expression dialect, which each backend runs
+on its host's engine (Lua on a bundled one). Write a literal, `/…/`, or
+build a pattern as data from `RegexNode`s; either way, it compiles to a
+`Regex`:
 
 ```temper
 let { Regex } = import("std/regex");
@@ -32,7 +33,7 @@ through the dialect and the data model. A named group is `(?name=…)`.
 | `found(text)` | Whether the pattern matches anywhere in `text` |
 | `find(text, begin)` | The first `Match` from `begin`, or `null` if none |
 | `replace(text, replacer)` | Replaces each match with `replacer(match)`; fails as `replacer` does |
-| `split(text)` | The parts between matches |
+| `split(text)` | The parts between matches, each capture's text between them |
 | `Match.full`, `Match.groups` | The whole match, and named groups, each a `Group` |
 | `Group.name`, `value`, `begin`, `end` | A group's name, text, and where it is |
 
@@ -40,8 +41,32 @@ To build patterns as data, `RegexNode` has the kinds of node:
 `Sequence`, `Or`, `Repeat` (with `oneOrMore`, `optional`, and
 `entire`), `Capture`, `CodePoints`, `CodeRange`, and `CodeSet`, and the
 specials `Begin`, `End`, `Dot`, `WordBoundary`, `Digit`, `Space`, and
-`Word`. Any of them `compiled()` is a `Regex`. Character classes and
-Unicode properties aren't supported yet.
+`Word`. Any of them `compiled()` is a `Regex`. Unicode properties and
+case folding aren't supported yet.
+
+## Same meaning everywhere
+
+A pattern means what it would in JavaScript (with its `u` flag), on
+every backend; other hosts' engines differ, so the backends write
+patterns their engines read that way:
+
+- `.` is any code point but a line end: `\n`, `\r`, U+2028, or U+2029.
+- `^` and `$` are the start and end of the text only, even for a `find`
+  from later in it, and `$` not before a final newline.
+- `\d`, `\w`, and `\b` are ASCII; `\s` is JavaScript's white space,
+  ASCII's plus U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029,
+  U+202F, U+205F, U+3000, and U+FEFF.
+- A match's `groups` has the captures that took part, in the pattern's
+  order; positions are from the start of the text.
+- `split`, as JavaScript's, puts each capture's text between the
+  pieces (an empty string for one that took no part), never splits by an
+  empty match where a piece starts or at the very end, and keeps empty
+  pieces.
+
+One difference is still open: a capture inside a repeat that took part
+in an earlier pass but not the last, as `a` in `/(?:(?a=a)|b)+/`
+matching `"ab"`, is left out on JavaScript but keeps its earlier text
+(`"a"`) on the other backends. One behavior everywhere is to be decided.
 
 `replace` is generic over what its callback fails with, as core's `map`
 is (its `Replacer<E>` throws `E`): the first error passes out, with no

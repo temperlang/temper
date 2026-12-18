@@ -346,6 +346,136 @@ of times.;
 It was the worst of times.;
 ```
 
+## Same Meaning on Every Backend
+
+std's regexes mean what JavaScript's do (with its `u` flag), so these
+check the places where hosts' own engines differ.
+
+### Find from an index
+
+`find(text, begin)` searches from `begin`, but `^` still means the start
+of the text, `\b` sees the code point before `begin`, and positions are
+from the start of the text.
+
+    let abc = "abcbc";
+    let afterA = abc.next(String.begin);
+    let at(index: StringIndex): String {
+      abc.countBetween(String.begin, index).toString()
+    }
+    let caret = /^b/.find(abc, afterA)?.full?.value ?? "-";
+    let edge = /\bb/.find(abc, afterA)?.full?.value ?? "-";
+    let later = /b(?c=c)/.find(abc, abc.next(afterA)) ?? panic();
+    let laterC = later.groups["c"];
+    console.log("from 1: ^b ${caret}, \\bb ${edge}");
+    console.log("from 2: full at ${at(later.full.begin)}, c at ${at(laterC.begin)}");
+
+```log
+from 1: ^b -, \bb -
+from 2: full at 3, c at 4
+```
+
+### Code points without a plain form
+
+    let topBasic = new CodeSet([new CodeRange(0xfff0, 0xffff)]).compiled();
+    console.log("U+FFFF: ${topBasic.found("x\u{ffff}")} ${new CodePoints("\u{ffff}").found("\u{ffff}")}");
+
+```log
+U+FFFF: true true
+```
+
+### Groups
+
+A match's `groups` has only the named captures that took part, in the
+pattern's order.
+
+    let named = /(?a=x)(?b=y)?(?c=z)/.find("xz") ?? panic();
+    console.log("groups: ${named.groups.keys().join(",") { it => it }}");
+
+```log
+groups: a,c
+```
+
+### Split with captures
+
+As in JavaScript, captured text goes in the result between the parts,
+a capture that took no part gives an empty string, an empty match never
+splits where a part starts or at the very end, and empty parts at the
+end stay.
+
+    let showSplit(regex: Regex, text: String): Void {
+      let parts = regex.split(text);
+      console.log("split ${text}: ${parts.length} [${parts.join("|") { it => it }}]");
+    }
+    showSplit(/(?d=[0-9])/, "a1b2c");
+    showSplit(/(?x=-)|,/, "a-b,c");
+    showSplit(/x*/, "axb");
+    showSplit(/,/, ",a,b,");
+    showSplit(/,/, "");
+    showSplit(/x*/, "");
+
+```log
+split a1b2c: 5 [a|1|b|2|c]
+split a-b,c: 5 [a|-|b||c]
+split axb: 2 [a|b]
+split ,a,b,: 4 [|a|b|]
+split : 1 []
+split : 0 []
+```
+
+### Replacing with nothing
+
+    console.log("replaced: [${/a/.replace("ab") { m => "" }}]");
+
+```log
+replaced: [b]
+```
+
+### Specials
+
+`.` is any code point but a line end (`\n`, `\r`, U+2028, or U+2029),
+`$` is only the end of the text (not before a final `\n`), and `\d`,
+`\w`, and `\b` are ASCII. `\s` is JavaScript's white space: ASCII's
+(`\t`, `\n`, `\v`, `\f`, `\r`, and space), U+00A0, U+1680, U+2000
+through U+200A, U+2028, U+2029, U+202F, U+205F, U+3000, and U+FEFF.
+
+    let dotText = "a\rb\u{2028}c\u{85}d🌍";
+    let dots = /.+/.split(dotText);
+    console.log("dot: ${dots.length} ${/^.$/.found("🌍")} ${/^.$/.found("\u{85}")} ${/./.find("🌍")?.full?.value ?? "-"}");
+    console.log("end: ${/a$/.found("a\n")} ${/a$/.found("a")}");
+    console.log("digit: ${/\d/.found("\u{663}")} ${/[\d]/.found("\u{663}")}");
+    console.log("word: ${/\w/.found("é")} ${/[^\w]/.found("é")}");
+    console.log("boundary: ${/a\b/.found("aπ")} ${/\bπ/.found("π")}");
+    let spaces = "\t\n\u{b}\u{c}\r \u{a0}\u{1680}\u{2000}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}";
+    console.log("space: ${/^\s+$/.found(spaces)} ${/^[\s]+$/.found(spaces)} ${/[^\s]/.found("\u{a0}")}");
+    console.log("not space: ${/\s/.found("\u{e}\u{85}\u{180e}\u{200b}")} ${/\S+/.find("\u{a0}x\u{3000}")?.full?.value ?? "-"}");
+
+```log
+dot: 4 true true 🌍
+end: false true
+digit: false false
+word: false true
+boundary: true false
+space: true true false
+not space: false x
+```
+
+### Captures inside repeats
+
+A capture inside a repeat that took no part in the last pass is still
+open: JavaScript drops it, and other hosts keep its earlier value. One
+behavior everywhere is still to be decided, so this shows each.
+
+    let repeated = /(?:(?a=a)|b)+/.find("ab") ?? panic();
+    console.log("repeated: ${repeated.groups.getOr("a", repeated.full).value}");
+
+```log js
+repeated: ab
+```
+
+```log ~js
+repeated: a
+```
+
 ## Import
 
 Import at the end to prove we can. That was failing for this test case in the

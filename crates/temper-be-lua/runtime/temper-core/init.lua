@@ -2983,10 +2983,6 @@ do
     function temper.regex_compiledreplace(self, pat, text, replacer, refs)
         return pat:replace(text, replacer)
     end
-
-    function temper.regex_compiledsplit(self, pat, text)
-        return pat:split(text)
-    end
 end
 
 return temper

@@ -540,12 +540,12 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Support("compiled_replace"),
     ),
     (
-        "std/regex.type Regex.compiledSplit()",
-        Connection::Support("compiled_split"),
-    ),
-    (
         "std/regex.type RegexFormatter.pushCodeTo()",
         Connection::Support("push_code_to"),
+    ),
+    (
+        "std/regex.type RegexFormatter.pushWordBoundary()",
+        Connection::Support("push_word_boundary"),
     ),
     (
         "std/regex.type RegexFormatter.regexCompileFormatted()",
@@ -932,8 +932,8 @@ pub const STD: &[&str] = &[
     "std/regex.type Regex.compiledFind()",
     "std/regex.type Regex.compiledFound()",
     "std/regex.type Regex.compiledReplace()",
-    "std/regex.type Regex.compiledSplit()",
     "std/regex.type RegexFormatter.pushCodeTo()",
+    "std/regex.type RegexFormatter.pushWordBoundary()",
     "std/regex.type RegexFormatter.regexCompileFormatted()",
     "std/temporal.type Date.today()",
     "std/testing.type Test.bail()",

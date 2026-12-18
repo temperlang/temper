@@ -555,10 +555,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Call("Regex::compiledReplace"),
     ),
     (
-        "std/regex.type Regex.compiledSplit()",
-        Connection::Call("Regex::compiledSplit"),
-    ),
-    (
         "std/regex.type RegexFormatter.pushCaptureName()",
         Connection::Call("Regex::pushCaptureName"),
     ),
@@ -882,7 +878,6 @@ pub const STD: &[&str] = &[
     "std/regex.type Regex.compiledFind()",
     "std/regex.type Regex.compiledFound()",
     "std/regex.type Regex.compiledReplace()",
-    "std/regex.type Regex.compiledSplit()",
     "std/regex.type RegexFormatter.pushCaptureName()",
     "std/regex.type RegexFormatter.pushCodeTo()",
     "std/regex.type RegexFormatter.regexCompileFormatted()",
