@@ -183,7 +183,7 @@ static core::Expected<core::Str, std::shared_ptr<Oops>> replaced(int32_t i) {
   if (!atResult.has_value()) {
     return core::unexpected(atResult.error());
   }
-  return *temper_std::CodePoints::make(TEMPER_STR("b"))->compiled()->replace<core::Never>(TEMPER_STR("abc"), [=](std::shared_ptr<temper_std::Match>) -> core::Expected<core::Str, core::Never> { return core::List::get<core::Str>(core::List::make<core::Str>(TEMPER_STR("x")), i); });
+  return *temper_std::Regex::make(core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("b"))))->replace<core::Never>(TEMPER_STR("abc"), [=](std::shared_ptr<temper_std::Match>) -> core::Expected<core::Str, core::Never> { return core::List::get<core::Str>(core::List::make<core::Str>(TEMPER_STR("x")), i); });
 }
 
 static core::Expected<int32_t, std::shared_ptr<Oops>> divided(int32_t n) {

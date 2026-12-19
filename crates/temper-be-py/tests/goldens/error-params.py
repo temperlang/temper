@@ -30,6 +30,7 @@ from temper_std.regex import (
     CodeRange as _CodeRange,
     CodeSet as _CodeSet,
     Match as _Match,
+    Regex as _Regex,
     Repeat as _Repeat,
 )
 from types import MappingProxyType as _MappingProxyType
@@ -288,7 +289,7 @@ def _plus_one(n: int, /) -> int:
 
 
 def _keyed(text: str, /) -> str:
-    t_0 = _Repeat(_CodeSet((_CodeRange(97, 122),), False), 1, None, False).compiled()
+    t_0 = _Regex(_Repeat(_CodeSet((_CodeRange(97, 122),), False), 1, None, False))
     def fn(m: _Match, /) -> str:
         _console.log(f'seen {m.full.value}')
         return str(_find(m.full.value))
@@ -436,5 +437,5 @@ try:
     _none_keyed = _keyed('one+six+ten')
 except _Missing as _e6:
     _none_keyed = f'missing {_e6.key}'
-_plain: str = _CodePoints('o').compiled().replace('two', lambda m: '0')
-_console.log(f"{_all_keyed} {_none_keyed} {_plain} {_CodePoints('w').compiled().replace('two', _bracketed)}")
+_plain: str = _Regex(_CodePoints('o')).replace('two', lambda m: '0')
+_console.log(f"{_all_keyed} {_none_keyed} {_plain} {_Regex(_CodePoints('w')).replace('two', _bracketed)}")

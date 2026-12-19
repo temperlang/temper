@@ -21,7 +21,7 @@ import {
   withCause,
 } from "@temperlang/core";
 import { it } from "node:test";
-import { CodePoints, Match, RegexNode } from "@temperlang/std/regex";
+import { CodePoints, Match, Regex, RegexNode } from "@temperlang/std/regex";
 import { Test } from "@temperlang/std/testing";
 
 /**
@@ -127,7 +127,7 @@ function codeAt(s, i) {
  */
 function replaced(i) {
   at(i);
-  return /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("b"))).compiled().replace("abc", (match) => listedGet(/** @type {string[]} */ (Object.freeze(["x"])), i));
+  return new Regex(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("b")))).replace("abc", (match) => listedGet(/** @type {string[]} */ (Object.freeze(["x"])), i));
 }
 
 /**

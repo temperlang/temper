@@ -19,7 +19,7 @@ local function bulletizeList(text)
   return temper.string_slice(replaced, temper.string_next(replaced, 1), temper.string_end(replaced))
 end
 
-commaItemStartRegex = Sequence({ Or({ Begin, CodePoints(",") }), Repeat(Space, 0, temper.null, false) }):compiled()
+commaItemStartRegex = Regex(Sequence({ Or({ Begin, CodePoints(",") }), Repeat(Space, 0, temper.null, false) }))
 temper.log(bulletizeList("apples, bananas, cherries"))
 
 return { bulletizeList = bulletizeList }

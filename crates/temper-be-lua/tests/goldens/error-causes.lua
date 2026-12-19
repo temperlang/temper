@@ -134,11 +134,12 @@ local function firstCause(name)
   if not t_1 then
     local first = e.first
     local inner = not temper.is_null(first) and temper.is_null(temper.error_cause(first --[[@as error-causes.Wrapped]])) and "none" or "some"
-    local string_ = e.label .. " "
+    local value = e.label .. " "
     local subject2 = temper.error_cause(e)
     local subject = temper.is_null(subject2) and temper.null or temper.error_message(subject2 --[[@as any]])
+    local string_ = value .. (temper.is_null(subject) and "none" or (subject --[[@as string]])) .. ", "
     local subject3 = temper.is_null(first) and temper.null or (first --[[@as error-causes.Wrapped]]).label
-    t = string_ .. (temper.is_null(subject) and "none" or (subject --[[@as string]])) .. ", " .. (temper.is_null(subject3) and "-" or (subject3 --[[@as string]])) .. " " .. inner
+    t = string_ .. (temper.is_null(subject3) and "-" or (subject3 --[[@as string]])) .. " " .. inner
   end
   return t
 end

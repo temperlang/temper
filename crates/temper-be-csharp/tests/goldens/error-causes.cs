@@ -61,12 +61,13 @@ public static class ErrorCausesGlobal
         {
             global::ErrorCauses.Wrapped? first = e.First;
             string inner = first != null && first.InnerException == null ? "none" : "some";
-            string @string1 = e.Label + " ";
+            string value = e.Label + " ";
             string? subject1;
             Exception? subject2 = e.InnerException;
             subject1 = subject2 == null ? null : subject2.Message;
+            string @string1 = value + (subject1 == null ? "none" : subject1) + ", ";
             string? subject3 = first == null ? null : first.Label;
-            return @string1 + (subject1 == null ? "none" : subject1) + ", " + (subject3 == null ? "-" : subject3) + " " + inner;
+            return @string1 + (subject3 == null ? "-" : subject3) + " " + inner;
         }
     }
 

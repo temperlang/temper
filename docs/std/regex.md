@@ -41,8 +41,10 @@ To build patterns as data, `RegexNode` has the kinds of node:
 `Sequence`, `Or`, `Repeat` (with `oneOrMore`, `optional`, and
 `entire`), `Capture`, `CodePoints`, `CodeRange`, and `CodeSet`, and the
 specials `Begin`, `End`, `Dot`, `WordBoundary`, `Digit`, `Space`, and
-`Word`. Any of them `compiled()` is a `Regex`. Unicode properties and
-case folding aren't supported yet.
+`Word`. Any of them `compiled()` is a `Regex`, or throws a `RegexError`
+for a pattern std rejects (below), as do a node's own `found`, `find`,
+`replace`, and `split`. Unicode properties and case folding aren't
+supported yet.
 
 ## Same meaning everywhere
 
@@ -63,10 +65,32 @@ patterns their engines read that way:
   empty match where a piece starts or at the very end, and keeps empty
   pieces.
 
-One difference is still open: a capture inside a repeat that took part
-in an earlier pass but not the last, as `a` in `/(?:(?a=a)|b)+/`
-matching `"ab"`, is left out on JavaScript but keeps its earlier text
-(`"a"`) on the other backends. One behavior everywhere is to be decided.
+## Captures inside repeats
+
+A capture inside a repeat holds what the repeat's last pass matched.
+Hosts disagree where a pass may skip the capture or match empty text, so
+std rejects those patterns: a literal is a compile-time error, and
+`compiled()` throws a `RegexCaptureError` (a `RegexError`); `new
+Regex(node)`, for nodes known to be fine, panics instead. For each
+repeat whose item holds a capture:
+
+1. **No empty passes**: if the repeat may stop after its minimum (`?`,
+   `*`, `+`, `{m,n}` with *n* over *m*, or `{m,}`), its item can't
+   match the empty string.
+2. **Every capture every pass**: if the repeat can run more than once,
+   each capture in it is reached only through sequences, captures, and
+   repeats with a minimum of at least one, never an or (`|`) or a
+   repeat that may run zero times.
+
+| Pattern | |
+|---|---|
+| `(?a=a?)*`, `(?a=a\|b?)+` | rejected: the item can match empty text |
+| `(?:(?a=a)\|b)+`, `(?a=a\|(?b=b))+`, `(?:x(?a=a)?)+` | rejected: a pass may skip a capture |
+| `(?a=a+)*`, `(?:a?)*`, `(?a=ab)+`, `(?:(?a=a)(?b=b))+`, `(?a=a)?` | fine |
+
+To fix one, make the group non-capturing, as `(?:…)`, move the capture
+out of the repeat, as `(?a=(?:a|b)+)`, or restructure. A literal's
+interpolated text counts as maybe empty.
 
 `replace` is generic over what its callback fails with, as core's `map`
 is (its `Replacer<E>` throws `E`): the first error passes out, with no

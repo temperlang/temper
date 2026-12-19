@@ -105,12 +105,12 @@ log 3
 === new through a namespace: generics, chained calls, the parenthesized form
 let rx = import("std/regex");
 let json = import("std/json");
-let found = new rx.CodePoints("ab").compiled().found("xaby");
+let found = (new rx.CodePoints("ab").compiled() orelse panic()).found("xaby");
 console.log(found.toString());
 let adapter: json.JsonAdapter<Int?> = new json.OrNullJsonAdapter<Int>(json.int32JsonAdapter());
 let n: json.JsonInt32 = new json.JsonInt32(7);
 console.log(n.content.toString());
-let older = new (rx.CodePoints)("c").compiled().found("c");
+let older = (new (rx.CodePoints)("c").compiled() orelse panic()).found("c");
 console.log(older.toString());
 --- settled
 log true

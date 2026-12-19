@@ -713,7 +713,6 @@ try {
   if (!(e$ instanceof NotFound)) throw e$;
   t$5 = 0;
 }
-const t$7 = t$5;
 /** @type {number} */
 let t$6;
 try {
@@ -722,16 +721,21 @@ try {
   if (!(e$ instanceof NotFound)) throw e$;
   t$6 = 5;
 }
-const summed = (t$7 + t$6) | 0;
+const summed = (t$5 + t$6) | 0;
+const t$8 = called;
+const t$9 = calledOrElse;
+const t$10 = empty_;
+const t$11 = argued;
+const t$12 = summed;
 /** @type {string} */
-let t$8;
+let t$7;
 try {
-  t$8 = lookup("z").toString();
+  t$7 = lookup("z").toString();
 } catch (e8) {
   if (!(e8 instanceof NotFound)) throw e8;
-  t$8 = e8.key;
+  t$7 = e8.key;
 }
-console.log(`${called} ${calledOrElse} ${empty_} ${argued} ${summed} <${t$8}>`);
+console.log(`${t$8} ${t$9} ${t$10} ${t$11} ${t$12} <${t$7}>`);
 console.log(`${pair("a", "z")} ${pair("z", "a")}`);
 let total = 0;
 {
@@ -742,9 +746,9 @@ let total = 0;
   while (i2 < length2) {
     const k = listedGet(/** @type {string[]} */ (list2), i2);
     i2 = (i2 + 1) | 0;
-    const t$10 = total;
+    const t$14 = total;
     /** @type {number} */
-    let t$9;
+    let t$13;
     {
       /** @type {number} */
       let t2;
@@ -760,9 +764,9 @@ let total = 0;
       } else {
         t2 = held2;
       }
-      t$9 = t2;
+      t$13 = t2;
     }
-    total = (t$10 + t$9) | 0;
+    total = (t$14 + t$13) | 0;
   }
 }
 console.log(total.toString());
@@ -875,14 +879,14 @@ function* fn4(doAwait) {
     if (!(e4 instanceof NotFound)) throw e4;
     console.log(`waiting, missing ${e4.key}`);
     /** @type {number} */
-    let t$11;
+    let t$15;
     try {
-      t$11 = yield doAwait(later.promise);
+      t$15 = yield doAwait(later.promise);
     } catch (e$) {
       if (!(e$ instanceof BrokenPromise)) throw e$;
-      t$11 = -9;
+      t$15 = -9;
     }
-    waited = t$11;
+    waited = t$15;
   }
   console.log(`async ${around} ${waited}`);
 }

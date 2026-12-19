@@ -28,19 +28,21 @@ from types import MappingProxyType as _MappingProxyType
 from typing import ClassVar as _ClassVar, TypeAlias as _TypeAlias
 
 __all__ = (
+    'RegexError',
+    'Repeat',
     'Capture',
+    'Or',
+    'Sequence',
     'CodePart',
     'CodePoints',
-    'CodeRange',
-    'CodeSet',
-    'Or',
-    'Repeat',
-    'Sequence',
     'Special',
     'begin',
-    'dot',
     'end',
     'word_boundary',
+    'RegexCaptureError',
+    'CodeRange',
+    'CodeSet',
+    'dot',
     'SpecialSet',
     'digit',
     'space',
@@ -56,10 +58,23 @@ __all__ = (
 )
 
 
+class RegexError(Exception, metaclass=_ABCMeta):
+    __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
+
+
 class RegexNode(metaclass=_ABCMeta):
     __slots__ = ()
 
     def compiled(self, /) -> 'Regex':
+        _check_captures(self)
         return Regex(self)
 
     def found(self, text: str, /) -> bool:
@@ -77,6 +92,56 @@ class RegexNode(metaclass=_ABCMeta):
     @_abstractmethod
     def eq(self, other: 'RegexNode', /) -> bool:
         ...
+
+
+class Repeat(RegexNode):
+    __slots__ = ('_item', '_min', '_max', '_reluctant')
+    _item: RegexNode
+    _min: int
+    _max: int | None
+    _reluctant: bool
+
+    def __init__(self, /, item: RegexNode, min: int, max: int | None, reluctant: bool | None = None) -> None:
+        if reluctant is None:
+            reluctant = False
+        self._item = item
+        self._min = min
+        self._max = max
+        self._reluctant = reluctant
+
+    @property
+    def item(self, /) -> RegexNode:
+        return self._item
+
+    @property
+    def min(self, /) -> int:
+        return self._min
+
+    @property
+    def max(self, /) -> int | None:
+        return self._max
+
+    @property
+    def reluctant(self, /) -> bool:
+        return self._reluctant
+
+    def eq(self, other: RegexNode, /) -> bool:
+        if isinstance(other, Repeat):
+            if self._item.eq(other._item):
+                if self._min == other._min:
+                    if self._max == other._max:
+                        return self._reluctant == other._reluctant
+                    else:
+                        return False
+                else:
+                    return False
+            else:
+                return False
+        else:
+            return False
+
+    def __eq__(self, other: object, /) -> bool:
+        return isinstance(other, RegexNode) and self.eq(other)
 
 
 class Capture(RegexNode):
@@ -109,6 +174,86 @@ class Capture(RegexNode):
         return isinstance(other, RegexNode) and self.eq(other)
 
 
+def _regex_node_list_eq(a: _Sequence[RegexNode], b: _Sequence[RegexNode], /) -> bool:
+    if len(a) != len(b):
+        return False
+    i = 0
+    while i < len(a):
+        if not _list_get(a, i).eq(_list_get(b, i)):
+            return False
+        i = _int_add(i, 1)
+    return True
+
+
+class Or(RegexNode):
+    __slots__ = ('_items',)
+    _items: _Sequence[RegexNode]
+
+    def __init__(self, /, items: _Sequence[RegexNode]) -> None:
+        self._items = items
+
+    @property
+    def items(self, /) -> _Sequence[RegexNode]:
+        return self._items
+
+    def eq(self, other: RegexNode, /) -> bool:
+        if isinstance(other, Or):
+            return _regex_node_list_eq(self._items, other._items)
+        else:
+            return False
+
+    def __eq__(self, other: object, /) -> bool:
+        return isinstance(other, RegexNode) and self.eq(other)
+
+
+class Sequence(RegexNode):
+    __slots__ = ('_items',)
+    _items: _Sequence[RegexNode]
+
+    def __init__(self, /, items: _Sequence[RegexNode]) -> None:
+        self._items = items
+
+    @property
+    def items(self, /) -> _Sequence[RegexNode]:
+        return self._items
+
+    def eq(self, other: RegexNode, /) -> bool:
+        if isinstance(other, Sequence):
+            return _regex_node_list_eq(self._items, other._items)
+        else:
+            return False
+
+    def __eq__(self, other: object, /) -> bool:
+        return isinstance(other, RegexNode) and self.eq(other)
+
+
+def _regex_items(regex: RegexNode, /) -> _Sequence[RegexNode]:
+    if isinstance(regex, Capture):
+        return (regex.item,)
+    elif isinstance(regex, Repeat):
+        return (regex.item,)
+    elif isinstance(regex, Or):
+        return regex.items
+    elif isinstance(regex, Sequence):
+        return regex.items
+    else:
+        return ()
+
+
+def _skippable_capture(regex: RegexNode, skippable: bool, /) -> str | None:
+    if skippable and isinstance(regex, Capture):
+        return regex.name
+    skips = skippable or (len(regex.items) > 1 if isinstance(regex, Or) else isinstance(regex, Repeat) and regex.min == 0)
+    items = _regex_items(regex)
+    i = 0
+    while i < len(items):
+        name: str | None = _skippable_capture(_list_get(items, i), skips)
+        if name is not None:
+            return name
+        i = _int_add(i, 1)
+    return None
+
+
 class CodePart(RegexNode):
     __slots__ = ()
 
@@ -132,6 +277,109 @@ class CodePoints(CodePart):
 
     def __eq__(self, other: object, /) -> bool:
         return isinstance(other, RegexNode) and self.eq(other)
+
+
+class Special(RegexNode):
+    __slots__ = ()
+
+
+class _Begin(Special):
+    __slots__ = ()
+
+    def eq(self, other: RegexNode, /) -> bool:
+        return isinstance(other, _Begin)
+
+    def __eq__(self, other: object, /) -> bool:
+        return isinstance(other, RegexNode) and self.eq(other)
+
+
+class _End(Special):
+    __slots__ = ()
+
+    def eq(self, other: RegexNode, /) -> bool:
+        return isinstance(other, _End)
+
+    def __eq__(self, other: object, /) -> bool:
+        return isinstance(other, RegexNode) and self.eq(other)
+
+
+class _WordBoundary(Special):
+    __slots__ = ()
+
+    def eq(self, other: RegexNode, /) -> bool:
+        return isinstance(other, _WordBoundary)
+
+    def __eq__(self, other: object, /) -> bool:
+        return isinstance(other, RegexNode) and self.eq(other)
+
+
+def _matches_empty(regex: RegexNode, /) -> bool:
+    if isinstance(regex, CodePoints):
+        return not regex.value
+    elif isinstance(regex, Capture):
+        return _matches_empty(regex.item)
+    elif isinstance(regex, Repeat):
+        if regex.min == 0:
+            return True
+        else:
+            return _matches_empty(regex.item)
+    elif isinstance(regex, Or):
+        items: _Sequence[RegexNode] = regex.items
+        any = not items
+        i = 0
+        while i < len(items):
+            any = any or _matches_empty(_list_get(items, i))
+            i = _int_add(i, 1)
+        return any
+    elif isinstance(regex, Sequence):
+        items = regex.items
+        all = True
+        i = 0
+        while i < len(items):
+            all = all and _matches_empty(_list_get(items, i))
+            i = _int_add(i, 1)
+        return all
+    elif regex.eq(begin):
+        return True
+    elif regex.eq(end):
+        return True
+    else:
+        return regex.eq(word_boundary)
+
+
+class RegexCaptureError(RegexError):
+    __slots__ = ('_problem',)
+    _problem: str
+
+    def __init__(self, /, problem: str) -> None:
+        self._problem = problem
+
+    @property
+    def problem(self, /) -> str:
+        return self._problem
+
+    @property
+    def message(self, /) -> str:
+        return f'regex capture error (problem: {self._problem})'
+
+
+def _check_captures(regex: RegexNode, /) -> None:
+    if isinstance(regex, Repeat):
+        item = regex.item
+        first: str | None = _skippable_capture(item, True)
+        if first is not None:
+            max: int | None = regex.max
+            if (max is None or max != regex.min) and _matches_empty(item):
+                raise RegexCaptureError(f'capture {first} is in a repeat whose item can match empty text (no empty passes); make the item match at least one code point, or make the group non-capturing, as (?:…)')
+            if max is None or max > 1:
+                skipped: str | None = _skippable_capture(item, False)
+                if skipped is not None:
+                    raise RegexCaptureError(f"capture {skipped} may take no part in a pass of its repeat (every capture every pass); make it mandatory in the repeat's item, move it out of the repeat, or make the group non-capturing, as (?:…)")
+    items = _regex_items(regex)
+    i = 0
+    while i < len(items):
+        _check_captures(_list_get(items, i))
+        i = _int_add(i, 1)
 
 
 class CodeRange(CodePart):
@@ -200,148 +448,11 @@ class CodeSet(RegexNode):
         return isinstance(other, RegexNode) and self.eq(other)
 
 
-def _regex_node_list_eq(a: _Sequence[RegexNode], b: _Sequence[RegexNode], /) -> bool:
-    if len(a) != len(b):
-        return False
-    i = 0
-    while i < len(a):
-        if not _list_get(a, i).eq(_list_get(b, i)):
-            return False
-        i = _int_add(i, 1)
-    return True
-
-
-class Or(RegexNode):
-    __slots__ = ('_items',)
-    _items: _Sequence[RegexNode]
-
-    def __init__(self, /, items: _Sequence[RegexNode]) -> None:
-        self._items = items
-
-    @property
-    def items(self, /) -> _Sequence[RegexNode]:
-        return self._items
-
-    def eq(self, other: RegexNode, /) -> bool:
-        if isinstance(other, Or):
-            return _regex_node_list_eq(self._items, other._items)
-        else:
-            return False
-
-    def __eq__(self, other: object, /) -> bool:
-        return isinstance(other, RegexNode) and self.eq(other)
-
-
-class Repeat(RegexNode):
-    __slots__ = ('_item', '_min', '_max', '_reluctant')
-    _item: RegexNode
-    _min: int
-    _max: int | None
-    _reluctant: bool
-
-    def __init__(self, /, item: RegexNode, min: int, max: int | None, reluctant: bool | None = None) -> None:
-        if reluctant is None:
-            reluctant = False
-        self._item = item
-        self._min = min
-        self._max = max
-        self._reluctant = reluctant
-
-    @property
-    def item(self, /) -> RegexNode:
-        return self._item
-
-    @property
-    def min(self, /) -> int:
-        return self._min
-
-    @property
-    def max(self, /) -> int | None:
-        return self._max
-
-    @property
-    def reluctant(self, /) -> bool:
-        return self._reluctant
-
-    def eq(self, other: RegexNode, /) -> bool:
-        if isinstance(other, Repeat):
-            if self._item.eq(other._item):
-                if self._min == other._min:
-                    if self._max == other._max:
-                        return self._reluctant == other._reluctant
-                    else:
-                        return False
-                else:
-                    return False
-            else:
-                return False
-        else:
-            return False
-
-    def __eq__(self, other: object, /) -> bool:
-        return isinstance(other, RegexNode) and self.eq(other)
-
-
-class Sequence(RegexNode):
-    __slots__ = ('_items',)
-    _items: _Sequence[RegexNode]
-
-    def __init__(self, /, items: _Sequence[RegexNode]) -> None:
-        self._items = items
-
-    @property
-    def items(self, /) -> _Sequence[RegexNode]:
-        return self._items
-
-    def eq(self, other: RegexNode, /) -> bool:
-        if isinstance(other, Sequence):
-            return _regex_node_list_eq(self._items, other._items)
-        else:
-            return False
-
-    def __eq__(self, other: object, /) -> bool:
-        return isinstance(other, RegexNode) and self.eq(other)
-
-
-class Special(RegexNode):
-    __slots__ = ()
-
-
-class _Begin(Special):
-    __slots__ = ()
-
-    def eq(self, other: RegexNode, /) -> bool:
-        return isinstance(other, _Begin)
-
-    def __eq__(self, other: object, /) -> bool:
-        return isinstance(other, RegexNode) and self.eq(other)
-
-
 class _Dot(Special):
     __slots__ = ()
 
     def eq(self, other: RegexNode, /) -> bool:
         return isinstance(other, _Dot)
-
-    def __eq__(self, other: object, /) -> bool:
-        return isinstance(other, RegexNode) and self.eq(other)
-
-
-class _End(Special):
-    __slots__ = ()
-
-    def eq(self, other: RegexNode, /) -> bool:
-        return isinstance(other, _End)
-
-    def __eq__(self, other: object, /) -> bool:
-        return isinstance(other, RegexNode) and self.eq(other)
-
-
-class _WordBoundary(Special):
-    __slots__ = ()
-
-    def eq(self, other: RegexNode, /) -> bool:
-        return isinstance(other, _WordBoundary)
 
     def __eq__(self, other: object, /) -> bool:
         return isinstance(other, RegexNode) and self.eq(other)
@@ -775,6 +886,10 @@ class Regex:
     _compiled: object
 
     def __init__(self, /, data: RegexNode) -> None:
+        try:
+            _check_captures(data)
+        except RegexError as failure:
+            raise BaseException('panic') from failure
         self._data = data
         formatted = _RegexFormatter.regex_format(data)
         self._compiled = _regex_compile_formatted(data, formatted)
@@ -845,10 +960,10 @@ def optional(item: RegexNode, reluctant: bool | None = None, /) -> Repeat:
 
 
 begin: Special = _Begin()
-dot: Special = _Dot()
-_dot_code_set: CodeSet = CodeSet((CodePoints('\n\r\u2028\u2029'),), True)
 end: Special = _End()
 word_boundary: Special = _WordBoundary()
+dot: Special = _Dot()
+_dot_code_set: CodeSet = CodeSet((CodePoints('\n\r\u2028\u2029'),), True)
 digit: SpecialSet = _Digit()
 space: SpecialSet = _Space()
 word: SpecialSet = _Word()

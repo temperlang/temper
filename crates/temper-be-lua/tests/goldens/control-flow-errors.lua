@@ -150,6 +150,7 @@ local function viaOrElse(n)
   end, Missing) then
     t_1 = -1
   end
+  local value = t_1 .. " "
   ---@type integer
   local t_2
   if not temper.catch(function()
@@ -157,6 +158,7 @@ local function viaOrElse(n)
   end, Missing) then
     t_2 = -1
   end
+  local string_ = value .. t_2 .. " "
   ---@type integer
   local t_3
   if not temper.catch(function()
@@ -164,7 +166,21 @@ local function viaOrElse(n)
   end, Missing) then
     t_3 = -1
   end
-  return t_1 .. " " .. t_2 .. " " .. t_3
+  return string_ .. t_3
+end
+
+---@param s string
+---@return integer
+local function logged(s)
+  temper.log("parse " .. s)
+  return temper.string_toint32(s)
+end
+
+---@param n integer
+---@return integer
+local function noted(n)
+  temper.log("note " .. n)
+  return n
 end
 
 ---@return integer
@@ -277,6 +293,7 @@ if not temper.catch(function()
 end, Missing) then
   t_2 = -1
 end
+local string_ = t_2 .. " "
 ---@type integer|temper.Null
 local t_3
 if not temper.catch(function()
@@ -284,35 +301,54 @@ if not temper.catch(function()
 end, Missing) then
   t_3 = temper.null
 end
-temper.log(t_2 .. " " .. tostring(isNone(t_3)))
+temper.log(string_ .. tostring(isNone(t_3)))
 temper.log(viaOrElse(2))
 temper.log(viaOrElse(12))
-local string_ = pick(true) .. " "
-local subject = named(true)
-local subject2 = named(false)
-temper.log(string_ .. (temper.is_null(subject) and "-" or (subject --[[@as string]])) .. " " .. (temper.is_null(subject2) and "null" or (subject2 --[[@as string]])))
 ---@type integer
 local t_4
 if not temper.catch(function()
-  t_4 = half(4)
-end, Missing) then
-  t_4 = -1
+  t_4 = logged("1")
+end, temper.ParseError) then
+  t_4 = 0
 end
+local value = noted(t_4) .. " "
 ---@type integer
 local t_5
 if not temper.catch(function()
-  t_5 = half(3)
-end, Missing) then
-  t_5 = -1
+  t_5 = logged("x")
+end, temper.ParseError) then
+  t_5 = 2
 end
+temper.log(value .. t_5)
+local string_3 = pick(true) .. " "
+local subject = named(true)
+local string_2 = string_3 .. (temper.is_null(subject) and "-" or (subject --[[@as string]])) .. " "
+local subject2 = named(false)
+temper.log(string_2 .. (temper.is_null(subject2) and "null" or (subject2 --[[@as string]])))
 ---@type integer
 local t_6
 if not temper.catch(function()
-  t_6 = half(-2)
+  t_6 = half(4)
 end, Missing) then
   t_6 = -1
 end
-temper.log(t_4 .. " " .. t_5 .. " " .. t_6)
+local string_5 = t_6 .. " "
+---@type integer
+local t_7
+if not temper.catch(function()
+  t_7 = half(3)
+end, Missing) then
+  t_7 = -1
+end
+local string_4 = string_5 .. t_7 .. " "
+---@type integer
+local t_8
+if not temper.catch(function()
+  t_8 = half(-2)
+end, Missing) then
+  t_8 = -1
+end
+temper.log(string_4 .. t_8)
 temper.log(chosen(true) .. " " .. shout("hey"))
 branch(0, 2)
 branch(2, 0)

@@ -4,6 +4,7 @@ import {
   CodePoints,
   Match,
   Or,
+  Regex,
   RegexNode,
   Repeat,
   Sequence,
@@ -19,5 +20,5 @@ export function bulletizeList(text) {
   return replaced.substring(stringNext(replaced, 0), replaced.length);
 }
 
-const commaItemStartRegex = /** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (new Or(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (Begin)), /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints(",")))])))), /** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (Space)), 0, null, false)))])))).compiled();
+const commaItemStartRegex = new Regex(/** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (new Or(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (Begin)), /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints(",")))])))), /** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (Space)), 0, null, false)))])))));
 console.log(bulletizeList("apples, bananas, cherries"));

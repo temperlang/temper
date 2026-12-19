@@ -130,6 +130,7 @@ export class OnlySteps extends type(Steps) {
 
 console.log(`both ${both(2)}`);
 const third = new Ratio(1, 3);
+const t$1 = third.eq(new Ratio(3, 9));
 /** @type {boolean} */
 let t$0;
 {
@@ -137,12 +138,12 @@ let t$0;
   t$0 = left == null ? false : left.eq(third);
 }
 /** @type {boolean} */
-let t$1;
+let t$2;
 {
   const left2 = ratioOf(1, 0);
-  t$1 = left2 == null ? false : left2.eq(third);
+  t$2 = left2 == null ? false : left2.eq(third);
 }
-console.log(`ratio ${third.eq(new Ratio(3, 9))} ${t$0} ${t$1}`);
+console.log(`ratio ${t$1} ${t$0} ${t$2}`);
 const ruledBy = viaRule((x) => Math.imul(x, 5));
 console.log(`viaRule ${ruledBy}`);
 const added = ruleOf(2);

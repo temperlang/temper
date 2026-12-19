@@ -586,17 +586,18 @@ void global_init_init() {
     core::Console::log(console2, "calls now " + std::to_string(bump()));
     core::Console::log(console2, "ruled " + std::to_string(ruled(4)));
     std::shared_ptr<Ratio> half = Ratio::make(1, 2);
-    core::Str string = core::Boolean::toString(half->eq(Ratio::make(2, 4))) + " ";
+    core::Str value = core::Boolean::toString(half->eq(Ratio::make(2, 4))) + " ";
     std::shared_ptr<Ratio> left = ratioOf(3, 6);
+    core::Str string = value + core::Boolean::toString(left == nullptr ? false : left->eq(half)) + " ";
     std::shared_ptr<Ratio> left2 = half;
     std::shared_ptr<Ratio> right = ratioOf(1, 0);
-    core::Console::log(console2, string + core::Boolean::toString(left == nullptr ? false : left->eq(half)) + " " + core::Boolean::toString(!(right == nullptr ? false : left2->eq(right))));
+    core::Console::log(console2, string + core::Boolean::toString(!(right == nullptr ? false : left2->eq(right))));
     std::function<core::Expected<core::Str, core::Never>(core::Str)> tripled = [](core::Str x) -> core::Expected<core::Str, core::Never> { return x + "t"; };
     std::shared_ptr<Both> paired = Both::make(TEMPER_STR("a"));
     core::Str added = paired->apply(std::function<core::Str(core::Str)>([](core::Str x) -> core::Str { return x + "5"; }));
-    core::Str value = modules::viaSteps(core::to_base<Steps>(paired));
-    core::Str value2 = modules::viaOn<std::function<core::Expected<core::Str, core::Never>(core::Str)>>(core::to_base<On<std::function<core::Expected<core::Str, core::Never>(core::Str)>>>(paired), tripled);
-    core::Console::log(console2, "paired " + value + " " + value2 + " " + paired->apply(std::function<core::Str(core::Str)>([f = tripled](core::Str a0) -> core::Str { return *f(a0); })) + " " + added);
+    core::Str value2 = modules::viaSteps(core::to_base<Steps>(paired));
+    core::Str value3 = modules::viaOn<std::function<core::Expected<core::Str, core::Never>(core::Str)>>(core::to_base<On<std::function<core::Expected<core::Str, core::Never>(core::Str)>>>(paired), tripled);
+    core::Console::log(console2, "paired " + value2 + " " + value3 + " " + paired->apply(std::function<core::Str(core::Str)>([f = tripled](core::Str a0) -> core::Str { return *f(a0); })) + " " + added);
   });
 }
 

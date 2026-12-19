@@ -127,6 +127,16 @@ public final class ErrorsGlobal {
         return t4 + t5;
     }
 
+    static int logged(String s) throws ParseError {
+        console.log("parse " + s);
+        return Core.stringToInt(s);
+    }
+
+    static int noted(int n) {
+        console.log("note " + n);
+        return n;
+    }
+
     static int unreachableInt() {
         throw new AssertionError("panic");
     }
@@ -229,32 +239,46 @@ public final class ErrorsGlobal {
         console.log(t3 + isNone(t4));
         console.log(viaOrElse(2));
         console.log(viaOrElse(12));
-        String t5 = pick(true) + " ";
-        @Nullable String subject = named(true);
-        String t6 = t5 + (subject == null ? "-" : subject) + " ";
-        @Nullable String subject2 = named(false);
-        console.log(t6 + (subject2 == null ? "null" : subject2));
+        int t5;
+        try {
+            t5 = logged("1");
+        } catch (ParseError ignored4) {
+            t5 = 0;
+        }
+        String t6 = noted(t5) + " ";
         int t7;
         try {
-            t7 = half(4);
-        } catch (Missing ignored4) {
-            t7 = -1;
+            t7 = logged("x");
+        } catch (ParseError ignored5) {
+            t7 = 2;
         }
-        String t8 = t7 + " ";
-        int t9;
+        console.log(t6 + t7);
+        String t8 = pick(true) + " ";
+        @Nullable String subject = named(true);
+        String t9 = t8 + (subject == null ? "-" : subject) + " ";
+        @Nullable String subject2 = named(false);
+        console.log(t9 + (subject2 == null ? "null" : subject2));
+        int t10;
         try {
-            t9 = half(3);
-        } catch (Missing ignored5) {
-            t9 = -1;
-        }
-        String t10 = t8 + t9 + " ";
-        int t11;
-        try {
-            t11 = half(-2);
+            t10 = half(4);
         } catch (Missing ignored6) {
-            t11 = -1;
+            t10 = -1;
         }
-        console.log(t10 + t11);
+        String t11 = t10 + " ";
+        int t12;
+        try {
+            t12 = half(3);
+        } catch (Missing ignored7) {
+            t12 = -1;
+        }
+        String t13 = t11 + t12 + " ";
+        int t14;
+        try {
+            t14 = half(-2);
+        } catch (Missing ignored8) {
+            t14 = -1;
+        }
+        console.log(t13 + t14);
         console.log(chosen(true) + " " + shout("hey"));
         branch(0, 2);
         branch(2, 0);

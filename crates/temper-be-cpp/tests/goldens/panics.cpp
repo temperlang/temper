@@ -242,7 +242,7 @@ void global_init_init() {
     } else {
       g = TEMPER_STR("?");
     }
-    std::shared_ptr<temper_std::Regex> digits = temper_std::Repeat::make(core::to_base<temper_std::RegexNode>(temper_std::CodeSet::make(core::List::make<std::shared_ptr<temper_std::CodePart>>(core::to_base<temper_std::CodePart>(temper_std::CodeRange::make(48, 57))), false)), 1, nullptr, false)->compiled();
+    std::shared_ptr<temper_std::Regex> digits = temper_std::Regex::make(core::to_base<temper_std::RegexNode>(temper_std::Repeat::make(core::to_base<temper_std::RegexNode>(temper_std::CodeSet::make(core::List::make<std::shared_ptr<temper_std::CodePart>>(core::to_base<temper_std::CodePart>(temper_std::CodeRange::make(48, 57))), false)), 1, nullptr, false)));
     std::shared_ptr<temper_std::Match> subject3 = digits->find(TEMPER_STR("none"));
     std::shared_ptr<temper_std::Group> subject2 = subject3 == nullptr ? nullptr : subject3->full;
     core::NullableParam<core::Str> subject = subject2 == nullptr ? nullptr : core::NullableParam<core::Str>(subject2->value);

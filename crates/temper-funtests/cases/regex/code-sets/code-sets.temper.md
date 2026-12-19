@@ -12,7 +12,7 @@ on these sets and hangs on the negated range up to U+10FFFF.
     console.log("word: ${/[\w]+/.find("-azAZ09_-")?.full?.value ?? "-"}");
     console.log("not word: ${/[^\w]+/.find("a-9z")?.full?.value ?? "-"}");
     let notHigh =
-      oneOrMore(new CodeSet([new CodeRange(0x7f, 0x10ffff)], true)).compiled();
+      oneOrMore(new CodeSet([new CodeRange(0x7f, 0x10ffff)], true)).compiled() orelse panic();
     console.log("not high: ${notHigh.find("é-a🌍")?.full?.value ?? "-"}");
 
 ```log

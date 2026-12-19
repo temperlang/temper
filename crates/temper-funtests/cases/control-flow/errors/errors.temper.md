@@ -120,6 +120,29 @@ an `orelse` there took its fallback for things that aren't errors: a `break`,
 9 10 -1
 ```
 
+## Order around several `orelse`s
+
+What runs between two `orelse`s in one statement runs after the first
+and before the second, on backends that write an `orelse` as statements
+before the statement it's in, too.
+
+    let logged(s: String): Int throws ParseError {
+      console.log("parse ${s}");
+      try s.toInt32()
+    }
+    let noted(n: Int): Int {
+      console.log("note ${n}");
+      n
+    }
+    console.log("${noted(logged("1") orelse 0)} ${logged("x") orelse 2}");
+
+```log
+parse 1
+note 1
+parse x
+1 2
+```
+
 ## Helpers that never return
 
 A helper that only panics or throws may declare `Never<T>` as its

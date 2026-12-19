@@ -36,12 +36,16 @@ export sealed interface RegexNode {
 
 Before a regex is used, it must be compiled. This transforms a `RegexNode` tree
 into a backend-native [Regex](#regex). Some helper functions compile on the fly,
-although it is faster to reuse a pre-compiled regex.
+although it is faster to reuse a pre-compiled regex. Compiling throws a
+[RegexError](#errors) for a pattern std can't run the same way on every backend.
 
 ```
   // TODO(tjp, regex): Make this into a macro behind the scenes.
   // TODO(tjp, regex): `compiled<T>(): Regex<T>`
-  public compiled(): Regex { new Regex(this) }
+  public compiled(): Regex throws RegexError {
+    try checkCaptures(this);
+    new Regex(this)
+  }
 ```
 
 The simplest use of a regular expression is if it is found in a string.
@@ -52,7 +56,9 @@ TODO Remove convenience methods on RegexNode since we emphasize CompiledRegex
 now?
 
 ```
-  public found(text: String): Boolean { compiled().found(text) }
+  public found(text: String): Boolean throws RegexError {
+    (try compiled()).found(text)
+  }
 ```
 
 You can also return match details, or `null` where the pattern isn't found, as
@@ -66,8 +72,8 @@ capture groups, statically checked where possible.
 ```
   // TODO(tjp, regex): Also macro because reification.
 
-  public find(text: String): Match? {
-    compiled().find(text)
+  public find(text: String): Match? throws RegexError {
+    (try compiled()).find(text)
   }
 ```
 
@@ -79,12 +85,12 @@ the very end, and keeps empty pieces. A regex node's `replace` takes a
 callback that can't fail; a compiled `Regex`'s `replace` takes one that may.
 
 ```
-  public replace(text: String, replacer: Replacer): String {
-    compiled().replace(text, replacer)
+  public replace(text: String, replacer: Replacer): String throws RegexError {
+    (try compiled()).replace(text, replacer)
   }
 
-  public split(text: String): List<String> {
-    compiled().split(text)
+  public split(text: String): List<String> throws RegexError {
+    (try compiled()).split(text)
   }
 ```
 
@@ -360,11 +366,9 @@ For detailed match results, call `find` on a regex to get a `Match` object
 including a map from `String` keys to `Group` values: one for each capture
 that took part in the match, in the order the pattern names them.
 
-One difference between backends remains: a capture inside a repeat that
-took part in an earlier pass but not the last, as `a` in
-`/(?:(?a=a)|b)+/` matching `"ab"`, is left out on JavaScript but keeps
-its earlier text on other backends. Which of these std promises is still
-to be decided.
+A capture inside a repeat holds what it matched in the repeat's last
+pass. Hosts disagree where a pass may skip the capture, or match empty
+text, so std rejects such patterns, as [Errors](#errors) says.
 
 We might support custom match types in the future with static properties instead
 of string-keyed groups. For example: `regex.find<MyCapture>("....")`
@@ -393,6 +397,42 @@ can't.
 
 ```
 @fun export interface Replacer<E>(match: Match): String throws E;
+```
+
+## Errors
+
+A pattern std can't run the same way on every backend fails to compile:
+a regex literal is a compile-time error, and `compiled()` (so a regex
+node's `found`, `find`, `replace`, and `split`) throws a *RegexError*.
+`new Regex` panics for one, a bug, as it's for nodes known to be fine. Its one kind so far is a *RegexCaptureError*, whose
+`problem` names the capture and the rule it breaks.
+
+A capture inside a repeat keeps what the repeat's last pass matched on
+JavaScript, but the last value any pass gave on the other hosts, which
+also disagree on when a repeat takes a pass that matches empty text. So
+for each `Repeat` whose item holds a `Capture`:
+
+1. *No empty passes*: if the repeat may stop after its minimum (`?`, `*`,
+   `+`, or `{m,n}` with *n* over *m* or open), its item can't match the
+   empty string. `/(?a=a?)*/` and `/(?a=a|b?)+/` break this rule;
+   `/(?a=a+)*/` and `/(?:a?)*/` (nothing captured) don't.
+2. *Every capture every pass*: if the repeat can run more than once, each
+   capture inside it is reached only through sequences, captures, and
+   repeats with a minimum of at least one, never through an `Or` (of more
+   than one item) or a repeat that may run zero times. `/(?:(?a=a)|b)+/`,
+   `/(?a=a|(?b=b))+/`, and `/(?:x(?a=a)?)+/` break this rule;
+   `/(?a=ab)+/`, `/(?:(?a=a)(?b=b))+/`, and `/(?a=a)?/` don't.
+
+Then each pass sets every capture inside the repeat, so every host gives
+the last pass's text. To fix a pattern that breaks a rule, make the group
+non-capturing, as `(?:…)`, move the capture out of the repeat, or
+restructure, as `/(?a=(?:a|b)+)/` for the whole run. A regex literal's
+interpolated text counts as maybe empty.
+
+```
+export sealed interface RegexError extends Error {}
+
+export class RegexCaptureError(public problem: String) extends RegexError {}
 ```
 
 ## Compiled Regex Objects
@@ -437,6 +477,8 @@ needed for composition or other purposes.
   public let data: RegexNode;
 
   public constructor(data: RegexNode) {
+    // A bug where `compiled()` would throw: a regex literal never does.
+    checkCaptures(data) orelse panic();
     this.data = data;
     // TODO Pull formatting out of here into a separate library or module???
     let formatted = RegexFormatter.regexFormat(data);
@@ -788,7 +830,11 @@ class RegexFormatter {
   }
 
   private pushRepeat(repeat: Repeat): Void {
-    // Always wrap the main sub-pattern here to make life easy
+    // Always wrap the item, which is simple, and keeps a capture from
+    // being the repeated atom itself: Java's `Pattern` keeps a stale value
+    // for a capture repeated inside another repeat, as `(?:(a)+c)+` on
+    // "aacac" giving the first outer pass's "a" where every other host
+    // gives the last's, but gets `(?:(?:(a))+c)+` right.
     out.append("(?:");
     pushRegex(repeat.item);
     out.append(")");
@@ -901,6 +947,95 @@ let captureNames(regex: RegexNode, names: ListBuilder<String>): Void {
     for (var i = 0; i < regex.items.length; i += 1) {
       captureNames(regex.items[i], names);
     }
+  }
+}
+
+// Throws for a capture inside a repeat whose meaning hosts disagree on,
+// by the rules in [Errors](#errors). The frontend checks regex literals
+// the same way (`temper-frontend/src/regex.rs`).
+let checkCaptures(regex: RegexNode): Void throws RegexError {
+  if (regex is Repeat) {
+    let item = regex.item;
+    let first = skippableCapture(item, true);
+    if (first != null) {
+      let max = regex.max;
+      if ((max == null || max != regex.min) && matchesEmpty(item)) {
+        throw new RegexCaptureError(
+          "capture ${first} is in a repeat whose item can match empty text (no empty passes); make the item match at least one code point, or make the group non-capturing, as (?:…)"
+        );
+      }
+      if (max == null || max > 1) {
+        let skipped = skippableCapture(item, false);
+        if (skipped != null) {
+          throw new RegexCaptureError(
+            "capture ${skipped} may take no part in a pass of its repeat (every capture every pass); make it mandatory in the repeat's item, move it out of the repeat, or make the group non-capturing, as (?:…)"
+          );
+        }
+      }
+    }
+  }
+  let items = regexItems(regex);
+  for (var i = 0; i < items.length; i += 1) {
+    try checkCaptures(items[i]);
+  }
+}
+
+// The first capture in `regex` that a match may skip, or any capture if
+// `skippable` already: one inside an `Or` of several items, or a `Repeat`
+// that may run zero times.
+let skippableCapture(regex: RegexNode, skippable: Boolean): String? {
+  if (skippable && regex is Capture) {
+    return regex.name;
+  }
+  let skips = skippable || when (regex) {
+    is Or -> regex.items.length > 1;
+    is Repeat -> regex.min == 0;
+    else -> false;
+  };
+  let items = regexItems(regex);
+  for (var i = 0; i < items.length; i += 1) {
+    let name = skippableCapture(items[i], skips);
+    if (name != null) {
+      return name;
+    }
+  }
+  null
+}
+
+// Whether `regex` can match the empty string.
+let matchesEmpty(regex: RegexNode): Boolean {
+  when (regex) {
+    is CodePoints -> regex.value.isEmpty;
+    is Capture -> matchesEmpty(regex.item);
+    is Repeat -> regex.min == 0 || matchesEmpty(regex.item);
+    is Or -> do {
+      let items = regex.items;
+      var any = items.isEmpty;
+      for (var i = 0; i < items.length; i += 1) {
+        any = any || matchesEmpty(items[i]);
+      }
+      any
+    }
+    is Sequence -> do {
+      let items = regex.items;
+      var all = true;
+      for (var i = 0; i < items.length; i += 1) {
+        all = all && matchesEmpty(items[i]);
+      }
+      all
+    }
+    else -> regex == Begin || regex == End || regex == WordBoundary;
+  }
+}
+
+// The nodes directly inside `regex`.
+let regexItems(regex: RegexNode): List<RegexNode> {
+  when (regex) {
+    is Capture -> [regex.item];
+    is Repeat -> [regex.item];
+    is Or -> regex.items;
+    is Sequence -> regex.items;
+    else -> [];
   }
 }
 

@@ -1,5 +1,6 @@
 local temper = require("temper-core")
 local Match = require("std/regex").Match
+local Regex = require("std/regex").Regex
 local RegexNode = require("std/regex").RegexNode
 local Repeat = require("std/regex").Repeat
 local CodeSet = require("std/regex").CodeSet
@@ -328,7 +329,7 @@ local function keyed(text)
     temper.log("seen " .. m.full.value)
     return tostring(find(m.full.value))
   end
-  return Repeat(CodeSet({ CodeRange(97, 122) }, false), 1, temper.null, false):compiled():replace(text, fn)
+  return Regex(Repeat(CodeSet({ CodeRange(97, 122) }, false), 1, temper.null, false)):replace(text, fn)
 end
 
 ---@param m std.regex.Match
@@ -438,6 +439,7 @@ if not temper.catch(function()
 end, Missing) then
   t_7 = -2
 end
+local string_ = t_7 .. " "
 ---@type integer
 local t_8
 if not temper.catch(function()
@@ -445,7 +447,7 @@ if not temper.catch(function()
 end, Missing) then
   t_8 = -3
 end
-temper.log(t_7 .. " " .. t_8 .. " " .. temper.listed_join(safeBuilt, ",", function(n) return tostring(n) end))
+temper.log(string_ .. t_8 .. " " .. temper.listed_join(safeBuilt, ",", function(n) return tostring(n) end))
 local held = Holder(function(k) return 4 end, "four")
 ---@type error-params.Holder|temper.Null
 local heldTwo
@@ -463,10 +465,11 @@ if not t_9 then
   temper.log("missing " .. e3.key)
   heldSix = temper.null
 end
-local string_ = held.n .. " "
+local string_2 = held.n .. " "
 local subject = temper.is_null(heldTwo) and temper.null or (heldTwo --[[@as error-params.Holder]]).n
+local value = string_2 .. (temper.is_null(subject) and -1 or (subject --[[@as integer]])) .. " "
 local subject2 = temper.is_null(heldSix) and temper.null or (heldSix --[[@as error-params.Holder]]).n
-temper.log(string_ .. (temper.is_null(subject) and -1 or (subject --[[@as integer]])) .. " " .. (temper.is_null(subject2) and -1 or (subject2 --[[@as integer]])))
+temper.log(value .. (temper.is_null(subject2) and -1 or (subject2 --[[@as integer]])))
 local bumped = temper.listed_map({ 1, 2 }, safe)
 local twice = mapTwice({ 1, 2 }, safe)
 ---@type integer[]
@@ -518,7 +521,7 @@ end, Missing)
 if not t_12 then
   noneKeyed = "missing " .. e6.key
 end
-local plain = CodePoints("o"):compiled():replace("two", function(m) return "0" end)
-temper.log(allKeyed .. " " .. noneKeyed .. " " .. plain .. " " .. CodePoints("w"):compiled():replace("two", bracketed))
+local plain = Regex(CodePoints("o")):replace("two", function(m) return "0" end)
+temper.log(allKeyed .. " " .. noneKeyed .. " " .. plain .. " " .. Regex(CodePoints("w")):replace("two", bracketed))
 
 return {}

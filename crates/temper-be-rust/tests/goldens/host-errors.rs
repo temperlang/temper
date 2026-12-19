@@ -123,16 +123,18 @@ pub(crate) fn code_at(s: impl ToArcString, i: i32) -> Result<i32, Oops> {
 pub(crate) fn replaced(i: i32) -> Result<Arc<String>, Oops> {
     at(i)?;
     Ok(temper_core::into_ok(
-        temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::CodePoints::new("b"))
-            .replace::<Infallible>(
-                "abc",
-                Arc::new(move |_match: temper_std::regex::Match| {
-                    Ok(temper_core::ListedTrait::get(
-                        &Arc::new(vec![Arc::new("x".to_string())]),
-                        i,
-                    ))
-                }),
-            ),
+        temper_std::regex::Regex::new(temper_std::regex::RegexNode::new(
+            temper_std::regex::CodePoints::new("b"),
+        ))
+        .replace::<Infallible>(
+            "abc",
+            Arc::new(move |_match: temper_std::regex::Match| {
+                Ok(temper_core::ListedTrait::get(
+                    &Arc::new(vec![Arc::new("x".to_string())]),
+                    i,
+                ))
+            }),
+        ),
     ))
 }
 

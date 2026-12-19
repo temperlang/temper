@@ -64,11 +64,12 @@ public static class ModulesGlobal
         console.Log("calls now " + HelpersGlobal.Bump().ToString(CultureInfo.InvariantCulture));
         console.Log("ruled " + Ruled(4).ToString(CultureInfo.InvariantCulture));
         Ratio half = new Ratio(1, 2);
-        string @string = (half.Eq(new Ratio(2, 4)) ? "true" : "false") + " ";
+        string value = (half.Eq(new Ratio(2, 4)) ? "true" : "false") + " ";
         Ratio? left = CoreGlobal.RatioOf(3, 6);
+        string @string = value + ((left == null ? false : left.Eq(half)) ? "true" : "false") + " ";
         Ratio left2 = half;
         Ratio? right = CoreGlobal.RatioOf(1, 0);
-        console.Log(@string + ((left == null ? false : left.Eq(half)) ? "true" : "false") + " " + (!(right == null ? false : left2.Eq(right)) ? "true" : "false"));
+        console.Log(@string + (!(right == null ? false : left2.Eq(right)) ? "true" : "false"));
         Func<string, string> tripled = (string x) => x + "t";
         Both paired = new Both("a");
         string added = paired.Apply((string x) => x + "5");

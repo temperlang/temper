@@ -3,24 +3,23 @@ tmpl 1 model 1 library `zero-advance` 0.0.0
 uses std 0.0.0-alpha.0.0 {
   module regex {
     class Regex {
+      constructor constructor(data: RegexNode): Regex;
       method replace<E extends Error>(text: String, replacer: Replacer<E>): String throws E;
     }
-    interface RegexNode {
-      method compiled(): Regex;
-    }
+    interface RegexNode {}
     class Sequence extends RegexNode {
       let items: List<RegexNode>;
-      constructor constructor(items: List<RegexNode>): Sequence;
+      constructor constructor~2(items: List<RegexNode>): Sequence;
     }
     class Or extends RegexNode {
       let items~2: List<RegexNode>;
-      constructor constructor~2(items: List<RegexNode>): Or;
+      constructor constructor~3(items: List<RegexNode>): Or;
     }
     interface Special extends RegexNode {}
     let Begin: Special;
     class CodePoints extends CodePart {
       let value: String;
-      constructor constructor~3(value: String): CodePoints;
+      constructor constructor~4(value: String): CodePoints;
     }
     interface CodePart extends RegexNode {}
     class Repeat extends RegexNode {
@@ -28,7 +27,7 @@ uses std 0.0.0-alpha.0.0 {
       let min: Int32;
       let max: Int32?;
       let reluctant: Boolean;
-      constructor constructor~4(item: RegexNode, min: Int32, max: Int32?, reluctant?: Boolean?): Repeat;
+      constructor constructor~5(item: RegexNode, min: Int32, max: Int32?, reluctant?: Boolean?): Repeat;
     }
     interface SpecialSet extends CodePart, Special {}
     let Space: SpecialSet;
@@ -71,7 +70,7 @@ module `zero-advance` {
 
   init {
     init ~console = getConsole(omitted);
-    init commaItemStartRegex = ((upcast(new constructor((list((upcast(new constructor~2((list((upcast(Begin)): RegexNode, (upcast(new constructor~3(","))): RegexNode)): List<RegexNode>))): RegexNode, (upcast(new constructor~4((upcast(Space)): RegexNode, 0, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode)): List<RegexNode>))): RegexNode).compiled();
+    init commaItemStartRegex = new constructor((upcast(new constructor~2((list((upcast(new constructor~3((list((upcast(Begin)): RegexNode, (upcast(new constructor~4(","))): RegexNode)): List<RegexNode>))): RegexNode, (upcast(new constructor~5((upcast(Space)): RegexNode, 0, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode)): List<RegexNode>))): RegexNode);
     ~console.log(bulletizeList("apples, bananas, cherries"));
   }
 }

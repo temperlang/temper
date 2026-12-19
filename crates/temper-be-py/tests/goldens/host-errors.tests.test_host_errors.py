@@ -22,7 +22,7 @@ from temper_core import (
     string_get,
     string_to_int32,
 )
-from temper_std.regex import CodePoints
+from temper_std.regex import CodePoints, Regex
 from temper_std.testing import Test
 from typing import Any, Generator, cast
 from unittest import TestCase
@@ -98,7 +98,7 @@ def _code_at(s: str, i: int, /) -> int:
 
 def _replaced(i: int, /) -> str:
     _at(i)
-    return CodePoints('b').compiled().replace('abc', lambda match: list_get(('x',), i))
+    return Regex(CodePoints('b')).replace('abc', lambda match: list_get(('x',), i))
 
 
 def _divided(n: int, /) -> int:

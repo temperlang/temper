@@ -76,37 +76,36 @@ uses std 0.0.0-alpha.0.0 {
     }
     class Regex {
       method replace<E~16 extends Error>(text: String, replacer: Replacer<E~16>): String throws E~16;
+      constructor constructor~4(data: RegexNode): Regex;
     }
     fun interface Replacer<E~17 extends Error> {
       method apply~7(match: Match): String throws E~17;
     }
-    interface RegexNode {
-      method compiled(): Regex;
-    }
+    interface RegexNode {}
     class Repeat extends RegexNode {
       let item: RegexNode;
       let min: Int32;
       let max: Int32?;
       let reluctant: Boolean;
-      constructor constructor~4(item: RegexNode, min: Int32, max: Int32?, reluctant?: Boolean?): Repeat;
+      constructor constructor~5(item: RegexNode, min: Int32, max: Int32?, reluctant?: Boolean?): Repeat;
     }
     class CodeSet extends RegexNode {
       let items: List<CodePart>;
       let negated: Boolean;
-      constructor constructor~5(items: List<CodePart>, negated?: Boolean?): CodeSet;
+      constructor constructor~6(items: List<CodePart>, negated?: Boolean?): CodeSet;
     }
     interface CodePart extends RegexNode {}
     class CodeRange extends CodePart {
       let min~2: Int32;
       let max~2: Int32;
-      constructor constructor~6(min: Int32, max: Int32): CodeRange;
+      constructor constructor~7(min: Int32, max: Int32): CodeRange;
     }
     class Group {
       let value: String;
     }
     class CodePoints extends CodePart {
       let value~2: String;
-      constructor constructor~7(value: String): CodePoints;
+      constructor constructor~8(value: String): CodePoints;
     }
   }
 }
@@ -118,7 +117,7 @@ module `error-params` {
 
   class Missing extends ErrorParamsError {
     let key: String;
-    constructor constructor~8(key~2: String): Missing {
+    constructor constructor~9(key~2: String): Missing {
       this.key = key~2;
     }
     get message(): String {
@@ -133,7 +132,7 @@ module `error-params` {
     if (%String.eq(key~3, "two")) {
       return 2;
     }
-    (throw(new constructor~8(key~3))^): Void;
+    (throw(new constructor~9(key~3))^): Void;
   }
 
   fn mapAll<T~15, R~3, E~18 extends Error>(xs: List<T~15>, f: Mapper<T~15, R~3, E~18>): List<R~3> throws E~18 {
@@ -194,7 +193,7 @@ module `error-params` {
 
   class Unknown extends ErrorParamsError {
     let word: String;
-    constructor constructor~9(word~2: String): Unknown {
+    constructor constructor~10(word~2: String): Unknown {
       this.word = word~2;
     }
     get message~2(): String {
@@ -206,7 +205,7 @@ module `error-params` {
     if (%String.eq(key~5, "ten")) {
       return 10;
     }
-    (throw(new constructor~9(key~5))^): Void;
+    (throw(new constructor~10(key~5))^): Void;
   }
 
   fn either(key~6: String): String {
@@ -314,7 +313,7 @@ module `error-params` {
 
   class Holder<E~20 extends Error> {
     let n~5: Int32;
-    constructor constructor~10(f~3: Mapper<String, Int32, E~20>, key~7: String): Holder<E~20> throws E~20 {
+    constructor constructor~11(f~3: Mapper<String, Int32, E~20>, key~7: String): Holder<E~20> throws E~20 {
       this.n~5 = f~3(key~7)^;
     }
   }
@@ -322,7 +321,7 @@ module `error-params` {
   let held: Holder<Never<Error>>;
 
   fn holding(key~8: String): Holder<Missing> throws Missing {
-    return new constructor~10<Missing>((ref(find)): Mapper<String, Int32, Missing>, key~8)^;
+    return new constructor~11<Missing>((ref(find)): Mapper<String, Int32, Missing>, key~8)^;
   }
 
   let heldTwo: Holder<Missing>?;
@@ -336,7 +335,7 @@ module `error-params` {
 
   fn upToTwo(n~6: Int32): Int32 throws Missing {
     if (%Int32.gt(n~6, 2)) {
-      (throw(new constructor~8(n~6.toString(omitted)))^): Void;
+      (throw(new constructor~9(n~6.toString(omitted)))^): Void;
     }
     return %Int32.add(n~6, 1);
   }
@@ -402,7 +401,7 @@ module `error-params` {
   let mapperPlain: PlainStep;
 
   fn keyed(text: String): String throws Missing {
-    return ((upcast(new constructor~4((upcast(new constructor~5((list((upcast(new constructor~6(97, 122))): CodePart)): List<CodePart>, (asNullable(false)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).compiled().replace<Missing>(text, (fn ~fn~16(m~2: Match): String throws Missing {
+    return new constructor~4((upcast(new constructor~5((upcast(new constructor~6((list((upcast(new constructor~7(97, 122))): CodePart)): List<CodePart>, (asNullable(false)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).replace<Missing>(text, (fn ~fn~16(m~2: Match): String throws Missing {
       ~console.log(%String.cat("seen ", m~2.full.value));
       return find(m~2.full.value)^.toString(omitted);
     }): Replacer<Missing>)^;
@@ -462,7 +461,7 @@ module `error-params` {
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(((orelse(listed()^.length(), %Int32.neg(2))): Int32).toString(omitted), " "), ((orelse(built()^.length~2(), %Int32.neg(3))): Int32).toString(omitted)), " "), listedJoin<Int32, Never<Error>>((upcast(safeBuilt)): Listed<Int32>, ",", (fn ~fn~25(n~13: Int32): String {
       return n~13.toString(omitted);
     }): Mapper<Int32, String, Never<Error>>)));
-    init held = new constructor~10<Never<Error>>((fn ~fn~26(k~13: String): Int32 {
+    init held = new constructor~11<Never<Error>>((fn ~fn~26(k~13: String): Int32 {
       return 4;
     }): Mapper<String, Int32, Never<Error>>, "four");
     init heldTwo = (orelse((asNullable(holding("two")^)): Holder<Missing>?, (null): Holder<Missing>?)): Holder<Missing>?;
@@ -502,9 +501,9 @@ module `error-params` {
     }): Mapper<Int32, String, Never<Error>>)), " "), mappedKept.get(0).toString(omitted)), " "), applyPlain(mapperPlain, 5).toString(omitted)));
     init allKeyed = (orelse(keyed("one+two")^, "?")): String;
     init noneKeyed = (catch(keyed("one+six+ten")^, e~8: Missing, %String.cat("missing ", e~8.key))): String;
-    init plain = ((upcast(new constructor~7("o"))): RegexNode).compiled().replace<Never<Error>>("two", (fn ~fn~33(m~4: Match): String {
+    init plain = new constructor~4((upcast(new constructor~8("o"))): RegexNode).replace<Never<Error>>("two", (fn ~fn~33(m~4: Match): String {
       return "0";
     }): Replacer<Never<Error>>);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(allKeyed, " "), noneKeyed), " "), plain), " "), ((upcast(new constructor~7("w"))): RegexNode).compiled().replace<Never<Error>>("two", (ref(bracketed)): Replacer<Never<Error>>)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(allKeyed, " "), noneKeyed), " "), plain), " "), new constructor~4((upcast(new constructor~8("w"))): RegexNode).replace<Never<Error>>("two", (ref(bracketed)): Replacer<Never<Error>>)));
   }
 }

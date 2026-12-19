@@ -577,10 +577,11 @@ fn tests_and_asserts() {
 fn regex_literals() {
     with_stack(|| {
         let mut library = Library::new();
-        let main = "let x = \"-\";\nconsole.log(rgx\"a${x}b+^(?n=c)\");\nlet bad = /a{2,1}/;";
+        let main = "let x = \"-\";\nconsole.log(rgx\"a${x}b+^(?n=c)\".text);\nlet bad = /a{2,1}/;";
         library.add_file("main.temper", main, SourceKind::Standalone);
         assert_eq!(library.missing_imports(), ["-std-/regex"]);
-        let regex = "export interface RegexNode { public compiled(): String { this.toString() } }\n\
+        let regex = "export interface RegexNode { public toString(): String; }\n\
+                     export class Regex { public text: String; public constructor(data: RegexNode) { text = data.toString(); } }\n\
                      export class CodePoints(public value: String) extends RegexNode { public toString(): String { \"'${value}'\" } }\n\
                      export class Sequence(public items: List<RegexNode>) extends RegexNode {\n\
                        public toString(): String { \"seq(${items.join(\", \") { it => it.toString() }})\" }\n}\n\

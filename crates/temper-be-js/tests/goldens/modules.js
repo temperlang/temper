@@ -147,6 +147,7 @@ console.log(`calls ${calls2}`);
 console.log(`calls now ${bump()}`);
 console.log(`ruled ${ruled(4)}`);
 const half = new Ratio(1, 2);
+const t$1 = half.eq(new Ratio(2, 4));
 /** @type {boolean} */
 let t$0;
 {
@@ -154,13 +155,13 @@ let t$0;
   t$0 = left == null ? false : left.eq(half);
 }
 /** @type {boolean} */
-let t$1;
+let t$2;
 {
   const left2 = half;
   const right = ratioOf(1, 0);
-  t$1 = right == null ? false : left2.eq(right);
+  t$2 = right == null ? false : left2.eq(right);
 }
-console.log(`${half.eq(new Ratio(2, 4))} ${t$0} ${!t$1}`);
+console.log(`${t$1} ${t$0} ${!t$2}`);
 /** @type {(arg0: string) => string} */
 const tripled = (x) => `${x}t`;
 const paired = new Both("a");

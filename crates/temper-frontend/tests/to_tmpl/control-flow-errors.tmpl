@@ -121,6 +121,16 @@ module errors {
     return %String.cat(%String.cat(%String.cat(%String.cat(((orelse(firstOver(n~4)^, %Int32.neg(1))): Int32).toString(omitted), " "), ((orelse(sumSkipping(n~4)^, %Int32.neg(1))): Int32).toString(omitted)), " "), ((orelse(tenTimes(n~4)^, %Int32.neg(1))): Int32).toString(omitted));
   }
 
+  fn logged(s~3: String): Int32 throws ParseError {
+    ~console.log(%String.cat("parse ", s~3));
+    return s~3.toInt32(omitted)^;
+  }
+
+  fn noted(n~5: Int32): Int32 {
+    ~console.log(%String.cat("note ", n~5.toString(omitted)));
+    return n~5;
+  }
+
   fn unreachableInt(): Never<Int32> {
     (panic()): Void;
   }
@@ -141,14 +151,14 @@ module errors {
     (panic()): Void;
   }
 
-  fn half(n~5: Int32): Int32 throws Missing {
-    if (%Boolean.not(%Int32.eq(%Int32.modSafe(n~5, 2), 0))) {
+  fn half(n~6: Int32): Int32 throws Missing {
+    if (%Boolean.not(%Int32.eq(%Int32.modSafe(n~6, 2), 0))) {
       bail()^;
     }
-    if (%Int32.lt(n~5, 0)) {
-      return failAs<Int32>(n~5)^;
+    if (%Int32.lt(n~6, 0)) {
+      return failAs<Int32>(n~6)^;
     } else {
-      return %Int32.divSafe(n~5, 2);
+      return %Int32.divSafe(n~6, 2);
     }
   }
 
@@ -179,11 +189,11 @@ module errors {
     return x~4;
   }
 
-  fn shout(s~3: String?): String {
-    if (isNull(s~3)) {
+  fn shout(s~4: String?): String {
+    if (isNull(s~4)) {
       stop();
     }
-    let t: String = (nonNull(s~3)): String;
+    let t: String = (nonNull(s~4)): String;
     return %String.cat(t, "!");
   }
 
@@ -201,6 +211,7 @@ module errors {
     ~console.log(%String.cat(%String.cat(((orelse(firstOver(1)^, %Int32.neg(1))): Int32).toString(omitted), " "), isNone((orelse((asNullable(firstOver(1)^)): Int32?, (null): Int32?)): Int32?).toString~2()));
     ~console.log(viaOrElse(2));
     ~console.log(viaOrElse(12));
+    ~console.log(%String.cat(%String.cat(noted((orelse(logged("1")^, 0)): Int32).toString(omitted), " "), ((orelse(logged("x")^, 2)): Int32).toString(omitted)));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(pick(true).toString(omitted), " "), (value { let subject: String? = named(true); (if (isNull(subject)) "-" else (nonNull(subject)): String): String }): String), " "), (value { let subject~2: String? = named(false); (if (isNull(subject~2)) "null" else (nonNull(subject~2)): String): String }): String));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(((orelse(half(4)^, %Int32.neg(1))): Int32).toString(omitted), " "), ((orelse(half(3)^, %Int32.neg(1))): Int32).toString(omitted)), " "), ((orelse(half(%Int32.neg(2))^, %Int32.neg(1))): Int32).toString(omitted)));
     ~console.log(%String.cat(%String.cat(chosen(true).toString(omitted), " "), shout((asNullable("hey")): String?)));

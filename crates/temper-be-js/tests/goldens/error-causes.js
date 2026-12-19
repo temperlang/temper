@@ -61,13 +61,14 @@ function firstCause(name) {
     if (!(e instanceof Wrapped)) throw e;
     const first = e.first;
     const inner = first != null && errorCause(first) == null ? "none" : "some";
+    const t$1 = e.label;
     /** @type {string | null} */
     let t$0;
     {
       const subject2 = errorCause(e);
       t$0 = subject2 == null ? null : subject2.message;
     }
-    return `${e.label} ${t$0 ?? "none"}, ${(first == null ? null : first.label) ?? "-"} ${inner}`;
+    return `${t$1} ${t$0 ?? "none"}, ${(first == null ? null : first.label) ?? "-"} ${inner}`;
   }
 }
 
@@ -81,13 +82,15 @@ function retryCause(name, n) {
     return retried(name, n).toString();
   } catch (e) {
     if (!(e instanceof Retry)) throw e;
+    const t$3 = e.reason;
+    const t$4 = e.tries;
     /** @type {string | null} */
-    let t$1;
+    let t$2;
     {
       const subject2 = errorCause(e);
-      t$1 = subject2 == null ? null : subject2.message;
+      t$2 = subject2 == null ? null : subject2.message;
     }
-    return `${e.reason} ${e.tries} ${t$1 ?? "none"}`;
+    return `${t$3} ${t$4} ${t$2 ?? "none"}`;
   }
 }
 
@@ -258,14 +261,14 @@ function nested() {
   } catch (e$) {
     if (!(e$ instanceof First)) throw e$;
     /** @type {number} */
-    let t$2;
+    let t$5;
     try {
-      t$2 = second();
+      t$5 = second();
     } catch (f) {
       if (!(f instanceof Second)) throw f;
       throw withCause(new First(12), f);
     }
-    return t$2;
+    return t$5;
   }
 }
 

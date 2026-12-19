@@ -1056,6 +1056,7 @@ console.log(float64ToString(corner(grid)));
 console.log(float64ToString(total(grid.values)));
 const none = text(0);
 const some = count(3);
+const t$5 = none ?? "null";
 /** @type {string} */
 let t$4;
 {
@@ -1063,42 +1064,42 @@ let t$4;
   t$4 = part2 == null ? "null" : part2.toString();
 }
 /** @type {string} */
-let t$5;
+let t$6;
 {
   /** @type {number | null} */
-  let t$6;
+  let t$7;
   {
     const subject = maybe(0);
-    t$6 = subject == null ? null : subject.ncols;
+    t$7 = subject == null ? null : subject.ncols;
   }
-  const part3 = t$6;
-  t$5 = part3 == null ? "null" : part3.toString();
+  const part3 = t$7;
+  t$6 = part3 == null ? "null" : part3.toString();
 }
-console.log(`${none ?? "null"} ${t$4} ${t$5}`);
+console.log(`${t$5} ${t$4} ${t$6}`);
 console.log(`${maybe(1) != null} ${maybe(0) != null} ${Grid.parse("") == null}`);
 console.log(Casing.first.toString());
 console.log(listedJoin(/** @type {number[]} */ (mapped(grid)), ",", (x) => float64ToString(x)));
 console.log(listedJoin(/** @type {number[]} */ (cubes(grid)), ",", (x) => float64ToString(x)));
 /** @type {boolean} */
-let t$7;
-{
-  const left = casing(1);
-  t$7 = left == null ? false : left.eq(Casing.first);
-}
-/** @type {boolean} */
 let t$8;
 {
-  const left2 = casing(0);
-  t$8 = left2 == null ? false : left2.eq(Casing.first);
+  const left = casing(1);
+  t$8 = left == null ? false : left.eq(Casing.first);
 }
 /** @type {boolean} */
 let t$9;
 {
+  const left2 = casing(0);
+  t$9 = left2 == null ? false : left2.eq(Casing.first);
+}
+/** @type {boolean} */
+let t$10;
+{
   const left3 = casing(0);
   const right = casing(0);
-  t$9 = left3 == null ? right == null : right == null ? false : left3.eq(right);
+  t$10 = left3 == null ? right == null : right == null ? false : left3.eq(right);
 }
-console.log(`${t$7} ${t$8} ${!t$9}`);
+console.log(`${t$8} ${t$9} ${!t$10}`);
 console.log(`${captured("")} ${captured("2.5")}`);
 console.log((bidi() !== "lookout").toString());
 console.log(`${Math.sign(cmpString(word(1), word(2)))} ${Math.sign(cmpString(word(2), word(1)))} ${Math.sign(cmpString(word(2), word(3)))}`);
@@ -1108,32 +1109,36 @@ console.log((named === word(3) && `${named}!` !== named).toString());
 const digits = Object.freeze([1, 2, 4, 3]);
 console.log(`${byteAt(digits, true, 1)} ${byteAt(digits, false, 0)} ${ascending(digits)} ${firstDrop(digits)} ${sizeWith(digits)}`);
 console.log(`${tickIf(true)} ${tickIf(false)} ${ticked()} ${tickWhile()}`);
-/** @type {string} */
-let t$10;
-{
-  const part4 = new Dot(1).grown;
-  t$10 = part4 == null ? "null" : part4.toString();
-}
+const t$12 = shapeName(shapeOf(1));
+const t$13 = shapeName(shapeOf(2));
+const t$14 = sizes(shapeOf(1)).length;
+const t$15 = sizes(shapeOf(2)).length;
 /** @type {string} */
 let t$11;
 {
-  const part5 = new Dot(3).grown;
-  t$11 = part5 == null ? "null" : part5.toString();
+  const part4 = new Dot(1).grown;
+  t$11 = part4 == null ? "null" : part4.toString();
 }
-console.log(`${shapeName(shapeOf(1))} ${shapeName(shapeOf(2))} ${sizes(shapeOf(1)).length} ${sizes(shapeOf(2)).length} ${t$10} ${t$11} ${Casing.last.toString()} ${Casing.first.marked}`);
+/** @type {string} */
+let t$16;
+{
+  const part5 = new Dot(3).grown;
+  t$16 = part5 == null ? "null" : part5.toString();
+}
+console.log(`${t$12} ${t$13} ${t$14} ${t$15} ${t$11} ${t$16} ${Casing.last.toString()} ${Casing.first.marked}`);
 const carry = new Carry(3);
 console.log(`${carry.carrying} ${carry.state} ${new Carry(0).carrying} ${tagged().label ?? "null"} ${tagged("x").label ?? "null"} ${weight(42)} ${weight(60)}`);
 /** @type {readonly boolean[]} */
-let t$12;
+let t$17;
 {
   /** @type {boolean[]} */
   const b = [];
   b.push(true);
   b.push(false);
-  t$12 = listBuilderToList(b);
+  t$17 = listBuilderToList(b);
 }
 /** @type {readonly boolean[]} */
-const flags = t$12;
+const flags = t$17;
 const joiner = new Joiner();
 joiner.addWord(new Word("a"));
 joiner.addFlags(Object.freeze([true]));
@@ -1148,14 +1153,15 @@ const held = new Held(new Tag("a"), null);
 const other = new Held(new Tag("b"), held);
 /** @type {Held<Tag> | null} */
 const nobody = null;
+const t$19 = held.toString();
 /** @type {Tag | null} */
-let t$13;
+let t$18;
 {
   /** @type {Held<Tag> | null} */
   const subject3 = other.next;
-  t$13 = subject3 == null ? null : subject3.item;
+  t$18 = subject3 == null ? null : subject3.item;
 }
-console.log(`${held.toString()} ${(t$13 ?? new Tag("none")).toString()} ${sameHeld(held, held)} ${sameHeld(held, other)} ${sameHeld(nobody, nobody)} ${sameHeld(nobody, held)}`);
+console.log(`${t$19} ${(t$18 ?? new Tag("none")).toString()} ${sameHeld(held, held)} ${sameHeld(held, other)} ${sameHeld(nobody, nobody)} ${sameHeld(nobody, held)}`);
 console.log(`${effectsOf("ab", 1, 2)} ${new Bundle(Object.freeze([]), "2").first} ${flags.length}`);
 const counter = new Ticks();
 /** @type {Counting<string>} */

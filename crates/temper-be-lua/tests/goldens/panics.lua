@@ -205,7 +205,7 @@ if not temper.catch(function()
 end, temper.InvalidCodePoint) then
   g = "?"
 end
-local digits = Repeat(CodeSet({ CodeRange(48, 57) }, false), 1, temper.null, false):compiled()
+local digits = Regex(Repeat(CodeSet({ CodeRange(48, 57) }, false), 1, temper.null, false))
 local subject3 = digits:find("none")
 local subject2 = temper.is_null(subject3) and temper.null or (subject3 --[[@as std.regex.Match]]).full
 local subject = temper.is_null(subject2) and temper.null or (subject2 --[[@as std.regex.Group]]).value

@@ -295,7 +295,7 @@ public static class ErrorParamsGlobal
             console.Log("seen " + m.Full.Value);
             return Find(m.Full.Value).ToString(CultureInfo.InvariantCulture);
         }
-        return ((IRegexNode)new Repeat(new CodeSet(global::TemperLang.Core.Listed.CreateReadOnlyList<ICodePart>(new CodeRange(97, 122)), false), 1, null, false)).Compiled().Replace(text, fn);
+        return new Regex(new Repeat(new CodeSet(global::TemperLang.Core.Listed.CreateReadOnlyList<ICodePart>(new CodeRange(97, 122)), false), 1, null, false)).Replace(text, fn);
     }
 
     internal static string Bracketed(Match m)
@@ -435,6 +435,7 @@ public static class ErrorParamsGlobal
         {
             t5 = -2;
         }
+        string @string1 = t5.ToString(CultureInfo.InvariantCulture) + " ";
         int t6;
         try
         {
@@ -444,7 +445,7 @@ public static class ErrorParamsGlobal
         {
             t6 = -3;
         }
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{t5} {t6} {(global::TemperLang.Core.Listed.Join(global::TemperLang.Core.Listed.AsReadOnly(safeBuilt), ",", (int n) => n.ToString(CultureInfo.InvariantCulture)))}"));
+        console.Log(@string1 + t6.ToString(CultureInfo.InvariantCulture) + " " + global::TemperLang.Core.Listed.Join(global::TemperLang.Core.Listed.AsReadOnly(safeBuilt), ",", (int n) => n.ToString(CultureInfo.InvariantCulture)));
         Holder held = new Holder((string k) => 4, "four");
         Holder? heldTwo;
         try
@@ -465,10 +466,11 @@ public static class ErrorParamsGlobal
             console.Log("missing " + e3.Key);
             heldSix = null;
         }
-        string @string1 = held.N.ToString(CultureInfo.InvariantCulture) + " ";
+        string @string2 = held.N.ToString(CultureInfo.InvariantCulture) + " ";
         int? subject = heldTwo == null ? null : (int?)heldTwo.N;
+        string value1 = @string2 + (subject == null ? -1 : subject.Value).ToString(CultureInfo.InvariantCulture) + " ";
         int? subject2 = heldSix == null ? null : (int?)heldSix.N;
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{@string1}{(subject == null ? -1 : subject.Value)} {(subject2 == null ? -1 : subject2.Value)}"));
+        console.Log(value1 + (subject2 == null ? -1 : subject2.Value).ToString(CultureInfo.InvariantCulture));
         IReadOnlyList<int> bumped = global::TemperLang.Core.Listed.Map(global::TemperLang.Core.Listed.CreateReadOnlyList<int>(1, 2), safe);
         IReadOnlyList<int> twice = MapTwice(global::TemperLang.Core.Listed.CreateReadOnlyList<int>(1, 2), safe);
         IReadOnlyList<int> failed;
@@ -525,7 +527,7 @@ public static class ErrorParamsGlobal
         {
             noneKeyed = "missing " + e6.Key;
         }
-        string plain = ((IRegexNode)new CodePoints("o")).Compiled().Replace("two", (Match m) => "0");
-        console.Log(allKeyed + " " + noneKeyed + " " + plain + " " + ((IRegexNode)new CodePoints("w")).Compiled().Replace("two", Bracketed));
+        string plain = new Regex(new CodePoints("o")).Replace("two", (Match m) => "0");
+        console.Log(allKeyed + " " + noneKeyed + " " + plain + " " + new Regex(new CodePoints("w")).Replace("two", Bracketed));
     }
 }

@@ -214,7 +214,6 @@ function listed(y, z) {
     }
     t$7 = t;
   }
-  const t$9 = t$7;
   /** @type {number} */
   let t$8;
   {
@@ -227,7 +226,7 @@ function listed(y, z) {
     }
     t$8 = t2;
   }
-  return Object.freeze([1, t$9, 3, t$8]);
+  return Object.freeze([1, t$7, 3, t$8]);
 }
 
 /**
@@ -236,7 +235,7 @@ function listed(y, z) {
  */
 function shown(y) {
   /** @type {number} */
-  let t$10;
+  let t$9;
   {
     /** @type {number} */
     let t;
@@ -245,9 +244,9 @@ function shown(y) {
     } else {
       t = y;
     }
-    t$10 = t;
+    t$9 = t;
   }
-  return `y=${t$10}`;
+  return `y=${t$9}`;
 }
 
 /**
@@ -272,7 +271,7 @@ function both(t, y) {
  */
 function sign(n) {
   /** @type {number} */
-  let t$11;
+  let t$10;
   {
     /** @type {number} */
     let t;
@@ -283,9 +282,9 @@ function sign(n) {
     } else {
       return "zero";
     }
-    t$11 = t;
+    t$10 = t;
   }
-  return pair(0, t$11).toString();
+  return pair(0, t$10).toString();
 }
 
 /** @param {string | null} text */
@@ -350,10 +349,10 @@ function doJumps(ys) {
  */
 function doReturn(y, z) {
   /** @type {number} */
-  let t$13;
+  let t$12;
   if (y == null) {
     /** @type {number} */
-    let t$12;
+    let t$11;
     {
       if (z > 0) {
         if (z > 5) {
@@ -361,13 +360,13 @@ function doReturn(y, z) {
         }
         return "pos";
       }
-      t$12 = 0;
+      t$11 = 0;
     }
-    t$13 = t$12;
+    t$12 = t$11;
   } else {
-    t$13 = y;
+    t$12 = y;
   }
-  const v = t$13;
+  const v = t$12;
   return `v${v}`;
 }
 
@@ -390,10 +389,10 @@ function ordered(ys) {
   {
     let i = 0;
     while (i < ys.length) {
-      const t$16 = sum;
-      const t$15 = step((10 + i) | 0);
+      const t$15 = sum;
+      const t$14 = step((10 + i) | 0);
       /** @type {number} */
-      let t$14;
+      let t$13;
       {
         /** @type {number} */
         let t;
@@ -407,9 +406,9 @@ function ordered(ys) {
         } else {
           t = subject;
         }
-        t$14 = t;
+        t$13 = t;
       }
-      sum = (t$16 + trio(t$15, t$14, step((30 + i) | 0))) | 0;
+      sum = (t$15 + trio(t$14, t$13, step((30 + i) | 0))) | 0;
       i = (i + 1) | 0;
     }
   }
@@ -507,14 +506,14 @@ function firstBig(rows, keys) {
       let i = 0;
       outer: while (i < rows.length) {
         /** @type {number} */
-        let t$18;
+        let t$17;
         {
           const subject = listedGet(/** @type {(number | null)[]} */ (keys), i);
           /** @type {number} */
-          let t$20;
+          let t$19;
           if (subject == null) {
             /** @type {number} */
-            let t$19;
+            let t$18;
             {
               /** @type {readonly (number | null)[]} */
               const row = listedGet(/** @type {(readonly (number | null)[])[]} */ (rows), i);
@@ -543,15 +542,15 @@ function firstBig(rows, keys) {
                   j = (j + 1) | 0;
                 }
               }
-              t$19 = first;
+              t$18 = first;
             }
-            t$20 = t$19;
+            t$19 = t$18;
           } else {
-            t$20 = subject;
+            t$19 = subject;
           }
-          t$18 = t$20;
+          t$17 = t$19;
         }
-        const k = t$18;
+        const k = t$17;
         seen = `${seen}${k},`;
         i = (i + 1) | 0;
       }
@@ -603,21 +602,21 @@ function viaOrelse(words) {
  */
 function viaIf(n) {
   /** @type {string} */
-  let t$22;
+  let t$21;
   if (n > 0) {
-    t$22 = "pos";
+    t$21 = "pos";
   } else {
     /** @type {string} */
-    let t$21;
+    let t$20;
     {
       if (n < -5) {
         return "low";
       }
-      t$21 = "neg";
+      t$20 = "neg";
     }
-    t$22 = t$21;
+    t$21 = t$20;
   }
-  const s = t$22;
+  const s = t$21;
   return `s=${s}`;
 }
 
@@ -653,18 +652,18 @@ function escaped(text) {
 
 let steps = 0;
 /** @type {string} */
-let t$23;
+let t$22;
 {
   const part = next(1);
-  t$23 = part == null ? "null" : part.toString();
+  t$22 = part == null ? "null" : part.toString();
 }
 /** @type {string} */
-let t$24;
+let t$23;
 {
   const part2 = next(null);
-  t$24 = part2 == null ? "null" : part2.toString();
+  t$23 = part2 == null ? "null" : part2.toString();
 }
-console.log(`${t$23} ${t$24}`);
+console.log(`${t$22} ${t$23}`);
 console.log(`${sumPresent(Object.freeze([1, null, 3]))} ${sumUntilBad(Object.freeze(["1", "2", "x", "4"]))}`);
 console.log(`${parsedOr("12")} ${parsedOr("x")} ${stepped()}`);
 console.log(`${paired(3)} ${paired(null)}`);

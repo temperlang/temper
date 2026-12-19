@@ -195,11 +195,12 @@ static core::Str firstCause(core::Str const & name) {
     std::shared_ptr<Wrapped> e = wrapLookupResult.error();
     std::shared_ptr<Wrapped> first = e->first;
     core::Str inner = first != nullptr && first->get_cause() == nullptr ? TEMPER_STR("none") : TEMPER_STR("some");
-    core::Str string = e->label + " ";
+    core::Str value = e->label + " ";
     std::shared_ptr<core::Failure> subject2 = e->get_cause();
     core::NullableParam<core::Str> subject = subject2 == nullptr ? nullptr : core::NullableParam<core::Str>(subject2->get_message());
+    core::Str string = value + (subject == nullptr ? TEMPER_STR("none") : subject.value) + ", ";
     core::NullableParam<core::Str> subject3 = first == nullptr ? nullptr : core::NullableParam<core::Str>(first->label);
-    return string + (subject == nullptr ? TEMPER_STR("none") : subject.value) + ", " + (subject3 == nullptr ? TEMPER_STR("-") : subject3.value) + " " + inner;
+    return string + (subject3 == nullptr ? TEMPER_STR("-") : subject3.value) + " " + inner;
   }
 }
 
@@ -319,8 +320,8 @@ static core::Str chain(std::shared_ptr<core::Failure> const & e) {
   if (c == nullptr) {
     return e->get_message();
   } else {
-    core::Str value = e->get_message();
-    return value + " <- " + error_causes::chain(c);
+    core::Str value2 = e->get_message();
+    return value2 + " <- " + error_causes::chain(c);
   }
 }
 
@@ -404,8 +405,8 @@ void global_init_init() {
     temper_globals::fresh.construct();
     temper_globals::console.value = core::Console::get_console();
     core::Console::log(temper_globals::console.value, error_causes::firstCause(TEMPER_STR("x")));
-    core::Str value = error_causes::retryCause(TEMPER_STR("y"), 1);
-    core::Console::log(temper_globals::console.value, value + "; " + error_causes::retryCause(TEMPER_STR("z"), 3));
+    core::Str value2 = error_causes::retryCause(TEMPER_STR("y"), 1);
+    core::Console::log(temper_globals::console.value, value2 + "; " + error_causes::retryCause(TEMPER_STR("z"), 3));
     temper_globals::kept.value = First::make(0);
     auto firstResult = first(5);
     if (!firstResult.has_value()) {

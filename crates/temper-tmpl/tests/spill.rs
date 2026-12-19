@@ -128,3 +128,25 @@ module marked#0 {
     assert!(written.contains("while (true)"), "{written}");
     assert!(written.contains("break loop#7;"), "{written}");
 }
+
+/// An operand between two that hoist runs after the first and before the
+/// second, so it's spilled too: `f(a() orelse 0, b(), c() orelse 1)`
+/// holds what runs before the last that hoists, not just the first.
+#[test]
+fn spills_what_runs_between() {
+    let program = text::read(&PROGRAM.replace(
+        "%Int32.add(%Int32.add(n#5, next#1()), (orelse(risky#2(n#5)^, 0)): Int32)",
+        "%Int32.add(%Int32.add((orelse(risky#2(n#5)^, 0)): Int32, next#1()), (orelse(risky#2(n#5)^, 1)): Int32)",
+    ))
+    .unwrap();
+    assert!(validate(&program, &Profile::full()).is_empty());
+    let spilled = spill(&program).expect("something to spill");
+    let problems = validate(&spilled, &Profile::full());
+    assert!(problems.is_empty(), "{problems:#?}");
+    let written = text::write(&spilled);
+    assert!(
+        written.contains("= %Int32.add((orelse(risky#2(n#5)^, 0)): Int32, next#1());"),
+        "{written}"
+    );
+    assert_eq!(written.matches("value { let ~").count(), 1, "{written}");
+}

@@ -24,7 +24,7 @@ public final class ZeroAdvanceGlobal {
 
     static {
         Console console = Core.getConsole(Logger.getLogger("zero_advance"));
-        commaItemStartRegex = new Sequence(List.<RegexNode>of(new Or(List.<RegexNode>of(RegexGlobal.Begin, new CodePoints(","))), new Repeat(RegexGlobal.Space, 0, null, false))).compiled();
+        commaItemStartRegex = new Regex(new Sequence(List.<RegexNode>of(new Or(List.<RegexNode>of(RegexGlobal.Begin, new CodePoints(","))), new Repeat(RegexGlobal.Space, 0, null, false))));
         console.log(bulletizeList("apples, bananas, cherries"));
     }
 }

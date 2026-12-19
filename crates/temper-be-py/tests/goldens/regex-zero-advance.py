@@ -21,5 +21,5 @@ def bulletize_list(text: str, /) -> str:
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
-_comma_item_start_regex: _Regex = _Sequence((_Or((_begin, _CodePoints(','))), _Repeat(_space, 0, None, False))).compiled()
+_comma_item_start_regex: _Regex = _Regex(_Sequence((_Or((_begin, _CodePoints(','))), _Repeat(_space, 0, None, False))))
 _console.log(bulletize_list('apples, bananas, cherries'))

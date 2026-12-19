@@ -59,12 +59,12 @@ uses `temper-core` 0.7.0-alpha.0.0 {
     method apply~2(item: T~6): R~4 throws E~3;
   }
   class String {
+    connected get isEmpty~2(): Boolean;
     connected static let begin: StringIndex;
     connected static fromCodePoint(codePoint: Int32): String throws InvalidCodePoint;
     connected method hasIndex(index: StringIndex): Boolean;
     connected method get~4(index: StringIndex): Int32;
     connected method next(index: StringIndex): StringIndex;
-    connected get isEmpty~2(): Boolean;
     connected method slice(begin: StringIndex, end: StringIndex): String;
     connected get end(): StringIndex;
     connected method toInt32(radix?: Int32): Int32 throws ParseError;
@@ -185,139 +185,26 @@ module testing in "testing" {
 }
 
 module regex in "regex" {
-  export class Capture extends RegexNode {
-    let name: String;
-    let item: RegexNode;
-    constructor constructor~7(name~2: String, item~2: RegexNode): Capture {
-      this.name = name~2;
-      this.item = item~2;
-    }
-    auto operator("==") method eq~2(other: RegexNode): Boolean {
-      if (is(other, Capture)) {
-        if (%String.eq(this.name, ((downcast(other)): Capture).name)) {
-          return this.item.eq~16(((downcast(other)): Capture).item);
-        } else {
-          return false;
-        }
-      } else {
-        return false;
-      }
-    }
-  }
-
-  export interface CodePart extends RegexNode {}
-
-  export class CodePoints extends CodePart {
-    let value~2: String;
-    constructor constructor~8(value~3: String): CodePoints {
-      this.value~2 = value~3;
-    }
-    auto operator("==") method eq~3(other~2: RegexNode): Boolean {
-      if (is(other~2, CodePoints)) {
-        return %String.eq(this.value~2, ((downcast(other~2)): CodePoints).value~2);
-      } else {
-        return false;
-      }
-    }
-  }
-
-  export class CodeRange extends CodePart {
-    let min: Int32;
-    let max: Int32;
-    constructor constructor~9(min~2: Int32, max~2: Int32): CodeRange {
-      this.min = min~2;
-      this.max = max~2;
-    }
-    auto operator("==") method eq~4(other~3: RegexNode): Boolean {
-      if (is(other~3, CodeRange)) {
-        if (%Int32.eq(this.min, ((downcast(other~3)): CodeRange).min)) {
-          return %Int32.eq(this.max, ((downcast(other~3)): CodeRange).max);
-        } else {
-          return false;
-        }
-      } else {
-        return false;
-      }
-    }
-  }
-
-  export class CodeSet extends RegexNode {
-    let items: List<CodePart>;
-    let negated: Boolean;
-    constructor constructor~10(items~2: List<CodePart>, negated~2?: Boolean?): CodeSet {
-      let negated~3: Boolean = (coalesce(negated~2, false)): Boolean;
-      this.items = items~2;
-      this.negated = negated~3;
-    }
-    operator("==") method eq~5(other~4: RegexNode): Boolean {
-      if (is(other~4, CodeSet)) {
-        if (%Boolean.not(%Int32.eq(this.items.length(), ((downcast(other~4)): CodeSet).items.length()))) {
-          return false;
-        }
-        {
-          var i: Int32 = 0;
-          ~loop: while (%Int32.lt(i, this.items.length())) {
-            if (%Boolean.not(((upcast(this.items.get(i))): RegexNode).eq~16((upcast(((downcast(other~4)): CodeSet).items.get(i))): RegexNode))) {
-              return false;
-            }
-            i = %Int32.add(i, 1);
-          }
-        }
-        return true;
-      } else {
-        return false;
-      }
-    }
-  }
-
-  fn regexNodeListEq(a: List<RegexNode>, b: List<RegexNode>): Boolean {
-    if (%Boolean.not(%Int32.eq(a.length(), b.length()))) {
-      return false;
-    }
-    {
-      var i~2: Int32 = 0;
-      ~loop~2: while (%Int32.lt(i~2, a.length())) {
-        if (%Boolean.not(a.get(i~2).eq~16(b.get(i~2)))) {
-          return false;
-        }
-        i~2 = %Int32.add(i~2, 1);
-      }
-    }
-    return true;
-  }
-
-  export class Or extends RegexNode {
-    let items~3: List<RegexNode>;
-    constructor constructor~11(items~4: List<RegexNode>): Or {
-      this.items~3 = items~4;
-    }
-    operator("==") method eq~6(other~5: RegexNode): Boolean {
-      if (is(other~5, Or)) {
-        return regexNodeListEq(this.items~3, ((downcast(other~5)): Or).items~3);
-      } else {
-        return false;
-      }
-    }
-  }
+  export interface RegexError extends Error {}
 
   export class Repeat extends RegexNode {
-    let item~3: RegexNode;
-    let min~3: Int32;
-    let max~3: Int32?;
+    let item: RegexNode;
+    let min: Int32;
+    let max: Int32?;
     let reluctant: Boolean;
-    constructor constructor~12(item~4: RegexNode, min~4: Int32, max~4: Int32?, reluctant~2?: Boolean?): Repeat {
+    constructor constructor~7(item~2: RegexNode, min~2: Int32, max~2: Int32?, reluctant~2?: Boolean?): Repeat {
       let reluctant~3: Boolean = (coalesce(reluctant~2, false)): Boolean;
-      this.item~3 = item~4;
-      this.min~3 = min~4;
-      this.max~3 = max~4;
+      this.item = item~2;
+      this.min = min~2;
+      this.max = max~2;
       this.reluctant = reluctant~3;
     }
-    auto operator("==") method eq~7(other~6: RegexNode): Boolean {
-      if (is(other~6, Repeat)) {
-        if (this.item~3.eq~16(((downcast(other~6)): Repeat).item~3)) {
-          if (%Int32.eq(this.min~3, ((downcast(other~6)): Repeat).min~3)) {
-            if (eqNullable(%Int32.eq, this.max~3, ((downcast(other~6)): Repeat).max~3)) {
-              return %Boolean.eq(this.reluctant, ((downcast(other~6)): Repeat).reluctant);
+    auto operator("==") method eq~2(other: RegexNode): Boolean {
+      if (is(other, Repeat)) {
+        if (this.item.eq~16(((downcast(other)): Repeat).item)) {
+          if (%Int32.eq(this.min, ((downcast(other)): Repeat).min)) {
+            if (eqNullable(%Int32.eq, this.max, ((downcast(other)): Repeat).max)) {
+              return %Boolean.eq(this.reluctant, ((downcast(other)): Repeat).reluctant);
             } else {
               return false;
             }
@@ -333,14 +220,115 @@ module regex in "regex" {
     }
   }
 
-  export class Sequence extends RegexNode {
-    let items~5: List<RegexNode>;
-    constructor constructor~13(items~6: List<RegexNode>): Sequence {
-      this.items~5 = items~6;
+  export class Capture extends RegexNode {
+    let name: String;
+    let item~3: RegexNode;
+    constructor constructor~8(name~2: String, item~4: RegexNode): Capture {
+      this.name = name~2;
+      this.item~3 = item~4;
     }
-    operator("==") method eq~8(other~7: RegexNode): Boolean {
-      if (is(other~7, Sequence)) {
-        return regexNodeListEq(this.items~5, ((downcast(other~7)): Sequence).items~5);
+    auto operator("==") method eq~3(other~2: RegexNode): Boolean {
+      if (is(other~2, Capture)) {
+        if (%String.eq(this.name, ((downcast(other~2)): Capture).name)) {
+          return this.item~3.eq~16(((downcast(other~2)): Capture).item~3);
+        } else {
+          return false;
+        }
+      } else {
+        return false;
+      }
+    }
+  }
+
+  fn regexNodeListEq(a: List<RegexNode>, b: List<RegexNode>): Boolean {
+    if (%Boolean.not(%Int32.eq(a.length(), b.length()))) {
+      return false;
+    }
+    {
+      var i: Int32 = 0;
+      ~loop: while (%Int32.lt(i, a.length())) {
+        if (%Boolean.not(a.get(i).eq~16(b.get(i)))) {
+          return false;
+        }
+        i = %Int32.add(i, 1);
+      }
+    }
+    return true;
+  }
+
+  export class Or extends RegexNode {
+    let items: List<RegexNode>;
+    constructor constructor~9(items~2: List<RegexNode>): Or {
+      this.items = items~2;
+    }
+    operator("==") method eq~4(other~3: RegexNode): Boolean {
+      if (is(other~3, Or)) {
+        return regexNodeListEq(this.items, ((downcast(other~3)): Or).items);
+      } else {
+        return false;
+      }
+    }
+  }
+
+  export class Sequence extends RegexNode {
+    let items~3: List<RegexNode>;
+    constructor constructor~10(items~4: List<RegexNode>): Sequence {
+      this.items~3 = items~4;
+    }
+    operator("==") method eq~5(other~4: RegexNode): Boolean {
+      if (is(other~4, Sequence)) {
+        return regexNodeListEq(this.items~3, ((downcast(other~4)): Sequence).items~3);
+      } else {
+        return false;
+      }
+    }
+  }
+
+  fn regexItems(regex~2: RegexNode): List<RegexNode> {
+    {
+      if (is(regex~2, Capture)) {
+        return (list(((downcast(regex~2)): Capture).item~3)): List<RegexNode>;
+      } else if (is(regex~2, Repeat)) {
+        return (list(((downcast(regex~2)): Repeat).item)): List<RegexNode>;
+      } else if (is(regex~2, Or)) {
+        return ((downcast(regex~2)): Or).items;
+      } else if (is(regex~2, Sequence)) {
+        return ((downcast(regex~2)): Sequence).items~3;
+      } else {
+        return (list()): List<RegexNode>;
+      }
+    }
+  }
+
+  fn skippableCapture(regex~3: RegexNode, skippable: Boolean): String? {
+    if (skippable && is(regex~3, Capture)) {
+      return (asNullable(((downcast(regex~3)): Capture).name)): String?;
+    }
+    let skips: Boolean = skippable || (if (is(regex~3, Or)) %Int32.gt(((downcast(regex~3)): Or).items.length(), 1) else is(regex~3, Repeat) && %Int32.eq(((downcast(regex~3)): Repeat).min, 0)): Boolean;
+    let items~5: List<RegexNode> = regexItems(regex~3);
+    {
+      var i~2: Int32 = 0;
+      ~loop~2: while (%Int32.lt(i~2, items~5.length())) {
+        let name~3: String? = skippableCapture(items~5.get(i~2), skips);
+        if (%Boolean.not(isNull(name~3))) {
+          return name~3;
+        }
+        i~2 = %Int32.add(i~2, 1);
+      }
+    }
+    return (null): String?;
+  }
+
+  export interface CodePart extends RegexNode {}
+
+  export class CodePoints extends CodePart {
+    let value~2: String;
+    constructor constructor~11(value~3: String): CodePoints {
+      this.value~2 = value~3;
+    }
+    auto operator("==") method eq~6(other~5: RegexNode): Boolean {
+      if (is(other~5, CodePoints)) {
+        return %String.eq(this.value~2, ((downcast(other~5)): CodePoints).value~2);
       } else {
         return false;
       }
@@ -350,18 +338,166 @@ module regex in "regex" {
   export interface Special extends RegexNode {}
 
   class Begin extends Special {
-    constructor constructor~14(): Begin {}
-    auto operator("==") method eq~9(other~8: RegexNode): Boolean {
-      return is(other~8, Begin);
+    constructor constructor~12(): Begin {}
+    auto operator("==") method eq~7(other~6: RegexNode): Boolean {
+      return is(other~6, Begin);
     }
   }
 
   export let Begin~2: Special;
 
-  class Dot extends Special {
-    constructor constructor~15(): Dot {}
+  class End extends Special {
+    constructor constructor~13(): End {}
+    auto operator("==") method eq~8(other~7: RegexNode): Boolean {
+      return is(other~7, End);
+    }
+  }
+
+  export let End~2: Special;
+
+  class WordBoundary extends Special {
+    constructor constructor~14(): WordBoundary {}
+    auto operator("==") method eq~9(other~8: RegexNode): Boolean {
+      return is(other~8, WordBoundary);
+    }
+  }
+
+  export let WordBoundary~2: Special;
+
+  fn matchesEmpty(regex~4: RegexNode): Boolean {
+    {
+      if (is(regex~4, CodePoints)) {
+        return ((downcast(regex~4)): CodePoints).value~2.isEmpty~2();
+      } else if (is(regex~4, Capture)) {
+        return matchesEmpty(((downcast(regex~4)): Capture).item~3);
+      } else if (is(regex~4, Repeat)) {
+        if (%Int32.eq(((downcast(regex~4)): Repeat).min, 0)) {
+          return true;
+        } else {
+          return matchesEmpty(((downcast(regex~4)): Repeat).item);
+        }
+      } else if (is(regex~4, Or)) {
+        let items~6: List<RegexNode> = ((downcast(regex~4)): Or).items;
+        var any: Boolean = items~6.isEmpty();
+        {
+          var i~3: Int32 = 0;
+          ~loop~3: while (%Int32.lt(i~3, items~6.length())) {
+            any = any || matchesEmpty(items~6.get(i~3));
+            i~3 = %Int32.add(i~3, 1);
+          }
+        }
+        return any;
+      } else if (is(regex~4, Sequence)) {
+        let items~7: List<RegexNode> = ((downcast(regex~4)): Sequence).items~3;
+        var all: Boolean = true;
+        {
+          var i~4: Int32 = 0;
+          ~loop~4: while (%Int32.lt(i~4, items~7.length())) {
+            all = all && matchesEmpty(items~7.get(i~4));
+            i~4 = %Int32.add(i~4, 1);
+          }
+        }
+        return all;
+      } else if (regex~4.eq~16((upcast(Begin~2)): RegexNode)) {
+        return true;
+      } else if (regex~4.eq~16((upcast(End~2)): RegexNode)) {
+        return true;
+      } else {
+        return regex~4.eq~16((upcast(WordBoundary~2)): RegexNode);
+      }
+    }
+  }
+
+  export class RegexCaptureError extends RegexError {
+    let problem: String;
+    constructor constructor~15(problem~2: String): RegexCaptureError {
+      this.problem = problem~2;
+    }
+    get message~6(): String {
+      return %String.cat(%String.cat("regex capture error (problem: ", this.problem), ")");
+    }
+  }
+
+  fn checkCaptures(regex~5: RegexNode): Void throws RegexError {
+    if (is(regex~5, Repeat)) {
+      let item~5: RegexNode = ((downcast(regex~5)): Repeat).item;
+      let first: String? = skippableCapture(item~5, true);
+      if (%Boolean.not(isNull(first))) {
+        let max~3: Int32? = ((downcast(regex~5)): Repeat).max;
+        if ((isNull(max~3) || %Boolean.not(%Int32.eq((nonNull(max~3)): Int32, ((downcast(regex~5)): Repeat).min))) && matchesEmpty(item~5)) {
+          (throw(new constructor~15(%String.cat(%String.cat("capture ", (nonNull(first)): String), " is in a repeat whose item can match empty text (no empty passes); make the item match at least one code point, or make the group non-capturing, as (?:…)")))^): Void;
+        }
+        if (isNull(max~3) || %Int32.gt((nonNull(max~3)): Int32, 1)) {
+          let skipped: String? = skippableCapture(item~5, false);
+          if (%Boolean.not(isNull(skipped))) {
+            (throw(new constructor~15(%String.cat(%String.cat("capture ", (nonNull(skipped)): String), " may take no part in a pass of its repeat (every capture every pass); make it mandatory in the repeat's item, move it out of the repeat, or make the group non-capturing, as (?:…)")))^): Void;
+          }
+        }
+      }
+    }
+    let items~8: List<RegexNode> = regexItems(regex~5);
+    {
+      var i~5: Int32 = 0;
+      ~loop~5: while (%Int32.lt(i~5, items~8.length())) {
+        checkCaptures(items~8.get(i~5))^;
+        i~5 = %Int32.add(i~5, 1);
+      }
+    }
+  }
+
+  export class CodeRange extends CodePart {
+    let min~3: Int32;
+    let max~4: Int32;
+    constructor constructor~16(min~4: Int32, max~5: Int32): CodeRange {
+      this.min~3 = min~4;
+      this.max~4 = max~5;
+    }
     auto operator("==") method eq~10(other~9: RegexNode): Boolean {
-      return is(other~9, Dot);
+      if (is(other~9, CodeRange)) {
+        if (%Int32.eq(this.min~3, ((downcast(other~9)): CodeRange).min~3)) {
+          return %Int32.eq(this.max~4, ((downcast(other~9)): CodeRange).max~4);
+        } else {
+          return false;
+        }
+      } else {
+        return false;
+      }
+    }
+  }
+
+  export class CodeSet extends RegexNode {
+    let items~9: List<CodePart>;
+    let negated: Boolean;
+    constructor constructor~17(items~10: List<CodePart>, negated~2?: Boolean?): CodeSet {
+      let negated~3: Boolean = (coalesce(negated~2, false)): Boolean;
+      this.items~9 = items~10;
+      this.negated = negated~3;
+    }
+    operator("==") method eq~11(other~10: RegexNode): Boolean {
+      if (is(other~10, CodeSet)) {
+        if (%Boolean.not(%Int32.eq(this.items~9.length(), ((downcast(other~10)): CodeSet).items~9.length()))) {
+          return false;
+        }
+        {
+          var i~6: Int32 = 0;
+          ~loop~6: while (%Int32.lt(i~6, this.items~9.length())) {
+            if (%Boolean.not(((upcast(this.items~9.get(i~6))): RegexNode).eq~16((upcast(((downcast(other~10)): CodeSet).items~9.get(i~6))): RegexNode))) {
+              return false;
+            }
+            i~6 = %Int32.add(i~6, 1);
+          }
+        }
+        return true;
+      } else {
+        return false;
+      }
+    }
+  }
+
+  class Dot extends Special {
+    constructor constructor~18(): Dot {}
+    auto operator("==") method eq~12(other~11: RegexNode): Boolean {
+      return is(other~11, Dot);
     }
   }
 
@@ -369,28 +505,10 @@ module regex in "regex" {
 
   let dotCodeSet: CodeSet;
 
-  class End extends Special {
-    constructor constructor~16(): End {}
-    auto operator("==") method eq~11(other~10: RegexNode): Boolean {
-      return is(other~10, End);
-    }
-  }
-
-  export let End~2: Special;
-
-  class WordBoundary extends Special {
-    constructor constructor~17(): WordBoundary {}
-    auto operator("==") method eq~12(other~11: RegexNode): Boolean {
-      return is(other~11, WordBoundary);
-    }
-  }
-
-  export let WordBoundary~2: Special;
-
   export interface SpecialSet extends CodePart, Special {}
 
   class Digit extends SpecialSet {
-    constructor constructor~18(): Digit {}
+    constructor constructor~19(): Digit {}
     auto operator("==") method eq~13(other~12: RegexNode): Boolean {
       return is(other~12, Digit);
     }
@@ -399,7 +517,7 @@ module regex in "regex" {
   export let Digit~2: SpecialSet;
 
   class Space extends SpecialSet {
-    constructor constructor~19(): Space {}
+    constructor constructor~20(): Space {}
     auto operator("==") method eq~14(other~13: RegexNode): Boolean {
       return is(other~13, Space);
     }
@@ -408,7 +526,7 @@ module regex in "regex" {
   export let Space~2: SpecialSet;
 
   class Word extends SpecialSet {
-    constructor constructor~20(): Word {}
+    constructor constructor~21(): Word {}
     auto operator("==") method eq~15(other~14: RegexNode): Boolean {
       return is(other~14, Word);
     }
@@ -417,7 +535,7 @@ module regex in "regex" {
   export let Word~2: SpecialSet;
 
   class Codes {
-    constructor constructor~21(): Codes {}
+    constructor constructor~22(): Codes {}
     static let ampersand: Int32;
     static let backslash: Int32;
     static let caret: Int32;
@@ -465,7 +583,7 @@ module regex in "regex" {
     let escapeNeeds: ListBuilder<Int32> = new constructor<Int32>();
     {
       var code: Int32 = 0;
-      ~loop~3: while (%Int32.le(code, 127)) {
+      ~loop~7: while (%Int32.le(code, 127)) {
         escapeNeeds.add((if (%Int32.eq(code, dash) || (%Int32.eq(code, space) || (%Int32.eq(code, underscore) || (%Int32.le(digit0, code) && %Int32.le(code, digit9) || (%Int32.le(upperA, code) && %Int32.le(code, upperZ) || %Int32.le(lowerA, code) && %Int32.le(code, lowerZ)))))) needsNoEscape else (if (%Int32.eq(code, ampersand) || (%Int32.eq(code, backslash) || (%Int32.eq(code, caret) || (%Int32.eq(code, curlyLeft) || (%Int32.eq(code, curlyRight) || (%Int32.eq(code, dot) || (%Int32.eq(code, peso) || (%Int32.eq(code, pipe) || (%Int32.eq(code, plus) || (%Int32.eq(code, question) || (%Int32.eq(code, roundLeft) || (%Int32.eq(code, roundRight) || (%Int32.eq(code, slash) || (%Int32.eq(code, squareLeft) || (%Int32.eq(code, squareRight) || (%Int32.eq(code, star) || %Int32.eq(code, tilde))))))))))))))))) needsSimpleEscape else needsNumericEscape): Int32): Int32, omitted);
         code = %Int32.add(code, 1);
       }
@@ -476,12 +594,12 @@ module regex in "regex" {
   let escapeNeeds~2: List<Int32>;
 
   export class Group {
-    let name~3: String;
+    let name~4: String;
     let value~4: String;
     let begin~2: StringIndex;
     let end~2: StringIndex;
-    constructor constructor~22(name~4: String, value~5: String, begin~3: StringIndex, end~3: StringIndex): Group {
-      this.name~3 = name~4;
+    constructor constructor~23(name~5: String, value~5: String, begin~3: StringIndex, end~3: StringIndex): Group {
+      this.name~4 = name~5;
       this.value~4 = value~5;
       this.begin~2 = begin~3;
       this.end~2 = end~3;
@@ -491,7 +609,7 @@ module regex in "regex" {
   export class Match {
     let full: Group;
     let groups: Map<String, Group>;
-    constructor constructor~23(full~2: Group, groups~2: Map<String, Group>): Match {
+    constructor constructor~24(full~2: Group, groups~2: Map<String, Group>): Match {
       this.full = full~2;
       this.groups = groups~2;
     }
@@ -502,11 +620,11 @@ module regex in "regex" {
     let group: Group;
     let match: Match;
     let orObject: Or;
-    constructor constructor~24(codePoints~2?: CodePoints?, group~2?: Group?, match~2?: Match?, orObject~2?: Or?): RegexRefs {
-      let codePoints~3: CodePoints = (coalesce(codePoints~2, new constructor~8(""))): CodePoints;
-      let group~3: Group = (coalesce(group~2, new constructor~22("", "", begin, begin))): Group;
-      let match~3: Match = (coalesce(match~2, new constructor~23(group~3, new constructor~2<String, Group>((list(new constructor~4<String, Group>("", group~3))): List<Pair<String, Group>>)))): Match;
-      let orObject~3: Or = (coalesce(orObject~2, new constructor~11((list()): List<RegexNode>))): Or;
+    constructor constructor~25(codePoints~2?: CodePoints?, group~2?: Group?, match~2?: Match?, orObject~2?: Or?): RegexRefs {
+      let codePoints~3: CodePoints = (coalesce(codePoints~2, new constructor~11(""))): CodePoints;
+      let group~3: Group = (coalesce(group~2, new constructor~23("", "", begin, begin))): Group;
+      let match~3: Match = (coalesce(match~2, new constructor~24(group~3, new constructor~2<String, Group>((list(new constructor~4<String, Group>("", group~3))): List<Pair<String, Group>>)))): Match;
+      let orObject~3: Or = (coalesce(orObject~2, new constructor~9((list()): List<RegexNode>))): Or;
       this.codePoints = codePoints~3;
       this.group = group~3;
       this.match = match~3;
@@ -524,47 +642,47 @@ module regex in "regex" {
 
   class RegexFormatter {
     private let out: StringBuilder;
-    constructor constructor~25(): RegexFormatter {
+    constructor constructor~26(): RegexFormatter {
       this.out = new constructor~3();
     }
     connected static fn regexCompileFormatted(data: RegexNode, formatted: String): AnyValue;
     connected static fn regexFormat(data~2: RegexNode): String {
-      return new constructor~25().format(data~2);
+      return new constructor~26().format(data~2);
     }
-    method format(regex~2: RegexNode): String {
-      this.pushRegex(regex~2);
+    method format(regex~6: RegexNode): String {
+      this.pushRegex(regex~6);
       return this.out.toString();
     }
-    private method pushRegex(regex~3: RegexNode): Void {
+    private method pushRegex(regex~7: RegexNode): Void {
       {
-        if (is(regex~3, Capture)) {
-          this.pushCapture((downcast(regex~3)): Capture);
-        } else if (is(regex~3, CodePoints)) {
-          this.pushCodePoints((downcast(regex~3)): CodePoints, false);
-        } else if (is(regex~3, CodeRange)) {
-          this.pushCodeRange((downcast(regex~3)): CodeRange);
-        } else if (is(regex~3, CodeSet)) {
-          this.pushCodeSet((downcast(regex~3)): CodeSet);
-        } else if (is(regex~3, Or)) {
-          this.pushOr((downcast(regex~3)): Or);
-        } else if (is(regex~3, Repeat)) {
-          this.pushRepeat((downcast(regex~3)): Repeat);
-        } else if (is(regex~3, Sequence)) {
-          this.pushSequence((downcast(regex~3)): Sequence);
-        } else if (regex~3.eq~16((upcast(Begin~2)): RegexNode)) {
+        if (is(regex~7, Capture)) {
+          this.pushCapture((downcast(regex~7)): Capture);
+        } else if (is(regex~7, CodePoints)) {
+          this.pushCodePoints((downcast(regex~7)): CodePoints, false);
+        } else if (is(regex~7, CodeRange)) {
+          this.pushCodeRange((downcast(regex~7)): CodeRange);
+        } else if (is(regex~7, CodeSet)) {
+          this.pushCodeSet((downcast(regex~7)): CodeSet);
+        } else if (is(regex~7, Or)) {
+          this.pushOr((downcast(regex~7)): Or);
+        } else if (is(regex~7, Repeat)) {
+          this.pushRepeat((downcast(regex~7)): Repeat);
+        } else if (is(regex~7, Sequence)) {
+          this.pushSequence((downcast(regex~7)): Sequence);
+        } else if (regex~7.eq~16((upcast(Begin~2)): RegexNode)) {
           this.out.append("^");
-        } else if (regex~3.eq~16((upcast(Dot~2)): RegexNode)) {
+        } else if (regex~7.eq~16((upcast(Dot~2)): RegexNode)) {
           this.pushCodeSet(dotCodeSet);
-        } else if (regex~3.eq~16((upcast(End~2)): RegexNode)) {
+        } else if (regex~7.eq~16((upcast(End~2)): RegexNode)) {
           this.pushEnd(this.out);
-        } else if (regex~3.eq~16((upcast(WordBoundary~2)): RegexNode)) {
+        } else if (regex~7.eq~16((upcast(WordBoundary~2)): RegexNode)) {
           this.pushWordBoundary(this.out);
-        } else if (regex~3.eq~16((upcast(Digit~2)): RegexNode)) {
-          this.pushCodeSet(new constructor~10((list((upcast(Digit~2)): CodePart)): List<CodePart>, omitted));
-        } else if (regex~3.eq~16((upcast(Space~2)): RegexNode)) {
-          this.pushCodeSet(new constructor~10((list((upcast(Space~2)): CodePart)): List<CodePart>, omitted));
-        } else if (regex~3.eq~16((upcast(Word~2)): RegexNode)) {
-          this.pushCodeSet(new constructor~10((list((upcast(Word~2)): CodePart)): List<CodePart>, omitted));
+        } else if (regex~7.eq~16((upcast(Digit~2)): RegexNode)) {
+          this.pushCodeSet(new constructor~17((list((upcast(Digit~2)): CodePart)): List<CodePart>, omitted));
+        } else if (regex~7.eq~16((upcast(Space~2)): RegexNode)) {
+          this.pushCodeSet(new constructor~17((list((upcast(Space~2)): CodePart)): List<CodePart>, omitted));
+        } else if (regex~7.eq~16((upcast(Word~2)): RegexNode)) {
+          this.pushCodeSet(new constructor~17((list((upcast(Word~2)): CodePart)): List<CodePart>, omitted));
         }
       }
     }
@@ -577,11 +695,11 @@ module regex in "regex" {
     private method pushCapture(capture: Capture): Void {
       this.out.append("(");
       this.pushCaptureName(this.out, capture.name);
-      this.pushRegex(capture.item);
+      this.pushRegex(capture.item~3);
       this.out.append(")");
     }
-    connected private method pushCaptureName(out~4: StringBuilder, name~5: String): Void {
-      out~4.append(%String.cat(%String.cat("?<", name~5), ">"));
+    connected private method pushCaptureName(out~4: StringBuilder, name~6: String): Void {
+      out~4.append(%String.cat(%String.cat("?<", name~6), ">"));
     }
     private method pushCode(code~2: Int32, insideCodeSet: Boolean): Void {
       let specialEscape: String = (if (%Int32.eq(code~2, carriageReturn)) "r" else (if (%Int32.eq(code~2, newline)) "n" else (if (%Int32.eq(code~2, tab)) "t" else ""): String): String): String;
@@ -612,7 +730,7 @@ module regex in "regex" {
       let value~6: String = codePoints~4.value~2;
       {
         var index: StringIndex = begin;
-        ~loop~4: while (value~6.hasIndex(index)) {
+        ~loop~8: while (value~6.hasIndex(index)) {
           this.pushCode(value~6.get~4(index), insideCodeSet~3);
           index = value~6.next(index);
         }
@@ -624,15 +742,15 @@ module regex in "regex" {
       this.out.append("]");
     }
     private method pushCodeRangeUnwrapped(codeRange~2: CodeRange): Void {
-      this.pushCode(codeRange~2.min, true);
+      this.pushCode(codeRange~2.min~3, true);
       this.out.append("-");
-      this.pushCode(codeRange~2.max, true);
+      this.pushCode(codeRange~2.max~4, true);
     }
     private method pushCodeSet(codeSet: CodeSet): Void {
       let adjusted: RegexNode = this.adjustCodeSet(this.expandSpecialSets(codeSet), regexRefs);
       {
         if (is(adjusted, CodeSet)) {
-          if (((downcast(adjusted)): CodeSet).items.isEmpty()) {
+          if (((downcast(adjusted)): CodeSet).items~9.isEmpty()) {
             if (((downcast(adjusted)): CodeSet).negated) {
               this.out.append("[\\s\\S]");
             } else {
@@ -644,10 +762,10 @@ module regex in "regex" {
               this.out.append("^");
             }
             {
-              var i~3: Int32 = 0;
-              ~loop~5: while (%Int32.lt(i~3, ((downcast(adjusted)): CodeSet).items.length())) {
-                this.pushCodeSetItem(((downcast(adjusted)): CodeSet).items.get(i~3));
-                i~3 = %Int32.add(i~3, 1);
+              var i~7: Int32 = 0;
+              ~loop~9: while (%Int32.lt(i~7, ((downcast(adjusted)): CodeSet).items~9.length())) {
+                this.pushCodeSetItem(((downcast(adjusted)): CodeSet).items~9.get(i~7));
+                i~7 = %Int32.add(i~7, 1);
               }
             }
             this.out.append("]");
@@ -661,15 +779,15 @@ module regex in "regex" {
       return (upcast(codeSet~2)): RegexNode;
     }
     private method expandSpecialSets(codeSet~3: CodeSet): CodeSet {
-      let items~7: List<CodePart> = codeSet~3.items;
+      let items~11: List<CodePart> = codeSet~3.items~9;
       var hasSpecial: Boolean = false;
       {
-        var i~4: Int32 = 0;
-        ~loop~6: while (%Int32.lt(i~4, items~7.length())) {
-          if (is(items~7.get(i~4), SpecialSet)) {
+        var i~8: Int32 = 0;
+        ~loop~10: while (%Int32.lt(i~8, items~11.length())) {
+          if (is(items~11.get(i~8), SpecialSet)) {
             hasSpecial = true;
           }
-          i~4 = %Int32.add(i~4, 1);
+          i~8 = %Int32.add(i~8, 1);
         }
       }
       if (%Boolean.not(hasSpecial)) {
@@ -677,24 +795,24 @@ module regex in "regex" {
       }
       let expanded: ListBuilder<CodePart> = new constructor<CodePart>();
       {
-        var i~5: Int32 = 0;
-        ~loop~7: while (%Int32.lt(i~5, items~7.length())) {
-          let item~5: CodePart = items~7.get(i~5);
+        var i~9: Int32 = 0;
+        ~loop~11: while (%Int32.lt(i~9, items~11.length())) {
+          let item~6: CodePart = items~11.get(i~9);
           {
-            if (((upcast(item~5)): RegexNode).eq~16((upcast(Digit~2)): RegexNode)) {
+            if (((upcast(item~6)): RegexNode).eq~16((upcast(Digit~2)): RegexNode)) {
               expanded.addAll((upcast(digitParts)): Listed<CodePart>, omitted);
-            } else if (((upcast(item~5)): RegexNode).eq~16((upcast(Space~2)): RegexNode)) {
+            } else if (((upcast(item~6)): RegexNode).eq~16((upcast(Space~2)): RegexNode)) {
               expanded.addAll((upcast(spaceParts)): Listed<CodePart>, omitted);
-            } else if (((upcast(item~5)): RegexNode).eq~16((upcast(Word~2)): RegexNode)) {
+            } else if (((upcast(item~6)): RegexNode).eq~16((upcast(Word~2)): RegexNode)) {
               expanded.addAll((upcast(wordParts)): Listed<CodePart>, omitted);
             } else {
-              expanded.add(item~5, omitted);
+              expanded.add(item~6, omitted);
             }
           }
-          i~5 = %Int32.add(i~5, 1);
+          i~9 = %Int32.add(i~9, 1);
         }
       }
-      return new constructor~10(expanded.toList(), (asNullable(codeSet~3.negated)): Boolean?);
+      return new constructor~17(expanded.toList(), (asNullable(codeSet~3.negated)): Boolean?);
     }
     private method pushCodeSetItem(codePart: CodePart): Void {
       {
@@ -708,15 +826,15 @@ module regex in "regex" {
       }
     }
     private method pushOr(or: Or): Void {
-      if (%Boolean.not(or.items~3.isEmpty())) {
+      if (%Boolean.not(or.items.isEmpty())) {
         this.out.append("(?:");
-        this.pushRegex(or.items~3.get(0));
+        this.pushRegex(or.items.get(0));
         {
-          var i~6: Int32 = 1;
-          ~loop~8: while (%Int32.lt(i~6, or.items~3.length())) {
+          var i~10: Int32 = 1;
+          ~loop~12: while (%Int32.lt(i~10, or.items.length())) {
             this.out.append("|");
-            this.pushRegex(or.items~3.get(i~6));
-            i~6 = %Int32.add(i~6, 1);
+            this.pushRegex(or.items.get(i~10));
+            i~10 = %Int32.add(i~10, 1);
           }
         }
         this.out.append(")");
@@ -724,22 +842,22 @@ module regex in "regex" {
     }
     private method pushRepeat(repeat: Repeat): Void {
       this.out.append("(?:");
-      this.pushRegex(repeat.item~3);
+      this.pushRegex(repeat.item);
       this.out.append(")");
-      let min~5: Int32 = repeat.min~3;
-      let max~5: Int32? = repeat.max~3;
-      if (false) {} else if (%Int32.eq(min~5, 0) && eqNullable(%Int32.eq, max~5, (asNullable(1)): Int32?)) {
+      let min~5: Int32 = repeat.min;
+      let max~6: Int32? = repeat.max;
+      if (false) {} else if (%Int32.eq(min~5, 0) && eqNullable(%Int32.eq, max~6, (asNullable(1)): Int32?)) {
         this.out.append("?");
-      } else if (%Int32.eq(min~5, 0) && isNull(max~5)) {
+      } else if (%Int32.eq(min~5, 0) && isNull(max~6)) {
         this.out.append("*");
-      } else if (%Int32.eq(min~5, 1) && isNull(max~5)) {
+      } else if (%Int32.eq(min~5, 1) && isNull(max~6)) {
         this.out.append("+");
       } else {
         this.out.append(%String.cat("{", min~5.toString~2(omitted)));
-        if (%Boolean.not(eqNullable(%Int32.eq, (asNullable(min~5)): Int32?, max~5))) {
+        if (%Boolean.not(eqNullable(%Int32.eq, (asNullable(min~5)): Int32?, max~6))) {
           this.out.append(",");
-          if (%Boolean.not(isNull(max~5))) {
-            this.out.append(((nonNull(max~5)): Int32).toString~2(omitted));
+          if (%Boolean.not(isNull(max~6))) {
+            this.out.append(((nonNull(max~6)): Int32).toString~2(omitted));
           }
         }
         this.out.append("}");
@@ -750,10 +868,10 @@ module regex in "regex" {
     }
     private method pushSequence(sequence: Sequence): Void {
       {
-        var i~7: Int32 = 0;
-        ~loop~9: while (%Int32.lt(i~7, sequence.items~5.length())) {
-          this.pushRegex(sequence.items~5.get(i~7));
-          i~7 = %Int32.add(i~7, 1);
+        var i~11: Int32 = 0;
+        ~loop~13: while (%Int32.lt(i~11, sequence.items~3.length())) {
+          this.pushRegex(sequence.items~3.get(i~11));
+          i~11 = %Int32.add(i~11, 1);
         }
       }
     }
@@ -764,21 +882,21 @@ module regex in "regex" {
           if (value~7.isEmpty~2()) {
             return (null): Int32?;
           } else {
-            var max~6: Int32 = 0;
+            var max~7: Int32 = 0;
             {
               var index~2: StringIndex = begin;
-              ~loop~10: while (value~7.hasIndex(index~2)) {
+              ~loop~14: while (value~7.hasIndex(index~2)) {
                 let next~2: Int32 = value~7.get~4(index~2);
-                if (%Int32.gt(next~2, max~6)) {
-                  max~6 = next~2;
+                if (%Int32.gt(next~2, max~7)) {
+                  max~7 = next~2;
                 }
                 index~2 = value~7.next(index~2);
               }
             }
-            return (asNullable(max~6)): Int32?;
+            return (asNullable(max~7)): Int32?;
           }
         } else if (is(codePart~2, CodeRange)) {
-          return (asNullable(((downcast(codePart~2)): CodeRange).max)): Int32?;
+          return (asNullable(((downcast(codePart~2)): CodeRange).max~4)): Int32?;
         } else if (((upcast(codePart~2)): RegexNode).eq~16((upcast(Digit~2)): RegexNode)) {
           return (asNullable(digit9)): Int32?;
         } else if (((upcast(codePart~2)): RegexNode).eq~16((upcast(Space~2)): RegexNode)) {
@@ -796,26 +914,26 @@ module regex in "regex" {
     abstract method apply~5(match~4: Match): String throws E~6;
   }
 
-  fn captureNames(regex~4: RegexNode, names: ListBuilder<String>): Void {
-    if (is(regex~4, Capture)) {
-      names.add(((downcast(regex~4)): Capture).name, omitted);
-      captureNames(((downcast(regex~4)): Capture).item, names);
-    } else if (is(regex~4, Repeat)) {
-      captureNames(((downcast(regex~4)): Repeat).item~3, names);
-    } else if (is(regex~4, Or)) {
+  fn captureNames(regex~8: RegexNode, names: ListBuilder<String>): Void {
+    if (is(regex~8, Capture)) {
+      names.add(((downcast(regex~8)): Capture).name, omitted);
+      captureNames(((downcast(regex~8)): Capture).item~3, names);
+    } else if (is(regex~8, Repeat)) {
+      captureNames(((downcast(regex~8)): Repeat).item, names);
+    } else if (is(regex~8, Or)) {
       {
-        var i~8: Int32 = 0;
-        ~loop~11: while (%Int32.lt(i~8, ((downcast(regex~4)): Or).items~3.length())) {
-          captureNames(((downcast(regex~4)): Or).items~3.get(i~8), names);
-          i~8 = %Int32.add(i~8, 1);
+        var i~12: Int32 = 0;
+        ~loop~15: while (%Int32.lt(i~12, ((downcast(regex~8)): Or).items.length())) {
+          captureNames(((downcast(regex~8)): Or).items.get(i~12), names);
+          i~12 = %Int32.add(i~12, 1);
         }
       }
-    } else if (is(regex~4, Sequence)) {
+    } else if (is(regex~8, Sequence)) {
       {
-        var i~9: Int32 = 0;
-        ~loop~12: while (%Int32.lt(i~9, ((downcast(regex~4)): Sequence).items~5.length())) {
-          captureNames(((downcast(regex~4)): Sequence).items~5.get(i~9), names);
-          i~9 = %Int32.add(i~9, 1);
+        var i~13: Int32 = 0;
+        ~loop~16: while (%Int32.lt(i~13, ((downcast(regex~8)): Sequence).items~3.length())) {
+          captureNames(((downcast(regex~8)): Sequence).items~3.get(i~13), names);
+          i~13 = %Int32.add(i~13, 1);
         }
       }
     }
@@ -823,7 +941,8 @@ module regex in "regex" {
 
   export class Regex {
     let data~3: RegexNode;
-    constructor constructor~26(data~4: RegexNode): Regex {
+    constructor constructor~27(data~4: RegexNode): Regex {
+      (orelse(checkCaptures(data~4)^, (panic()): Void)): Void;
       this.data~3 = data~4;
       let formatted~2: String = regexFormat(data~4);
       this.compiled = regexCompileFormatted(data~4, formatted~2);
@@ -857,24 +976,24 @@ module regex in "regex" {
       captureNames(this.data~3, names~2);
       var last: StringIndex = begin;
       var from: StringIndex = begin;
-      ~loop~13: while (text~8.hasIndex(from)) {
+      ~loop~17: while (text~8.hasIndex(from)) {
         let match~5: Match? = this.compiledFind(compiled~5, text~8, from, regexRefs~5);
         if (isNull(match~5)) {
-          break ~loop~13;
+          break ~loop~17;
         }
         let full~3: Group = ((nonNull(match~5)): Match).full;
         if (%Boolean.not(text~8.hasIndex(full~3.begin~2))) {
-          break ~loop~13;
+          break ~loop~17;
         }
         if (((upcast(full~3.end~2)): StringIndexOption).eq((upcast(last)): StringIndexOption)) {
           from = text~8.next(full~3.begin~2);
         } else {
           parts.add(text~8.slice(last, full~3.begin~2), omitted);
           {
-            var i~10: Int32 = 0;
-            ~loop~14: while (%Int32.lt(i~10, names~2.length~2())) {
-              parts.add((value { let subject: String? = (value { let subject~2: Group? = ((nonNull(match~5)): Match).groups.getOr~2<Group?>(names~2.get~2(i~10), (null): Group?); (if (isNull(subject~2)) (null): String? else (asNullable(((nonNull(subject~2)): Group).value~4)): String?): String? }): String?; (if (isNull(subject)) "" else (nonNull(subject)): String): String }): String, omitted);
-              i~10 = %Int32.add(i~10, 1);
+            var i~14: Int32 = 0;
+            ~loop~18: while (%Int32.lt(i~14, names~2.length~2())) {
+              parts.add((value { let subject: String? = (value { let subject~2: Group? = ((nonNull(match~5)): Match).groups.getOr~2<Group?>(names~2.get~2(i~14), (null): Group?); (if (isNull(subject~2)) (null): String? else (asNullable(((nonNull(subject~2)): Group).value~4)): String?): String? }): String?; (if (isNull(subject)) "" else (nonNull(subject)): String): String }): String, omitted);
+              i~14 = %Int32.add(i~14, 1);
             }
           }
           last = full~3.end~2;
@@ -887,47 +1006,48 @@ module regex in "regex" {
   }
 
   export interface RegexNode {
-    method compiled~6(): Regex {
-      return new constructor~26(this);
+    method compiled~6(): Regex throws RegexError {
+      checkCaptures(this)^;
+      return new constructor~27(this);
     }
-    method found~2(text~9: String): Boolean {
-      return this.compiled~6().found(text~9);
+    method found~2(text~9: String): Boolean throws RegexError {
+      return this.compiled~6()^.found(text~9);
     }
-    method find~2(text~10: String): Match? {
-      return this.compiled~6().find(text~10, omitted);
+    method find~2(text~10: String): Match? throws RegexError {
+      return this.compiled~6()^.find(text~10, omitted);
     }
-    method replace~2(text~11: String, replacer~3: Replacer<Never<Error>>): String {
-      return this.compiled~6().replace<Never<Error>>(text~11, replacer~3);
+    method replace~2(text~11: String, replacer~3: Replacer<Never<Error>>): String throws RegexError {
+      return this.compiled~6()^.replace<Never<Error>>(text~11, replacer~3);
     }
-    method split~2(text~12: String): List<String> {
-      return this.compiled~6().split(text~12);
+    method split~2(text~12: String): List<String> throws RegexError {
+      return this.compiled~6()^.split(text~12);
     }
     auto operator("==") abstract method eq~16(other~15: RegexNode): Boolean;
   }
 
-  export fn entire(item~6: RegexNode): RegexNode {
-    return (upcast(new constructor~13((list((upcast(Begin~2)): RegexNode, item~6, (upcast(End~2)): RegexNode)): List<RegexNode>))): RegexNode;
+  export fn entire(item~7: RegexNode): RegexNode {
+    return (upcast(new constructor~10((list((upcast(Begin~2)): RegexNode, item~7, (upcast(End~2)): RegexNode)): List<RegexNode>))): RegexNode;
   }
 
-  export fn oneOrMore(item~7: RegexNode, reluctant~4?: Boolean?): Repeat {
+  export fn oneOrMore(item~8: RegexNode, reluctant~4?: Boolean?): Repeat {
     let reluctant~5: Boolean = (coalesce(reluctant~4, false)): Boolean;
-    return new constructor~12(item~7, 1, (null): Int32?, (asNullable(reluctant~5)): Boolean?);
+    return new constructor~7(item~8, 1, (null): Int32?, (asNullable(reluctant~5)): Boolean?);
   }
 
-  export fn optional(item~8: RegexNode, reluctant~6?: Boolean?): Repeat {
+  export fn optional(item~9: RegexNode, reluctant~6?: Boolean?): Repeat {
     let reluctant~7: Boolean = (coalesce(reluctant~6, false)): Boolean;
-    return new constructor~12(item~8, 0, (asNullable(1)): Int32?, (asNullable(reluctant~7)): Boolean?);
+    return new constructor~7(item~9, 0, (asNullable(1)): Int32?, (asNullable(reluctant~7)): Boolean?);
   }
 
   init {
-    init Begin~2 = (upcast(new constructor~14())): Special;
-    init Dot~2 = (upcast(new constructor~15())): Special;
-    init dotCodeSet = new constructor~10((list((upcast(new constructor~8("\n\r  "))): CodePart)): List<CodePart>, (asNullable(true)): Boolean?);
-    init End~2 = (upcast(new constructor~16())): Special;
-    init WordBoundary~2 = (upcast(new constructor~17())): Special;
-    init Digit~2 = (upcast(new constructor~18())): SpecialSet;
-    init Space~2 = (upcast(new constructor~19())): SpecialSet;
-    init Word~2 = (upcast(new constructor~20())): SpecialSet;
+    init Begin~2 = (upcast(new constructor~12())): Special;
+    init End~2 = (upcast(new constructor~13())): Special;
+    init WordBoundary~2 = (upcast(new constructor~14())): Special;
+    init Dot~2 = (upcast(new constructor~18())): Special;
+    init dotCodeSet = new constructor~17((list((upcast(new constructor~11("\n\r  "))): CodePart)): List<CodePart>, (asNullable(true)): Boolean?);
+    init Digit~2 = (upcast(new constructor~19())): SpecialSet;
+    init Space~2 = (upcast(new constructor~20())): SpecialSet;
+    init Word~2 = (upcast(new constructor~21())): SpecialSet;
     init ampersand = 38;
     init backslash = 92;
     init caret = 94;
@@ -967,10 +1087,10 @@ module regex in "regex" {
     init needsSimpleEscape = 2;
     init needsNumericEscape = 1;
     init escapeNeeds~2 = buildEscapeNeeds();
-    init regexRefs = new constructor~24(omitted, omitted, omitted, omitted);
-    init digitParts = (list((upcast(new constructor~9(48, 57))): CodePart)): List<CodePart>;
-    init spaceParts = (list((upcast(new constructor~9(9, 13))): CodePart, (upcast(new constructor~8("   "))): CodePart, (upcast(new constructor~9(8192, 8202))): CodePart, (upcast(new constructor~8("    　﻿"))): CodePart)): List<CodePart>;
-    init wordParts = (list((upcast(new constructor~9(48, 57))): CodePart, (upcast(new constructor~9(65, 90))): CodePart, (upcast(new constructor~8("_"))): CodePart, (upcast(new constructor~9(97, 122))): CodePart)): List<CodePart>;
+    init regexRefs = new constructor~25(omitted, omitted, omitted, omitted);
+    init digitParts = (list((upcast(new constructor~16(48, 57))): CodePart)): List<CodePart>;
+    init spaceParts = (list((upcast(new constructor~16(9, 13))): CodePart, (upcast(new constructor~11("   "))): CodePart, (upcast(new constructor~16(8192, 8202))): CodePart, (upcast(new constructor~11("    　﻿"))): CodePart)): List<CodePart>;
+    init wordParts = (list((upcast(new constructor~16(48, 57))): CodePart, (upcast(new constructor~16(65, 90))): CodePart, (upcast(new constructor~11("_"))): CodePart, (upcast(new constructor~16(97, 122))): CodePart)): List<CodePart>;
   }
 }
 
@@ -978,22 +1098,22 @@ module json in "json" {
   export interface JsonError extends Error {}
 
   export class JsonSyntaxError extends JsonError {
-    let problem: String;
-    constructor constructor~27(problem~2: String): JsonSyntaxError {
-      this.problem = problem~2;
+    let problem~3: String;
+    constructor constructor~28(problem~4: String): JsonSyntaxError {
+      this.problem~3 = problem~4;
     }
-    get message~6(): String {
-      return %String.cat(%String.cat("json syntax error (problem: ", this.problem), ")");
+    get message~7(): String {
+      return %String.cat(%String.cat("json syntax error (problem: ", this.problem~3), ")");
     }
   }
 
   export class JsonShapeError extends JsonError {
-    let problem~3: String;
-    constructor constructor~28(problem~4: String): JsonShapeError {
-      this.problem~3 = problem~4;
+    let problem~5: String;
+    constructor constructor~29(problem~6: String): JsonShapeError {
+      this.problem~5 = problem~6;
     }
-    get message~7(): String {
-      return %String.cat(%String.cat("json shape error (problem: ", this.problem~3), ")");
+    get message~8(): String {
+      return %String.cat(%String.cat("json shape error (problem: ", this.problem~5), ")");
     }
   }
 
@@ -1002,7 +1122,7 @@ module json in "json" {
   }
 
   export class NullInterchangeContext extends InterchangeContext {
-    constructor constructor~29(): NullInterchangeContext {}
+    constructor constructor~30(): NullInterchangeContext {}
     method getHeader~2(headerName~2: String): String? {
       return (null): String?;
     }
@@ -1038,7 +1158,7 @@ module json in "json" {
 
   export class JsonObject extends JsonSyntaxTree {
     let properties: Map<String, List<JsonSyntaxTree>>;
-    constructor constructor~30(properties~2: Map<String, List<JsonSyntaxTree>>): JsonObject {
+    constructor constructor~31(properties~2: Map<String, List<JsonSyntaxTree>>): JsonObject {
       this.properties = properties~2;
     }
     method propertyValueOrNull(propertyKey: String): JsonSyntaxTree? {
@@ -1054,7 +1174,7 @@ module json in "json" {
       {
         let subject~3: JsonSyntaxTree? = this.propertyValueOrNull(propertyKey~2);
         if (isNull(subject~3)) {
-          (throw(new constructor~28(%String.cat("expected property ", propertyKey~2)))^): Void;
+          (throw(new constructor~29(%String.cat("expected property ", propertyKey~2)))^): Void;
         } else {
           return (nonNull(subject~3)): JsonSyntaxTree;
         }
@@ -1066,7 +1186,7 @@ module json in "json" {
         {
           let ~length: Int32 = vs.length();
           var ~i: Int32 = 0;
-          ~loop~15: while (%Int32.lt(~i, ~length)) {
+          ~loop~19: while (%Int32.lt(~i, ~length)) {
             let v: JsonSyntaxTree = vs.get(~i);
             ~i = %Int32.add(~i, 1);
             p~2.objectKey(k);
@@ -1080,7 +1200,7 @@ module json in "json" {
 
   export class JsonArray extends JsonSyntaxTree {
     let elements: List<JsonSyntaxTree>;
-    constructor constructor~31(elements~2: List<JsonSyntaxTree>): JsonArray {
+    constructor constructor~32(elements~2: List<JsonSyntaxTree>): JsonArray {
       this.elements = elements~2;
     }
     method produce~3(p~3: JsonProducer): Void {
@@ -1089,7 +1209,7 @@ module json in "json" {
         let ~list: List<JsonSyntaxTree> = this.elements;
         let ~length~2: Int32 = ~list.length();
         var ~i~2: Int32 = 0;
-        ~loop~16: while (%Int32.lt(~i~2, ~length~2)) {
+        ~loop~20: while (%Int32.lt(~i~2, ~length~2)) {
           let v~2: JsonSyntaxTree = ~list.get(~i~2);
           ~i~2 = %Int32.add(~i~2, 1);
           v~2.produce(p~3);
@@ -1101,7 +1221,7 @@ module json in "json" {
 
   export class JsonBoolean extends JsonSyntaxTree {
     let content: Boolean;
-    constructor constructor~32(content~2: Boolean): JsonBoolean {
+    constructor constructor~33(content~2: Boolean): JsonBoolean {
       this.content = content~2;
     }
     method produce~4(p~4: JsonProducer): Void {
@@ -1110,7 +1230,7 @@ module json in "json" {
   }
 
   export class JsonNull extends JsonSyntaxTree {
-    constructor constructor~33(): JsonNull {}
+    constructor constructor~34(): JsonNull {}
     method produce~5(p~5: JsonProducer): Void {
       p~5.nullValue();
     }
@@ -1118,7 +1238,7 @@ module json in "json" {
 
   export class JsonString extends JsonSyntaxTree {
     let content~3: String;
-    constructor constructor~34(content~4: String): JsonString {
+    constructor constructor~35(content~4: String): JsonString {
       this.content~3 = content~4;
     }
     method produce~6(p~6: JsonProducer): Void {
@@ -1135,7 +1255,7 @@ module json in "json" {
 
   export class JsonInt32 extends JsonNumeric {
     let content~5: Int32;
-    constructor constructor~35(content~6: Int32): JsonInt32 {
+    constructor constructor~36(content~6: Int32): JsonInt32 {
       this.content~5 = content~6;
     }
     method produce~7(p~7: JsonProducer): Void {
@@ -1166,7 +1286,7 @@ module json in "json" {
 
   export class JsonInt64 extends JsonNumeric {
     let content~7: Int64;
-    constructor constructor~36(content~8: Int64): JsonInt64 {
+    constructor constructor~37(content~8: Int64): JsonInt64 {
       this.content~7 = content~8;
     }
     method produce~8(p~8: JsonProducer): Void {
@@ -1191,7 +1311,7 @@ module json in "json" {
 
   export class JsonFloat64 extends JsonNumeric {
     let content~9: Float64;
-    constructor constructor~37(content~10: Float64): JsonFloat64 {
+    constructor constructor~38(content~10: Float64): JsonFloat64 {
       this.content~9 = content~10;
     }
     method produce~9(p~9: JsonProducer): Void {
@@ -1216,7 +1336,7 @@ module json in "json" {
 
   export class JsonNumericToken extends JsonNumeric {
     let content~11: String;
-    constructor constructor~38(content~12: String): JsonNumericToken {
+    constructor constructor~39(content~12: String): JsonNumericToken {
       this.content~11 = content~12;
     }
     method produce~10(p~10: JsonProducer): Void {
@@ -1265,23 +1385,23 @@ module json in "json" {
 
   fn encodeJsonString(x~7: String, buffer~2: StringBuilder): Void {
     buffer~2.append("\"");
-    var i~11: StringIndex = begin;
-    var emitted: StringIndex = i~11;
-    ~loop~17: while (x~7.hasIndex(i~11)) {
-      let cp~2: Int32 = x~7.get~4(i~11);
+    var i~15: StringIndex = begin;
+    var emitted: StringIndex = i~15;
+    ~loop~21: while (x~7.hasIndex(i~15)) {
+      let cp~2: Int32 = x~7.get~4(i~15);
       let replacement: String = (if (%Int32.eq(cp~2, 8)) "\\b" else (if (%Int32.eq(cp~2, 9)) "\\t" else (if (%Int32.eq(cp~2, 10)) "\\n" else (if (%Int32.eq(cp~2, 12)) "\\f" else (if (%Int32.eq(cp~2, 13)) "\\r" else (if (%Int32.eq(cp~2, 34)) "\\\"" else (if (%Int32.eq(cp~2, 92)) "\\\\" else (if (%Int32.lt(cp~2, 32) || %Int32.le(55296, cp~2) && %Int32.le(cp~2, 57343)) "\\u" else ""): String): String): String): String): String): String): String): String;
-      let nextI: StringIndex = x~7.next(i~11);
+      let nextI: StringIndex = x~7.next(i~15);
       if (%Boolean.not(%String.eq(replacement, ""))) {
-        buffer~2.appendBetween(x~7, emitted, i~11);
+        buffer~2.appendBetween(x~7, emitted, i~15);
         buffer~2.append(replacement);
         if (%String.eq(replacement, "\\u")) {
           encodeHex4(cp~2, buffer~2);
         }
         emitted = nextI;
       }
-      i~11 = nextI;
+      i~15 = nextI;
     }
-    buffer~2.appendBetween(x~7, emitted, i~11);
+    buffer~2.appendBetween(x~7, emitted, i~15);
     buffer~2.append("\"");
   }
 
@@ -1290,7 +1410,7 @@ module json in "json" {
     private let buffer~3: StringBuilder;
     private let stack: ListBuilder<Int32>;
     private var wellFormed: Boolean;
-    constructor constructor~39(interchangeContext~3?: InterchangeContext?): JsonTextProducer {
+    constructor constructor~40(interchangeContext~3?: InterchangeContext?): JsonTextProducer {
       let interchangeContext~4: InterchangeContext = (coalesce(interchangeContext~3, (upcast(instance)): InterchangeContext)): InterchangeContext;
       this.interchangeContext~2 = interchangeContext~4;
       this.buffer~3 = new constructor~3();
@@ -1392,7 +1512,7 @@ module json in "json" {
       if (this.wellFormed && (%Int32.eq(this.stack.length~2(), 1) && %Int32.eq(this.state(), JSON_STATE_ONE_VALUE))) {
         return this.buffer~3.toString();
       } else {
-        (throw(new constructor~27("expected one JSON value"))^): Void;
+        (throw(new constructor~28("expected one JSON value"))^): Void;
       }
     }
   }
@@ -1403,7 +1523,7 @@ module json in "json" {
     get interchangeContext~5(): InterchangeContext {
       return (upcast(instance)): InterchangeContext;
     }
-    constructor constructor~40(): JsonSyntaxTreeProducer {
+    constructor constructor~41(): JsonSyntaxTreeProducer {
       this.stack~2 = new constructor<ListBuilder<JsonSyntaxTree>>();
       this.stack~2.add(new constructor<JsonSyntaxTree>(), omitted);
       this.error = (null): String?;
@@ -1424,15 +1544,15 @@ module json in "json" {
       let m: MapBuilder<String, List<JsonSyntaxTree>> = new constructor~5<String, List<JsonSyntaxTree>>();
       var multis: MapBuilder<String, ListBuilder<JsonSyntaxTree>>? = (null): MapBuilder<String, ListBuilder<JsonSyntaxTree>>?;
       {
-        var i~12: Int32 = 0;
+        var i~16: Int32 = 0;
         var n: Int32 = %Int32.bitAnd(ls.length~2(), %Int32.neg(2));
-        ~loop~18: while (%Int32.lt(i~12, n)) {
-          let keyTree: JsonSyntaxTree = ls.get~2((value { let t: Int32 = i~12; i~12 = %Int32.add(t, 1); t }): Int32);
+        ~loop~22: while (%Int32.lt(i~16, n)) {
+          let keyTree: JsonSyntaxTree = ls.get~2((value { let t: Int32 = i~16; i~16 = %Int32.add(t, 1); t }): Int32);
           if (%Boolean.not(is(keyTree, JsonString))) {
-            break ~loop~18;
+            break ~loop~22;
           }
           let key~4: String = ((downcast(keyTree)): JsonString).content~3;
-          let value~8: JsonSyntaxTree = ls.get~2((value { let t~2: Int32 = i~12; i~12 = %Int32.add(t~2, 1); t~2 }): Int32);
+          let value~8: JsonSyntaxTree = ls.get~2((value { let t~2: Int32 = i~16; i~16 = %Int32.add(t~2, 1); t~2 }): Int32);
           if (m.has(key~4)) {
             if (isNull(multis)) {
               multis = (asNullable(new constructor~5<String, ListBuilder<JsonSyntaxTree>>())): MapBuilder<String, ListBuilder<JsonSyntaxTree>>?;
@@ -1453,17 +1573,17 @@ module json in "json" {
           let ~list~2: List<Pair<String, ListBuilder<JsonSyntaxTree>>> = ((nonNull(multis~2)): MapBuilder<String, ListBuilder<JsonSyntaxTree>>).toList~2();
           let ~length~3: Int32 = ~list~2.length();
           var ~i~3: Int32 = 0;
-          ~loop~19: while (%Int32.lt(~i~3, ~length~3)) {
+          ~loop~23: while (%Int32.lt(~i~3, ~length~3)) {
             let entry: Pair<String, ListBuilder<JsonSyntaxTree>> = ~list~2.get(~i~3);
             ~i~3 = %Int32.add(~i~3, 1);
             m.set~2(entry.key, entry.value.toList());
           }
         }
       }
-      this.storeValue((upcast(new constructor~30(m.toMap()))): JsonSyntaxTree);
+      this.storeValue((upcast(new constructor~31(m.toMap()))): JsonSyntaxTree);
     }
     method objectKey~3(key~5: String): Void {
-      this.storeValue((upcast(new constructor~34(key~5))): JsonSyntaxTree);
+      this.storeValue((upcast(new constructor~35(key~5))): JsonSyntaxTree);
     }
     method startArray~3(): Void {
       this.stack~2.add(new constructor<JsonSyntaxTree>(), omitted);
@@ -1473,36 +1593,36 @@ module json in "json" {
         return;
       }
       let ls~2: ListBuilder<JsonSyntaxTree> = this.stack~2.removeLast();
-      this.storeValue((upcast(new constructor~31(ls~2.toList()))): JsonSyntaxTree);
+      this.storeValue((upcast(new constructor~32(ls~2.toList()))): JsonSyntaxTree);
     }
     method nullValue~3(): Void {
-      this.storeValue((upcast(new constructor~33())): JsonSyntaxTree);
+      this.storeValue((upcast(new constructor~34())): JsonSyntaxTree);
     }
     method booleanValue~3(x~14: Boolean): Void {
-      this.storeValue((upcast(new constructor~32(x~14))): JsonSyntaxTree);
+      this.storeValue((upcast(new constructor~33(x~14))): JsonSyntaxTree);
     }
     method int32Value~3(x~15: Int32): Void {
-      this.storeValue((upcast(new constructor~35(x~15))): JsonSyntaxTree);
+      this.storeValue((upcast(new constructor~36(x~15))): JsonSyntaxTree);
     }
     method int64Value~3(x~16: Int64): Void {
-      this.storeValue((upcast(new constructor~36(x~16))): JsonSyntaxTree);
+      this.storeValue((upcast(new constructor~37(x~16))): JsonSyntaxTree);
     }
     method float64Value~3(x~17: Float64): Void {
-      this.storeValue((upcast(new constructor~37(x~17))): JsonSyntaxTree);
+      this.storeValue((upcast(new constructor~38(x~17))): JsonSyntaxTree);
     }
     method numericTokenValue~3(x~18: String): Void {
-      this.storeValue((upcast(new constructor~38(x~18))): JsonSyntaxTree);
+      this.storeValue((upcast(new constructor~39(x~18))): JsonSyntaxTree);
     }
     method stringValue~3(x~19: String): Void {
-      this.storeValue((upcast(new constructor~34(x~19))): JsonSyntaxTree);
+      this.storeValue((upcast(new constructor~35(x~19))): JsonSyntaxTree);
     }
     method toJsonSyntaxTree(): JsonSyntaxTree throws JsonSyntaxError {
       let error~2: String? = this.error;
       if (%Boolean.not(isNull(error~2))) {
-        (throw(new constructor~27((nonNull(error~2)): String))^): Void;
+        (throw(new constructor~28((nonNull(error~2)): String))^): Void;
       }
       if (%Boolean.not(%Int32.eq(this.stack~2.length~2(), 1)) || %Boolean.not(%Int32.eq(this.stack~2.get~2(0).length~2(), 1))) {
-        (throw(new constructor~27("expected one JSON value"))^): Void;
+        (throw(new constructor~28("expected one JSON value"))^): Void;
       }
       return this.stack~2.get~2(0).get~2(0);
     }
@@ -1529,29 +1649,29 @@ module json in "json" {
     }
   }
 
-  fn expectedTokenError(sourceText: String, i~13: StringIndex, out~7: JsonProducer, shortExplanation: String): Void {
-    let gotten: String = (if (sourceText.hasIndex(i~13)) "" else ", but got end-of-file"): String;
+  fn expectedTokenError(sourceText: String, i~17: StringIndex, out~7: JsonProducer, shortExplanation: String): Void {
+    let gotten: String = (if (sourceText.hasIndex(i~17)) "" else ", but got end-of-file"): String;
     storeJsonError(out~7, %String.cat(%String.cat("Expected ", shortExplanation), gotten));
   }
 
-  fn skipJsonSpaces(sourceText~2: String, var i~14: StringIndex): StringIndex {
-    ~loop~20: while (sourceText~2.hasIndex(i~14)) {
+  fn skipJsonSpaces(sourceText~2: String, var i~18: StringIndex): StringIndex {
+    ~loop~24: while (sourceText~2.hasIndex(i~18)) {
       {
-        let subject~5: Int32 = sourceText~2.get~4(i~14);
+        let subject~5: Int32 = sourceText~2.get~4(i~18);
         if (%Int32.eq(subject~5, 9) || (%Int32.eq(subject~5, 10) || (%Int32.eq(subject~5, 13) || %Int32.eq(subject~5, 32)))) {} else {
-          break ~loop~20;
+          break ~loop~24;
         }
       }
-      i~14 = sourceText~2.next(i~14);
+      i~18 = sourceText~2.next(i~18);
     }
-    return i~14;
+    return i~18;
   }
 
   fn decodeHexUnsigned(sourceText~3: String, start: StringIndex, limit: StringIndex): Int32 {
     var n~2: Int32 = 0;
-    var i~15: StringIndex = start;
-    ~loop~21: while (%Int32.lt(((upcast(i~15)): StringIndexOption).compareTo((upcast(limit)): StringIndexOption), 0)) {
-      let cp~3: Int32 = sourceText~3.get~4(i~15);
+    var i~19: StringIndex = start;
+    ~loop~25: while (%Int32.lt(((upcast(i~19)): StringIndexOption).compareTo((upcast(limit)): StringIndexOption), 0)) {
+      let cp~3: Int32 = sourceText~3.get~4(i~19);
       var digit: Int32;
       if (%Int32.le(48, cp~3) && %Int32.le(cp~3, 57)) {
         digit = %Int32.sub(cp~3, 48);
@@ -1563,25 +1683,25 @@ module json in "json" {
         return %Int32.neg(1);
       }
       n~2 = %Int32.add(%Int32.mul(n~2, 16), digit);
-      i~15 = sourceText~3.next(i~15);
+      i~19 = sourceText~3.next(i~19);
     }
     return n~2;
   }
 
-  fn parseJsonStringTo(sourceText~4: String, var i~16: StringIndex, sb: StringBuilder, errOut: JsonProducer): StringIndexOption {
-    if (%Boolean.not(sourceText~4.hasIndex(i~16)) || %Boolean.not(%Int32.eq(sourceText~4.get~4(i~16), 34))) {
-      expectedTokenError(sourceText~4, i~16, errOut, "\"");
+  fn parseJsonStringTo(sourceText~4: String, var i~20: StringIndex, sb: StringBuilder, errOut: JsonProducer): StringIndexOption {
+    if (%Boolean.not(sourceText~4.hasIndex(i~20)) || %Boolean.not(%Int32.eq(sourceText~4.get~4(i~20), 34))) {
+      expectedTokenError(sourceText~4, i~20, errOut, "\"");
       return (upcast(none)): StringIndexOption;
     }
-    i~16 = sourceText~4.next(i~16);
+    i~20 = sourceText~4.next(i~20);
     var leadSurrogate: Int32 = %Int32.neg(1);
-    var consumed: StringIndex = i~16;
-    ~loop~22: while (sourceText~4.hasIndex(i~16)) {
-      let cp~4: Int32 = sourceText~4.get~4(i~16);
+    var consumed: StringIndex = i~20;
+    ~loop~26: while (sourceText~4.hasIndex(i~20)) {
+      let cp~4: Int32 = sourceText~4.get~4(i~20);
       if (%Int32.eq(cp~4, 34)) {
-        break ~loop~22;
+        break ~loop~26;
       }
-      var iNext: StringIndex = sourceText~4.next(i~16);
+      var iNext: StringIndex = sourceText~4.next(i~20);
       let end~4: StringIndex = sourceText~4.end();
       var needToFlush: Boolean = false;
       var decodedCp: Int32;
@@ -1630,7 +1750,7 @@ module json in "json" {
         needToFlush = true;
       }
       if (needToFlush) {
-        sb.appendBetween(sourceText~4, consumed, i~16);
+        sb.appendBetween(sourceText~4, consumed, i~20);
         if (%Int32.ge(leadSurrogate, 0)) {
           (orelse(sb.appendCodePoint(leadSurrogate)^, (panic()): Void)): Void;
         }
@@ -1642,33 +1762,33 @@ module json in "json" {
         }
         consumed = iNext;
       }
-      i~16 = iNext;
+      i~20 = iNext;
     }
-    if (%Boolean.not(sourceText~4.hasIndex(i~16)) || %Boolean.not(%Int32.eq(sourceText~4.get~4(i~16), 34))) {
-      expectedTokenError(sourceText~4, i~16, errOut, "\"");
+    if (%Boolean.not(sourceText~4.hasIndex(i~20)) || %Boolean.not(%Int32.eq(sourceText~4.get~4(i~20), 34))) {
+      expectedTokenError(sourceText~4, i~20, errOut, "\"");
       return (upcast(none)): StringIndexOption;
     } else {
       if (%Int32.ge(leadSurrogate, 0)) {
         (orelse(sb.appendCodePoint(leadSurrogate)^, (panic()): Void)): Void;
       } else {
-        sb.appendBetween(sourceText~4, consumed, i~16);
+        sb.appendBetween(sourceText~4, consumed, i~20);
       }
-      i~16 = sourceText~4.next(i~16);
-      return (upcast(i~16)): StringIndexOption;
+      i~20 = sourceText~4.next(i~20);
+      return (upcast(i~20)): StringIndexOption;
     }
   }
 
-  fn parseJsonObject(sourceText~5: String, var i~17: StringIndex, out~8: JsonProducer): StringIndexOption {
-    (value { if (%Boolean.not(sourceText~5.hasIndex(i~17)) || %Boolean.not(%Int32.eq(sourceText~5.get~4(i~17), 123))) { expectedTokenError(sourceText~5, i~17, out~8, "'{'"); return (upcast(none)): StringIndexOption; } out~8.startObject(); i~17 = skipJsonSpaces(sourceText~5, sourceText~5.next(i~17)); if (sourceText~5.hasIndex(i~17) && %Boolean.not(%Int32.eq(sourceText~5.get~4(i~17), 125))) { ~loop~23: while (true) { let keyBuffer: StringBuilder = new constructor~3(); let afterKey: StringIndexOption = parseJsonStringTo(sourceText~5, i~17, keyBuffer, out~8); if (%Boolean.not(is(afterKey, StringIndex))) { return (upcast(none)): StringIndexOption; } out~8.objectKey(keyBuffer.toString()); i~17 = skipJsonSpaces(sourceText~5, (as(afterKey)): StringIndex); if (sourceText~5.hasIndex(i~17) && %Int32.eq(sourceText~5.get~4(i~17), 58)) { i~17 = sourceText~5.next(i~17); let afterPropertyValue: StringIndexOption = parseJsonValue(sourceText~5, i~17, out~8); if (%Boolean.not(is(afterPropertyValue, StringIndex))) { return (upcast(none)): StringIndexOption; } i~17 = (as(afterPropertyValue)): StringIndex; } else { expectedTokenError(sourceText~5, i~17, out~8, "':'"); return (upcast(none)): StringIndexOption; } i~17 = skipJsonSpaces(sourceText~5, i~17); if (sourceText~5.hasIndex(i~17) && %Int32.eq(sourceText~5.get~4(i~17), 44)) { i~17 = skipJsonSpaces(sourceText~5, sourceText~5.next(i~17)); continue ~loop~23; } else { break ~loop~23; } } } if (sourceText~5.hasIndex(i~17) && %Int32.eq(sourceText~5.get~4(i~17), 125)) { out~8.endObject(); return (upcast(sourceText~5.next(i~17))): StringIndexOption; } else { expectedTokenError(sourceText~5, i~17, out~8, "'}'"); return (upcast(none)): StringIndexOption; } void }): Void;
+  fn parseJsonObject(sourceText~5: String, var i~21: StringIndex, out~8: JsonProducer): StringIndexOption {
+    (value { if (%Boolean.not(sourceText~5.hasIndex(i~21)) || %Boolean.not(%Int32.eq(sourceText~5.get~4(i~21), 123))) { expectedTokenError(sourceText~5, i~21, out~8, "'{'"); return (upcast(none)): StringIndexOption; } out~8.startObject(); i~21 = skipJsonSpaces(sourceText~5, sourceText~5.next(i~21)); if (sourceText~5.hasIndex(i~21) && %Boolean.not(%Int32.eq(sourceText~5.get~4(i~21), 125))) { ~loop~27: while (true) { let keyBuffer: StringBuilder = new constructor~3(); let afterKey: StringIndexOption = parseJsonStringTo(sourceText~5, i~21, keyBuffer, out~8); if (%Boolean.not(is(afterKey, StringIndex))) { return (upcast(none)): StringIndexOption; } out~8.objectKey(keyBuffer.toString()); i~21 = skipJsonSpaces(sourceText~5, (as(afterKey)): StringIndex); if (sourceText~5.hasIndex(i~21) && %Int32.eq(sourceText~5.get~4(i~21), 58)) { i~21 = sourceText~5.next(i~21); let afterPropertyValue: StringIndexOption = parseJsonValue(sourceText~5, i~21, out~8); if (%Boolean.not(is(afterPropertyValue, StringIndex))) { return (upcast(none)): StringIndexOption; } i~21 = (as(afterPropertyValue)): StringIndex; } else { expectedTokenError(sourceText~5, i~21, out~8, "':'"); return (upcast(none)): StringIndexOption; } i~21 = skipJsonSpaces(sourceText~5, i~21); if (sourceText~5.hasIndex(i~21) && %Int32.eq(sourceText~5.get~4(i~21), 44)) { i~21 = skipJsonSpaces(sourceText~5, sourceText~5.next(i~21)); continue ~loop~27; } else { break ~loop~27; } } } if (sourceText~5.hasIndex(i~21) && %Int32.eq(sourceText~5.get~4(i~21), 125)) { out~8.endObject(); return (upcast(sourceText~5.next(i~21))): StringIndexOption; } else { expectedTokenError(sourceText~5, i~21, out~8, "'}'"); return (upcast(none)): StringIndexOption; } void }): Void;
   }
 
-  fn parseJsonArray(sourceText~6: String, var i~18: StringIndex, out~9: JsonProducer): StringIndexOption {
-    (value { if (%Boolean.not(sourceText~6.hasIndex(i~18)) || %Boolean.not(%Int32.eq(sourceText~6.get~4(i~18), 91))) { expectedTokenError(sourceText~6, i~18, out~9, "'['"); return (upcast(none)): StringIndexOption; } out~9.startArray(); i~18 = skipJsonSpaces(sourceText~6, sourceText~6.next(i~18)); if (sourceText~6.hasIndex(i~18) && %Boolean.not(%Int32.eq(sourceText~6.get~4(i~18), 93))) { ~loop~24: while (true) { let afterElementValue: StringIndexOption = parseJsonValue(sourceText~6, i~18, out~9); if (%Boolean.not(is(afterElementValue, StringIndex))) { return (upcast(none)): StringIndexOption; } i~18 = (as(afterElementValue)): StringIndex; i~18 = skipJsonSpaces(sourceText~6, i~18); if (sourceText~6.hasIndex(i~18) && %Int32.eq(sourceText~6.get~4(i~18), 44)) { i~18 = skipJsonSpaces(sourceText~6, sourceText~6.next(i~18)); continue ~loop~24; } else { break ~loop~24; } } } if (sourceText~6.hasIndex(i~18) && %Int32.eq(sourceText~6.get~4(i~18), 93)) { out~9.endArray(); return (upcast(sourceText~6.next(i~18))): StringIndexOption; } else { expectedTokenError(sourceText~6, i~18, out~9, "']'"); return (upcast(none)): StringIndexOption; } void }): Void;
+  fn parseJsonArray(sourceText~6: String, var i~22: StringIndex, out~9: JsonProducer): StringIndexOption {
+    (value { if (%Boolean.not(sourceText~6.hasIndex(i~22)) || %Boolean.not(%Int32.eq(sourceText~6.get~4(i~22), 91))) { expectedTokenError(sourceText~6, i~22, out~9, "'['"); return (upcast(none)): StringIndexOption; } out~9.startArray(); i~22 = skipJsonSpaces(sourceText~6, sourceText~6.next(i~22)); if (sourceText~6.hasIndex(i~22) && %Boolean.not(%Int32.eq(sourceText~6.get~4(i~22), 93))) { ~loop~28: while (true) { let afterElementValue: StringIndexOption = parseJsonValue(sourceText~6, i~22, out~9); if (%Boolean.not(is(afterElementValue, StringIndex))) { return (upcast(none)): StringIndexOption; } i~22 = (as(afterElementValue)): StringIndex; i~22 = skipJsonSpaces(sourceText~6, i~22); if (sourceText~6.hasIndex(i~22) && %Int32.eq(sourceText~6.get~4(i~22), 44)) { i~22 = skipJsonSpaces(sourceText~6, sourceText~6.next(i~22)); continue ~loop~28; } else { break ~loop~28; } } } if (sourceText~6.hasIndex(i~22) && %Int32.eq(sourceText~6.get~4(i~22), 93)) { out~9.endArray(); return (upcast(sourceText~6.next(i~22))): StringIndexOption; } else { expectedTokenError(sourceText~6, i~22, out~9, "']'"); return (upcast(none)): StringIndexOption; } void }): Void;
   }
 
-  fn parseJsonString(sourceText~7: String, var i~19: StringIndex, out~10: JsonProducer): StringIndexOption {
+  fn parseJsonString(sourceText~7: String, var i~23: StringIndex, out~10: JsonProducer): StringIndexOption {
     let sb~2: StringBuilder = new constructor~3();
-    let after: StringIndexOption = parseJsonStringTo(sourceText~7, i~19, sb~2, out~10);
+    let after: StringIndexOption = parseJsonStringTo(sourceText~7, i~23, sb~2, out~10);
     if (is(after, StringIndex)) {
       out~10.stringValue(sb~2.toString());
     }
@@ -1676,23 +1796,23 @@ module json in "json" {
   }
 
   fn afterSubstring(string: String, inString: StringIndex, substring: String): StringIndexOption {
-    var i~20: StringIndex = inString;
+    var i~24: StringIndex = inString;
     var j: StringIndex = begin;
-    ~loop~25: while (substring.hasIndex(j)) {
-      if (%Boolean.not(string.hasIndex(i~20))) {
+    ~loop~29: while (substring.hasIndex(j)) {
+      if (%Boolean.not(string.hasIndex(i~24))) {
         return (upcast(none)): StringIndexOption;
       }
-      if (%Boolean.not(%Int32.eq(string.get~4(i~20), substring.get~4(j)))) {
+      if (%Boolean.not(%Int32.eq(string.get~4(i~24), substring.get~4(j)))) {
         return (upcast(none)): StringIndexOption;
       }
-      i~20 = string.next(i~20);
+      i~24 = string.next(i~24);
       j = substring.next(j);
     }
-    return (upcast(i~20)): StringIndexOption;
+    return (upcast(i~24)): StringIndexOption;
   }
 
-  fn parseJsonBoolean(sourceText~8: String, var i~21: StringIndex, out~11: JsonProducer): StringIndexOption {
-    let ch0: Int32 = (if (sourceText~8.hasIndex(i~21)) sourceText~8.get~4(i~21) else 0): Int32;
+  fn parseJsonBoolean(sourceText~8: String, var i~25: StringIndex, out~11: JsonProducer): StringIndexOption {
+    let ch0: Int32 = (if (sourceText~8.hasIndex(i~25)) sourceText~8.get~4(i~25) else 0): Int32;
     let end~5: StringIndex = sourceText~8.end();
     let keyword: String?;
     let n~3: Int32;
@@ -1709,71 +1829,71 @@ module json in "json" {
       }
     }
     if (%Boolean.not(isNull(keyword))) {
-      if (sourceText~8.hasAtLeast(i~21, end~5, n~3)) {
-        let after~2: StringIndexOption = afterSubstring(sourceText~8, i~21, (nonNull(keyword)): String);
+      if (sourceText~8.hasAtLeast(i~25, end~5, n~3)) {
+        let after~2: StringIndexOption = afterSubstring(sourceText~8, i~25, (nonNull(keyword)): String);
         if (is(after~2, StringIndex)) {
           out~11.booleanValue(%Int32.eq(n~3, 4));
           return after~2;
         }
       }
     }
-    expectedTokenError(sourceText~8, i~21, out~11, "`false` or `true`");
+    expectedTokenError(sourceText~8, i~25, out~11, "`false` or `true`");
     return (upcast(none)): StringIndexOption;
   }
 
-  fn parseJsonNull(sourceText~9: String, i~22: StringIndex, out~12: JsonProducer): StringIndexOption {
-    let after~3: StringIndexOption = afterSubstring(sourceText~9, i~22, "null");
+  fn parseJsonNull(sourceText~9: String, i~26: StringIndex, out~12: JsonProducer): StringIndexOption {
+    let after~3: StringIndexOption = afterSubstring(sourceText~9, i~26, "null");
     if (is(after~3, StringIndex)) {
       out~12.nullValue();
       return after~3;
     }
-    expectedTokenError(sourceText~9, i~22, out~12, "`null`");
+    expectedTokenError(sourceText~9, i~26, out~12, "`null`");
     return (upcast(none)): StringIndexOption;
   }
 
   let minInt64: Int64;
 
-  fn parseJsonNumber(sourceText~10: String, var i~23: StringIndex, out~13: JsonProducer): StringIndexOption {
-    (orelse((value { var isNegative: Boolean = false; let startOfNumber: StringIndex = i~23; if (sourceText~10.hasIndex(i~23) && %Int32.eq(sourceText~10.get~4(i~23), 45)) { isNegative = true; i~23 = sourceText~10.next(i~23); } let digit0~2: Int32 = (if (sourceText~10.hasIndex(i~23)) sourceText~10.get~4(i~23) else %Int32.neg(1)): Int32; if (%Int32.lt(digit0~2, 48) || %Int32.lt(57, digit0~2)) { let error~4: String = (if (%Boolean.not(isNegative) && %Boolean.not(%Int32.eq(digit0~2, 46))) "JSON value" else "digit"): String; expectedTokenError(sourceText~10, i~23, out~13, error~4); return (upcast(none)): StringIndexOption; } i~23 = sourceText~10.next(i~23); var nDigits: Int32 = 1; var tentativeFloat64: Float64 = %Int32.sub(digit0~2, 48).toFloat64~2(); var tentativeInt64: Int64 = %Int32.sub(digit0~2, 48).toInt64~2(); var overflowInt64: Boolean = false; if (%Boolean.not(%Int32.eq(48, digit0~2))) { ~loop~26: while (sourceText~10.hasIndex(i~23)) { let possibleDigit: Int32 = sourceText~10.get~4(i~23); if (%Int32.le(48, possibleDigit) && %Int32.le(possibleDigit, 57)) { i~23 = sourceText~10.next(i~23); nDigits = %Int32.add(nDigits, 1); let nextDigit: Int32 = %Int32.sub(possibleDigit, 48); tentativeFloat64 = %Float64.add(%Float64.mul(tentativeFloat64, 10.0), nextDigit.toFloat64~2()); let oldInt64: Int64 = tentativeInt64; tentativeInt64 = %Int64.add(%Int64.mul(tentativeInt64, 10i64), nextDigit.toInt64~2()); if (%Int64.lt(tentativeInt64, oldInt64)) { if (%Int64.eq(%Int64.sub(minInt64, oldInt64), %Int64.neg(nextDigit.toInt64~2())) && (isNegative && %Int64.gt(oldInt64, 0i64))) {} else { overflowInt64 = true; } } } else { break ~loop~26; } } } var nDigitsAfterPoint: Int32 = 0; if (sourceText~10.hasIndex(i~23) && %Int32.eq(46, sourceText~10.get~4(i~23))) { i~23 = sourceText~10.next(i~23); let afterPoint: StringIndex = i~23; ~loop~27: while (sourceText~10.hasIndex(i~23)) { let possibleDigit~2: Int32 = sourceText~10.get~4(i~23); if (%Int32.le(48, possibleDigit~2) && %Int32.le(possibleDigit~2, 57)) { i~23 = sourceText~10.next(i~23); nDigits = %Int32.add(nDigits, 1); nDigitsAfterPoint = %Int32.add(nDigitsAfterPoint, 1); tentativeFloat64 = %Float64.add(%Float64.mul(tentativeFloat64, 10.0), %Int32.sub(possibleDigit~2, 48).toFloat64~2()); } else { break ~loop~27; } } if (((upcast(i~23)): StringIndexOption).eq((upcast(afterPoint)): StringIndexOption)) { expectedTokenError(sourceText~10, i~23, out~13, "digit"); return (upcast(none)): StringIndexOption; } } var nExponentDigits: Int32 = 0; if (sourceText~10.hasIndex(i~23) && %Int32.eq(101, %Int32.bitOr(sourceText~10.get~4(i~23), 32))) { i~23 = sourceText~10.next(i~23); if (%Boolean.not(sourceText~10.hasIndex(i~23))) { expectedTokenError(sourceText~10, i~23, out~13, "sign or digit"); return (upcast(none)): StringIndexOption; } let afterE: Int32 = sourceText~10.get~4(i~23); if (%Int32.eq(afterE, 43) || %Int32.eq(afterE, 45)) { i~23 = sourceText~10.next(i~23); } ~loop~28: while (sourceText~10.hasIndex(i~23)) { let possibleDigit~3: Int32 = sourceText~10.get~4(i~23); if (%Int32.le(48, possibleDigit~3) && %Int32.le(possibleDigit~3, 57)) { i~23 = sourceText~10.next(i~23); nExponentDigits = %Int32.add(nExponentDigits, 1); } else { break ~loop~28; } } if (%Int32.eq(nExponentDigits, 0)) { expectedTokenError(sourceText~10, i~23, out~13, "exponent digit"); return (upcast(none)): StringIndexOption; } } let afterExponent: StringIndex = i~23; if (%Int32.eq(nExponentDigits, 0) && (%Int32.eq(nDigitsAfterPoint, 0) && %Boolean.not(overflowInt64))) { let value~9: Int64 = (if (isNegative) %Int64.neg(tentativeInt64) else tentativeInt64): Int64; if (%Int64.le(%Int64.neg(2147483648i64), value~9) && %Int64.le(value~9, 2147483647i64)) { out~13.int32Value(value~9.toInt32Unsafe()); } else { out~13.int64Value(value~9); } return (upcast(i~23)): StringIndexOption; } let numericTokenString: String = sourceText~10.slice(startOfNumber, i~23); var doubleValue: Float64 = nan; if (%Boolean.not(%Int32.eq(nExponentDigits, 0)) || %Boolean.not(%Int32.eq(nDigitsAfterPoint, 0))) { doubleValue = (orelse(numericTokenString.toFloat64()^, nan)): Float64; } if (%Boolean.not(%Float64.eq(doubleValue, %Float64.neg(inf))) && (%Boolean.not(%Float64.eq(doubleValue, inf)) && %Boolean.not(%Float64.eq(doubleValue, nan)))) { out~13.float64Value(doubleValue); } else { out~13.numericTokenValue(numericTokenString); } return (upcast(i~23)): StringIndexOption; void }): Void, (panic()): Void)): Void;
+  fn parseJsonNumber(sourceText~10: String, var i~27: StringIndex, out~13: JsonProducer): StringIndexOption {
+    (orelse((value { var isNegative: Boolean = false; let startOfNumber: StringIndex = i~27; if (sourceText~10.hasIndex(i~27) && %Int32.eq(sourceText~10.get~4(i~27), 45)) { isNegative = true; i~27 = sourceText~10.next(i~27); } let digit0~2: Int32 = (if (sourceText~10.hasIndex(i~27)) sourceText~10.get~4(i~27) else %Int32.neg(1)): Int32; if (%Int32.lt(digit0~2, 48) || %Int32.lt(57, digit0~2)) { let error~4: String = (if (%Boolean.not(isNegative) && %Boolean.not(%Int32.eq(digit0~2, 46))) "JSON value" else "digit"): String; expectedTokenError(sourceText~10, i~27, out~13, error~4); return (upcast(none)): StringIndexOption; } i~27 = sourceText~10.next(i~27); var nDigits: Int32 = 1; var tentativeFloat64: Float64 = %Int32.sub(digit0~2, 48).toFloat64~2(); var tentativeInt64: Int64 = %Int32.sub(digit0~2, 48).toInt64~2(); var overflowInt64: Boolean = false; if (%Boolean.not(%Int32.eq(48, digit0~2))) { ~loop~30: while (sourceText~10.hasIndex(i~27)) { let possibleDigit: Int32 = sourceText~10.get~4(i~27); if (%Int32.le(48, possibleDigit) && %Int32.le(possibleDigit, 57)) { i~27 = sourceText~10.next(i~27); nDigits = %Int32.add(nDigits, 1); let nextDigit: Int32 = %Int32.sub(possibleDigit, 48); tentativeFloat64 = %Float64.add(%Float64.mul(tentativeFloat64, 10.0), nextDigit.toFloat64~2()); let oldInt64: Int64 = tentativeInt64; tentativeInt64 = %Int64.add(%Int64.mul(tentativeInt64, 10i64), nextDigit.toInt64~2()); if (%Int64.lt(tentativeInt64, oldInt64)) { if (%Int64.eq(%Int64.sub(minInt64, oldInt64), %Int64.neg(nextDigit.toInt64~2())) && (isNegative && %Int64.gt(oldInt64, 0i64))) {} else { overflowInt64 = true; } } } else { break ~loop~30; } } } var nDigitsAfterPoint: Int32 = 0; if (sourceText~10.hasIndex(i~27) && %Int32.eq(46, sourceText~10.get~4(i~27))) { i~27 = sourceText~10.next(i~27); let afterPoint: StringIndex = i~27; ~loop~31: while (sourceText~10.hasIndex(i~27)) { let possibleDigit~2: Int32 = sourceText~10.get~4(i~27); if (%Int32.le(48, possibleDigit~2) && %Int32.le(possibleDigit~2, 57)) { i~27 = sourceText~10.next(i~27); nDigits = %Int32.add(nDigits, 1); nDigitsAfterPoint = %Int32.add(nDigitsAfterPoint, 1); tentativeFloat64 = %Float64.add(%Float64.mul(tentativeFloat64, 10.0), %Int32.sub(possibleDigit~2, 48).toFloat64~2()); } else { break ~loop~31; } } if (((upcast(i~27)): StringIndexOption).eq((upcast(afterPoint)): StringIndexOption)) { expectedTokenError(sourceText~10, i~27, out~13, "digit"); return (upcast(none)): StringIndexOption; } } var nExponentDigits: Int32 = 0; if (sourceText~10.hasIndex(i~27) && %Int32.eq(101, %Int32.bitOr(sourceText~10.get~4(i~27), 32))) { i~27 = sourceText~10.next(i~27); if (%Boolean.not(sourceText~10.hasIndex(i~27))) { expectedTokenError(sourceText~10, i~27, out~13, "sign or digit"); return (upcast(none)): StringIndexOption; } let afterE: Int32 = sourceText~10.get~4(i~27); if (%Int32.eq(afterE, 43) || %Int32.eq(afterE, 45)) { i~27 = sourceText~10.next(i~27); } ~loop~32: while (sourceText~10.hasIndex(i~27)) { let possibleDigit~3: Int32 = sourceText~10.get~4(i~27); if (%Int32.le(48, possibleDigit~3) && %Int32.le(possibleDigit~3, 57)) { i~27 = sourceText~10.next(i~27); nExponentDigits = %Int32.add(nExponentDigits, 1); } else { break ~loop~32; } } if (%Int32.eq(nExponentDigits, 0)) { expectedTokenError(sourceText~10, i~27, out~13, "exponent digit"); return (upcast(none)): StringIndexOption; } } let afterExponent: StringIndex = i~27; if (%Int32.eq(nExponentDigits, 0) && (%Int32.eq(nDigitsAfterPoint, 0) && %Boolean.not(overflowInt64))) { let value~9: Int64 = (if (isNegative) %Int64.neg(tentativeInt64) else tentativeInt64): Int64; if (%Int64.le(%Int64.neg(2147483648i64), value~9) && %Int64.le(value~9, 2147483647i64)) { out~13.int32Value(value~9.toInt32Unsafe()); } else { out~13.int64Value(value~9); } return (upcast(i~27)): StringIndexOption; } let numericTokenString: String = sourceText~10.slice(startOfNumber, i~27); var doubleValue: Float64 = nan; if (%Boolean.not(%Int32.eq(nExponentDigits, 0)) || %Boolean.not(%Int32.eq(nDigitsAfterPoint, 0))) { doubleValue = (orelse(numericTokenString.toFloat64()^, nan)): Float64; } if (%Boolean.not(%Float64.eq(doubleValue, %Float64.neg(inf))) && (%Boolean.not(%Float64.eq(doubleValue, inf)) && %Boolean.not(%Float64.eq(doubleValue, nan)))) { out~13.float64Value(doubleValue); } else { out~13.numericTokenValue(numericTokenString); } return (upcast(i~27)): StringIndexOption; void }): Void, (panic()): Void)): Void;
   }
 
-  fn parseJsonValue(sourceText~11: String, var i~24: StringIndex, out~14: JsonProducer): StringIndexOption {
-    i~24 = skipJsonSpaces(sourceText~11, i~24);
-    if (%Boolean.not(sourceText~11.hasIndex(i~24))) {
-      expectedTokenError(sourceText~11, i~24, out~14, "JSON value");
+  fn parseJsonValue(sourceText~11: String, var i~28: StringIndex, out~14: JsonProducer): StringIndexOption {
+    i~28 = skipJsonSpaces(sourceText~11, i~28);
+    if (%Boolean.not(sourceText~11.hasIndex(i~28))) {
+      expectedTokenError(sourceText~11, i~28, out~14, "JSON value");
       return (upcast(none)): StringIndexOption;
     }
     {
-      let subject~6: Int32 = sourceText~11.get~4(i~24);
+      let subject~6: Int32 = sourceText~11.get~4(i~28);
       if (%Int32.eq(subject~6, 123)) {
-        return parseJsonObject(sourceText~11, i~24, out~14);
+        return parseJsonObject(sourceText~11, i~28, out~14);
       } else if (%Int32.eq(subject~6, 91)) {
-        return parseJsonArray(sourceText~11, i~24, out~14);
+        return parseJsonArray(sourceText~11, i~28, out~14);
       } else if (%Int32.eq(subject~6, 34)) {
-        return parseJsonString(sourceText~11, i~24, out~14);
+        return parseJsonString(sourceText~11, i~28, out~14);
       } else if (%Int32.eq(subject~6, 116) || %Int32.eq(subject~6, 102)) {
-        return parseJsonBoolean(sourceText~11, i~24, out~14);
+        return parseJsonBoolean(sourceText~11, i~28, out~14);
       } else if (%Int32.eq(subject~6, 110)) {
-        return parseJsonNull(sourceText~11, i~24, out~14);
+        return parseJsonNull(sourceText~11, i~28, out~14);
       } else {
-        return parseJsonNumber(sourceText~11, i~24, out~14);
+        return parseJsonNumber(sourceText~11, i~28, out~14);
       }
     }
   }
 
   export fn parseJsonToProducer(sourceText~12: String, out~15: JsonProducer): Void {
-    var i~25: StringIndex = begin;
-    let afterValue: StringIndexOption = parseJsonValue(sourceText~12, i~25, out~15);
+    var i~29: StringIndex = begin;
+    let afterValue: StringIndexOption = parseJsonValue(sourceText~12, i~29, out~15);
     if (is(afterValue, StringIndex)) {
-      i~25 = skipJsonSpaces(sourceText~12, (downcast(afterValue)): StringIndex);
-      if (sourceText~12.hasIndex(i~25) && %Boolean.not(isNull(out~15.parseErrorReceiver()))) {
+      i~29 = skipJsonSpaces(sourceText~12, (downcast(afterValue)): StringIndex);
+      if (sourceText~12.hasIndex(i~29) && %Boolean.not(isNull(out~15.parseErrorReceiver()))) {
         storeJsonError(out~15, "Extraneous JSON after the value");
       }
     }
   }
 
   export fn parseJson(sourceText~13: String): JsonSyntaxTree throws JsonSyntaxError {
-    let p~11: JsonSyntaxTreeProducer = new constructor~40();
+    let p~11: JsonSyntaxTreeProducer = new constructor~41();
     parseJsonToProducer(sourceText~13, (upcast(p~11)): JsonProducer);
     return p~11.toJsonSyntaxTree()^;
   }
@@ -1784,11 +1904,11 @@ module json in "json" {
   }
 
   fn shapeError(wanted: String): JsonShapeError {
-    return new constructor~28(%String.cat("expected ", wanted));
+    return new constructor~29(%String.cat("expected ", wanted));
   }
 
   class BooleanJsonAdapter extends JsonAdapter<Boolean> {
-    constructor constructor~41(): BooleanJsonAdapter {}
+    constructor constructor~42(): BooleanJsonAdapter {}
     method encodeToJson~2(x~21: Boolean, p~13: JsonProducer): Void {
       p~13.booleanValue(x~21);
     }
@@ -1802,17 +1922,17 @@ module json in "json" {
   }
 
   export fn booleanJsonAdapter(): JsonAdapter<Boolean> {
-    return (upcast(new constructor~41())): JsonAdapter<Boolean>;
+    return (upcast(new constructor~42())): JsonAdapter<Boolean>;
   }
 
   class Float64JsonAdapter extends JsonAdapter<Float64> {
-    constructor constructor~42(): Float64JsonAdapter {}
+    constructor constructor~43(): Float64JsonAdapter {}
     method encodeToJson~3(x~22: Float64, p~14: JsonProducer): Void {
       p~14.float64Value(x~22);
     }
     method decodeFromJson~3(t~5: JsonSyntaxTree, ic~3: InterchangeContext): Float64 throws JsonError {
       if (is(t~5, JsonNumeric)) {
-        return (catch(((downcast(t~5)): JsonNumeric).asFloat64()^, ~failure: ParseError, (throw(new constructor~28("expected Float64"), ~failure)^): Float64)): Float64;
+        return (catch(((downcast(t~5)): JsonNumeric).asFloat64()^, ~failure: ParseError, (throw(new constructor~29("expected Float64"), ~failure)^): Float64)): Float64;
       } else {
         (throw(shapeError("Float64"))^): Void;
       }
@@ -1820,17 +1940,17 @@ module json in "json" {
   }
 
   export fn float64JsonAdapter(): JsonAdapter<Float64> {
-    return (upcast(new constructor~42())): JsonAdapter<Float64>;
+    return (upcast(new constructor~43())): JsonAdapter<Float64>;
   }
 
   class Int32JsonAdapter extends JsonAdapter<Int32> {
-    constructor constructor~43(): Int32JsonAdapter {}
+    constructor constructor~44(): Int32JsonAdapter {}
     method encodeToJson~4(x~23: Int32, p~15: JsonProducer): Void {
       p~15.int32Value(x~23);
     }
     method decodeFromJson~4(t~6: JsonSyntaxTree, ic~4: InterchangeContext): Int32 throws JsonError {
       if (is(t~6, JsonNumeric)) {
-        return (catch(((downcast(t~6)): JsonNumeric).asInt32()^, ~failure~2: ParseError, (throw(new constructor~28("expected Int"), ~failure~2)^): Int32)): Int32;
+        return (catch(((downcast(t~6)): JsonNumeric).asInt32()^, ~failure~2: ParseError, (throw(new constructor~29("expected Int"), ~failure~2)^): Int32)): Int32;
       } else {
         (throw(shapeError("Int"))^): Void;
       }
@@ -1838,17 +1958,17 @@ module json in "json" {
   }
 
   export fn int32JsonAdapter(): JsonAdapter<Int32> {
-    return (upcast(new constructor~43())): JsonAdapter<Int32>;
+    return (upcast(new constructor~44())): JsonAdapter<Int32>;
   }
 
   class Int64JsonAdapter extends JsonAdapter<Int64> {
-    constructor constructor~44(): Int64JsonAdapter {}
+    constructor constructor~45(): Int64JsonAdapter {}
     method encodeToJson~5(x~24: Int64, p~16: JsonProducer): Void {
       p~16.int64Value(x~24);
     }
     method decodeFromJson~5(t~7: JsonSyntaxTree, ic~5: InterchangeContext): Int64 throws JsonError {
       if (is(t~7, JsonNumeric)) {
-        return (catch(((downcast(t~7)): JsonNumeric).asInt64()^, ~failure~3: ParseError, (throw(new constructor~28("expected Int64"), ~failure~3)^): Int64)): Int64;
+        return (catch(((downcast(t~7)): JsonNumeric).asInt64()^, ~failure~3: ParseError, (throw(new constructor~29("expected Int64"), ~failure~3)^): Int64)): Int64;
       } else {
         (throw(shapeError("Int64"))^): Void;
       }
@@ -1856,11 +1976,11 @@ module json in "json" {
   }
 
   export fn int64JsonAdapter(): JsonAdapter<Int64> {
-    return (upcast(new constructor~44())): JsonAdapter<Int64>;
+    return (upcast(new constructor~45())): JsonAdapter<Int64>;
   }
 
   class StringJsonAdapter extends JsonAdapter<String> {
-    constructor constructor~45(): StringJsonAdapter {}
+    constructor constructor~46(): StringJsonAdapter {}
     method encodeToJson~6(x~25: String, p~17: JsonProducer): Void {
       p~17.stringValue(x~25);
     }
@@ -1874,12 +1994,12 @@ module json in "json" {
   }
 
   export fn stringJsonAdapter(): JsonAdapter<String> {
-    return (upcast(new constructor~45())): JsonAdapter<String>;
+    return (upcast(new constructor~46())): JsonAdapter<String>;
   }
 
   class ListJsonAdapter<T~8> extends JsonAdapter<List<T~8>> {
     private let adapterForT: JsonAdapter<T~8>;
-    constructor constructor~46(adapterForT~2: JsonAdapter<T~8>): ListJsonAdapter<T~8> {
+    constructor constructor~47(adapterForT~2: JsonAdapter<T~8>): ListJsonAdapter<T~8> {
       this.adapterForT = adapterForT~2;
     }
     method encodeToJson~7(x~26: List<T~8>, p~18: JsonProducer): Void {
@@ -1887,7 +2007,7 @@ module json in "json" {
       {
         let ~length~4: Int32 = x~26.length();
         var ~i~4: Int32 = 0;
-        ~loop~29: while (%Int32.lt(~i~4, ~length~4)) {
+        ~loop~33: while (%Int32.lt(~i~4, ~length~4)) {
           let el: T~8 = x~26.get(~i~4);
           ~i~4 = %Int32.add(~i~4, 1);
           this.adapterForT.encodeToJson(el, p~18);
@@ -1899,10 +2019,10 @@ module json in "json" {
       let b~2: ListBuilder<T~8> = new constructor<T~8>();
       let elements~3: List<JsonSyntaxTree> = (if (is(t~9, JsonArray)) ((downcast(t~9)): JsonArray).elements else (throw(shapeError("List"))^): List<JsonSyntaxTree>): List<JsonSyntaxTree>;
       let n~4: Int32 = elements~3.length();
-      var i~26: Int32 = 0;
-      ~loop~30: while (%Int32.lt(i~26, n~4)) {
-        let el~2: JsonSyntaxTree = elements~3.get(i~26);
-        i~26 = %Int32.add(i~26, 1);
+      var i~30: Int32 = 0;
+      ~loop~34: while (%Int32.lt(i~30, n~4)) {
+        let el~2: JsonSyntaxTree = elements~3.get(i~30);
+        i~30 = %Int32.add(i~30, 1);
         b~2.add(this.adapterForT.decodeFromJson(el~2, ic~7)^, omitted);
       }
       return b~2.toList();
@@ -1910,12 +2030,12 @@ module json in "json" {
   }
 
   export fn listJsonAdapter<T~9>(adapterForT~3: JsonAdapter<T~9>): JsonAdapter<List<T~9>> {
-    return (upcast(new constructor~46<T~9>(adapterForT~3))): JsonAdapter<List<T~9>>;
+    return (upcast(new constructor~47<T~9>(adapterForT~3))): JsonAdapter<List<T~9>>;
   }
 
   export class OrNullJsonAdapter<T~10> extends JsonAdapter<T~10?> {
     private let adapterForT~4: JsonAdapter<T~10>;
-    constructor constructor~47(adapterForT~5: JsonAdapter<T~10>): OrNullJsonAdapter<T~10> {
+    constructor constructor~48(adapterForT~5: JsonAdapter<T~10>): OrNullJsonAdapter<T~10> {
       this.adapterForT~4 = adapterForT~5;
     }
     method encodeToJson~8(x~27: T~10?, p~19: JsonProducer): Void {
@@ -1935,7 +2055,7 @@ module json in "json" {
   }
 
   init {
-    init instance = new constructor~29();
+    init instance = new constructor~30();
     init JSON_STATE_OPEN_OBJECT = 0;
     init JSON_STATE_AFTER_KEY = 1;
     init JSON_STATE_AFTER_PROPERTY = 2;
@@ -1972,7 +2092,7 @@ module temporal in "temporal" {
       decimalIndex = decimal.next(decimalIndex);
     }
     var nNeeded: Int32 = %Int32.sub(minWidth, decimal.countBetween(decimalIndex, decimalEnd));
-    ~loop~31: while (%Int32.gt(nNeeded, 0)) {
+    ~loop~35: while (%Int32.gt(nNeeded, 0)) {
       sb~3.append("0");
       nNeeded = %Int32.sub(nNeeded, 1);
     }
@@ -1986,15 +2106,15 @@ module temporal in "temporal" {
   export interface TemporalError extends Error {}
 
   export class InvalidDate extends TemporalError {
-    constructor constructor~48(): InvalidDate {}
-    get message~8(): String {
+    constructor constructor~49(): InvalidDate {}
+    get message~9(): String {
       return "invalid date";
     }
   }
 
   export class InvalidIsoDate extends TemporalError {
-    constructor constructor~49(): InvalidIsoDate {}
-    get message~9(): String {
+    constructor constructor~50(): InvalidIsoDate {}
+    get message~10(): String {
       return "invalid iso date";
     }
   }
@@ -2003,13 +2123,13 @@ module temporal in "temporal" {
     connected let year~2: Int32;
     connected let month: Int32;
     connected let day: Int32;
-    connected constructor constructor~50(year~3: Int32, month~2: Int32, day~2: Int32): Date throws TemporalError {
+    connected constructor constructor~51(year~3: Int32, month~2: Int32, day~2: Int32): Date throws TemporalError {
       if (%Int32.le(1, month~2) && (%Int32.le(month~2, 12) && (%Int32.le(1, day~2) && (if (%Boolean.not(%Int32.eq(month~2, 2)) || %Boolean.not(%Int32.eq(day~2, 29))) %Int32.le(day~2, daysInMonth.get(month~2)) else isLeapYear(year~3)): Boolean))) {
         this.year~2 = year~3;
         this.month = month~2;
         this.day = day~2;
       } else {
-        (throw(new constructor~48())^): Void;
+        (throw(new constructor~49())^): Void;
       }
     }
     connected method toString~5(): String {
@@ -2028,18 +2148,18 @@ module temporal in "temporal" {
       strIndex = isoString.prev(strIndex);
       let afterMonth: StringIndex = strIndex;
       if (%Boolean.not(isoString.hasIndex(afterMonth)) || %Boolean.not(%Int32.eq(isoString.get~4(strIndex), 45))) {
-        (throw(new constructor~49())^): Void;
+        (throw(new constructor~50())^): Void;
       }
       strIndex = isoString.prev(isoString.prev(strIndex));
       let beforeMonth: StringIndex = strIndex;
       strIndex = isoString.prev(strIndex);
       if (%Boolean.not(%Int32.eq(isoString.get~4(strIndex), 45)) || %Boolean.not(isoString.hasAtLeast(begin, strIndex, 4))) {
-        (throw(new constructor~49())^): Void;
+        (throw(new constructor~50())^): Void;
       }
-      let day~3: Int32 = (catch(isoString.slice(beforeDay, end~6).toInt32(10)^, ~failure~4: ParseError, (throw(new constructor~49(), ~failure~4)^): Int32)): Int32;
-      let month~3: Int32 = (catch(isoString.slice(beforeMonth, afterMonth).toInt32(10)^, ~failure~5: ParseError, (throw(new constructor~49(), ~failure~5)^): Int32)): Int32;
-      let year~4: Int32 = (catch(isoString.slice(begin, strIndex).toInt32(10)^, ~failure~6: ParseError, (throw(new constructor~49(), ~failure~6)^): Int32)): Int32;
-      return (catch(new constructor~50(year~4, month~3, day~3)^, ~failure~7: TemporalError, (throw(new constructor~49(), ~failure~7)^): Date)): Date;
+      let day~3: Int32 = (catch(isoString.slice(beforeDay, end~6).toInt32(10)^, ~failure~4: ParseError, (throw(new constructor~50(), ~failure~4)^): Int32)): Int32;
+      let month~3: Int32 = (catch(isoString.slice(beforeMonth, afterMonth).toInt32(10)^, ~failure~5: ParseError, (throw(new constructor~50(), ~failure~5)^): Int32)): Int32;
+      let year~4: Int32 = (catch(isoString.slice(begin, strIndex).toInt32(10)^, ~failure~6: ParseError, (throw(new constructor~50(), ~failure~6)^): Int32)): Int32;
+      return (catch(new constructor~51(year~4, month~3, day~3)^, ~failure~7: TemporalError, (throw(new constructor~50(), ~failure~7)^): Date)): Date;
     }
     connected static fn yearsBetween(start~2: Date, end~7: Date): Int32 {
       let yearDelta: Int32 = %Int32.sub(end~7.year~2, start~2.year~2);
@@ -2068,9 +2188,9 @@ module temporal in "temporal" {
     }
     static fn decodeFromJson~9(t~11: JsonSyntaxTree, ic~9: InterchangeContext): Date throws JsonError {
       if (is(t~11, JsonString)) {
-        return (catch(fromIsoString(((downcast(t~11)): JsonString).content~3)^, ~failure~8: TemporalError, (throw(new constructor~28("expected Date"), ~failure~8)^): Date)): Date;
+        return (catch(fromIsoString(((downcast(t~11)): JsonString).content~3)^, ~failure~8: TemporalError, (throw(new constructor~29("expected Date"), ~failure~8)^): Date)): Date;
       } else {
-        (throw(new constructor~28("expected Date"))^): Void;
+        (throw(new constructor~29("expected Date"))^): Void;
       }
     }
   }
@@ -2096,7 +2216,7 @@ module net in "net" {
     private var method~2: String;
     private var bodyContent~3: String?;
     private var bodyMimeType~2: String?;
-    constructor constructor~51(url~3: String): NetRequest {
+    constructor constructor~52(url~3: String): NetRequest {
       this.url~2 = url~3;
       this.method~2 = "GET";
       this.bodyContent~3 = (null): String?;
@@ -2117,42 +2237,42 @@ module net in "net" {
 
 module collections in "collections" {
   connected export class Queue<T~11> {
-    private let items~8: ListBuilder<T~11>;
+    private let items~12: ListBuilder<T~11>;
     private var head: Int32;
-    connected constructor constructor~52(): Queue<T~11> {
-      this.items~8 = new constructor<T~11>();
+    connected constructor constructor~53(): Queue<T~11> {
+      this.items~12 = new constructor<T~11>();
       this.head = 0;
     }
     connected method add~2(element: T~11): Void {
-      this.items~8.add(element, omitted);
+      this.items~12.add(element, omitted);
     }
     connected get isEmpty~3(): Boolean {
-      return %Int32.ge(this.head, this.items~8.length~2());
+      return %Int32.ge(this.head, this.items~12.length~2());
     }
     connected method removeFirst(): T~11 {
-      let first: T~11 = this.items~8.get~2(this.head);
+      let first~2: T~11 = this.items~12.get~2(this.head);
       this.head = %Int32.add(this.head, 1);
-      let length~3: Int32 = this.items~8.length~2();
+      let length~3: Int32 = this.items~12.length~2();
       if (%Int32.eq(this.head, length~3)) {
-        this.items~8.clear();
+        this.items~12.clear();
         this.head = 0;
       } else if (%Int32.ge(this.head, 16) && %Int32.ge(%Int32.mul(this.head, 2), length~3)) {
-        this.items~8.splice(0, this.head, omitted);
+        this.items~12.splice(0, this.head, omitted);
         this.head = 0;
       }
-      return first;
+      return first~2;
     }
   }
 
   connected export class BitVector {
     private let bits: ListBuilder<Boolean>;
-    connected constructor constructor~53(capacity: Int32): BitVector {
+    connected constructor constructor~54(capacity: Int32): BitVector {
       this.bits = new constructor<Boolean>();
       {
-        var i~27: Int32 = 0;
-        ~loop~32: while (%Int32.lt(i~27, capacity)) {
+        var i~31: Int32 = 0;
+        ~loop~36: while (%Int32.lt(i~31, capacity)) {
           this.bits.add(false, omitted);
-          i~27 = %Int32.add(i~27, 1);
+          i~31 = %Int32.add(i~31, 1);
         }
       }
     }
@@ -2173,7 +2293,7 @@ module collections in "collections" {
         if (%Boolean.not(newValue)) {
           return;
         }
-        ~loop~33: while (%Int32.le(limit~2, index~4)) {
+        ~loop~37: while (%Int32.le(limit~2, index~4)) {
           bits~2.add(false, omitted);
           limit~2 = %Int32.add(limit~2, 1);
         }

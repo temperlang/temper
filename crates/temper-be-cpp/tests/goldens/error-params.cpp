@@ -461,7 +461,7 @@ static int32_t plusOne(int32_t n) {
 }
 
 static core::Expected<core::Str, std::shared_ptr<Missing>> keyed(core::Str const & text) {
-  std::shared_ptr<temper_std::Regex> regex = temper_std::Repeat::make(core::to_base<temper_std::RegexNode>(temper_std::CodeSet::make(core::List::make<std::shared_ptr<temper_std::CodePart>>(core::to_base<temper_std::CodePart>(temper_std::CodeRange::make(97, 122))), false)), 1, nullptr, false)->compiled();
+  std::shared_ptr<temper_std::Regex> regex = temper_std::Regex::make(core::to_base<temper_std::RegexNode>(temper_std::Repeat::make(core::to_base<temper_std::RegexNode>(temper_std::CodeSet::make(core::List::make<std::shared_ptr<temper_std::CodePart>>(core::to_base<temper_std::CodePart>(temper_std::CodeRange::make(97, 122))), false)), 1, nullptr, false)));
   auto fn = [](std::shared_ptr<temper_std::Match> m) -> core::Expected<core::Str, std::shared_ptr<Missing>> {
     core::Console::log(temper_globals::console.value, "seen " + m->full->value);
     auto findResult = error_params::find(m->full->value);
@@ -586,16 +586,17 @@ void global_init_init() {
     } else {
       value10 = -2;
     }
-    int32_t int32 = value10;
-    int32_t value11;
+    core::Str string = std::to_string(value10) + " ";
+    core::Str value11 = string;
+    int32_t value12;
     auto builtResult = built();
     if (builtResult.has_value()) {
-      value11 = core::List::length<int32_t>(*builtResult);
+      value12 = core::List::length<int32_t>(*builtResult);
     } else {
-      value11 = -3;
+      value12 = -3;
     }
-    int32_t value12 = value11;
-    core::Console::log(temper_globals::console.value, std::to_string(int32) + " " + std::to_string(value12) + " " + core::List::join(safeBuilt, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); }));
+    int32_t int32 = value12;
+    core::Console::log(temper_globals::console.value, value11 + std::to_string(int32) + " " + core::List::join(safeBuilt, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); }));
     std::shared_ptr<Holder<core::Never>> held = *Holder<core::Never>::make([](core::Str) -> core::Expected<int32_t, core::Never> { return 4; }, TEMPER_STR("four"));
     std::shared_ptr<Holder<std::shared_ptr<Missing>>> heldTwo;
     auto holdingResult = error_params::holding(TEMPER_STR("two"));
@@ -613,10 +614,11 @@ void global_init_init() {
       core::Console::log(temper_globals::console.value, "missing " + e3->key);
       heldSix = nullptr;
     }
-    core::Str string = std::to_string(held->n) + " ";
+    core::Str string2 = std::to_string(held->n) + " ";
     core::NullableParam<int32_t> subject = heldTwo == nullptr ? nullptr : core::NullableParam<int32_t>(heldTwo->n);
+    core::Str value = string2 + std::to_string(subject == nullptr ? -1 : subject.value) + " ";
     core::NullableParam<int32_t> subject2 = heldSix == nullptr ? nullptr : core::NullableParam<int32_t>(heldSix->n);
-    core::Console::log(temper_globals::console.value, string + std::to_string(subject == nullptr ? -1 : subject.value) + " " + std::to_string(subject2 == nullptr ? -1 : subject2.value));
+    core::Console::log(temper_globals::console.value, value + std::to_string(subject2 == nullptr ? -1 : subject2.value));
     std::shared_ptr<std::vector<int32_t>> bumped = *core::List::tryMap(core::List::make<int32_t>(1, 2), safe);
     std::shared_ptr<std::vector<int32_t>> twice = *error_params::mapTwice<int32_t, core::Never>(core::List::make<int32_t>(1, 2), safe);
     std::shared_ptr<std::vector<int32_t>> failed;
@@ -684,8 +686,8 @@ void global_init_init() {
       std::shared_ptr<Missing> e6 = keyedResult2.error();
       noneKeyed = "missing " + e6->key;
     }
-    core::Str plain = *temper_std::CodePoints::make(TEMPER_STR("o"))->compiled()->replace<core::Never>(TEMPER_STR("two"), [](std::shared_ptr<temper_std::Match>) -> core::Expected<core::Str, core::Never> { return TEMPER_STR("0"); });
-    core::Console::log(temper_globals::console.value, allKeyed + " " + noneKeyed + " " + plain + " " + *temper_std::CodePoints::make(TEMPER_STR("w"))->compiled()->replace<core::Never>(TEMPER_STR("two"), bracketed));
+    core::Str plain = *temper_std::Regex::make(core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("o"))))->replace<core::Never>(TEMPER_STR("two"), [](std::shared_ptr<temper_std::Match>) -> core::Expected<core::Str, core::Never> { return TEMPER_STR("0"); });
+    core::Console::log(temper_globals::console.value, allKeyed + " " + noneKeyed + " " + plain + " " + *temper_std::Regex::make(core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("w"))))->replace<core::Never>(TEMPER_STR("two"), bracketed));
   });
 }
 

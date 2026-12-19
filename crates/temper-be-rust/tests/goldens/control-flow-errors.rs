@@ -17,6 +17,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!("{}", via_or_else(2));
             println!("{}", via_or_else(12));
             println!(
+                "{} {}",
+                noted(logged("1").unwrap_or(0)),
+                logged("x").unwrap_or(2)
+            );
+            println!(
                 "{} {} {}",
                 pick(true),
                 {
@@ -174,6 +179,17 @@ pub(crate) fn via_or_else(n: i32) -> Arc<String> {
         sum_skipping(n).unwrap_or(-1),
         ten_times(n).unwrap_or(-1)
     ))
+}
+
+pub(crate) fn logged(s: impl ToArcString) -> Result<i32, temper_core::ParseError> {
+    let s = s.to_arc_string();
+    println!("parse {s}");
+    temper_core::string::to_int(&s, None)
+}
+
+pub(crate) fn noted(n: i32) -> i32 {
+    println!("note {n}");
+    n
 }
 
 pub(crate) fn unreachable_int() -> i32 {

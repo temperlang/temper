@@ -263,8 +263,8 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let none_keyed =
                 keyed("one+six+ten").unwrap_or_else(|e6| Arc::new(format!("missing {}", e6.0.key)));
             let plain = temper_core::into_ok(
-                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::CodePoints::new(
-                    "o",
+                temper_std::regex::Regex::new(temper_std::regex::RegexNode::new(
+                    temper_std::regex::CodePoints::new("o"),
                 ))
                 .replace::<Infallible>(
                     "two",
@@ -274,9 +274,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!(
                 "{all_keyed} {none_keyed} {plain} {}",
                 temper_core::into_ok(
-                    temper_std::regex::RegexNodeTrait::compiled(
-                        &temper_std::regex::CodePoints::new("w"),
-                    )
+                    temper_std::regex::Regex::new(temper_std::regex::RegexNode::new(
+                        temper_std::regex::CodePoints::new("w"),
+                    ))
                     .replace::<Infallible>(
                         "two",
                         Arc::new(|a0: temper_std::regex::Match| Ok(bracketed(a0))),
@@ -686,16 +686,18 @@ pub(crate) fn plus_one(n: i32) -> i32 {
 
 pub(crate) fn keyed(text: impl ToArcString) -> Result<Arc<String>, Missing> {
     let text = text.to_arc_string();
-    temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Repeat::new(
-        temper_std::regex::RegexNode::new(temper_std::regex::CodeSet::new(
-            Arc::new(vec![temper_std::regex::CodePart::new(
-                temper_std::regex::CodeRange::new(97, 122),
-            )]),
+    temper_std::regex::Regex::new(temper_std::regex::RegexNode::new(
+        temper_std::regex::Repeat::new(
+            temper_std::regex::RegexNode::new(temper_std::regex::CodeSet::new(
+                Arc::new(vec![temper_std::regex::CodePart::new(
+                    temper_std::regex::CodeRange::new(97, 122),
+                )]),
+                Some(false),
+            )),
+            1,
+            None,
             Some(false),
-        )),
-        1,
-        None,
-        Some(false),
+        ),
     ))
     .replace::<Missing>(
         text.clone(),

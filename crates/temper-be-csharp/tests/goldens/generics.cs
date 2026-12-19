@@ -243,6 +243,7 @@ public static class GenericsGlobal
         {
             t9 = -1;
         }
+        string value1 = t9.ToString(CultureInfo.InvariantCulture) + " ";
         int t10;
         try
         {
@@ -252,20 +253,22 @@ public static class GenericsGlobal
         {
             t10 = -1;
         }
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{t9} {t10} {(m.ContainsKey("a") ? "true" : "false")} {m.Count}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{value1}{t10} {(m.ContainsKey("a") ? "true" : "false")} {m.Count}"));
         IDictionary<string, int?> mb = new TemperLang.Core.OrderedDictionary<string, int?>();
         mb["q"] = 5;
         mb["n"] = null;
         int? subject4 = Mapped.GetOrDefault(mb, "q", 0);
+        string @string2 = (subject4 == null ? -2 : subject4.Value).ToString(CultureInfo.InvariantCulture) + " ";
         int? subject5 = Mapped.GetOrDefault(mb, "n", 0);
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{(subject4 == null ? -2 : subject4.Value)} {(subject5 == null ? -2 : subject5.Value)} {(mb.ContainsKey("n") ? "true" : "false")}"));
+        console.Log(@string2 + (subject5 == null ? -2 : subject5.Value).ToString(CultureInfo.InvariantCulture) + " " + (mb.ContainsKey("n") ? "true" : "false"));
         string? subject6;
         int? subject7 = Core.RemoveGet(mb, "q");
         subject6 = subject7 == null ? null : subject7.Value.ToString(CultureInfo.InvariantCulture);
         console.Log(subject6 == null ? "null" : subject6);
         int? subject8 = Mapped.GetOrDefault(mb, "z", null);
+        string @string3 = (subject8 == null ? -3 : subject8.Value).ToString(CultureInfo.InvariantCulture) + " ";
         string? subject9 = Listed.GetOrNull(built, 7);
-        console.Log((subject8 == null ? -3 : subject8.Value).ToString(CultureInfo.InvariantCulture) + " " + (subject9 == null ? "none" : subject9));
+        console.Log(@string3 + (subject9 == null ? "none" : subject9));
         console.Log(Mapped.Keys(mb).Count.ToString(CultureInfo.InvariantCulture));
         Indexed();
         Both();
@@ -280,6 +283,7 @@ public static class GenericsGlobal
         {
             t11 = -1;
         }
+        string @string5 = t11.ToString(CultureInfo.InvariantCulture) + " ";
         int t12;
         try
         {
@@ -289,6 +293,7 @@ public static class GenericsGlobal
         {
             t12 = -1;
         }
+        string @string4 = @string5 + t12.ToString(CultureInfo.InvariantCulture) + " ";
         int t13;
         try
         {
@@ -298,7 +303,7 @@ public static class GenericsGlobal
         {
             t13 = -1;
         }
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{t11} {t12} {t13}"));
+        console.Log(@string4 + t13.ToString(CultureInfo.InvariantCulture));
         console.Log((FirstSame(Listed.CreateReadOnlyList<int>(1000), Listed.CreateReadOnlyList<int>(1000)) ? "true" : "false") + " " + (FirstSame(Listed.CreateReadOnlyList<int>(1000), Listed.CreateReadOnlyList<int>(7)) ? "true" : "false"));
     }
 }

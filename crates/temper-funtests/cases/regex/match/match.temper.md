@@ -15,13 +15,16 @@ supported at runtime as well. Once both are supported, we should test both.
 
 In addition to a macro to parse our own regex dialect at compile-time, you can
 also build regexes structurally. The macro parser builds these objects.
+`compiled()` throws a `RegexError` for a pattern std can't run the same way
+on every backend (see "Captures inside repeats" below), so a pattern known to
+be fine says `orelse panic()`.
 
     // Equivalent to: let regex = /[ab]+c/;
     let regex = new Sequence([
       oneOrMore(new CodeSet([new CodePoints("ab")])),
       new CodePoints("c"),
-    ]).compiled();
-    let full = entire(regex.data).compiled();
+    ]).compiled() orelse panic();
+    let full = entire(regex.data).compiled() orelse panic();
 
 ### Matching regex objects against strings
 
@@ -73,7 +76,7 @@ We can also get detailed match information. Different backends have different
 capabilities. For example, .NET can report all repeated groups for a given
 capture, but some remember only one, so support only what's common here.
 
-    let catcher = /a+(?intro=b+)c((?option1=d)|(?alphaOption2=e))+/;
+    let catcher = /a+(?intro=b+)c(?:(?option1=d)|(?alphaOption2=e))/;
 
 Now capture and print everything out.
 
@@ -96,9 +99,9 @@ Also, use supplemental plane code point to start out, and leave a suffix.
 Map iteration order is defined to be the order in which names appear in the pattern, so this list is reliable.
 
 ```log
-match group 'full': 'aaabbcee' at 1 size 8
+match group 'full': 'aaabbce' at 1 size 7
 match group 'intro': 'bb' at 4 size 2
-match group 'alphaOption2': 'e' at 8 size 1
+match group 'alphaOption2': 'e' at 7 size 1
 ```
 
 ### Find from index
@@ -139,11 +142,10 @@ also more naturally adapt to custom types. And purposely use code points beyond
     let notReplaced = catcher.replace("nope") { match => "hi" };
     console.log("not replaced: ${notReplaced}");
 
-And, related to discussion above, only one "e" here because the capture is
-inside the repeat.
+And only one "e" is replaced, as the pattern takes one "d" or "e".
 
 ```log
-replaced: 🌍-e1-🌎-d10-🌏
+replaced: 🌍-e1-e🌎-d10-🌏
 not replaced: nope
 ```
 
@@ -170,15 +172,16 @@ This still doesn't test everything, but it tests at least some things.
 ### Or options
 
 We also have convenience methods on uncompiled regex data. They require
-inefficient compiling on the fly, but they should still work.
+inefficient compiling on the fly, but they should still work. Like
+`compiled()`, they throw a `RegexError` for a pattern std rejects.
 
     let or = /ab|bc/.data;
     let option1 = "ab";
     let option2 = "bc";
     let optionNone = "cb";
-    console.log("or option 1: ${or.found(option1)}");
-    console.log("or option 2: ${or.found(option2)}");
-    console.log("or option none: ${or.found(optionNone)}");
+    console.log("or option 1: ${or.found(option1) orelse panic()}");
+    console.log("or option 2: ${or.found(option2) orelse panic()}");
+    console.log("or option none: ${or.found(optionNone) orelse panic()}");
 
 ```log
 or option 1: true
@@ -204,7 +207,7 @@ begin false: false
 These are tricky in JS, at least for V8 and SpiderMonkey. Starting with simple
 char 'a' before the inverted code range is what's tricky.
 
-    let negatedBasic = entire(/a[^a-c]/.data).compiled();
+    let negatedBasic = entire(/a[^a-c]/.data).compiled() orelse panic();
     let nbTrue = "a🌍";
     let nbFalse = "ac";
     console.log("negated basic true: ${negatedBasic.found(nbTrue)}");
@@ -245,6 +248,24 @@ It was the worst of times.
 -
 ```
 
+Any code point, as an empty negated set, is a whole one, even past
+U+FFFF, where .NET's own `[\s\S]` matches half of a surrogate pair. So
+is one of a negated set, as `.`, and no set matches half of a pair, even
+one reaching only to U+FFFF.
+
+    let anyCode = new CodeSet([], true);
+    let oneCode = entire(anyCode).compiled() orelse panic();
+    let twoCodes = entire(new Repeat(anyCode, 2, 2)).compiled() orelse panic();
+    let twoBasic = entire(new Repeat(new CodeSet([new CodeRange(0, 0xffff)]), 2, 2))
+      .compiled() orelse panic();
+    console.log("any: ${/^[^]$/.found("🌍")} ${oneCode.found("🌍")} ${twoCodes.found("🌍")} ${twoCodes.found("a🌍")}");
+    console.log("halves: ${/^.{2}$/.found("🌍")} ${twoBasic.found("🌍")} ${twoBasic.found("ab")}");
+
+```log
+any: true true false true
+halves: false false true
+```
+
 ### Negated code sets
 
 Some backends rewrite negated sets, so check that one reaching the start
@@ -252,7 +273,7 @@ of Unicode works, and that a set whose first codes merge into one range
 keeps the codes after. Regex literals don't take `\u{…}` escapes, so
 build the former. More code sets are in the regex code sets test.
 
-    let notLow = oneOrMore(new CodeSet([new CodeRange(0, 0x2f)], true)).compiled();
+    let notLow = oneOrMore(new CodeSet([new CodeRange(0, 0x2f)], true)).compiled() orelse panic();
     console.log("not low: ${notLow.find("-/a🌍-")?.full?.value ?? "-"}");
     console.log("not space or >: ${/[^\t\n >]+/.find("ab>c")?.full?.value ?? "-"}");
 
@@ -275,7 +296,7 @@ TODO Use regex interpolation once we have that.
       idStart,
       new Repeat(idContinue, 0, null),
       WordBoundary,
-    ]).compiled();
+    ]).compiled() orelse panic();
 
 Try it out, where `"123_abc"` starts with digits, and because word boundaries,
 we also should skip the `"_abc"`, where the `"_"` also matters here. This tests
@@ -376,8 +397,9 @@ from 2: full at 3, c at 4
 
 ### Code points without a plain form
 
-    let topBasic = new CodeSet([new CodeRange(0xfff0, 0xffff)]).compiled();
-    console.log("U+FFFF: ${topBasic.found("x\u{ffff}")} ${new CodePoints("\u{ffff}").found("\u{ffff}")}");
+    let topBasic = new CodeSet([new CodeRange(0xfff0, 0xffff)]).compiled() orelse panic();
+    let ffff = new CodePoints("\u{ffff}").found("\u{ffff}") orelse panic();
+    console.log("U+FFFF: ${topBasic.found("x\u{ffff}")} ${ffff}");
 
 ```log
 U+FFFF: true true
@@ -461,19 +483,91 @@ not space: false x
 
 ### Captures inside repeats
 
-A capture inside a repeat that took no part in the last pass is still
-open: JavaScript drops it, and other hosts keep its earlier value. One
-behavior everywhere is still to be decided, so this shows each.
+Hosts disagree on what a capture inside a repeat holds where a pass may
+skip it or match empty text, so std rejects those patterns: a literal
+fails to compile, and `compiled()` throws a `RegexCaptureError`. Two
+rules, for each repeat whose item holds a capture:
 
-    let repeated = /(?:(?a=a)|b)+/.find("ab") ?? panic();
-    console.log("repeated: ${repeated.groups.getOr("a", repeated.full).value}");
+- *No empty passes*: if the repeat may stop after its minimum, its item
+  can't match empty text.
+- *Every capture every pass*: if the repeat can run more than once, each
+  capture inside it is reached only through sequences, captures, and
+  repeats with a minimum of at least one, never an or or a repeat that
+  may run zero times.
 
-```log js
-repeated: ab
+Patterns these allow give the same captures on every backend: the last
+pass's.
+
+    let showCaptures(regex: Regex, text: String): Void {
+      let m = regex.find(text) ?? panic();
+      var line = "[${m.full.value}]";
+      m.groups.forEach { name, group =>
+        let at = text.countBetween(String.begin, group.begin);
+        line = "${line} ${name}=${group.value}@${at}";
+      };
+      console.log(line);
+    }
+    showCaptures(/(?a=a+)*/, "aab");
+    showCaptures(/(?:a?)*/, "aab");
+    showCaptures(/(?a=ab)+/, "ababx");
+    showCaptures(/(?:(?a=a)(?b=b))+/, "abab");
+    showCaptures(/(?a=a)?/, "b");
+    showCaptures(/(?a=a)?/, "a");
+    showCaptures(/(?:(?key=[a-z]+)=(?value=[0-9]+);)*/, "x=1;yy=22;");
+
+Nested repeats, as `(?a=a)` repeated inside another repeat, where Java
+would keep an earlier outer pass's value, and captures inside captures.
+
+    showCaptures(/(?:(?a=a)+c)+/, "aacac");
+    showCaptures(/(?outer=(?inner=[0-9])+,)+/, "1,23,");
+
+`split` puts each capture's text from the last pass between the pieces.
+
+    showSplit(/(?:-(?d=[0-9]))+/, "a-1-2b-3c");
+
+```log
+[aa] a=aa@0
+[aa]
+[abab] a=ab@2
+[abab] a=a@2 b=b@3
+[]
+[a] a=a@0
+[x=1;yy=22;] key=yy@4 value=22@7
+[aacac] a=a@3
+[1,23,] outer=23,@2 inner=3@3
+split a-1-2b-3c: 5 [a|2|b|3|c]
 ```
 
-```log ~js
-repeated: a
+Patterns built as data are checked when compiled. Here are the forms
+the rules reject, as `(?a=a?)*`, `(?a=a|b?)+`, `(?:(?a=a)|b)+`,
+`(?a=a|(?b=b))+`, and `(?:x(?a=a)?)+`, which a literal can't say
+without a compile error.
+
+    let a = new CodePoints("a");
+    let b = new CodePoints("b");
+    let rejected = [
+      new Repeat(new Capture("a", optional(a)), 0, null),
+      oneOrMore(new Capture("a", new Or([a, optional(b)]))),
+      oneOrMore(new Or([new Capture("a", a), b])),
+      oneOrMore(new Capture("a", new Or([a, new Capture("b", b)]))),
+      oneOrMore(new Sequence([new CodePoints("x"), optional(new Capture("a", a))])),
+    ];
+    rejected.forEach { node =>
+      let problem = do {
+        node.compiled();
+        "compiled"
+      } catch (e) {
+        if (e is RegexCaptureError) { e.problem } else { "other" }
+      };
+      console.log("rejected: ${problem}");
+    }
+
+```log
+rejected: capture a is in a repeat whose item can match empty text (no empty passes); make the item match at least one code point, or make the group non-capturing, as (?:…)
+rejected: capture a is in a repeat whose item can match empty text (no empty passes); make the item match at least one code point, or make the group non-capturing, as (?:…)
+rejected: capture a may take no part in a pass of its repeat (every capture every pass); make it mandatory in the repeat's item, move it out of the repeat, or make the group non-capturing, as (?:…)
+rejected: capture b may take no part in a pass of its repeat (every capture every pass); make it mandatory in the repeat's item, move it out of the repeat, or make the group non-capturing, as (?:…)
+rejected: capture a may take no part in a pass of its repeat (every capture every pass); make it mandatory in the repeat's item, move it out of the repeat, or make the group non-capturing, as (?:…)
 ```
 
 ## Import

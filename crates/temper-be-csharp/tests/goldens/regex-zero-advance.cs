@@ -16,7 +16,7 @@ public static class ZeroAdvanceGlobal
     static ZeroAdvanceGlobal()
     {
         ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("ZeroAdvance");
-        commaItemStartRegex = ((IRegexNode)new Sequence(Listed.CreateReadOnlyList<IRegexNode>(new Or(Listed.CreateReadOnlyList<IRegexNode>(RegexGlobal.Begin, new CodePoints(","))), new Repeat(RegexGlobal.Space, 0, null, false)))).Compiled();
+        commaItemStartRegex = new Regex(new Sequence(Listed.CreateReadOnlyList<IRegexNode>(new Or(Listed.CreateReadOnlyList<IRegexNode>(RegexGlobal.Begin, new CodePoints(","))), new Repeat(RegexGlobal.Space, 0, null, false))));
         console.Log(BulletizeList("apples, bananas, cherries"));
     }
 }

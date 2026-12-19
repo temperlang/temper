@@ -169,7 +169,7 @@ public static class PanicsGlobal
         {
             g = "?";
         }
-        Regex digits = ((IRegexNode)new Repeat(new CodeSet(Listed.CreateReadOnlyList<ICodePart>(new CodeRange(48, 57)), false), 1, null, false)).Compiled();
+        Regex digits = new Regex(new Repeat(new CodeSet(Listed.CreateReadOnlyList<ICodePart>(new CodeRange(48, 57)), false), 1, null, false));
         string h;
         string? subject;
         Group? subject2;

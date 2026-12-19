@@ -18,6 +18,7 @@ import temper.std.regex.CodePoints;
 import temper.std.regex.CodeRange;
 import temper.std.regex.CodeSet;
 import temper.std.regex.Match;
+import temper.std.regex.Regex;
 import temper.std.regex.Repeat;
 import temper.std.regex.Replacer;
 
@@ -218,7 +219,7 @@ public final class ErrorParamsGlobal {
             console.log("seen " + m.full.value);
             return Integer.toString(find(m.full.value));
         };
-        return new Repeat(new CodeSet(List.<CodePart>of(new CodeRange(97, 122)), false), 1, null, false).compiled().replace(text, fn);
+        return new Regex(new Repeat(new CodeSet(List.<CodePart>of(new CodeRange(97, 122)), false), 1, null, false)).replace(text, fn);
     }
 
     static String bracketed(Match m) {
@@ -389,7 +390,7 @@ public final class ErrorParamsGlobal {
         } catch (Missing e6) {
             noneKeyed = "missing " + e6.key;
         }
-        String plain = new CodePoints("o").compiled().replace("two", m2 -> "0");
-        console.log(allKeyed + " " + noneKeyed + " " + plain + " " + new CodePoints("w").compiled().replace("two", ErrorParamsGlobal::bracketed));
+        String plain = new Regex(new CodePoints("o")).replace("two", m2 -> "0");
+        console.log(allKeyed + " " + noneKeyed + " " + plain + " " + new Regex(new CodePoints("w")).replace("two", ErrorParamsGlobal::bracketed));
     }
 }

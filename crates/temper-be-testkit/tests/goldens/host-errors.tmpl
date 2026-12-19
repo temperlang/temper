@@ -75,17 +75,16 @@ uses std 0.0.0-alpha.0.0 {
   module regex {
     class Regex {
       method replace<E~6 extends Error>(text: String, replacer: Replacer<E~6>): String throws E~6;
+      constructor constructor~5(data: RegexNode): Regex;
     }
     fun interface Replacer<E~7 extends Error> {
       method apply~4(match: Match): String throws E~7;
     }
     class Match {}
-    interface RegexNode {
-      method compiled(): Regex;
-    }
+    interface RegexNode {}
     class CodePoints extends CodePart {
       let value: String;
-      constructor constructor~5(value: String): CodePoints;
+      constructor constructor~6(value: String): CodePoints;
     }
     interface CodePart extends RegexNode {}
   }
@@ -102,7 +101,7 @@ module `host-errors` {
   interface Problem extends Error {}
 
   class Oops extends Problem {
-    constructor constructor~6(): Oops {}
+    constructor constructor~7(): Oops {}
     get message~2(): String {
       return "oops";
     }
@@ -110,7 +109,7 @@ module `host-errors` {
 
   fn at(i: Int32): Int32 throws Oops {
     if (%Int32.eq(i, 99)) {
-      (throw(new constructor~6())^): Void;
+      (throw(new constructor~7())^): Void;
     }
     return i;
   }
@@ -159,7 +158,7 @@ module `host-errors` {
 
   fn replaced(i~9: Int32): String throws Oops {
     at(i~9)^;
-    return ((upcast(new constructor~5("b"))): RegexNode).compiled().replace<Never<Error>>("abc", (fn ~fn~2(match: Match): String [i~9] {
+    return new constructor~5((upcast(new constructor~6("b"))): RegexNode).replace<Never<Error>>("abc", (fn ~fn~2(match: Match): String [i~9] {
       return ((list("x")): List<String>).get~2(i~9);
     }): Replacer<Never<Error>>);
   }
@@ -178,13 +177,13 @@ module `host-errors` {
 
   class Square extends Shape {
     let side: Int32;
-    constructor constructor~7(side~2: Int32): Square {
+    constructor constructor~8(side~2: Int32): Square {
       this.side = side~2;
     }
   }
 
   class Circle extends Shape {
-    constructor constructor~8(): Circle {}
+    constructor constructor~9(): Circle {}
   }
 
   fn generated(make: Supplier<Generator<Int32>, Never<Error>>): Generator<Int32> {
@@ -314,7 +313,7 @@ module `host-errors` {
   }
 
   test "failed cast" ~test~17(test~17: Test): Void {
-    let shapes: List<Shape> = (list((upcast(new constructor~7(2))): Shape, (upcast(new constructor~8())): Shape)): List<Shape>;
+    let shapes: List<Shape> = (list((upcast(new constructor~8(2))): Shape, (upcast(new constructor~9())): Shape)): List<Shape>;
     let total: Int32 = (catch((value { let side~3: Int32 = ((as(shapes.get~2(1))): Square).side; %Int32.add("2".toInt32(omitted)^, at(side~3)^) }): Int32, e~2: Join<Problem, CoreError>, (value { ~console.log(%String.cat("caught ", ((upcast(e~2)): Error).message())); %Int32.neg(1) }): Int32)): Int32;
     test~17.assert(%Boolean.not(%Int32.eq(total, %Int32.neg(1))), (fn ~fn~20(): String {
       return "caught";
@@ -323,7 +322,7 @@ module `host-errors` {
 
   test "generator step" ~test~18(test~18: Test): Void {
     let outOfBounds: Generator<Int32> = generated((fn generator ~fn~21(): Generator<Int32> {
-      (catch((value { { let ls~4: List<Int32> = (list(1)): List<Int32>; (orelse((value { yield ls~4.get~2(0); yield ls~4.get~2(5); (throw(new constructor~6())^): Void }): Void, (value { yield %Int32.neg(1); void }): Void)): Void; (throw(new constructor~6())^): Void; } void }): Void, ~caught: Oops, (throw(new constructor~3(), ~caught)^): Void)): Void;
+      (catch((value { { let ls~4: List<Int32> = (list(1)): List<Int32>; (orelse((value { yield ls~4.get~2(0); yield ls~4.get~2(5); (throw(new constructor~7())^): Void }): Void, (value { yield %Int32.neg(1); void }): Void)): Void; (throw(new constructor~7())^): Void; } void }): Void, ~caught: Oops, (throw(new constructor~3(), ~caught)^): Void)): Void;
     }): Supplier<Generator<Int32>, Never<Error>>);
     (orelse(outOfBounds.next()^, void)): Void;
     let r~15: GeneratorResult<Int32>? = (catch((asNullable(outOfBounds.next()^)): GeneratorResult<Int32>?, e~3: BrokenGenerator, (value { ~console.log(%String.cat("caught ", ((upcast(e~3)): Error).message())); (null): GeneratorResult<Int32>? }): GeneratorResult<Int32>?)): GeneratorResult<Int32>?;

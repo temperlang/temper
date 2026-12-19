@@ -18,6 +18,7 @@ import temper.core.Generator.ValueResult;
 import temper.core.LateInit;
 import temper.core.Nullable;
 import temper.std.regex.CodePoints;
+import temper.std.regex.Regex;
 import temper.std.testing.Test;
 
 public final class HostErrorsTest {
@@ -72,7 +73,7 @@ public final class HostErrorsTest {
 
     static String replaced(int i) throws Oops {
         at(i);
-        return new CodePoints("b").compiled().replace("abc", match -> Core.listGet(List.<String>of("x"), i));
+        return new Regex(new CodePoints("b")).replace("abc", match -> Core.listGet(List.<String>of("x"), i));
     }
 
     static int divided(int n) throws Oops {

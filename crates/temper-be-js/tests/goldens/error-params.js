@@ -25,6 +25,7 @@ import {
   CodeRange,
   CodeSet,
   Match,
+  Regex,
   RegexNode,
   Repeat,
 } from "@temperlang/std/regex";
@@ -364,7 +365,7 @@ function keyed(text) {
     console.log(`seen ${m.full.value}`);
     return find(m.full.value).toString();
   }
-  return /** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodeSet(Object.freeze([/** @type {CodePart} */ (/** @type {unknown} */ (new CodeRange(97, 122)))]), false))), 1, null, false))).compiled().replace(text, fn);
+  return new Regex(/** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodeSet(Object.freeze([/** @type {CodePart} */ (/** @type {unknown} */ (new CodeRange(97, 122)))]), false))), 1, null, false)))).replace(text, fn);
 }
 
 /**
@@ -667,5 +668,5 @@ try {
   if (!(e6 instanceof Missing)) throw e6;
   noneKeyed = `missing ${e6.key}`;
 }
-const plain = /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("o"))).compiled().replace("two", (m) => "0");
-console.log(`${allKeyed} ${noneKeyed} ${plain} ${/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("w"))).compiled().replace("two", bracketed)}`);
+const plain = new Regex(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("o")))).replace("two", (m) => "0");
+console.log(`${allKeyed} ${noneKeyed} ${plain} ${new Regex(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("w")))).replace("two", bracketed)}`);

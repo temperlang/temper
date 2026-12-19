@@ -82,7 +82,7 @@ public class HostErrorsTests
     internal static string Replaced(int i)
     {
         At(i);
-        return ((IRegexNode)new CodePoints("b")).Compiled().Replace("abc", (Match match) => Listed.Get(Listed.CreateReadOnlyList<string>("x"), i));
+        return new Regex(new CodePoints("b")).Replace("abc", (Match match) => Listed.Get(Listed.CreateReadOnlyList<string>("x"), i));
     }
 
     /// <exception cref="Oops">Where it fails with Oops.</exception>

@@ -149,6 +149,7 @@ public static class ErrorsGlobal
         {
             t1 = -1;
         }
+        string value1 = t1.ToString(CultureInfo.InvariantCulture) + " ";
         int t2;
         try
         {
@@ -158,6 +159,7 @@ public static class ErrorsGlobal
         {
             t2 = -1;
         }
+        string @string1 = value1 + t2.ToString(CultureInfo.InvariantCulture) + " ";
         int t3;
         try
         {
@@ -167,7 +169,20 @@ public static class ErrorsGlobal
         {
             t3 = -1;
         }
-        return string.Create(CultureInfo.InvariantCulture, $"{t1} {t2} {t3}");
+        return @string1 + t3.ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <exception cref="ParseException">Where it fails with ParseException.</exception>
+    internal static int Logged(string s)
+    {
+        console.Log("parse " + s);
+        return Core.ToInt(s);
+    }
+
+    internal static int Noted(int n)
+    {
+        console.Log("note " + n.ToString(CultureInfo.InvariantCulture));
+        return n;
     }
 
     internal static int UnreachableInt()
@@ -297,6 +312,7 @@ public static class ErrorsGlobal
         {
             t5 = -1;
         }
+        string @string6 = t5.ToString(CultureInfo.InvariantCulture) + " ";
         int? t6;
         try
         {
@@ -306,41 +322,64 @@ public static class ErrorsGlobal
         {
             t6 = null;
         }
-        console.Log(t5.ToString(CultureInfo.InvariantCulture) + " " + (IsNone(t6) ? "true" : "false"));
+        console.Log(@string6 + (IsNone(t6) ? "true" : "false"));
         console.Log(ViaOrElse(2));
         console.Log(ViaOrElse(12));
-        string @string = Pick(true).ToString(CultureInfo.InvariantCulture) + " ";
-        string? subject = Named(true);
-        string? subject2 = Named(false);
-        console.Log(@string + (subject == null ? "-" : subject) + " " + (subject2 == null ? "null" : subject2));
         int t7;
         try
         {
-            t7 = Half(4);
+            t7 = Logged("1");
         }
-        catch (Missing)
+        catch (ParseException)
         {
-            t7 = -1;
+            t7 = 0;
         }
+        string value2 = Noted(t7).ToString(CultureInfo.InvariantCulture) + " ";
         int t8;
         try
         {
-            t8 = Half(3);
+            t8 = Logged("x");
         }
-        catch (Missing)
+        catch (ParseException)
         {
-            t8 = -1;
+            t8 = 2;
         }
+        console.Log(value2 + t8.ToString(CultureInfo.InvariantCulture));
+        string @string3 = Pick(true).ToString(CultureInfo.InvariantCulture) + " ";
+        string? subject = Named(true);
+        string @string2 = @string3 + (subject == null ? "-" : subject) + " ";
+        string? subject2 = Named(false);
+        console.Log(@string2 + (subject2 == null ? "null" : subject2));
         int t9;
         try
         {
-            t9 = Half(-2);
+            t9 = Half(4);
         }
         catch (Missing)
         {
             t9 = -1;
         }
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{t7} {t8} {t9}"));
+        string @string5 = t9.ToString(CultureInfo.InvariantCulture) + " ";
+        int t10;
+        try
+        {
+            t10 = Half(3);
+        }
+        catch (Missing)
+        {
+            t10 = -1;
+        }
+        string @string4 = @string5 + t10.ToString(CultureInfo.InvariantCulture) + " ";
+        int t11;
+        try
+        {
+            t11 = Half(-2);
+        }
+        catch (Missing)
+        {
+            t11 = -1;
+        }
+        console.Log(@string4 + t11.ToString(CultureInfo.InvariantCulture));
         console.Log(Chosen(true).ToString(CultureInfo.InvariantCulture) + " " + Shout("hey"));
         Branch(0, 2);
         Branch(2, 0);

@@ -128,6 +128,16 @@ def _via_or_else(n: int, /) -> str:
     return f'{t_0} {t_1} {t_2}'
 
 
+def _logged(s: str, /) -> int:
+    _console.log(f'parse {s}')
+    return _string_to_int32(s)
+
+
+def _noted(n: int, /) -> int:
+    _console.log(f'note {n}')
+    return n
+
+
 def _unreachable_int() -> _NoReturn:
     raise BaseException('panic')
 
@@ -216,23 +226,35 @@ except _Missing:
 _console.log(f'{_t_1} {_boolean_to_string(_is_none(_t_2))}')
 _console.log(_via_or_else(2))
 _console.log(_via_or_else(12))
-_console.log(f"{_pick(True)} {'-' if (_subject := _named(True)) is None else _subject} {'null' if (_subject2 := _named(False)) is None else _subject2}")
 _t_3: int
 try:
-    _t_3 = _half(4)
-except _Missing:
-    _t_3 = -1
+    _t_3 = _logged('1')
+except _ParseError:
+    _t_3 = 0
+_t_5 = _noted(_t_3)
 _t_4: int
 try:
-    _t_4 = _half(3)
-except _Missing:
-    _t_4 = -1
-_t_5: int
+    _t_4 = _logged('x')
+except _ParseError:
+    _t_4 = 2
+_console.log(f'{_t_5} {_t_4}')
+_console.log(f"{_pick(True)} {'-' if (_subject := _named(True)) is None else _subject} {'null' if (_subject2 := _named(False)) is None else _subject2}")
+_t_6: int
 try:
-    _t_5 = _half(-2)
+    _t_6 = _half(4)
 except _Missing:
-    _t_5 = -1
-_console.log(f'{_t_3} {_t_4} {_t_5}')
+    _t_6 = -1
+_t_7: int
+try:
+    _t_7 = _half(3)
+except _Missing:
+    _t_7 = -1
+_t_8: int
+try:
+    _t_8 = _half(-2)
+except _Missing:
+    _t_8 = -1
+_console.log(f'{_t_6} {_t_7} {_t_8}')
 _console.log(f"{_chosen(True)} {_shout('hey')}")
 _branch(0, 2)
 _branch(2, 0)

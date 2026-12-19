@@ -45,6 +45,7 @@ try {
   console.log(`caught ${e.key}`);
   n = -1;
 }
+const t$1 = n;
 /** @type {number} */
 let t$0;
 try {
@@ -53,6 +54,6 @@ try {
   if (!(e$ instanceof NotFound)) throw e$;
   t$0 = 0;
 }
-console.log(`got ${n} ${t$0}`);
+console.log(`got ${t$1} ${t$0}`);
 hostLookup("y");
 console.log("after");

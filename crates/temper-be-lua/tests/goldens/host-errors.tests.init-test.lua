@@ -1,6 +1,7 @@
 local temper = require("temper-core")
 local tested = require("host-errors")["$test"]
 local Queue = require("std/collections").Queue
+local Regex = require("std/regex").Regex
 local Match = require("std/regex").Match
 local RegexNode = require("std/regex").RegexNode
 local CodePoints = require("std/regex").CodePoints
@@ -106,7 +107,7 @@ end
 ---@return string
 local function replaced(i)
   at(i)
-  return CodePoints("b"):compiled():replace("abc", function(match) return temper.list_get({ "x" }, i) end)
+  return Regex(CodePoints("b")):replace("abc", function(match) return temper.list_get({ "x" }, i) end)
 end
 
 ---@param n integer

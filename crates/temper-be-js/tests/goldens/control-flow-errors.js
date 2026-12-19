@@ -185,6 +185,25 @@ function viaOrElse(n) {
   return `${t$0} ${t$1} ${t$2}`;
 }
 
+/**
+ * @param {string} s
+ * @returns {number}
+ * @throws {ParseError}
+ */
+function logged(s) {
+  console.log(`parse ${s}`);
+  return stringToInt32(s, null);
+}
+
+/**
+ * @param {number} n
+ * @returns {number}
+ */
+function noted(n) {
+  console.log(`note ${n}`);
+  return n;
+}
+
 /** @returns {never} */
 function unreachableInt() {
   panic();
@@ -337,32 +356,50 @@ try {
 console.log(`${t$4} ${isNone(t$5)}`);
 console.log(viaOrElse(2));
 console.log(viaOrElse(12));
-console.log(`${pick(true)} ${named(true) ?? "-"} ${named(false) ?? "null"}`);
 /** @type {number} */
 let t$6;
 try {
-  t$6 = half(4);
+  t$6 = logged("1");
 } catch (e$) {
-  if (!(e$ instanceof Missing)) throw e$;
-  t$6 = -1;
+  if (!(e$ instanceof ParseError)) throw e$;
+  t$6 = 0;
 }
+const t$8 = noted(t$6);
 /** @type {number} */
 let t$7;
 try {
-  t$7 = half(3);
+  t$7 = logged("x");
+} catch (e$) {
+  if (!(e$ instanceof ParseError)) throw e$;
+  t$7 = 2;
+}
+console.log(`${t$8} ${t$7}`);
+console.log(`${pick(true)} ${named(true) ?? "-"} ${named(false) ?? "null"}`);
+/** @type {number} */
+let t$9;
+try {
+  t$9 = half(4);
 } catch (e$) {
   if (!(e$ instanceof Missing)) throw e$;
-  t$7 = -1;
+  t$9 = -1;
 }
 /** @type {number} */
-let t$8;
+let t$10;
 try {
-  t$8 = half(-2);
+  t$10 = half(3);
 } catch (e$) {
   if (!(e$ instanceof Missing)) throw e$;
-  t$8 = -1;
+  t$10 = -1;
 }
-console.log(`${t$6} ${t$7} ${t$8}`);
+/** @type {number} */
+let t$11;
+try {
+  t$11 = half(-2);
+} catch (e$) {
+  if (!(e$ instanceof Missing)) throw e$;
+  t$11 = -1;
+}
+console.log(`${t$9} ${t$10} ${t$11}`);
 console.log(`${chosen(true)} ${shout("hey")}`);
 branch(0, 2);
 branch(2, 0);

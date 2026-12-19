@@ -2154,7 +2154,7 @@ let regex2 = /[ab]c/;
 let regex3 = new Sequence([
   new CodeSet([new CodePoints("ab")]),
   new CodePoints("c"),
-]).compiled();
+]).compiled() orelse panic();
 // ⏸️
 ```
 

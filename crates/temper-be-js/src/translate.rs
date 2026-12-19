@@ -1713,41 +1713,51 @@ impl<'a> Translator<'a> {
         Ok(name)
     }
 
-    /// Expressions evaluated in order: where a later one hoists
-    /// statements, earlier ones that aren't constants are kept in
-    /// temporaries first, so they still run first.
     /// Whether the statements hoisted since `mark` do anything: all but a
     /// function literal's declaration, which only names a function.
     fn effects_since(&self, mark: usize) -> bool {
         (self.pre[mark..].iter()).any(|s| !matches!(s.bare(), Stmt::Function { .. }))
     }
 
+    /// Expressions evaluated in order: where a later one hoists
+    /// statements, earlier ones that aren't constants are kept in
+    /// temporaries first, so they still run first.
     pub(crate) fn in_order(&mut self, ids: &[NodeId]) -> R<Vec<Expr>> {
         let mut out: Vec<Expr> = Vec::new();
         for &id in ids {
             let mark = self.pre.len();
             let e = self.expr(id)?;
             if self.effects_since(mark) {
-                let mut spilled = Vec::new();
-                for earlier in &mut out {
-                    if is_constant(earlier) {
-                        continue;
-                    }
-                    let name = self.temp();
-                    let value = std::mem::replace(earlier, Expr::name(name.clone()));
-                    spilled.push(Stmt::Decl {
-                        export: false,
-                        keyword: Keyword::Const,
-                        name,
-                        ty: None,
-                        value: Some(value),
-                    });
-                }
-                self.pre.splice(mark..mark, spilled);
+                self.hold_earlier(mark, &mut out);
             }
             out.push(e);
         }
         Ok(out)
+    }
+
+    /// Keeps each of `earlier` that isn't a constant in a temporary,
+    /// declared at `mark` in the hoisted statements, before those a later
+    /// expression hoisted, so it still runs first. A temporary already
+    /// ([`Self::temp`]'s, `t$N`) stays: only its own hoisted statements
+    /// set it.
+    fn hold_earlier<'e>(&mut self, mark: usize, earlier: impl IntoIterator<Item = &'e mut Expr>) {
+        let mut spilled = Vec::new();
+        for earlier in earlier {
+            let temp = matches!(earlier, Expr::Name(name) if name.starts_with("t$"));
+            if temp || is_constant(earlier) {
+                continue;
+            }
+            let name = self.temp();
+            let value = std::mem::replace(earlier, Expr::name(name.clone()));
+            spilled.push(Stmt::Decl {
+                export: false,
+                keyword: Keyword::Const,
+                name,
+                ty: None,
+                value: Some(value),
+            });
+        }
+        self.pre.splice(mark..mark, spilled);
     }
 
     /// `x ?? fallback` for `??`'s form in tmpl: a block value letting a
@@ -2275,7 +2285,8 @@ impl<'a> Translator<'a> {
     /// A chain of `String.cat` as one template literal: its literal parts
     /// as they are, and an `Int32.toString()` or `Boolean.toString()`
     /// without a radix as the value itself, which a template writes the
-    /// same way. All literals give a string; strings alone, `a + b`.
+    /// same way. All literals give a string; strings alone, `a + b`. Its
+    /// parts run in order, as [`Self::in_order`]'s.
     fn cat(&mut self, id: NodeId) -> R<Expr> {
         let mut parts = Vec::new();
         let mut converted = false;
@@ -2333,15 +2344,26 @@ impl<'a> Translator<'a> {
                 .iter()
                 .all(|&a| matches!(p.nodes.get(a), Node::Omitted {})) =>
             {
-                let e = self.expr(receiver)?;
-                parts.push(TPart::Expr(e));
+                self.cat_part(receiver, parts)?;
                 *converted = true;
             }
-            _ => {
-                let e = self.expr(id)?;
-                parts.push(TPart::Expr(e));
-            }
+            _ => self.cat_part(id, parts)?,
         }
+        Ok(())
+    }
+
+    /// A part of a template literal, after the parts before it.
+    fn cat_part(&mut self, id: NodeId, parts: &mut Vec<TPart>) -> R<()> {
+        let mark = self.pre.len();
+        let e = self.expr(id)?;
+        if self.effects_since(mark) {
+            let earlier = parts.iter_mut().filter_map(|part| match part {
+                TPart::Expr(e) => Some(e),
+                TPart::Lit(_) => None,
+            });
+            self.hold_earlier(mark, earlier);
+        }
+        parts.push(TPart::Expr(e));
         Ok(())
     }
 }

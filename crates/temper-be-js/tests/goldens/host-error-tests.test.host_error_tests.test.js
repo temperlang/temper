@@ -142,13 +142,14 @@ function stepped(g) {
   if (failed) {
     {
       const e = /** @type {BrokenGenerator} */ (caught);
+      const t$1 = /** @type {Error} */ (/** @type {unknown} */ (e)).message;
       /** @type {boolean} */
       let t$0;
       {
         const it_ = errorCause(/** @type {Error} */ (/** @type {unknown} */ (e)));
         t$0 = it_ != null && it_ instanceof Oops;
       }
-      return `${/** @type {Error} */ (/** @type {unknown} */ (e)).message}, caused by an Oops: ${t$0}`;
+      return `${t$1}, caused by an Oops: ${t$0}`;
     }
   }
   return "no error";

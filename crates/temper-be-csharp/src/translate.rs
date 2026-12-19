@@ -2561,7 +2561,10 @@ impl<'a> Translator<'a> {
         let mut n = 1;
         loop {
             let name = format!("{base}{n}");
-            if !self.whole.taken.contains(&name) && self.taken.insert(name.clone()) {
+            // `whole.taken` has names without a keyword's `@`, as
+            // `@string2` is `string2`.
+            let bare = name.trim_start_matches('@');
+            if !self.whole.taken.contains(bare) && self.taken.insert(name.clone()) {
                 return name;
             }
             n += 1;

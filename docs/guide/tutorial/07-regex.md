@@ -58,14 +58,17 @@ $ regex.data
 interactive#3: {class: Sequence, items: [{class: CodePoints, value: "a"},{class: Capture, name: "thing", item: {class: Dot}},{class: CodePoints, value: "c"}]}
 ```
 
-Or we can manually build an equivalent:
+Or we can manually build an equivalent. Compiling one may throw a
+`RegexError`, for a capture inside a repeat where hosts would disagree on
+what it holds (see [std/regex](../../std/regex.md#captures-inside-repeats)),
+so we say `orelse panic()` for one we know is fine:
 
 ```console
 $ let regex2 = new Sequence([
     new CodePoints("a"),
     { class: Capture, name: "thing", item: Dot },
     new CodePoints("c"),
-  ]).compiled();
+  ]).compiled() orelse panic();
 interactive#4: void
 $ (regex2.find("abc") ?? panic()).groups["thing"].value
 interactive#5: "b"
@@ -110,7 +113,7 @@ groups are named so that composition makes more sense:
 let regex3 = new Sequence([
   { class: Repeat, item: regex.data, min: 0, max: 1 },
   new CodePoints("d"),
-]).compiled();
+]).compiled() orelse panic();
 ```
 
 To make this easier, we also plan to support interpolating regex values into

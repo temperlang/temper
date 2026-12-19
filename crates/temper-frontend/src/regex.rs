@@ -9,12 +9,14 @@
 //!   difference: `[a-]` keeps the `a`, which the parser drops.
 //! - **Literals:** `/a+b/` and `rgx"a${s}"` are `rgx(list(literal parts),
 //!   list(values))`. Settling parses the pattern and rewrites the call to
-//!   build std's objects, `new Sequence([new Repeat(new CodePoints("a"), 1,
-//!   null, false), …]).compiled()`, with names resolved to `std/regex`'s
-//!   exports, as Kotlin's `RegexLiteralMacro` does. An interpolated value
-//!   becomes code points, `new CodePoints(s)`, joined with literal text
-//!   around it (`new CodePoints(cat("a", s))`), at run time, where Kotlin
-//!   needs it constant.
+//!   build std's objects and compile them, `new Regex(new Sequence([new
+//!   Repeat(new CodePoints("a"), 1, null, false), …]))`, with names
+//!   resolved to `std/regex`'s exports, as Kotlin's `RegexLiteralMacro`
+//!   does by `compiled()`. An interpolated value becomes code points, `new
+//!   CodePoints(s)`, joined with literal text around it (`new
+//!   CodePoints(cat("a", s))`), at run time, where Kotlin needs it
+//!   constant. A pattern std's `compiled()` would throw for, and `new
+//!   Regex` panic for ([`check_captures`]), is an error here instead.
 //! - **Matching** ([`Regex`]) is what the interpreter's connected `Regex`
 //!   methods use, compiled from std's objects rather than their formatted
 //!   text. It's leftmost-first backtracking over code points, as the JVM's
@@ -23,8 +25,8 @@
 //!   and U+2029, `^` and `$` only the text's ends, `\s` is JavaScript's
 //!   white space, `\d`, `\w`, and `\b` are ASCII, an empty `Or` matches
 //!   the empty string and an empty set nothing (negated, anything). A
-//!   capture in a repeat keeps its last pass, as all but JavaScript's do
-//!   (std leaves this open). Deep inputs recurse deeply:
+//!   capture in a repeat keeps its last pass, as all hosts agree on for
+//!   the patterns std accepts. Deep inputs recurse deeply:
 //!   each pass of a repeat takes a few stack frames.
 
 use crate::builtins::{Builtin, Function};
@@ -399,6 +401,76 @@ impl Parser {
     }
 }
 
+/// Checks std's rules for a capture inside a repeat, as std's
+/// `checkCaptures` does for `compiled()`: hosts disagree on what such a
+/// capture holds where a pass may skip it or match empty text. For each
+/// `Repeat` whose item holds a capture, "no empty passes": if it may stop
+/// after its minimum, its item can't match empty text; and "every capture
+/// every pass": if it can run more than once, no capture in it is under an
+/// `Or` of several items or a `Repeat` that may run zero times. An
+/// interpolated value counts as maybe empty.
+pub fn check_captures(node: &Node) -> Result<(), String> {
+    if let Node::Repeat(item, min, max, _) = node {
+        if let Some(first) = skippable_capture(item, true) {
+            if *max != Some(*min) && matches_empty(item) {
+                return Err(format!(
+                    "capture {first} is in a repeat whose item can match empty text (no empty passes); make the item match at least one code point, or make the group non-capturing, as (?:…)"
+                ));
+            }
+            if max.is_none_or(|max| max > 1) {
+                if let Some(skipped) = skippable_capture(item, false) {
+                    return Err(format!(
+                        "capture {skipped} may take no part in a pass of its repeat (every capture every pass); make it mandatory in the repeat's item, move it out of the repeat, or make the group non-capturing, as (?:…)"
+                    ));
+                }
+            }
+        }
+    }
+    items(node).iter().try_for_each(check_captures)
+}
+
+/// The first capture in `node` that a match may skip, or any capture if
+/// `skippable` already: one inside an `Or` of several items, or a
+/// `Repeat` that may run zero times.
+fn skippable_capture(node: &Node, skippable: bool) -> Option<&str> {
+    match node {
+        Node::Capture { name, .. } if skippable => return Some(name),
+        _ => {}
+    }
+    let skips = skippable
+        || match node {
+            Node::Or(items) => items.len() > 1,
+            &Node::Repeat(_, min, ..) => min == 0,
+            _ => false,
+        };
+    items(node)
+        .iter()
+        .find_map(|item| skippable_capture(item, skips))
+}
+
+/// Whether `node` can match the empty string.
+fn matches_empty(node: &Node) -> bool {
+    match node {
+        Node::Chars(chars) => chars.is_empty(),
+        Node::Capture { item, .. } => matches_empty(item),
+        Node::Repeat(item, min, ..) => *min == 0 || matches_empty(item),
+        Node::Or(items) => items.is_empty() || items.iter().any(matches_empty),
+        Node::Sequence(items) => items.iter().all(matches_empty),
+        Node::Special(Special::Begin | Special::End | Special::WordBoundary) => true,
+        Node::Slot(_) => true,
+        _ => false,
+    }
+}
+
+/// The nodes directly inside `node`, but a set's.
+fn items(node: &Node) -> &[Node] {
+    match node {
+        Node::Capture { item, .. } | Node::Repeat(item, ..) => std::slice::from_ref(item),
+        Node::Or(items) | Node::Sequence(items) => items,
+        _ => &[],
+    }
+}
+
 /// A capture's span, as byte offsets, if it took part in a match.
 pub type Captures = Vec<Option<(usize, usize)>>;
 
@@ -664,7 +736,10 @@ impl Settle {
         for (i, text) in texts[1..].iter().enumerate() {
             pattern.push_str(&format!("(?$arg{i}){text}"));
         }
-        let node = match parse(&pattern, values.len()) {
+        let node = match parse(&pattern, values.len()).and_then(|node| {
+            check_captures(&node)?;
+            Ok(node)
+        }) {
             Ok(node) => node,
             Err(why) => {
                 self.error(call, Message::InvalidRegex(why));
@@ -677,19 +752,15 @@ impl Settle {
             span,
             like: call,
         };
-        let Some(data) = self.build_regex(&node, &b) else {
+        let regex = self
+            .build_regex(&node, &b)
+            .and_then(|data| self.new_regex("Regex", vec![data], &b));
+        let Some(regex) = regex else {
             self.error(call, Message::ImportFailed("std/regex".into()));
             return Ok(true);
         };
         self.imports.push((module, std));
-        let dot = self.lib.names.intern(".");
-        let dot = self.lib.add_name(NodeKind::BuiltinName, dot, span, call);
-        let compiled = Value::Symbol(self.lib.names.intern("compiled"));
-        let compiled = self.lib.add_value(compiled, span, call);
-        let method = self
-            .lib
-            .add(NodeKind::Call, span, 0, &[dot, data, compiled], call);
-        self.rewrite(call, NodeKind::Call, 0, &[method]);
+        self.become_node(call, regex);
         if texts.len() == 1 {
             self.lib.constant_regexes.insert(call);
         }

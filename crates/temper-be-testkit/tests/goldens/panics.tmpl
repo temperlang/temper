@@ -57,28 +57,27 @@ uses `temper-core` 0.0.0-alpha.0.0 {
 uses std 0.0.0-alpha.0.0 {
   module regex {
     class Regex {
+      constructor constructor~3(data: RegexNode): Regex;
       method find(text: String, begin?: StringIndex?): Match?;
     }
-    interface RegexNode {
-      method compiled(): Regex;
-    }
+    interface RegexNode {}
     class Repeat extends RegexNode {
       let item: RegexNode;
       let min: Int32;
       let max: Int32?;
       let reluctant: Boolean;
-      constructor constructor~3(item: RegexNode, min: Int32, max: Int32?, reluctant?: Boolean?): Repeat;
+      constructor constructor~4(item: RegexNode, min: Int32, max: Int32?, reluctant?: Boolean?): Repeat;
     }
     class CodeSet extends RegexNode {
       let items: List<CodePart>;
       let negated: Boolean;
-      constructor constructor~4(items: List<CodePart>, negated?: Boolean?): CodeSet;
+      constructor constructor~5(items: List<CodePart>, negated?: Boolean?): CodeSet;
     }
     interface CodePart extends RegexNode {}
     class CodeRange extends CodePart {
       let min~2: Int32;
       let max~2: Int32;
-      constructor constructor~5(min: Int32, max: Int32): CodeRange;
+      constructor constructor~6(min: Int32, max: Int32): CodeRange;
     }
     class Group {
       let value: String;
@@ -90,7 +89,7 @@ uses std 0.0.0-alpha.0.0 {
   module json {
     interface JsonError extends Error {}
     class JsonTextProducer extends JsonProducer {
-      constructor constructor~6(interchangeContext?: InterchangeContext?): JsonTextProducer;
+      constructor constructor~7(interchangeContext?: InterchangeContext?): JsonTextProducer;
       method startObject(): Void;
       method toJsonString(): String throws JsonSyntaxError;
     }
@@ -105,7 +104,7 @@ uses std 0.0.0-alpha.0.0 {
   module temporal {
     connected class Date {
       connected method toString~5(): String;
-      connected constructor constructor~7(year: Int32, month: Int32, day: Int32): Date throws TemporalError;
+      connected constructor constructor~8(year: Int32, month: Int32, day: Int32): Date throws TemporalError;
       connected static fromIsoString(isoString: String): Date throws TemporalError;
     }
     interface TemporalError extends Error {}
@@ -119,20 +118,20 @@ module panics {
 
   class Square extends Shape {
     let side: Int32;
-    constructor constructor~8(side~2: Int32): Square {
+    constructor constructor~9(side~2: Int32): Square {
       this.side = side~2;
     }
   }
 
   class Circle extends Shape {
-    constructor constructor~9(): Circle {}
+    constructor constructor~10(): Circle {}
   }
 
   interface Problem extends Error {}
 
   class Positive extends Problem {
     let n: Int32;
-    constructor constructor~10(n~2: Int32): Positive {
+    constructor constructor~11(n~2: Int32): Positive {
       this.n = n~2;
     }
     get message~2(): String {
@@ -141,7 +140,7 @@ module panics {
   }
 
   class NotSquare extends Problem {
-    constructor constructor~11(): NotSquare {}
+    constructor constructor~12(): NotSquare {}
     get message~3(): String {
       return "not square";
     }
@@ -149,7 +148,7 @@ module panics {
 
   fn failing(n~3: Int32): Int32 throws Positive {
     if (%Int32.gt(n~3, 0)) {
-      (throw(new constructor~10(n~3))^): Void;
+      (throw(new constructor~11(n~3))^): Void;
     }
     return n~3;
   }
@@ -158,7 +157,7 @@ module panics {
     if (is(s, Square)) {
       return (downcast(s)): Square;
     } else {
-      (throw(new constructor~11())^): Void;
+      (throw(new constructor~12())^): Void;
     }
   }
 
@@ -229,7 +228,7 @@ module panics {
     if (%Int32.gt(n~5, 0)) {
       (panic()): Void;
     }
-    (throw(new constructor~10(n~5))^): Void;
+    (throw(new constructor~11(n~5))^): Void;
   }
 
   fn noted(name: String): Int32 {
@@ -247,11 +246,11 @@ module panics {
     init ~console = getConsole(omitted);
     init zero = (orelse(failing(0)^, %Int32.neg(1))): Int32;
     init a = (orelse(failing(1)^, %Int32.neg(1))): Int32;
-    init b = (orelse(downcast((upcast(new constructor~9())): Shape)^.side, %Int32.neg(2))): Int32;
+    init b = (orelse(downcast((upcast(new constructor~10())): Shape)^.side, %Int32.neg(2))): Int32;
     init e = (orelse("nope".toInt32(omitted)^, %Int32.neg(5))): Int32;
     init f~2 = (orelse("x".toFloat64()^, %Float64.neg(6.0))): Float64;
     init g = (orelse(fromCodePoint(1114112)^, "?")): String;
-    init digits = ((upcast(new constructor~3((upcast(new constructor~4((list((upcast(new constructor~5(48, 57))): CodePart)): List<CodePart>, (asNullable(false)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).compiled();
+    init digits = new constructor~3((upcast(new constructor~4((upcast(new constructor~5((list((upcast(new constructor~6(48, 57))): CodePart)): List<CodePart>, (asNullable(false)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode);
     init h = (value { let subject: String? = (value { let subject~2: Group? = (value { let subject~3: Match? = digits.find("none", omitted); (if (isNull(subject~3)) (null): Group? else (asNullable(((nonNull(subject~3)): Match).full)): Group?): Group? }): Group?; (if (isNull(subject~2)) (null): String? else (asNullable(((nonNull(subject~2)): Group).value)): String?): String? }): String?; (if (isNull(subject)) "no digits" else (nonNull(subject)): String): String }): String;
     init i = calling((fn ~fn(): Int32 throws Problem {
       return failing(2)^;
@@ -267,10 +266,10 @@ module panics {
     init builder = new constructor<String, Int32>();
     init r = (orelse(builder.get("x")^, %Int32.neg(11))): Int32;
     init r2 = (catch(builder.remove("y")^.toString(omitted), e~4: MissingKey, ((upcast(e~4)): Error).message())): String;
-    init s~2 = (orelse(new constructor~7(2023, 2, 30)^.toString~5(), "no date")): String;
+    init s~2 = (orelse(new constructor~8(2023, 2, 30)^.toString~5(), "no date")): String;
     init t = (orelse(fromIsoString("2023-13-01")^.toString~5(), "bad date")): String;
     init u = (orelse(parsing("[1,")^, "bad json")): String;
-    init partial = new constructor~6(omitted);
+    init partial = new constructor~7(omitted);
     partial.startObject();
     init v = (catch(partial.toJsonString()^, e~5: JsonSyntaxError, e~5.problem)): String;
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(k.toString~4(omitted), " "), l.toString(omitted)), " "), m.toString(omitted)), " "), n~4.toString(omitted)), " "), o), " "), q), " "), r.toString(omitted)), " "), r2), " "), s~2), " "), t), " "), u));

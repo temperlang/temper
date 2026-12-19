@@ -138,13 +138,14 @@ try {
   r = reading("a", "x");
 } catch (e) {
   if (!(e instanceof Unreadable)) throw e;
+  const t$1 = e.message;
   /** @type {string | null} */
   let t$0;
   {
     const subject2 = errorCause(e);
     t$0 = subject2 == null ? null : subject2.message;
   }
-  console.log(`${e.message}, caused by ${t$0 ?? "nothing"}`);
+  console.log(`${t$1}, caused by ${t$0 ?? "nothing"}`);
   r = 0;
 }
 console.log(`${r} ${ratio("a", "two")} ${ratio("a", "zero")} ${ratio("a", "x")} ${ratio("z", "two")}`);

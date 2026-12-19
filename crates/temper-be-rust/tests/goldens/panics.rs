@@ -13,8 +13,8 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let f = temper_core::string::to_float64("x").unwrap_or(-6.0);
             let g = temper_core::string::from_code_point(1114112)
                 .unwrap_or_else(|_| Arc::new("?".to_string()));
-            let digits =
-                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Repeat::new(
+            let digits = temper_std::regex::Regex::new(temper_std::regex::RegexNode::new(
+                temper_std::regex::Repeat::new(
                     temper_std::regex::RegexNode::new(temper_std::regex::CodeSet::new(
                         Arc::new(vec![temper_std::regex::CodePart::new(
                             temper_std::regex::CodeRange::new(48, 57),
@@ -24,7 +24,8 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     1,
                     None,
                     Some(false),
-                ));
+                ),
+            ));
             let h = {
                 let subject = {
                     let subject2 = {

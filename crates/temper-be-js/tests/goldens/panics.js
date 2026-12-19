@@ -30,6 +30,7 @@ import {
   CodeRange,
   CodeSet,
   Group,
+  Regex,
   RegexNode,
   Repeat,
 } from "@temperlang/std/regex";
@@ -232,7 +233,7 @@ try {
   if (!(e$ instanceof InvalidCodePoint)) throw e$;
   g = "?";
 }
-const digits = /** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodeSet(Object.freeze([/** @type {CodePart} */ (/** @type {unknown} */ (new CodeRange(48, 57)))]), false))), 1, null, false))).compiled();
+const digits = new Regex(/** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodeSet(Object.freeze([/** @type {CodePart} */ (/** @type {unknown} */ (new CodeRange(48, 57)))]), false))), 1, null, false))));
 /** @type {string | null} */
 let t$0;
 {

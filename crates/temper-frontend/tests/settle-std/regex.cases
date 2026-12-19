@@ -61,7 +61,103 @@ sealed interface AppError extends Error {}
 class Missing(public key: String) extends AppError {}
 let find(key: String): Int throws Missing { throw new Missing(key); }
 let keyed(text: String): String throws Missing {
-  /[a-z]+/.data.replace(text) { m => find(m.full.value).toString() }
+  /[a-z]+/.data.replace(text) { m => find(m.full.value).toString() } orelse text
 }
 --- settled
 error `find(m.full.value)`: This call may fail with Missing, but this function can't; handle it with orelse or catch, or declare `throws Missing`
+
+=== a capture inside a repeat must be set by every pass, which can't be empty
+// Hosts disagree on what a capture inside a repeat holds where a pass
+// may skip it or match empty text, so such literals are errors. The
+// rules are std's: "no empty passes" and "every capture every pass".
+let empty = /(?a=a?)*/;
+let emptyOr = /(?a=a|b?)+/;
+let skipped = /(?:(?a=a)|b)+/;
+let inner = /(?a=a|(?b=b))+/;
+let optional = /(?:x(?a=a)?)+/;
+let nested = /(?:(?:(?a=a)|b)+c)+/;
+let twice = /(?:(?a=a)|b){2}/;
+let lazy = /(?:(?a=a)|b)*?c/;
+let s = "x";
+let slot = rgx"(?a=${s})+";
+--- settled
+error `/(?a=a?)*/`: Invalid regex: capture a is in a repeat whose item can match empty text (no empty passes); make the item match at least one code point, or make the group non-capturing, as (?:…)
+error `/(?a=a|b?)+/`: Invalid regex: capture a is in a repeat whose item can match empty text (no empty passes); make the item match at least one code point, or make the group non-capturing, as (?:…)
+error `/(?:(?a=a)|b)+/`: Invalid regex: capture a may take no part in a pass of its repeat (every capture every pass); make it mandatory in the repeat's item, move it out of the repeat, or make the group non-capturing, as (?:…)
+error `/(?a=a|(?b=b))+/`: Invalid regex: capture b may take no part in a pass of its repeat (every capture every pass); make it mandatory in the repeat's item, move it out of the repeat, or make the group non-capturing, as (?:…)
+error `/(?:x(?a=a)?)+/`: Invalid regex: capture a may take no part in a pass of its repeat (every capture every pass); make it mandatory in the repeat's item, move it out of the repeat, or make the group non-capturing, as (?:…)
+error `/(?:(?:(?a=a)|b)+c)+/`: Invalid regex: capture a may take no part in a pass of its repeat (every capture every pass); make it mandatory in the repeat's item, move it out of the repeat, or make the group non-capturing, as (?:…)
+error `/(?:(?a=a)|b){2}/`: Invalid regex: capture a may take no part in a pass of its repeat (every capture every pass); make it mandatory in the repeat's item, move it out of the repeat, or make the group non-capturing, as (?:…)
+error `/(?:(?a=a)|b)*?c/`: Invalid regex: capture a may take no part in a pass of its repeat (every capture every pass); make it mandatory in the repeat's item, move it out of the repeat, or make the group non-capturing, as (?:…)
+error `rgx"(?a=${s})+"`: Invalid regex: capture a is in a repeat whose item can match empty text (no empty passes); make the item match at least one code point, or make the group non-capturing, as (?:…)
+Panicked: Invalid regex: capture a is in a repeat whose item can match empty text (no empty passes); make the item match at least one code point, or make the group non-capturing, as (?:…)
+
+=== captures every pass sets, in repeats without empty passes, are fine
+let { Regex } = import("std/regex");
+let show(regex: Regex, text: String): Void {
+  let m = regex.find(text) ?? panic();
+  var line = "[${m.full.value}]";
+  m.groups.forEach { name, group => line = "${line} ${name}=${group.value}"; };
+  console.log(line);
+}
+show(/(?a=a+)*/, "aab");
+show(/(?:a?)*/, "aab");
+show(/(?a=ab)+/, "ababx");
+show(/(?:(?a=a)(?b=b))+/, "abab");
+show(/(?a=a)?/, "b");
+show(/(?:(?a=a)+c)+/, "aacac");
+show(/(?:(?k=[a-z]+)=(?v=[0-9]+);)*/, "x=1;yy=22;");
+show(/(?a=a){1}/, "a");
+show(/(?a=a?){2}/, "a");
+show(/(?a=a?)/, "b");
+let s = "x";
+show(rgx"(?a=${s}y)+", "xyxy");
+--- settled
+log [aa] a=aa
+log [aa]
+log [abab] a=ab
+log [abab] a=a b=b
+log []
+log [aacac] a=a
+log [x=1;yy=22;] k=yy v=22
+log [a] a=a
+log [a] a=
+log [] a=
+log [xyxy] a=xy
+
+=== compiled() gives a RegexError for captures hosts disagree on
+let {
+  Begin, Capture, CodePoints, End, Or, Regex, RegexCaptureError, RegexNode,
+  Repeat, Sequence, oneOrMore, optional,
+} = import("std/regex");
+let check(node: RegexNode): Void {
+  let regex = node.compiled() catch (e) {
+    console.log(if (e is RegexCaptureError) { e.problem } else { "other" });
+    return;
+  };
+  console.log("ok ${regex.found("a")}");
+}
+check(new Repeat(new Capture("a", optional(new CodePoints("a"))), 0, null));
+check(oneOrMore(new Or([new Capture("a", new CodePoints("a")), new CodePoints("b")])));
+check(oneOrMore(new Capture("a", new CodePoints("a"))));
+check(new Repeat(new Capture("a", new Or([])), 0, 1));
+check(new Repeat(new Capture("a", new Sequence([Begin, End])), 1, 1));
+let found = new Repeat(new Capture("a", new CodePoints("")), 0, null).found("a") orelse null;
+console.log(if (found == null) { "found throws" } else { "found ${found}" });
+console.log("new Regex panics");
+new Regex(oneOrMore(new Or([new Capture("a", new CodePoints("a")), new CodePoints("b")])));
+--- settled
+log capture a is in a repeat whose item can match empty text (no empty passes); make the item match at least one code point, or make the group non-capturing, as (?:…)
+log capture a may take no part in a pass of its repeat (every capture every pass); make it mandatory in the repeat's item, move it out of the repeat, or make the group non-capturing, as (?:…)
+log ok true
+log capture a is in a repeat whose item can match empty text (no empty passes); make the item match at least one code point, or make the group non-capturing, as (?:…)
+log ok false
+log found throws
+log new Regex panics
+Panicked: panic(), caused by RegexCaptureError: regex capture error (problem: capture a may take no part in a pass of its repeat (every capture every pass); make it mandatory in the repeat's item, move it out of the repeat, or make the group non-capturing, as (?:…)), at -std-/regex/regex.temper.md:970:11
+
+=== compiling a regex node may fail, so it needs handling
+let { Regex, RegexNode } = import("std/regex");
+let compile(node: RegexNode): Regex { node.compiled() }
+--- settled
+error `node.compiled()`: This call may fail with RegexError, but this function can't; handle it with orelse or catch, or declare `throws RegexError`

@@ -30,6 +30,10 @@ namespace TemperLang.Std.Regex
             0,
             MaxSupplementalCodePoint + 1
         );
+        private static readonly IntRange SurrogateIntRange = new IntRange(
+            MinSurrogateUnit,
+            MaxSurrogateUnit + 1
+        );
         private static readonly IntRange SupplementalIntRange = new IntRange(
             MinSupplementalCodePoint,
             MaxSupplementalCodePoint + 1
@@ -41,7 +45,11 @@ namespace TemperLang.Std.Regex
             RegexRefs regexRefs
         )
         {
-            if (!codeSet.Negated || codeSet.Items.Count == 0)
+            // .NET matches UTF-16 units, so a set reaching the surrogates,
+            // or past U+FFFF, needs converting, so it never matches half of
+            // a pair. A negated set always does, even an empty one, any code
+            // point, where `[\s\S]` would match one unit.
+            if (!codeSet.Negated)
             {
                 if (
                     codeSet
@@ -49,7 +57,7 @@ namespace TemperLang.Std.Regex
                         .All(
                             (part) =>
                             {
-                                return (formatter.MaxCode(part) ?? 0) < MinSupplementalCodePoint
+                                return (formatter.MaxCode(part) ?? 0) < MinSurrogateUnit
                                     && !(part is ISpecialSet);
                             }
                         )
@@ -90,10 +98,17 @@ namespace TemperLang.Std.Regex
                 }
             }
             IntRangeSet.Merge(ranges);
-            if (codeSet.Negated)
+            // Surrogates aren't code points, and a set taking them would
+            // match half of a pair, as `(?:[\s\S]){2}` does one, so they
+            // go: the set less the surrogates is the negation of its
+            // negation and the surrogates.
+            if (!codeSet.Negated)
             {
                 IntRangeSet.Negate(ranges, CodeSetUniverse);
             }
+            ranges.Add(SurrogateIntRange);
+            IntRangeSet.Merge(ranges);
+            IntRangeSet.Negate(ranges, CodeSetUniverse);
             return ranges;
         }
 
@@ -279,8 +294,6 @@ namespace TemperLang.Std.Regex
             }
             if (basicParts.Count > 0)
             {
-                // After the pairs, so a basic set reaching the surrogates
-                // doesn't match half of a pair, as `.` would.
                 orItems.Add(new CodeSet(basicParts));
             }
             return new Or(orItems);

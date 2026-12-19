@@ -41,6 +41,7 @@
 - [🚨Breaking change: division by zero and failed casts panic](#breaking-change-division-by-zero-and-failed-casts-panic)
 - [🚨Breaking change: core and std throw declared errors](#breaking-change-core-and-std-throw-declared-errors)
 - [🚨Breaking change: std regex `find` gives null; tests may throw any error](#breaking-change-std-regex-find-gives-null-tests-may-throw-any-error)
+- [🚨Breaking change: std regex rejects captures hosts disagree on](#breaking-change-std-regex-rejects-captures-hosts-disagree-on)
 - [🚨Breaking change: `await` of a broken promise throws `BrokenPromise`](#breaking-change-await-of-a-broken-promise-throws-brokenpromise)
 - [Functions generic over their callbacks' errors](#functions-generic-over-their-callbacks-errors)
 - [🚨Breaking change: generators throw errors, not bubbles](#breaking-change-generators-throw-errors-not-bubbles)
@@ -1076,6 +1077,23 @@ own test framework runs tests, and the interpreter runs them itself.
 itself, maybe by panicking, as `test.assertPanics { parse("x") orelse
 panic(); }`. So anything else that leaves the block is a panic, and a
 host's own exception counts as one, on every backend.
+
+## 🚨Breaking change: std regex rejects captures hosts disagree on
+
+A capture inside a repeat holds the last pass's text, on every backend.
+Hosts disagree where a pass may skip the capture or match empty text,
+so std rejects those patterns: a regex literal like `/(?:(?a=a)|b)+/`
+or `/(?a=a?)*/` is a compile-time error, `compiled()` (so a
+`RegexNode`'s `found`, `find`, `replace`, and `split`) throws a
+`RegexCaptureError`, a `RegexError`, and `new Regex(node)` panics. The rules, with examples,
+are in [std/regex](../std/regex.md#captures-inside-repeats).
+
+```temper inert
+// Before
+let regex = node.compiled();
+// After
+let regex = try node.compiled(); // or `orelse panic()` where it's known fine
+```
 
 ## 🚨Breaking change: `await` of a broken promise throws `BrokenPromise`
 

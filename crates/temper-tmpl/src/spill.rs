@@ -7,13 +7,14 @@
 //!
 //! `f(a(), b() orelse c)` runs `a()` first, but a backend that hoists the
 //! `orelse` runs `b()` first. Spilled, it's `f({ let t = a(); t }, b()
-//! orelse c)`: each operand before the first that hoists that isn't
+//! orelse c)`: each operand before the last that hoists that isn't
 //! simple (literals, locals that what's hoisted doesn't assign, `this`,
 //! functions, module `let`s and statics that aren't `var`, and operators
 //! and choices on those that can't fail) becomes a block's value of its own, which
-//! the backend hoists too, in order. The first operand that hoists is
-//! one that has an `orelse` or a block's value in it, outside function
-//! literals.
+//! the backend hoists too, in order. So does one that hoists itself, as
+//! `g(a() orelse 0)` in `f(g(a() orelse 0), b() orelse c)`, whose `g`
+//! runs before `b()`. An operand that hoists is one that has an `orelse`
+//! or a block's value in it, outside function literals.
 //!
 //! `&&`, `||`, `if` values, and `orelse` choose what runs, so their own
 //! parts are left to the backend, as are a block's value's; but where a
@@ -196,18 +197,23 @@ fn find(
         let operands: Vec<NodeId> = (kids.iter().copied())
             .filter(|&k| p.nodes.kind(k).family() == Family::Expr)
             .collect();
-        // Only where operands come before the first that hoists.
-        let first = operands.iter().position(|&k| hoists.of(k));
-        if let Some(first) = first.filter(|&first| first > 0) {
+        // Only where operands come before the last that hoists, which
+        // runs ahead of them all, as those before it do in order.
+        let hoisting = |&k: &NodeId| hoists.of(k);
+        let first = operands.iter().position(hoisting);
+        let last = operands.iter().rposition(hoisting);
+        if let (Some(first), Some(last)) = (first, last.filter(|&last| last > 0)) {
             // A local that what's hoisted assigns isn't simple there.
             let mut assigned = Vec::new();
-            crate::analysis::walk(p, operands[first], &mut |n| {
-                if let Node::Assign { local, .. } = p.nodes.get(n) {
-                    assigned.push(local);
-                }
-            });
-            for &k in &operands[..first] {
-                if !simple(p, k, &assigned) {
+            for &k in operands[first..=last].iter().filter(|k| hoisting(k)) {
+                crate::analysis::walk(p, k, &mut |n| {
+                    if let Node::Assign { local, .. } = p.nodes.get(n) {
+                        assigned.push(local);
+                    }
+                });
+            }
+            for &k in &operands[..last] {
+                if !simple(p, k, &assigned, true) {
                     sites.push((k, owner));
                 }
             }
@@ -268,18 +274,20 @@ fn hoisting<'p>(p: &'p Program, also: &'p dyn Fn(NodeId) -> bool) -> Subtrees<'p
 /// so a statement of it alone, its value dropped, does nothing, as
 /// `-1;`'s.
 pub fn does_nothing(p: &Program, id: NodeId) -> bool {
-    simple(p, id, &[])
+    simple(p, id, &[], false)
 }
 
 /// Whether an operand does nothing that running it later could show:
 /// literals, locals (but those in `assigned`), `this`, functions, module
 /// `let`s and statics that aren't `var`, and operators that can't panic,
 /// choices, null checks, and conversions of those. A call, or anything
-/// else, may.
-fn simple(p: &Program, id: NodeId, assigned: &[DeclId]) -> bool {
+/// else, may. Where `hoisted`, also an `orelse`, a `catch`, or a block's
+/// value, which the backend runs ahead of the statement itself, in order.
+fn simple(p: &Program, id: NodeId, assigned: &[DeclId], hoisted: bool) -> bool {
     let var = |d: DeclId| p.decls.get(d).facts.contains(crate::decls::Facts::VAR);
-    let parts = |p: &Program| p.nodes.kids(id).iter().all(|&k| simple(p, k, assigned));
+    let parts = |p: &Program| (p.nodes.kids(id).iter()).all(|&k| simple(p, k, assigned, hoisted));
     match p.nodes.get(id) {
+        Node::OrElse { .. } | Node::Catch { .. } | Node::BlockValue { .. } if hoisted => true,
         Node::Local { local } => !assigned.contains(&local),
         Node::GetModuleLet { target } | Node::GetStatic { target } => !var(target),
         Node::Op { op, .. } => op.pure() && parts(p),

@@ -121,7 +121,7 @@ public final class PanicsGlobal {
         } catch (InvalidCodePoint ignored6) {
             g = "?";
         }
-        Regex digits = new Repeat(new CodeSet(List.<CodePart>of(new CodeRange(48, 57)), false), 1, null, false).compiled();
+        Regex digits = new Regex(new Repeat(new CodeSet(List.<CodePart>of(new CodeRange(48, 57)), false), 1, null, false));
         @Nullable Match subject3 = digits.find("none");
         @Nullable Group subject2 = subject3 == null ? null : subject3.full;
         @Nullable String subject = subject2 == null ? null : subject2.value;
