@@ -2339,3 +2339,64 @@ date,commit,what,value,value_max,unit,conditions,notes
 2026-12-18,96acc2a,peak-memory-settle-all,10.4,,MiB,run=rust;files=167;lines=18055;tokens=89444;ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,measure_size.py
 2026-12-18,96acc2a,lex-parse-module-ms,48.6,,ms,run=rust;files=167;lines=18055;tokens=89444;features=net;build=release;ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,"bench_settle.py, median of 5 runs' medians of 10 rounds (48.5–48.6)"
 2026-12-18,96acc2a,lex-parse-module-settle-ms,130.3,,ms,run=rust;files=167;lines=18055;tokens=89444;features=net;build=release;ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,"bench_settle.py, median of 5 runs' medians of 10 rounds (129.3–131.7)"
+2026-12-19,024a58d,build-tempest-release-s,70.4,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,build-tempest-release-cpu-s,263.0,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,build-tempest-incremental-s,24.5,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,build-tempest-incremental-cpu-s,75.8,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,build-tests-s,45.4,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,build-tests-cpu-s,165.9,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,clippy-s,15.8,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,clippy-cpu-s,49.7,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-analysis-s,10.3,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-analysis-cpu-s,20.4,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,funtest-cpp-s,138.5,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,funtest-cpp-cpu-s,410.1,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,funtest-csharp-s,29.4,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,funtest-csharp-cpu-s,46.8,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,funtest-js-s,16.0,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,funtest-js-cpu-s,28.5,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,funtest-lua-s,17.7,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,funtest-lua-cpu-s,32.9,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,funtest-py-s,16.4,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,funtest-py-cpu-s,34.7,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,funtest-rust-s,29.7,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,funtest-rust-cpu-s,98.1,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-be-testkit-s,11.6,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-be-testkit-cpu-s,23.1,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-driver-s,16.4,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-driver-cpu-s,33.4,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-frontend-s,67.0,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-frontend-cpu-s,97.6,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-funtests-s,0.0,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-funtests-cpu-s,0.0,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-lsp-s,9.9,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-lsp-cpu-s,13.3,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-os-s,0.2,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-os-cpu-s,0.4,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-syntax-s,32.5,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-syntax-cpu-s,44.4,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-tmpl-s,7.3,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-tmpl-cpu-s,8.2,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-wasm-s,6.0,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-temper-wasm-cpu-s,12.5,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-tempest-s,101.2,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,test-tempest-cpu-s,258.0,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,build-wasm-small-s,26.9,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,build-wasm-small-cpu-s,76.7,,s,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,record_times.py --steps
+2026-12-19,024a58d,lex-tokens-small,413872,,bytes,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,measure_size.py
+2026-12-19,024a58d,lex-tokens-release,673840,,bytes,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,measure_size.py
+2026-12-19,024a58d,parse-tree-small,513168,,bytes,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,measure_size.py
+2026-12-19,024a58d,parse-tree-release,845256,,bytes,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,measure_size.py
+2026-12-19,024a58d,ast-tree-small,712816,,bytes,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,measure_size.py
+2026-12-19,024a58d,ast-tree-release,1190560,,bytes,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,measure_size.py
+2026-12-19,024a58d,run-temper-small,4114872,,bytes,features=net;ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,measure_size.py
+2026-12-19,024a58d,run-temper-release,7717296,,bytes,features=net;ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,measure_size.py
+2026-12-19,024a58d,tempest-small,9717744,,bytes,features=net;ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,measure_size.py
+2026-12-19,024a58d,tempest-release,18764736,,bytes,features=net;ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,measure_size.py
+2026-12-19,024a58d,wasm-small,5181554,,bytes,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,measure_size.py
+2026-12-19,024a58d,wasm-small-gzip,1744184,,bytes,ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,measure_size.py
+2026-12-19,024a58d,peak-memory-parse-all,4.3,,MiB,run=rust;files=167;lines=18055;tokens=89444;ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,measure_size.py
+2026-12-19,024a58d,peak-memory-ast-all,6.8,,MiB,run=rust;files=167;lines=18055;tokens=89444;ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,measure_size.py
+2026-12-19,024a58d,peak-memory-settle-all,10.4,,MiB,run=rust;files=167;lines=18055;tokens=89444;ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,measure_size.py
+2026-12-19,024a58d,lex-parse-module-ms,47.3,,ms,run=rust;files=167;lines=18055;tokens=89444;features=net;build=release;ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,"bench_settle.py, median of 5 runs' medians of 10 rounds (47.2–47.3)"
+2026-12-19,024a58d,lex-parse-module-settle-ms,126.5,,ms,run=rust;files=167;lines=18055;tokens=89444;features=net;build=release;ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,"bench_settle.py, median of 5 runs' medians of 10 rounds (125.7–127.1)"
