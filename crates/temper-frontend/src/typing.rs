@@ -1841,7 +1841,7 @@ impl Settle {
             }
         }
         let s = self.known_type(result);
-        if t == VOID || matches!(s, VOID | NEVER) || !self.misfits(s, t, result) {
+        if t == VOID || matches!(s, VOID | NEVER) || !self.is_mismatch(s, t) {
             return;
         }
         // Null, as for a `return null` ([`Settle::check_literal_return`]).
@@ -1870,7 +1870,7 @@ impl Settle {
             return;
         };
         let s = self.known_type(value);
-        if s == NEVER || !self.misfits(s, t, value) {
+        if s == NEVER || !self.is_mismatch(s, t) {
             return;
         }
         if s == NULL {
@@ -2027,10 +2027,14 @@ impl Settle {
             let Some(param) = params.get(i) else {
                 continue;
             };
-            // A default applies for null.
-            if !(param.optional && self.known_type(arg) == NULL) {
-                self.check_value(param.ty, arg, Site::Arg);
-            }
+            // A default applies for null, computed or not.
+            let a = self.known_type(arg);
+            let nullable = a == NULL || matches!(self.typing.types.get(a), TypeData::Nullable(_));
+            let ty = match param.optional && nullable {
+                true => self.typing.types.nullable(param.ty),
+                false => param.ty,
+            };
+            self.check_value(ty, arg, Site::Arg);
         }
     }
 
@@ -2082,9 +2086,8 @@ impl Settle {
     /// read or assignment or a method's call, as Kotlin Temper rejects it,
     /// though in odder words ("No member n in AnyValue"): "No member n in
     /// Counter?". Beside [`Settle::check_call`]'s nullable function value.
-    /// `c?.n` is fine, and so is a value Kotlin might work out while
-    /// compiling ([`Settle::may_fold`]), as `s.isEmpty` for `let s:
-    /// String? = "q"`. A value that's only null, as `null.length`, has no
+    /// `c?.n` is fine, but not `s.isEmpty` for `let s: String? = "q"`,
+    /// which Kotlin Temper allowed. A value that's only null, as `null.length`, has no
     /// members at all ("No member length in null"). Code is still
     /// generated; the access fails where it runs, as for a member that
     /// isn't there.
@@ -2100,7 +2103,7 @@ impl Settle {
         // folded or not.
         let only_null = t == NULL;
         let nullable = matches!(self.typing.types.get(t), TypeData::Nullable(_));
-        if !only_null && (!nullable || self.folds_non_null(object)) {
+        if !only_null && !nullable {
             return;
         }
         let span = self.lib.tree.span(node);
@@ -2658,16 +2661,13 @@ impl Settle {
         if solves_wanted && self.check_generic_wanted(value, t) {
             return;
         }
-        // Kotlin Temper folds constants first, so `s` in `let s: String?
-        // = "a"` is a `String` there, and `n` in `let n: Int? = null` is
-        // null, reported as null is. It lets a nullable value be an
-        // `AnyValue` too, which tempest doesn't (`no-implicit-bound`).
-        if let TypeData::Nullable(inner) = *self.typing.types.get(s) {
+        // A nullable value never fits a non-nullable type, though Kotlin
+        // Temper let a constant's do, as `s` in `let s: String? = "a"`.
+        // One known to be null, as `n` in `let n: Int? = null`, is
+        // reported as null is.
+        if let TypeData::Nullable(_) = *self.typing.types.get(s) {
             if self.folds_to_null(value, 0) {
                 self.report_null_here(value, t);
-                return;
-            }
-            if !self.is_mismatch(inner, t) && self.may_fold(value, 0) {
                 return;
             }
         }
@@ -2876,13 +2876,6 @@ impl Settle {
                 .is_none_or(|init| self.may_fold(init, depth + 1)),
             _ => false,
         }
-    }
-
-    /// Whether Kotlin Temper might work out a nullable value while
-    /// compiling ([`Settle::may_fold`]) and find it isn't null, so that
-    /// it fits where its type's non-null form is wanted.
-    pub(super) fn folds_non_null(&mut self, node: NodeId) -> bool {
-        self.may_fold(node, 0) && !self.folds_to_null(node, 0)
     }
 
     /// Whether a value is known to be null where it's worked out while

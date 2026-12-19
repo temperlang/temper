@@ -1033,11 +1033,18 @@ impl Settle {
             self.report_null_here(solved.args[i], t);
             (nulls[i], reported) = (true, true);
         }
-        // What each argument's place wants, in argument order.
-        let wanted: Vec<TypeId> = (placed.iter())
-            .map(|&p| {
+        // What each argument's place wants, in argument order: nullable
+        // for a nullable argument where the parameter has a default, which
+        // null, computed or not, takes (`parameter-defaults`).
+        let wanted: Vec<TypeId> = (placed.iter().zip(&arg_types))
+            .map(|(&p, &a)| {
                 let types = &mut self.typing.types;
-                types.substitute(params[p].ty, &solved.formals, &checked)
+                let t = types.substitute(params[p].ty, &solved.formals, &checked);
+                if params[p].optional && matches!(types.get(a), TypeData::Nullable(_)) {
+                    types.nullable(t)
+                } else {
+                    t
+                }
             })
             .collect();
         for (i, &arg) in solved.args.iter().enumerate() {
@@ -1066,7 +1073,7 @@ impl Settle {
             .filter(|&i| {
                 !done[i]
                     && !self.typing.types.is_void_like(arg_types[i])
-                    && self.misfits(arg_types[i], wanted[i], solved.args[i])
+                    && self.is_mismatch(arg_types[i], wanted[i])
             })
             .collect();
         // An agnostic formal's value where an `AnyValue` or `AnyValue?` is
@@ -1258,13 +1265,18 @@ impl Settle {
     /// `pick<Int32, Int32, Int32>(1, 2)` where [`Settle::bounds_meet`]
     /// finds one that fits. Returns whether it reported one.
     fn check_several_bounds(&mut self, solved: &Solved) -> bool {
+        // Most calls have no such formal: nothing to bind then.
+        let several: Vec<bool> = (solved.formals.iter())
+            .map(|&f| self.several_bounds(f))
+            .collect();
+        if !several.contains(&true) {
+            return false;
+        }
         let mut bound = solved.clone();
         self.bind_unsolved(&mut bound);
-        let Some(k) = (0..bound.formals.len()).find(|&k| {
-            bound.actuals[k] == UNKNOWN
-                && !bound.blocked[k]
-                && self.declared_bounds(bound.formals[k]).len() > 1
-        }) else {
+        let Some(k) = (0..bound.formals.len())
+            .find(|&k| bound.actuals[k] == UNKNOWN && !bound.blocked[k] && several[k])
+        else {
             return false;
         };
         let mut given = Vec::with_capacity(bound.formals.len());
@@ -1288,6 +1300,15 @@ impl Settle {
         let span = self.lib.tree.span(solved.call);
         self.lib.report(Level::Error, message, span);
         true
+    }
+
+    /// Whether a formal has more than one bound, as `T extends A & B`,
+    /// by its declaration's parts, which needn't be typed.
+    fn several_bounds(&mut self, formal: SymbolId) -> bool {
+        match self.type_param_decl(formal) {
+            Some(decl) => self.bound_parts(decl).len() > 1,
+            None => !self.typing.types.more_bounds(formal).is_empty(),
+        }
     }
 
     /// The bound of a call's `k`th formal that fits each of its others,
@@ -1350,21 +1371,6 @@ impl Settle {
         });
         let new = if new { "new " } else { "" };
         format!("{new}{callee}<{}>({})", given.join(", "), args.join(", "))
-    }
-
-    /// Whether a value of type `s` can't be passed where a `t` is wanted,
-    /// as [`Settle::check_value`] judges it.
-    pub(super) fn misfits(&mut self, s: TypeId, t: TypeId, value: NodeId) -> bool {
-        if s == NULL {
-            return self.is_mismatch(NULL, t);
-        }
-        if !self.is_mismatch(s, t) {
-            return false;
-        }
-        match self.typing.types.get(s).clone() {
-            TypeData::Nullable(inner) if !self.is_mismatch(inner, t) => !self.folds_non_null(value),
-            _ => true,
-        }
     }
 
     /// The generic function a callee names: one declared by `let` (not

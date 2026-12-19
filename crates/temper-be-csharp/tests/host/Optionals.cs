@@ -63,6 +63,16 @@ static class Optionals
         }
         Console.WriteLine($"throws {thrown} {none.Equals(Optional<int>.None)} {five.Equals(Optional.Some(5))} {five}");
 
+        // Equality is symmetric, an optional equal only to another, and
+        // none shows as empty, as a null `int?` does.
+        object boxed = five;
+        Console.WriteLine(
+            $"equals {boxed.Equals(Optional.Some(5))} {boxed.Equals(5)} {5.Equals(boxed)} {((object)none).Equals(null)} [{none}] [{(int?)null}]");
+
+        // As an `object`, none is null and a value is itself, unboxed.
+        Console.WriteLine(
+            $"objects {none.ToObject() == null} {five.ToObject()} {Optional.Up<string, object>(a).Value}");
+
         // A host's lists as `List<Int?>` and `List<String?>`, through
         // views; a `List<int?>`'s view is a builder too, whose additions
         // reach the host's list.

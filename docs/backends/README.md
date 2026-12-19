@@ -362,6 +362,13 @@ put into one (`plus::applyAsInt`), and a generic function's result,
 `Mapper<T, T>`, at `Int` (`Global.<Integer>sameOf()::apply`). Calling
 one calls its own method, `Core.listGet(ops, 0).apply(1)`.
 
+Java allows no other bound beside a type variable, so a type parameter
+bounded by another and by more types, `<W extends Titled, V extends
+Sized & W>`, declares only the type variable, `<V extends W>`, and casts
+its values where they're used as the others. Those bounds vanish from
+Java signatures, so host code can pass a value that doesn't meet them,
+and a `ClassCastException` comes where it's used as one.
+
 Still to write up: how nullable types translate, primitive and boxed types,
 overloads for optional arguments, picking a Java package and Maven
 identifiers (`JavaConfig`, [Configuration](#configuration)), and the

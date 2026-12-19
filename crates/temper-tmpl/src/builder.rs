@@ -43,6 +43,8 @@ use crate::{Library, Module, Program, TypeData, Uses};
 /// Builds a [`Program`].
 pub struct Builder {
     p: Program,
+    /// Types whose supertypes [`Builder::intern_supers`] interned.
+    supers_interned: std::collections::HashSet<TypeId>,
 }
 
 impl Builder {
@@ -66,6 +68,7 @@ impl Builder {
                 interfaces: Vec::new(),
                 metadata: Vec::new(),
             },
+            supers_interned: Default::default(),
         }
     }
 
@@ -90,7 +93,10 @@ impl Builder {
 
     /// Builds on a program, for passes that lower it.
     pub fn from_program(p: Program) -> Builder {
-        Builder { p }
+        Builder {
+            p,
+            supers_interned: Default::default(),
+        }
     }
 
     /// Makes `node` a copy of `from`, keeping `node`'s span, where its
@@ -229,15 +235,14 @@ impl Builder {
     /// with its type arguments put in (`Holder<Int?>` for a `Box<Int>`
     /// that extends `Holder<U?>`), so that
     /// [`as_super`](crate::analysis::as_super), which doesn't intern,
-    /// finds them.
+    /// finds them. Each type's once, as bodies are built after every
+    /// declaration's supertypes are set.
     pub fn intern_supers(&mut self, ty: TypeId) {
         let mut todo = vec![ty];
-        let mut seen = Vec::new();
         while let Some(t) = todo.pop() {
-            if seen.contains(&t) || !self.p.types.contains(t) {
+            if !self.p.types.contains(t) || !self.supers_interned.insert(t) {
                 continue;
             }
-            seen.push(t);
             let TypeData::Nominal { decl, args } = self.p.types.get(t) else {
                 continue;
             };

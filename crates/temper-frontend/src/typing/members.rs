@@ -948,11 +948,11 @@ impl Settle {
             }
         }
         let t = self.expr_type(object, forced)?;
-        // A type parameter's value has the members of each of its bounds
-        // (`nullable-bounds`).
+        // A type parameter's value has the members of each of its bounds,
+        // and theirs where they're type parameters (`nullable-bounds`).
         let mut seen = vec![t];
         if let TypeData::Param(p) = *self.typing.types.get(t) {
-            seen.extend_from_slice(self.typing.types.more_bounds(p));
+            seen.extend(self.typing.types.all_bounds(p));
         }
         for t in seen {
             let Some(receiver) = self.receiver(t) else {

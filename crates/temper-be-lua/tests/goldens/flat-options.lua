@@ -72,7 +72,8 @@ end
 ---@param fallback string
 ---@return string
 local function nameOrElse(u, fallback)
-  return u.name .. "/" .. fallback
+  local subject = u.name
+  return (temper.is_null(subject) and fallback or subject) .. "/" .. fallback
 end
 
 ---@generic U: flat-options.Named
@@ -80,8 +81,8 @@ end
 ---@return string
 local function heldName(u)
   local name = u.name
-  local empty = name == ""
-  return tostring(true) .. " " .. tostring(empty) .. " " .. u.name
+  local empty = temper.is_null(name) and temper.null or name == ""
+  return tostring(not temper.is_null(name)) .. " " .. tostring(temper.is_null(empty) or (empty --[[@as boolean]])) .. " " .. u.name
 end
 
 ---@generic U: flat-options.Named
@@ -100,11 +101,21 @@ local function keptName(u, fallback)
   return first .. " " .. (temper.is_null(part) and "null" or (part --[[@as string]]))
 end
 
+---@param s string
+---@return string
+local function guarded(s)
+  if temper.is_null(s) then
+    return "was null"
+  else
+    return s
+  end
+end
+
 ---@param i integer
 ---@param j integer
 ---@return integer
 local function sumOr(i, j)
-  return temper.int32_add(i, j)
+  return temper.int32_add(temper.is_null(i) and j or i, j)
 end
 
 ---@return integer
@@ -115,8 +126,7 @@ end
 
 ---@return boolean
 local function isCounted()
-  counted()
-  return true
+  return not temper.is_null(counted())
 end
 
 ---@generic V
@@ -223,6 +233,26 @@ end
 local function describeBoth(v)
   if not temper.is_null(v) then
     return (v --[[@as flat-options.Titled]]):title() .. " " .. (v --[[@as flat-options.Sized]]):size()
+  else
+    return "none"
+  end
+end
+
+---@generic A
+---@generic B
+---@param b B
+---@return string
+local function throughA(b)
+  return (b --[[@as flat-options.Titled]]):title() .. " " .. (b --[[@as flat-options.Sized]]):size()
+end
+
+---@generic W: flat-options.Titled
+---@generic V: flat-options.Sized
+---@param v V|temper.Null
+---@return string
+local function after(v)
+  if not temper.is_null(v) then
+    return (v --[[@as any]]):size() .. " " .. (v --[[@as flat-options.Titled]]):title()
   else
     return "none"
   end
@@ -382,8 +412,9 @@ local function folded(u)
   loud(u, "subject")
   local a = true
   local b = u.name
-  local subject = loud(u, "chain")
-  local c = subject.name
+  local subject2 = loud(u, "chain")
+  local subject = subject2.name
+  local c = temper.is_null(subject) and loud(u, "never").name or subject
   return tostring(a) .. " " .. b .. " " .. c
 end
 
@@ -581,6 +612,74 @@ local function nameHeld(h)
   end
 end
 
+---@generic U
+---@generic W
+---@param w W|temper.Null
+---@return U|temper.Null
+local function upFormal(w)
+  return w
+end
+
+---@generic V
+---@generic W
+---@param w W|temper.Null
+---@return V|temper.Null
+local function upNullableFormal(w)
+  return w
+end
+
+---@generic W: flat-options.Titled
+---@generic U
+---@param u U|temper.Null
+---@return flat-options.Titled|temper.Null
+local function upTitled(u)
+  return u
+end
+
+---@class flat-options.Slot
+---@field value any
+
+---@class flat-options.Slot.type: temper.Type
+local Slot = temper.type("flat-options.Slot")
+
+---@class flat-options.IntSlot: flat-options.Slot
+---@field v integer|temper.Null
+---@field value integer|temper.Null
+
+---@class flat-options.IntSlot.type: temper.Type
+---@operator call: flat-options.IntSlot
+local IntSlot = temper.type("flat-options.IntSlot", Slot)
+
+---@param this flat-options.IntSlot
+---@param v integer|temper.Null
+function IntSlot.constructor(this, v)
+  this.v = v
+end
+
+---@param this flat-options.IntSlot
+---@return integer|temper.Null
+function IntSlot.get.value(this)
+  return this.v
+end
+
+---@param this flat-options.IntSlot
+---@param x integer|temper.Null
+function IntSlot.set.value(this, x)
+  this.v = x
+end
+
+---@param s flat-options.Slot
+local function setSeven(s)
+  s.value = 7
+end
+
+---@generic U
+---@param f fun(arg0: U): U|temper.Null
+---@return fun(arg0: U): U|temper.Null
+local function same(f)
+  return f
+end
+
 local part = firstOrNull({})
 local part2 = firstOrNull({ "foo" })
 temper.log((temper.is_null(part) and "null" or (part --[[@as string]])) .. " " .. (temper.is_null(part2) and "null" or (part2 --[[@as string]])))
@@ -595,7 +694,7 @@ local string_ = notNull(Named("n")) .. " " .. nameOr(Named("o"), Named("p")) .. 
 local subject5 = nameOf(Named("q"))
 temper.log(string_ .. (temper.is_null(subject5) and "none" or (subject5 --[[@as string]])) .. " " .. nameOrElse(Named("r"), "s"))
 temper.log(heldName(Named("t")) .. " " .. keptName(Named("v"), "v") .. " " .. keptName(Named("w"), "x"))
-temper.log(sumOr(1, 2) .. " " .. tostring(isCounted()))
+temper.log(guarded("g") .. " " .. sumOr(1, 2) .. " " .. tostring(isCounted()))
 local part3 = eitherOr(temper.null, "b")
 local part4 = eitherOr("a", "b")
 local subject6 = eitherOr(temper.null, temper.null)
@@ -611,6 +710,7 @@ temper.log("firstNonNull: " .. firstNonNull({ temper.null, temper.null, "foo", "
 local maybeInts = { temper.null, 4 }
 temper.log(temper.int32_add(firstNonNull(maybeInts), 1) .. " " .. firstNonNull({ Named("m") }).name)
 temper.log(describe(Crate()) .. " " .. describe(temper.null) .. " " .. describeBoth(Crate()))
+temper.log(throughA(Crate()) .. " " .. after(Crate()) .. " " .. after(temper.null))
 temper.log(label(Tin()) .. " " .. labelVia(Tin()) .. " " .. maybeLabel(temper.null) .. " " .. maybeLabel(Tin()))
 local noInt = temper.null
 local chained = chain(noInt, 1, 2)
@@ -729,6 +829,44 @@ local part10 = picked2
 local part11 = picked3
 temper.log((temper.is_null(part6) and "null" or (part6 --[[@as string]])) .. " " .. (temper.is_null(part7) and "null" or (part7 --[[@as string]])) .. " " .. (temper.is_null(part8) and "null" or (part8 --[[@as string]])) .. " " .. (temper.is_null(part9) and "null" or (part9 --[[@as string]])) .. " " .. (temper.is_null(part10) and "null" or (part10 --[[@as string]])) .. " " .. (temper.is_null(part11) and "null" or (part11 --[[@as string]])))
 temper.log(nameHeld(C5(temper.null)) .. " " .. nameHeld(C5(Named("w"))) .. " " .. nameHeld(C5(Named("v"))))
+local noTitled = upTitled(temper.null)
+local titled = upTitled(Crate())
+local subject26 = upFormal(temper.null)
+local subject27 = upFormal(2)
+local subject28 = upNullableFormal(temper.null)
+local subject29 = upNullableFormal(3)
+local subject30 = temper.is_null(titled) and temper.null or (titled --[[@as flat-options.Titled]]):title()
+temper.log((temper.is_null(subject26) and -1 or (subject26 --[[@as integer]])) .. " " .. (temper.is_null(subject27) and -1 or (subject27 --[[@as integer]])) .. " " .. (temper.is_null(subject28) and -1 or (subject28 --[[@as integer]])) .. " " .. (temper.is_null(subject29) and -1 or (subject29 --[[@as integer]])) .. " " .. tostring(temper.is_null(noTitled)) .. " " .. (temper.is_null(subject30) and "-" or (subject30 --[[@as string]])))
+local slot = IntSlot(1)
+local nextInt = temper.is_null(slot.value) and 1 or temper.null
+slot.value = nextInt
+local subject31 = slot.value
+local slotted = temper.is_null(subject31) and -1 or (subject31 --[[@as integer]])
+setSeven(slot)
+
+---@param s string
+---@return string|temper.Null
+local function fn6(s)
+  if s == "" then
+    return temper.null
+  else
+    return s .. "!"
+  end
+end
+
+local shout = fn6
+do
+  local i = 0
+  while i < 200000 do
+    shout = same(shout)
+    i = temper.int32_add(i, 1)
+  end
+end
+local string_5 = slotted .. " "
+local subject32 = slot.value
+local subject33 = shout("a")
+local subject34 = shout("")
+temper.log(string_5 .. (temper.is_null(subject32) and -1 or (subject32 --[[@as integer]])) .. " " .. (temper.is_null(subject33) and "null" or (subject33 --[[@as string]])) .. " " .. (temper.is_null(subject34) and "null" or (subject34 --[[@as string]])))
 local nothing = { temper.null }
 temper.log("before")
 temper.log(firstNonNull(nothing))

@@ -39,7 +39,7 @@
 //! group goes as it is, but cast to its delegate where it's an argument of
 //! a generic method, which can't infer from it, as Kotlin casts every one.
 
-use super::{NAMESPACES, R, Translator, not_yet, yield_breaks, yields};
+use super::{Added, NAMESPACES, R, Translator, not_yet, yield_breaks, yields};
 use crate::tree::{Expr, Stmt};
 use std::collections::HashMap;
 use temper_tmpl::naming::NameMap;
@@ -177,7 +177,9 @@ impl Translator<'_> {
         let Some(name) = alias.filter(|_| !self.unaliased).cloned() else {
             return self.delegate(ty, nested);
         };
-        self.aliases.insert(name.clone(), ty);
+        if self.aliases.insert(name.clone(), ty).is_none() {
+            self.added(Added::Alias(name.clone()));
+        }
         Ok(name)
     }
 

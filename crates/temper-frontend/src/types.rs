@@ -319,6 +319,33 @@ impl Types {
         self.more_bounds.get(&symbol).map_or(&[], |b| b)
     }
 
+    /// Each of a type parameter's bounds that isn't a type parameter,
+    /// without `?`, on through bounds that are: `Sized` and `Labeled` for
+    /// `B` in `<A extends Sized & Labeled, B extends A>`, each once, the
+    /// nearest first. Bounds that lead around in a circle end there.
+    pub fn all_bounds(&self, symbol: SymbolId) -> Vec<TypeId> {
+        let mut formals = vec![symbol];
+        let mut found = Vec::new();
+        let mut next = 0;
+        while let Some(&f) = formals.get(next) {
+            next += 1;
+            let bounds = (self.bound_of(f).into_iter()).chain(self.more_bounds(f).iter().copied());
+            for b in bounds {
+                let b = match self.get(b) {
+                    TypeData::Nullable(inner) => *inner,
+                    _ => b,
+                };
+                match *self.get(b) {
+                    TypeData::Param(g) if !formals.contains(&g) => formals.push(g),
+                    TypeData::Param(_) => {}
+                    _ if b == UNKNOWN || found.contains(&b) => {}
+                    _ => found.push(b),
+                }
+            }
+        }
+        found
+    }
+
     /// Sets a type parameter's kind.
     pub fn set_kind(&mut self, symbol: SymbolId, kind: Kind) {
         self.kinds.insert(symbol, kind);

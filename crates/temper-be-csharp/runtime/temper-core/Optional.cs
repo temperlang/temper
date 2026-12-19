@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 #if NET6_0_OR_GREATER
 using System.Diagnostics.CodeAnalysis;
 #endif
@@ -25,7 +26,7 @@ namespace TemperLang.Core
     /// C#; write <see cref="Optional.None"/> there. Names follow DotNext's
     /// <c>Optional&lt;T&gt;</c> where they mean the same.
     /// </summary>
-    public readonly struct Optional<T> : IEquatable<Optional<T>>, IStructuralEquatable
+    public readonly struct Optional<T> : IEquatable<Optional<T>>
     {
         private readonly T value;
 
@@ -82,52 +83,46 @@ namespace TemperLang.Core
             return result is null ? default(Optional<TResult>) : new Optional<TResult>(result);
         }
 
+        /// <summary>The value as an <c>object</c>, or null for none, where
+        /// boxing the optional itself would give a box that's never null.
+        /// Generated code gives a generic <c>T?</c> as an <c>AnyValue?</c>,
+        /// or an interface's <c>X?</c>, this way.</summary>
+#if NET6_0_OR_GREATER
+        public object? ToObject() => HasValue ? value : null;
+#else
+        public object ToObject() => HasValue ? value : null;
+#endif
+
+        /// <summary>Whether both are none, or both have equal values.</summary>
         public bool Equals(Optional<T> other) =>
             HasValue == other.HasValue
             && (!HasValue || EqualityComparer<T>.Default.Equals(value, other.value));
 
+        /// <summary>Whether <paramref name="other"/> is an equal
+        /// <c>Optional&lt;T&gt;</c>, so equality is symmetric: never a
+        /// plain <c>T</c>, and never null, as for any object (test for none
+        /// by <see cref="HasValue"/>).</summary>
 #if NET6_0_OR_GREATER
         public override bool Equals(object? other) =>
 #else
         public override bool Equals(object other) =>
 #endif
-            other == null ? !HasValue
-            : other is Optional<T> o ? Equals(o)
-            : other is T v && HasValue && EqualityComparer<T>.Default.Equals(value, v);
-
-#if NET6_0_OR_GREATER
-        public bool Equals(object? other, IEqualityComparer comparer)
-#else
-        public bool Equals(object other, IEqualityComparer comparer)
-#endif
-        {
-            if (other == null)
-            {
-                return !HasValue;
-            }
-            if (other is Optional<T> o)
-            {
-                return HasValue == o.HasValue && (!HasValue || comparer.Equals(value, o.value));
-            }
-            return other is T && HasValue && comparer.Equals(value, other);
-        }
+            other is Optional<T> o && Equals(o);
 
 #if NET6_0_OR_GREATER
         public override int GetHashCode() =>
             HasValue ? EqualityComparer<T>.Default.GetHashCode(value!) : 0;
 
-        public int GetHashCode(IEqualityComparer comparer) =>
-            HasValue ? comparer.GetHashCode(value!) : 0;
-
-        public override string? ToString() => HasValue ? value!.ToString() : "<Null>";
+        /// <summary>The value's text, or empty for none, as
+        /// <c>Nullable&lt;T&gt;</c>'s.</summary>
+        public override string ToString() => HasValue ? value!.ToString() ?? "" : "";
 #else
         public override int GetHashCode() =>
             HasValue ? EqualityComparer<T>.Default.GetHashCode(value) : 0;
 
-        public int GetHashCode(IEqualityComparer comparer) =>
-            HasValue ? comparer.GetHashCode(value) : 0;
-
-        public override string ToString() => HasValue ? value.ToString() : "<Null>";
+        /// <summary>The value's text, or empty for none, as
+        /// <c>Nullable&lt;T&gt;</c>'s.</summary>
+        public override string ToString() => HasValue ? value.ToString() ?? "" : "";
 #endif
 
         /// <summary><see cref="Optional.None"/> as any <c>Optional&lt;T&gt;</c>.</summary>
@@ -176,6 +171,37 @@ namespace TemperLang.Core
         public static Optional<T> Of<T>(T value) where T : class =>
 #endif
             value != null ? new Optional<T>(value) : default(Optional<T>);
+
+        /// <summary>An optional of a subtype as one of its supertype, as
+        /// generated code gives a <c>W?</c> as a <c>U?</c> for <c>W extends
+        /// U</c>.</summary>
+        public static Optional<TSuper> Up<T, TSuper>(in Optional<T> optional) where T : TSuper =>
+            optional.HasValue ? new Optional<TSuper>(optional.Value) : default(Optional<TSuper>);
+
+        /// <summary>A function value of type <typeparamref name="TFrom"/>
+        /// as one of type <typeparamref name="TTo"/>, where generic and
+        /// concrete code write its type apart: the function a wrapper
+        /// wraps, if it's of that type, else <paramref name="wrap"/>'s
+        /// wrapper, which remembers it. So a function passed through
+        /// generic code and back, any number of times, is at most one
+        /// wrapper deep. Generated code converts function values this
+        /// way.</summary>
+        public static TTo Wrap<TFrom, TTo>(TFrom f, Func<TFrom, TTo> wrap)
+            where TFrom : class
+            where TTo : class
+        {
+            if (Wrapped.TryGetValue(f, out var inner) && inner is TTo original)
+            {
+                return original;
+            }
+            var wrapper = wrap(f);
+            Wrapped.Add(wrapper, f);
+            return wrapper;
+        }
+
+        // Each wrapper's function, held as long as the wrapper is.
+        private static readonly ConditionalWeakTable<object, object> Wrapped =
+            new ConditionalWeakTable<object, object>();
 
         /// <summary>A value type's <c>OrNull</c>, which generated code
         /// calls.</summary>

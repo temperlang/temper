@@ -34,9 +34,10 @@ none n 3
 ```
 
 A non-nullable formal's value is never null, so null checks on it each
-have one outcome, as on a `String` (`bounded-values`), which translation
-folds, here leaving `fallback` read only by its own `.name`; so is a
-`?.` on it, and a `??` on that, leaving `fallback` read only after.
+have one outcome (`bounded-values`), which translation folds, here
+leaving `fallback` read only by its own `.name`; so is a `?.` on it.
+A `??` on that `?.`'s `String` stays, as checks of values of other
+types do (below).
 
     let notNull<U extends Named>(u: U): String { "${u != null} ${null == u} ${u.name}" }
     let nameOr<U extends Named>(u: U, fallback: U): String { "${(u ?? fallback).name}/${fallback.name}" }
@@ -50,9 +51,10 @@ true false n o/p q r/s
 ```
 
 A `let` whose type is inferred holds the value it's given, so one given
-a value never null is never null too: through a chain of `?.`, in a
-null check, and shown in a string, nothing checks it. One declared
-nullable, or a `var`, may hold null, so checks of it stay.
+a formal's `?.` is never null too, a `String`: a chain of `?.` on it,
+and showing it in a string, check nothing, though a null check of it
+stays, as on any `String`. One declared nullable, or a `var`, may hold
+null, so checks of it stay.
 
     let heldName<U extends Named>(u: U): String {
       let name = u?.name;
@@ -73,18 +75,23 @@ nullable, or a `var`, may hold null, so checks of it stay.
 true false t v v w x
 ```
 
-So it is for `Int`, which no backend can compare to null itself, and a
-value that does more than read still runs.
+A null check of a value of a non-nullable type that isn't a formal's,
+as a `String`'s or an `Int`'s, stays as written, as a host may pass
+null where Temper says it can't. Where a backend can't compare the
+value with null, as an `Int` in C++, C#, or Java, or a `String` in
+C++, it has its one outcome there, after the value, which still runs
+where it does more than read.
 
+    let guarded(s: String): String { if (s == null) { "was null" } else { s } }
     let sumOr(i: Int, j: Int): Int { (i ?? j) + j }
     let counted(): Int { console.log("counted"); 1 }
     let isCounted(): Boolean { counted() != null }
 
-    console.log("${sumOr(1, 2)} ${isCounted()}");
+    console.log("${guarded("g")} ${sumOr(1, 2)} ${isCounted()}");
 
 ```log
 counted
-3 true
+g 3 true
 ```
 
 ## Either or
@@ -162,6 +169,22 @@ formal too.
 
 ```log
 crate: 3 none crate 3
+```
+
+So a non-nullable formal's value has the members of each bound of a
+formal it's bounded by, as `throughA`'s `B` has `A`'s, and one bounded
+by a formal and another type, as `after`'s `V`, is each
+(`bounded-values`).
+
+    let throughA<A extends Titled & Sized, B extends A>(b: B): String { "${b.title()} ${b.size()}" }
+    let after<W extends Titled, V extends Sized & W>(v: V?): String {
+      if (v != null) { "${v.size()} ${v.title()}" } else { "none" }
+    }
+
+    console.log("${throughA(new Crate())} ${after<Crate, Crate>(new Crate())} ${after<Crate, Crate>(null)}");
+
+```log
+crate 3 3 crate none
 ```
 
 A nullable or non-nullable formal's value shows in a string by a
@@ -396,6 +419,55 @@ signature, and a class's interface, each given null and a value.
 ```log
 null x f y z null
 none w v
+```
+
+## Upcasts
+
+A non-nullable or nullable formal's null is still null given as a
+formal's that it's bounded by, or as an interface's `Titled?`
+(`flat-translation`).
+
+    let upFormal<U extends AnyValue, W extends U>(w: W?): U? { w }
+    let upNullableFormal<V extends AnyValue?, W extends V>(w: W): V { w }
+    let upTitled<W extends Titled, U extends W>(u: U?): Titled? { u }
+
+    let noTitled = upTitled<Crate, Crate>(null);
+    let titled = upTitled<Crate, Crate>(new Crate());
+    console.log("${upFormal<Int, Int>(null) ?? -1} ${upFormal<Int, Int>(2) ?? -1} ${upNullableFormal<Int?, Int?>(null) ?? -1} ${upNullableFormal<Int?, Int?>(3) ?? -1} ${noTitled == null} ${titled?.title() ?? "-"}");
+
+```log
+-1 2 -1 3 true crate
+```
+
+## Setters and round trips
+
+An interface's setter given a nullable type, `Slot<Int?>`, takes null
+and a value through the interface. A function value passed through a
+generic function and back, many times over, still works the same
+(`flat-translation`).
+
+    interface Slot<T> {
+      public get value(): T;
+      public set value(v: T): Void;
+    }
+    class IntSlot(private var v: Int?) extends Slot<Int?> {
+      public get value(): Int? { v }
+      public set value(x: Int?): Void { v = x; }
+    }
+    let slot: Slot<Int?> = new IntSlot(1);
+    let nextInt: Int? = if (slot.value == null) { 1 } else { null };
+    slot.value = nextInt;
+    let slotted = slot.value ?? -1;
+    let setSeven(s: Slot<Int?>): Void { s.value = 7; }
+    setSeven(slot);
+
+    let same<U extends AnyValue>(f: Mapper<U, U?>): Mapper<U, U?> { f }
+    var shout: Mapper<String, String?> = fn (s: String): String? { if (s.isEmpty) { null } else { "${s}!" } };
+    for (var i = 0; i < 200000; ++i) { shout = same(shout); }
+    console.log("${slotted} ${slot.value ?? -1} ${shout("a") ?? "null"} ${shout("") ?? "null"}");
+
+```log
+-1 7 a! null
 ```
 
 ## The panic

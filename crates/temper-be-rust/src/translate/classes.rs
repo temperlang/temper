@@ -2061,12 +2061,19 @@ impl<'a> Translator<'a> {
                 true => v.method("map", vec![into]),
             });
         }
-        let Some(iface) = nominal_decl(p, to).filter(|&d| self.kind(d) == DeclKind::Interface)
+        // As an interface, `Shape::new(v)`, and an option as the
+        // interface's option, `v.map(Shape::new)`.
+        let Some(iface) =
+            nominal_decl(p, p.types.non_null(to)).filter(|&d| self.kind(d) == DeclKind::Interface)
         else {
             return not_yet(format!("an upcast to {}", p.show_type(to)));
         };
         let v = self.expr(value, Want::Owned)?;
-        Ok(Expr::path(format!("{}::new", self.top_path(iface)?)).call(vec![v]))
+        let new = Expr::path(format!("{}::new", self.top_path(iface)?));
+        Ok(match p.types.is_nullable(from) {
+            false => new.call(vec![v]),
+            true => v.method("map", vec![new]),
+        })
     }
 
     /// Whether a type is core's `StringIndex` (true) or `NoStringIndex`

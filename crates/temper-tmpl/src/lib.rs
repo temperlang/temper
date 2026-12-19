@@ -51,6 +51,7 @@ mod ids;
 pub mod naming;
 pub mod nevers;
 mod nodes;
+pub mod null_checks;
 pub mod ops;
 mod profile;
 pub mod qname;

@@ -584,6 +584,36 @@ fn nested_nullable_type_args() {
     });
 }
 
+/// A `T?` that's `Optional<T>` given as another type: as an `object?` or
+/// an interface, its value or null, not the struct boxed, whose none
+/// would read as non-null; as another formal's `Optional<U>`,
+/// `Optional.Up`, as C# converts no struct to another.
+#[test]
+fn optional_upcasts() {
+    let text = "export interface Titled { public title(): String; }\n\
+                export let up<U extends AnyValue>(x: U?): AnyValue? { x }\n\
+                export let upNullable<V extends AnyValue?>(x: V): AnyValue? { x }\n\
+                export let upListed<U extends AnyValue>(x: U?): List<AnyValue?> { [x] }\n\
+                export let upFormal<U extends AnyValue, W extends U>(w: W?): U? { w }\n\
+                export let upTitled<W extends Titled, U extends W>(u: U?): Titled? { u }\n\
+                console.log(\"${up<Int>(null) == null}\");\n";
+    let wants: Vec<String> = vec![
+        "public static object? Up<U>(Optional<U> x)\n    {\n        return x.ToObject();".into(),
+        "public static object? UpNullable<V>(Optional<V> x)\n    {\n        return x.ToObject();"
+            .into(),
+        "Listed.CreateReadOnlyList<Optional<object>>(Optional.Of<object>(x.ToObject()))".into(),
+        "return Optional.Up<W, U>(w);".into(),
+        "return (ITitled?)u.ToObject();".into(),
+    ];
+    kit::with_stack(move || {
+        let case = Case::inline("ups", "ups.temper", text, Vec::new());
+        let out = translate(&kit::program_for(&case, &CSHARP.rules), &CSHARP)
+            .unwrap_or_else(|e| panic!("{text}: {e}"));
+        let all: String = out.iter().map(|f| f.text.as_str()).collect();
+        check_wants(text, &all, &wants);
+    });
+}
+
 /// A value given where a supertype is wanted (an argument, a result, a
 /// `let`, a list's item, a receiver) whose supertype has a nullable type
 /// argument, `Box<Int>` as `Holder<Int?>`: the supertype is
@@ -706,7 +736,13 @@ fn function_type_nullables() {
                  export let sized(s: String?): Int? { if (s == null) { null } else { 1 } }\n\
                  export let tryMap<T extends AnyValue>(x: T, f: Mapper<T, T?>): T { f(x) ?? x }\n\
                  export let maker<T extends AnyValue>(x: T): Mapper<T, T?> { fn (y: T): T? { x } }\n";
-    let unwrap = "((Func<Func<int, Optional<int>>, Func<int, int?>>)(f1 => (int a1) => Optional.ToNullable<int>(f1(a1))))";
+    // A value that may be a wrapper is converted by the runtime's
+    // `Optional.Wrap`, which unwraps one where it can.
+    let unwrap = |e: &str, f: &str, a: &str| {
+        format!(
+            "Optional.Wrap<Func<int, Optional<int>>, Func<int, int?>>({e}, {f} => (int {a}) => Optional.ToNullable<int>({f}({a})))"
+        )
+    };
     let cases = [
         (
             "export let twice(m: Maybe): Int { (m(4) ?? -1) + (m(2) ?? -1) }\n".to_string(),
@@ -756,7 +792,7 @@ fn function_type_nullables() {
             vec![
                 "public static readonly IReadOnlyList<Func<Optional<string>, int?>> Mixeds;".into(),
                 "Mixeds = Listed.CreateReadOnlyList<Func<Optional<string>, int?>>((Optional<string> a2) => Sized(Optional.OrNull<string>(a2)));".into(),
-                "return ((Func<Func<Optional<string>, int?>, Func<string?, int?>>)(f1 => (string? a1) => f1(Optional.Of<string>(a1))))(Listed.Get(Mixeds, 0));".into(),
+                "return Optional.Wrap<Func<Optional<string>, int?>, Func<string?, int?>>(Listed.Get(Mixeds, 0), f1 => (string? a1) => f1(Optional.Of<string>(a1)));".into(),
                 "public static Func<Optional<U>, int?> FirstMixed<U>(IReadOnlyList<Func<Optional<U>, int?>> ls)".into(),
                 "public static readonly IReadOnlyList<Func<Optional<int>, int?, Optional<int>>> Picks;".into(),
                 "public static int? Pick(Func<int?, int?, int?> p)".into(),
@@ -764,7 +800,7 @@ fn function_type_nullables() {
         ),
         (
             "export let viaLet(m: Maybe): Int { tryMap(8, Mapper(m)) }\n".into(),
-            vec!["TryMap(8, (int a1) => Optional.Of<int>(m(a1)))".into()],
+            vec!["TryMap(8, Optional.Wrap<Func<int, int?>, Func<int, Optional<int>>>(m, f1 => (int a1) => Optional.Of<int>(f1(a1))))".into()],
         ),
         (
             "export let viaRef(): Int { tryMap(8, halve) }\n".into(),
@@ -776,7 +812,7 @@ fn function_type_nullables() {
         ),
         (
             "export let made(): Mapper<Int, Int?> { maker<Int>(5) }\n".into(),
-            vec![format!("return {unwrap}(Maker(5));")],
+            vec![format!("return {};", unwrap("Maker(5)", "f1", "a1"))],
         ),
         (
             // Used, as an unused generic class's property isn't translated
@@ -785,8 +821,8 @@ fn function_type_nullables() {
              export let held(): Mapper<Int, Int?> { new Holds<Int>(halve).f }\n"
                 .into(),
             vec![format!(
-                "return {}(new Holds<int>((int a1) => Optional.Of<int>(Halve(a1))).F);",
-                unwrap.replace("a1", "a2")
+                "return {};",
+                unwrap("new Holds<int>((int a1) => Optional.Of<int>(Halve(a1))).F", "f1", "a2")
             )],
         ),
     ];
@@ -888,7 +924,7 @@ fn nested_function_nullables() {
             vec![
                 "Optional.Of<Func<int, int?>>(Halve).Convert<Func<int, Optional<int>>>(f1 => (int a1) => Optional.Of<int>(f1(a1)))".to_string(),
                 ", Optional<Func<int, Optional<int>>>.None)".into(),
-                ".Convert<Func<int, int?>>(f2 => (int a2) => Optional.ToNullable<int>(f2(a2))).OrNull();".into(),
+                ".Convert<Func<int, int?>>(f2 => Optional.Wrap<Func<int, Optional<int>>, Func<int, int?>>(f2, f3 => (int a2) => Optional.ToNullable<int>(f3(a2)))).OrNull();".into(),
             ],
         ),
         (
@@ -896,14 +932,14 @@ fn nested_function_nullables() {
             // at each call.
             "export let g3(): Mapper<Int, Mapper<Int, Int?>?> { same<Mapper<Int, Mapper<Int, Int?>?>>(makeMapper) }\n".into(),
             vec![
-                "((Func<Func<int, Optional<Func<int, Optional<int>>>>, Func<int, Func<int, int?>?>>)(f2 => (int a3) => f2(a3).Convert<Func<int, int?>>(f3 => (int a4) => Optional.ToNullable<int>(f3(a4))).OrNull()))(Same((int a1) => Optional.Of<Func<int, int?>>(MakeMapper(a1)).Convert<Func<int, Optional<int>>>(f1 => (int a2) => Optional.Of<int>(f1(a2)))));".to_string(),
+                "return Optional.Wrap<Func<int, Optional<Func<int, Optional<int>>>>, Func<int, Func<int, int?>?>>(Same((int a1) => Optional.Of<Func<int, int?>>(MakeMapper(a1)).Convert<Func<int, Optional<int>>>(f1 => Optional.Wrap<Func<int, int?>, Func<int, Optional<int>>>(f1, f2 => (int a2) => Optional.Of<int>(f2(a2))))), f3 => (int a3) => f3(a3).Convert<Func<int, int?>>(f4 => Optional.Wrap<Func<int, Optional<int>>, Func<int, int?>>(f4, f5 => (int a4) => Optional.ToNullable<int>(f5(a4)))).OrNull());".to_string(),
             ],
         ),
         (
             // Depth 4, a nullable layer outermost.
             "export let g4(ls: List<Mapper<Int, Mapper<Int, Int?>?>?>): Mapper<Int, Mapper<Int, Int?>?>? { firstOf<Mapper<Int, Mapper<Int, Int?>?>>(ls) }\n".into(),
             vec![
-                "return FirstOf(ls).Convert<Func<int, Func<int, int?>?>>(f1 => (int a1) => f1(a1).Convert<Func<int, int?>>(f2 => (int a2) => Optional.ToNullable<int>(f2(a2))).OrNull()).OrNull();".to_string(),
+                "return FirstOf(ls).Convert<Func<int, Func<int, int?>?>>(f1 => Optional.Wrap<Func<int, Optional<Func<int, Optional<int>>>>, Func<int, Func<int, int?>?>>(f1, f2 => (int a1) => f2(a1).Convert<Func<int, int?>>(f3 => Optional.Wrap<Func<int, Optional<int>>, Func<int, int?>>(f3, f4 => (int a2) => Optional.ToNullable<int>(f4(a2)))).OrNull())).OrNull();".to_string(),
             ],
         ),
         (
@@ -912,8 +948,8 @@ fn nested_function_nullables() {
             // in the argument's.
             "export let q3(): Mapper<Mapper<Int, Int?>?, Int?> { same<Mapper<Mapper<Int, Int?>?, Int?>>(fn (f: Mapper<Int, Int?>?): Int? { null }) }\n".into(),
             vec![
-                "(Func<int, int?>? a3) => Optional.ToNullable<int>(f2(Optional.Of<Func<int, int?>>(a3).Convert<Func<int, Optional<int>>>(f3 => (int a4) => Optional.Of<int>(f3(a4)))))".to_string(),
-                "Same((Optional<Func<int, Optional<int>>> a1) => Optional.Of<int>(fn(a1.Convert<Func<int, int?>>(f1 => (int a2) => Optional.ToNullable<int>(f1(a2))).OrNull())))".into(),
+                "(Func<int, int?>? a3) => Optional.ToNullable<int>(f3(Optional.Of<Func<int, int?>>(a3).Convert<Func<int, Optional<int>>>(f4 => Optional.Wrap<Func<int, int?>, Func<int, Optional<int>>>(f4, f5 => (int a4) => Optional.Of<int>(f5(a4))))))".to_string(),
+                "Same((Optional<Func<int, Optional<int>>> a1) => Optional.Of<int>(fn(a1.Convert<Func<int, int?>>(f1 => Optional.Wrap<Func<int, Optional<int>>, Func<int, int?>>(f1, f2 => (int a2) => Optional.ToNullable<int>(f2(a2)))).OrNull())))".into(),
             ],
         ),
     ];
@@ -1585,6 +1621,8 @@ fn runs() {
                 "values 5 a False False False 2",
                 "reads 5 -1 5 a True True 5 False False False",
                 "throws value some True True 5",
+                "equals True False False False [] []",
+                "objects True 5 a",
                 "lists 1 a 2 null,2,null,7,8 3 4 True s True",
                 "convert 7 10 False False",
                 "maps 3 7 3 True 4",

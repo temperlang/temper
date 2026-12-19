@@ -106,6 +106,8 @@ let a11(a: String?): Void { if (a != null) { take(a) } else { take(a) } }
 error `a`#29: Expected subtype of String, but got String?
 
 === nullable values where a non-null one is wanted
+// But not for a parameter with a default (`b7`), which a null, computed
+// or not, gives its default, as functions/defaulting's `g(noInline())`.
 let take(s: String): Void {}
 let fallback(s: String = "d"): Void {}
 let b1(a: String?): String { a }
@@ -149,15 +151,14 @@ let b9(a: Int?): String { a }
       Void
       (Block (Let ^g (Call <> Consumer String) take) (Call g a~8))))
   (Let ^b9 (Fn (Let ^a~9 (Call ? Int)) String (Block a~9))))
-error `a`#2: Cannot assign to String from String?
-error `a`#4: Expected subtype of String, but got String?
-error `a`#6: Cannot assign to String from String?
+error `a`#5: Cannot assign to String from String?
+error `a`#7: Expected subtype of String, but got String?
+error `a`#9: Cannot assign to String from String?
 error `return a`: Cannot assign to String from String?
 error `b = a`#1: Cannot assign to String from String?
 error `b`#5: Expected subtype of String, but got String?
-error `a`#14: Expected subtype of String, but got String?
-error `a`#16: Expected subtype of String, but got String?
-error `a`#18: Cannot assign to String from Int32?
+error `a`#19: Expected subtype of String, but got String?
+error `a`#21: Cannot assign to String from Int32?
 
 === what isn't narrowed
 let take(s: String): Void {}
@@ -368,7 +369,11 @@ let d8(a: String?): Void { if (a == null) { panic() } else { take(a) } }
       (Block
         (If (Call == a~8 null) (Block (Call panic)) (Block (Call take a~8)))))))
 
-=== values Kotlin Temper works out while compiling
+=== values Kotlin Temper works out while compiling are still nullable
+// Kotlin Temper let a nullable value it could work out while compiling,
+// and found not null, fit a non-nullable type; tempest doesn't: a
+// nullable value never fits one, constant or not, unless a null check
+// narrows it.
 let take(s: String): Void {}
 let any(s: AnyValue): Void {}
 let maybe(x: Int): String? { if (x > 0) { "a" } else { null } }
@@ -398,9 +403,12 @@ let e6(): Void { var c: String? = "q"; c = "r"; take(c) }
     (Fn
       Void
       (Block (Var ^c~3 (Call ? String) "q") (Assign c~3 "r") (Call take c~3)))))
+error `c`#2: Expected subtype of String, but got String?
+error `c`#4: Expected subtype of String, but got String?
+error `maybe(1)`: Expected subtype of String, but got String?
 error `maybe(y)`: Expected subtype of String, but got String?
-error `a`#3: Expected subtype of AnyValue, but got String?
-error `a`#4: Cannot assign to AnyValue from String?
+error `a`#7: Expected subtype of AnyValue, but got String?
+error `a`#8: Cannot assign to AnyValue from String?
 error `c`#7: Expected subtype of String, but got String?
 
 === null checks let a nullable value's members be used

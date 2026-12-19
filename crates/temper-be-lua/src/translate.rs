@@ -706,8 +706,10 @@ impl<'a> Translator<'a> {
         })
     }
 
-    /// Whether `to` is a type parameter `from`'s bound other than its
-    /// first, which its `---@generic` names.
+    /// Whether a type parameter `from`'s value upcast to `to` needs a
+    /// cast: `to` is anything but its first bound, which is all its
+    /// `---@generic` tells LuaLS (another bound, a bound's bound, or a
+    /// supertype of one).
     fn other_bound(&self, from: TypeId, to: TypeId) -> bool {
         match self.p.types.get(from) {
             TypeData::TypeParam { decl } => self.p.decls.supers(decl).first() != Some(&to),

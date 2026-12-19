@@ -149,7 +149,7 @@ impl Settle {
         }
         let mut types = Vec::with_capacity(args.len());
         for &arg in args {
-            types.push(self.operand_type(arg, f, forced)?);
+            types.push(self.expr_type(arg, forced)?);
         }
         let is_eq = matches!(f, Function::Eq | Function::Ne);
         for (i, (&arg, &t)) in args.iter().zip(&types).enumerate() {
@@ -206,32 +206,10 @@ impl Settle {
         }
         let mut types = Vec::with_capacity(args.len());
         for &arg in args {
-            types.push(self.operand_type(arg, f, forced)?);
+            types.push(self.expr_type(arg, forced)?);
         }
         let found = variants.iter().find(|sig| sig.params == types.as_slice());
         Ok(found.map_or(UNKNOWN, |sig| sig.ret))
-    }
-
-    /// An operand's type as an operator's variants see it: a nullable
-    /// constant's value's type, as Kotlin Temper folds it first
-    /// ([`Settle::folds_non_null`]), as `Int32` for `c` in `c + 1` for
-    /// `let c: Int? = 1`; but not for `==`, which takes nullable sides.
-    pub(super) fn operand_type(
-        &mut self,
-        arg: NodeId,
-        f: Function,
-        forced: bool,
-    ) -> Result<TypeId, Fact> {
-        let t = self.expr_type(arg, forced)?;
-        let TypeData::Nullable(inner) = *self.typing.types.get(t) else {
-            return Ok(t);
-        };
-        let folds = t != NULL && !matches!(f, Function::Eq | Function::Ne);
-        Ok(if folds && self.folds_non_null(arg) {
-            inner
-        } else {
-            t
-        })
     }
 
     /// What an operator calls with a first operand of type `t`, if `t` is
@@ -298,7 +276,6 @@ impl Settle {
         let nullable = that != NULL && matches!(self.typing.types.get(that), TypeData::Nullable(_));
         let is_eq = matches!(f, Function::Eq | Function::Ne);
         let unfit = !((is_eq && (nullable || that == NULL))
-            || (nullable && self.folds_non_null(b))
             || self.is_synthetic(a)
             || !self.is_mismatch(that, param));
         Some((sig, unfit))
@@ -434,7 +411,7 @@ impl Settle {
         }
         let mut types = Vec::with_capacity(args.len());
         for &arg in args {
-            let Ok(t) = self.operand_type(arg, f, false) else {
+            let Ok(t) = self.expr_type(arg, false) else {
                 return;
             };
             if !self.typing.types.is_known(t) {

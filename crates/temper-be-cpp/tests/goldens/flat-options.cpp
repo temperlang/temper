@@ -29,6 +29,9 @@ template <class T>
 struct Holder;
 template <class W>
 struct C5;
+template <class T>
+struct Slot;
+struct IntSlot;
 
 template <class V>
 using Pick = std::function<temper::core::Nullable<V>(temper::core::Nullable<V> a, temper::core::Nullable<V> b)>;
@@ -90,6 +93,19 @@ struct C5 : public virtual Holder<temper::core::Nullable<W>> {
   static std::shared_ptr<C5<W>> make(temper::core::Nullable<W> w);
   temper::core::Nullable<W> get() const override;
   temper::core::Nullable<W> get_w() const;
+};
+
+template <class T>
+struct Slot : public virtual temper::core::AnyValueBase {
+  virtual T get_value() = 0;
+  virtual void set_value(T v) = 0;
+};
+
+struct IntSlot : public virtual Slot<temper::core::NullableParam<int32_t>> {
+  temper::core::NullableParam<int32_t> v;
+  static std::shared_ptr<IntSlot> make(temper::core::NullableParam<int32_t> v);
+  temper::core::NullableParam<int32_t> get_value() override;
+  void set_value(temper::core::NullableParam<int32_t> x) override;
 };
 
 template <class T>
@@ -214,14 +230,15 @@ static core::NullableParam<core::Str> nameOf(U u) {
 
 template <class U>
 static core::Str nameOrElse(U u, core::Str const & fallback) {
-  return u->name + "/" + fallback;
+  core::Str subject = u->name;
+  return (false ? fallback : subject) + "/" + fallback;
 }
 
 template <class U>
 static core::Str heldName(U u) {
   core::Str name = u->name;
-  bool empty = name.empty();
-  return core::Boolean::toString(true) + " " + core::Boolean::toString(empty) + " " + u->name;
+  core::NullableParam<bool> empty = false ? nullptr : core::NullableParam<bool>(name.empty());
+  return core::Boolean::toString(!false) + " " + core::Boolean::toString(empty == nullptr || empty.value) + " " + u->name;
 }
 
 template <class U>
@@ -236,8 +253,16 @@ static core::Str keptName(U u, core::Str const & fallback) {
   return first + " " + (part == nullptr ? TEMPER_STR("null") : part.value);
 }
 
+static core::Str guarded(core::Str const & s) {
+  if (false) {
+    return TEMPER_STR("was null");
+  } else {
+    return s;
+  }
+}
+
 static int32_t sumOr(int32_t i, int32_t j) {
-  return core::Int::add(i, j);
+  return core::Int::add(false ? j : i, j);
 }
 
 static int32_t counted() {
@@ -247,7 +272,7 @@ static int32_t counted() {
 
 static bool isCounted() {
   counted();
-  return true;
+  return !false;
 }
 
 template <class V>
@@ -318,6 +343,20 @@ template <class W, class V>
 static core::Str describeBoth(core::Nullable<V> v) {
   if (v != nullptr) {
     return core::value_of<V>(v)->title() + " " + std::to_string(core::value_of<V>(v)->size());
+  } else {
+    return TEMPER_STR("none");
+  }
+}
+
+template <class A, class B>
+static core::Str throughA(B b) {
+  return b->title() + " " + std::to_string(b->size());
+}
+
+template <class W, class V>
+static core::Str after(core::Nullable<V> v) {
+  if (v != nullptr) {
+    return std::to_string(core::value_of<V>(v)->size()) + " " + core::value_of<V>(v)->title();
   } else {
     return TEMPER_STR("none");
   }
@@ -449,8 +488,9 @@ static core::Str folded(U u) {
   flat_options::loud<U>(u, TEMPER_STR("subject"));
   bool a = true;
   core::Str b = u->name;
-  U subject = flat_options::loud<U>(u, TEMPER_STR("chain"));
-  core::Str c = subject->name;
+  U subject2 = flat_options::loud<U>(u, TEMPER_STR("chain"));
+  core::Str subject = subject2->name;
+  core::Str c = false ? flat_options::loud<U>(u, TEMPER_STR("never"))->name : subject;
   return core::Boolean::toString(a) + " " + b + " " + c;
 }
 
@@ -556,6 +596,44 @@ static core::Str nameHeld(std::shared_ptr<Holder<core::Nullable<W>>> const & h) 
   }
 }
 
+template <class U, class W>
+static core::Nullable<U> upFormal(core::Nullable<W> w) {
+  return w;
+}
+
+template <class V, class W>
+static core::Nullable<V> upNullableFormal(core::Nullable<W> w) {
+  return w;
+}
+
+template <class W, class U>
+static std::shared_ptr<Titled> upTitled(core::Nullable<U> u) {
+  return u;
+}
+
+std::shared_ptr<IntSlot> IntSlot::make(core::NullableParam<int32_t> v) {
+  std::shared_ptr<IntSlot> self = std::make_shared<IntSlot>();
+  self->v = v;
+  return self;
+}
+
+core::NullableParam<int32_t> IntSlot::get_value() {
+  return this->v;
+}
+
+void IntSlot::set_value(core::NullableParam<int32_t> x) {
+  this->v = x;
+}
+
+static void setSeven(std::shared_ptr<Slot<core::NullableParam<int32_t>>> const & s) {
+  s->set_value(7);
+}
+
+template <class U>
+static std::function<core::Nullable<U>(U)> same(std::function<core::Nullable<U>(U)> const & f) {
+  return f;
+}
+
 void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
@@ -574,7 +652,7 @@ void global_init_init() {
     core::NullableParam<core::Str> subject5 = flat_options::nameOf<std::shared_ptr<Named>>(Named::make(TEMPER_STR("q")));
     core::Console::log(temper_globals::console.value, string + (subject5 == nullptr ? TEMPER_STR("none") : subject5.value) + " " + flat_options::nameOrElse<std::shared_ptr<Named>>(Named::make(TEMPER_STR("r")), TEMPER_STR("s")));
     core::Console::log(temper_globals::console.value, flat_options::heldName<std::shared_ptr<Named>>(Named::make(TEMPER_STR("t"))) + " " + flat_options::keptName<std::shared_ptr<Named>>(Named::make(TEMPER_STR("v")), TEMPER_STR("v")) + " " + flat_options::keptName<std::shared_ptr<Named>>(Named::make(TEMPER_STR("w")), TEMPER_STR("x")));
-    core::Console::log(temper_globals::console.value, std::to_string(sumOr(1, 2)) + " " + core::Boolean::toString(isCounted()));
+    core::Console::log(temper_globals::console.value, flat_options::guarded(TEMPER_STR("g")) + " " + std::to_string(sumOr(1, 2)) + " " + core::Boolean::toString(isCounted()));
     core::NullableParam<core::Str> part3 = flat_options::eitherOr<core::Str>(nullptr, TEMPER_STR("b"));
     core::NullableParam<core::Str> part4 = flat_options::eitherOr<core::Str>(TEMPER_STR("a"), TEMPER_STR("b"));
     core::NullableParam<int32_t> subject6 = flat_options::eitherOr<int32_t>(nullptr, nullptr);
@@ -591,6 +669,7 @@ void global_init_init() {
     int32_t int32 = core::Int::add(flat_options::firstNonNull<int32_t, int32_t>(maybeInts), 1);
     core::Console::log(temper_globals::console.value, std::to_string(int32) + " " + flat_options::firstNonNull<std::shared_ptr<Named>, std::shared_ptr<Named>>(core::List::make<std::shared_ptr<Named>>(Named::make(TEMPER_STR("m"))))->name);
     core::Console::log(temper_globals::console.value, flat_options::describe<std::shared_ptr<Crate>>(Crate::make()) + " " + flat_options::describe<std::shared_ptr<Crate>>(nullptr) + " " + flat_options::describeBoth<std::shared_ptr<Crate>, std::shared_ptr<Crate>>(Crate::make()));
+    core::Console::log(temper_globals::console.value, flat_options::throughA<std::shared_ptr<Crate>, std::shared_ptr<Crate>>(Crate::make()) + " " + flat_options::after<std::shared_ptr<Crate>, std::shared_ptr<Crate>>(Crate::make()) + " " + flat_options::after<std::shared_ptr<Crate>, std::shared_ptr<Crate>>(nullptr));
     core::Console::log(temper_globals::console.value, flat_options::label<std::shared_ptr<Tin>>(Tin::make()) + " " + flat_options::labelVia<std::shared_ptr<Tin>, std::shared_ptr<Tin>>(Tin::make()) + " " + flat_options::maybeLabel<std::shared_ptr<Tin>>(nullptr) + " " + flat_options::maybeLabel<std::shared_ptr<Tin>>(Tin::make()));
     core::NullableParam<int32_t> noInt = nullptr;
     std::shared_ptr<std::vector<core::NullableParam<int32_t>>> chained = flat_options::chain<core::NullableParam<int32_t>, core::NullableParam<int32_t>, core::NullableParam<int32_t>>(noInt, 1, 2);
@@ -675,6 +754,35 @@ void global_init_init() {
     core::NullableParam<core::Str> part11 = picked3;
     core::Console::log(temper_globals::console.value, (part6 == nullptr ? TEMPER_STR("null") : part6.value) + " " + (part7 == nullptr ? TEMPER_STR("null") : part7.value) + " " + (part8 == nullptr ? TEMPER_STR("null") : part8.value) + " " + (part9 == nullptr ? TEMPER_STR("null") : part9.value) + " " + (part10 == nullptr ? TEMPER_STR("null") : part10.value) + " " + (part11 == nullptr ? TEMPER_STR("null") : part11.value));
     core::Console::log(temper_globals::console.value, flat_options::nameHeld<std::shared_ptr<Named>>(core::to_base<Holder<std::shared_ptr<Named>>>(C5<std::shared_ptr<Named>>::make(nullptr))) + " " + flat_options::nameHeld<std::shared_ptr<Named>>(core::to_base<Holder<std::shared_ptr<Named>>>(C5<std::shared_ptr<Named>>::make(Named::make(TEMPER_STR("w"))))) + " " + flat_options::nameHeld<std::shared_ptr<Named>>(core::to_base<Holder<std::shared_ptr<Named>>>(C5<std::shared_ptr<Named>>::make(Named::make(TEMPER_STR("v"))))));
+    std::shared_ptr<Titled> noTitled = flat_options::upTitled<std::shared_ptr<Crate>, std::shared_ptr<Crate>>(nullptr);
+    std::shared_ptr<Titled> titled = flat_options::upTitled<std::shared_ptr<Crate>, std::shared_ptr<Crate>>(Crate::make());
+    core::NullableParam<int32_t> subject26 = flat_options::upFormal<int32_t, int32_t>(nullptr);
+    core::NullableParam<int32_t> subject27 = flat_options::upFormal<int32_t, int32_t>(2);
+    core::NullableParam<int32_t> subject28 = flat_options::upNullableFormal<int32_t, int32_t>(nullptr);
+    core::NullableParam<int32_t> subject29 = flat_options::upNullableFormal<int32_t, int32_t>(3);
+    core::NullableParam<core::Str> subject30 = titled == nullptr ? nullptr : core::NullableParam<core::Str>(titled->title());
+    core::Console::log(temper_globals::console.value, std::to_string(subject26 == nullptr ? -1 : subject26.value) + " " + std::to_string(subject27 == nullptr ? -1 : subject27.value) + " " + std::to_string(subject28 == nullptr ? -1 : subject28.value) + " " + std::to_string(subject29 == nullptr ? -1 : subject29.value) + " " + core::Boolean::toString(noTitled == nullptr) + " " + (subject30 == nullptr ? TEMPER_STR("-") : subject30.value));
+    std::shared_ptr<Slot<core::NullableParam<int32_t>>> slot = core::to_base<Slot<core::NullableParam<int32_t>>>(IntSlot::make(1));
+    core::NullableParam<int32_t> nextInt = slot->get_value() == nullptr ? core::NullableParam<int32_t>(1) : nullptr;
+    slot->set_value(nextInt);
+    core::NullableParam<int32_t> subject31 = slot->get_value();
+    int32_t slotted = subject31 == nullptr ? -1 : subject31.value;
+    flat_options::setSeven(slot);
+    std::function<core::NullableParam<core::Str>(core::Str)> shout = [](core::Str s) -> core::NullableParam<core::Str> { if (s.empty()) { return nullptr; } else { return s + "!"; } };
+    {
+      int32_t i = 0;
+      while (i < 200000) {
+        shout = flat_options::same<core::Str>(shout);
+        i = core::Int::add(i, 1);
+      }
+    }
+    core::Str string5 = std::to_string(slotted) + " ";
+    core::NullableParam<int32_t> subject32 = slot->get_value();
+    int32_t value3 = subject32 == nullptr ? -1 : subject32.value;
+    core::NullableParam<core::Str> subject33 = shout(TEMPER_STR("a"));
+    core::Str value4 = subject33 == nullptr ? TEMPER_STR("null") : subject33.value;
+    core::NullableParam<core::Str> subject34 = shout(core::Str());
+    core::Console::log(temper_globals::console.value, string5 + std::to_string(value3) + " " + value4 + " " + (subject34 == nullptr ? TEMPER_STR("null") : subject34.value));
     std::shared_ptr<std::vector<core::NullableParam<core::Str>>> nothing = core::List::make<core::NullableParam<core::Str>>(nullptr);
     core::Console::log(temper_globals::console.value, TEMPER_STR("before"));
     core::Console::log(temper_globals::console.value, flat_options::firstNonNull<core::Str, core::Str>(nothing));

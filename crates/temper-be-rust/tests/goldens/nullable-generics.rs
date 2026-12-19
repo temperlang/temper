@@ -254,7 +254,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let holds_f: Arc<dyn Fn(i32) -> Option<i32> + Send + Sync> =
                 Holds::new(Arc::new(halve_or)).0.f.clone();
             let maybes: temper_core::List<IntMaybe> =
-                Arc::new(vec![Arc::new(halve_or), keeps.clone()]);
+                Arc::<Vec<IntMaybe>>::new(vec![Arc::new(halve_or), keeps.clone()]);
             let first_maybe = temper_core::ListedTrait::get(&maybes, 0);
             let second_maybe = temper_core::ListedTrait::get(&maybes, 1);
             let on_maybe = Arc::new(move |f: IntMaybe| f(4));
@@ -289,10 +289,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 map_int_or(6, Arc::new(halve_or)),
                 map_int_or(5, Arc::new(halve_or))
             );
-            let mixeds: temper_core::List<Mixed<Arc<String>>> = Arc::new(vec![
-                Arc::new(|a0: Option<Arc<String>>| sized(a0)),
-                Arc::new(move |_s: Option<Arc<String>>| None),
-            ]);
+            let mixeds: temper_core::List<Mixed<Arc<String>>> =
+                Arc::<Vec<Mixed<Arc<String>>>>::new(vec![
+                    Arc::new(|a0: Option<Arc<String>>| sized(a0)),
+                    Arc::new(move |_s: Option<Arc<String>>| None),
+                ]);
             let first_mixed: Mixed<Arc<String>> = temper_core::ListedTrait::get(&mixeds, 0);
             println!(
                 "{} {} {} {} {}",
@@ -366,9 +367,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let w4 = call_with::<MaybeMaker>(Arc::new(make_four), Some(Arc::new(make_maybe)));
             let w4_none = call_with::<MaybeMaker>(Arc::new(make_four), None);
             println!("{w2} {w2_none} {w4} {w4_none}");
-            let makers: temper_core::List<MaybeMaker> = Arc::new(vec![Arc::new(make_maybe)]);
+            let makers: temper_core::List<MaybeMaker> =
+                Arc::<Vec<MaybeMaker>>::new(vec![Arc::new(make_maybe)]);
             let ors: temper_core::List<Option<OnMaybeOr>> =
-                Arc::new(vec![Some(Arc::new(on_maybe_or)), None]);
+                Arc::<Vec<Option<OnMaybeOr>>>::new(vec![Some(Arc::new(on_maybe_or)), None]);
             let maker0 = temper_core::ListedTrait::get(&makers, 0);
             println!(
                 "{} {} {} {}",
@@ -384,9 +386,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 )
             );
             let halves: temper_core::List<Option<Make<Option<i32>>>> =
-                Arc::new(vec![Some(Arc::new(halve_or)), None]);
+                Arc::<Vec<Option<Make<Option<i32>>>>>::new(vec![Some(Arc::new(halve_or)), None]);
             let null_first: temper_core::List<Option<Make<Option<i32>>>> =
-                Arc::new(vec![None, Some(Arc::new(halve_or))]);
+                Arc::<Vec<Option<Make<Option<i32>>>>>::new(vec![None, Some(Arc::new(halve_or))]);
             let g2: Option<Make<Option<i32>>> = first_of(halves.clone());
             let g2_none: Option<Make<Option<i32>>> = first_of(null_first.clone());
             println!(
@@ -396,7 +398,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 map_or(g2_none.clone(), 8)
             );
             let makers2: temper_core::List<Option<Make<Option<Make<Option<i32>>>>>> =
-                Arc::new(vec![Some(Arc::new(make_mapper)), None]);
+                Arc::<Vec<Option<Make<Option<Make<Option<i32>>>>>>>::new(vec![
+                    Some(Arc::new(make_mapper)),
+                    None,
+                ]);
             let g3: Make<Option<Make<Option<i32>>>> =
                 same::<Make<Option<Make<Option<i32>>>>>(Arc::new(make_mapper));
             let g4: Option<Make<Option<Make<Option<i32>>>>> = first_of(makers2.clone());
@@ -410,7 +415,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 make_map_or(g4_none.clone(), 1, 2)
             );
             let on_mappers: temper_core::List<Option<OnOr<Option<Make<Option<i32>>>>>> =
-                Arc::new(vec![Some(Arc::new(on_mapper))]);
+                Arc::<Vec<Option<OnOr<Option<Make<Option<i32>>>>>>>::new(vec![Some(Arc::new(
+                    on_mapper,
+                ))]);
             let q5: Option<OnOr<Option<Make<Option<i32>>>>> = first_of(on_mappers.clone());
             let w2_m = call_with::<Make<Option<i32>>>(Arc::new(map_six), Some(Arc::new(halve_or)));
             let w2_m_none = call_with::<Make<Option<i32>>>(Arc::new(map_six), None);

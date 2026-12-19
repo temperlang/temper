@@ -64,10 +64,25 @@ never nested ([nullable type formals](../language/types.md#nullable-type-formals
 - `<V extends AnyValue?>`, or any bound with `?`, binds nullable types,
   inferring `String?` from a `String`; a checked `V` has its bounds'
   members. Write `V`, not `V?`.
-- Bounds that mix kinds, and cyclic bounds, are errors. `AnyValue?`
-  no longer fits a bound of `AnyValue`. A formal with several bounds
-  now binds only types that fit each, and where nothing binds it, it
-  needs a type argument rather than binding `AnyValue`.
+- A nullable value no longer fits `AnyValue` anywhere, not only as a
+  bound: `let f(s: String?): AnyValue { s }` compiled before and is now
+  an error. Write `AnyValue?`, or check for null first.
+- A nullable value never fits a non-nullable type, even one Temper
+  0.6.0 could work out while compiling and found not null: `c + 1` and
+  `let i: Int = c` for `let c: Int? = 1`, `s.isEmpty` for `let s:
+  String? = "q"`, and `let r: String = ret("q")` for
+  `ret<V extends AnyValue?>(v: V): V` are errors. Check for null first,
+  or declare the non-nullable type. A parameter with a default still
+  takes any nullable argument, as null, computed or not, gives the
+  default.
+- A null check on a value of a formal's type, a `U`'s or a checked
+  `V`'s, translates to its one outcome. One on any other non-nullable
+  type, as `s == null` for `s: String`, stays as written, since a host
+  may pass null there, except where the host can't compare such a value
+  with null (an `Int` in C++, C#, or Java), which now compiles there.
+- Bounds that mix kinds, and cyclic bounds, are errors. A formal with
+  several bounds now binds only types that fit each, and where nothing
+  binds it, it needs a type argument rather than binding `AnyValue`.
 - Core's `Mapper`, `Accumulator`, `Supplier`, and `EntryMapper`
   results, `Generator`'s and `Promise`'s type formals, and their
   relatives are agnostic, so they may give nullable types. std's
@@ -661,8 +676,7 @@ Temper 0.6.0 rejects there is an error where it's written again:
 Null where it can't be says so, rather than
 `Expected subtype of Int32, but got Int32?`:
 `null where an Int32 is wanted`, and for a name whose value is null
-there, `n is null here, but an Int32 is wanted`. `c + 1` for
-`let c: Int? = 1`, which Temper 0.6.0 folds, translates.
+there, `n is null here, but an Int32 is wanted`.
 
 ## 🚨Breaking change: stricter checks of generic types and arguments
 

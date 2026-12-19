@@ -4491,8 +4491,8 @@ Failed: No member y in T
 // the value (flow.cases has the accepted forms): a property's read or
 // assignment, a method's call, a chained member, a builtin type's member,
 // a `var` (never narrowed), and `orelse`, which doesn't catch null. Only
-// the first of a chain is reported. A value Kotlin might work out while
-// compiling isn't reported, as `take(c)` for `let c: String? = "q"` isn't.
+// the first of a chain is reported. So is a value Kotlin Temper might
+// work out while compiling, as `s.isEmpty` for `let s: String? = "q"`.
 class Counter(public var n: Int) {
   public inc(): Void { n += 1; }
   public get next(): Counter? { null }
@@ -4566,22 +4566,21 @@ error `c.inc`: No member inc in Counter?
 error `c.n`#2: No member n in Counter?
 error `c.next.n`#1: No member n in Counter?
 error `c.next`#2: No member next in Counter?
-error `s.isEmpty`#1: No member isEmpty in String?
+error `s.isEmpty`#2: No member isEmpty in String?
 error `ls.length`: No member length in List<Int32>?
 error `x.toString`: No member toString in Int32?
 error `d.n`: No member n in Counter?
 error `c.n`#3: No member n in Counter?
-log false
-Failed: No member n in Counter?
+error `s.isEmpty`#3: No member isEmpty in String?
+Failed: No member isEmpty in String?
 
 === a name whose value is null fits only where null does
-// Kotlin Temper works out a name's value while compiling where it can,
-// so a nullable name whose value isn't null fits where its type's
-// non-null form is wanted (`ok1`), but one whose value is null, through
-// any chain of names, an unassigned `var`, or a `let` assigned later,
-// is an error as null is there: as an initializer, argument, result,
-// operand, list element, or member's object. A use a null check narrows,
-// and `?.` and `??`, are still fine.
+// A nullable name never fits where its type's non-null form is wanted,
+// even one whose value isn't null (`one`), as Kotlin Temper allowed; one
+// whose value is null, through any chain of names, an unassigned `var`,
+// or a `let` assigned later, is an error as null is there: as an
+// initializer, argument, result, operand, list element, or member's
+// object. A use a null check narrows, and `?.` and `??`, are still fine.
 let take(i: Int): Int { i }
 let n: Int? = null;
 let n2: Int? = n;
@@ -4659,6 +4658,8 @@ error `x`#3: x is null here, but an Int32 is wanted
 error `n`#5: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
 error `n`#7: Actual arguments do not match signature: <listT>(listT) -> List<listT> expected [Int32], but got [Int32?]
 error `m`#7: m is null here, but an Int32 is wanted
+error `one`#5: Cannot assign to Int32 from Int32?
+error `x`#6: Cannot assign to Int32 from Int32?
 error `n.toString`: No member toString in Int32?
 log 0
 

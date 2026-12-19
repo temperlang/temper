@@ -2799,14 +2799,19 @@ pub(crate) fn method_ref(e: Expr, method: &str) -> Expr {
     }
 }
 
-/// A type parameter's bounds as Java declares them: all, but where the
-/// first is another type parameter, only that, as Java allows no bound
-/// after a type variable (`<W, V extends W>`).
+/// A type parameter's bounds as Java declares them: all, but where any
+/// is another type parameter, only the first such, as Java allows no
+/// other bound beside a type variable (`<W, V extends W>` for `<W, V
+/// extends Sized & W>`). Values of it are cast where they're used as one
+/// of the bounds left out ([`java_bound_fits`]).
 fn java_bounds(p: &Program, tp: DeclId) -> Vec<TypeId> {
     let supers = p.decls.supers(tp);
-    match supers.first().map(|&b| p.types.get(b)) {
-        Some(TypeData::TypeParam { .. }) => supers[..1].to_vec(),
-        _ => supers.to_vec(),
+    let formal = supers
+        .iter()
+        .find(|&&b| matches!(p.types.get(b), TypeData::TypeParam { .. }));
+    match formal {
+        Some(&b) => vec![b],
+        None => supers.to_vec(),
     }
 }
 

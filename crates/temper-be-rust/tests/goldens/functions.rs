@@ -1056,7 +1056,9 @@ pub(crate) fn primitive_roles() {
         tiny.clone(),
     ]);
     let bumps: temper_core::List<Arc<dyn Fn(i32) -> i32 + Send + Sync>> =
-        Arc::new(vec![Arc::new(move |x: i32| x.wrapping_add(1))]);
+        Arc::<Vec<Arc<dyn Fn(i32) -> i32 + Send + Sync>>>::new(vec![Arc::new(move |x: i32| {
+            x.wrapping_add(1)
+        })]);
     println!(
         "listed {} {} {}",
         temper_core::ListedTrait::get(&checks, 0)(0.5),

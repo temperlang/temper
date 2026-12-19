@@ -710,10 +710,7 @@ impl Translator<'_> {
     /// `value` as one of a non-nullable type, where it's provably never
     /// null: one of such a type itself, as a `U`'s or an `Int`'s, or a
     /// nullable view of one, `asNullable(v)`, as a `?.` on a `U` folds
-    /// to (`bounded-values`). Null checks, `?.`, and `??` on it fold to
-    /// their one outcome, showing it in a string doesn't check it, and an
-    /// inferred `let` of it is of its type ([`Self::let_stmt`]), so reads
-    /// of the `let` are never null too.
+    /// to (`bounded-values`). Showing it in a string doesn't check it.
     pub(super) fn never_null(&self, value: NodeId) -> Option<NodeId> {
         let p = self.b.program();
         match p.nodes.get(value) {
@@ -721,6 +718,24 @@ impl Translator<'_> {
             _ if p.types.is_nullable(p.nodes.ty(value)) => None,
             _ => Some(value),
         }
+    }
+
+    /// [`Self::never_null`]'s value where it's a type formal's, a
+    /// non-nullable `U`'s or a checked `V`'s, whose null checks, `?.`, and
+    /// `??` fold to their one outcome, as a backend may have no way to
+    /// write them (`bounded-values`); and an inferred `let` of it is of
+    /// its type ([`Self::let_stmt`]), so reads of the `let` are never
+    /// null too. Other types' checks stay, as hosts may pass null where
+    /// Temper says they can't; a backend folds those it can't write, as
+    /// on C++'s `int`.
+    pub(super) fn folds_null_checks(&self, value: NodeId) -> Option<NodeId> {
+        let value = self.never_null(value)?;
+        let p = self.b.program();
+        matches!(
+            p.types.get(p.nodes.ty(value)),
+            temper_tmpl::TypeData::TypeParam { .. }
+        )
+        .then_some(value)
     }
 
     /// [`Self::never_null`], and also a block whose value is never null,

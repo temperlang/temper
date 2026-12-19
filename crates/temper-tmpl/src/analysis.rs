@@ -890,11 +890,13 @@ impl Effects {
 }
 
 /// Whether a type parameter is non-nullable, so its type takes `?`
-/// (RFC 684's `flat-translation`): it has a bound, and each is a type
-/// that isn't a type parameter (a class, an interface, or `AnyValue`), or
-/// a non-nullable type parameter. Others are agnostic: their values may
-/// or may not be null where they're bound. Tmpl has no nullable type
-/// parameters: a source's nullable `V` is a non-nullable one used as `V?`.
+/// (RFC 684's `flat-translation`): its first bound is a type that isn't
+/// a type parameter (a class, an interface, or `AnyValue`), or a
+/// non-nullable type parameter. Only the first is looked at, as the
+/// frontend rejects bounds of mixed kinds, so the others agree. Others
+/// are agnostic: their values may or may not be null where they're
+/// bound. Tmpl has no nullable type parameters: a source's nullable `V`
+/// is a non-nullable one used as `V?`.
 pub fn is_non_nullable_param(p: &Program, param: DeclId) -> bool {
     let mut at = param;
     // Through bounds that are type parameters, as far as there are

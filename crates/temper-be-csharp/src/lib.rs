@@ -217,6 +217,13 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     // (`temper_tmpl::nevers`).
     let nevered = temper_tmpl::nevers::lower(p, &variant.profile);
     let p = nevered.as_ref().unwrap_or(p);
+    // Null checks of values that can't be null, `int`'s and the like,
+    // which C# rejects as always false, as their one outcome
+    // (`temper_tmpl::null_checks`).
+    let folded = temper_tmpl::null_checks::fold_where(p, &|t| {
+        temper_tmpl::null_checks::SCALARS.contains(&t)
+    });
+    let p = folded.as_ref().unwrap_or(p);
     // `Switch` as `if`s (`temper_tmpl::switches`); none comes here yet.
     let chained = (!variant.profile.native.contains(Features::SWITCH))
         .then(|| temper_tmpl::switches::to_if_chains(p))

@@ -1788,7 +1788,8 @@ impl<'a> Translator<'a> {
         // pyright narrows a `var` by what's assigned to it, so a later
         // null check may look unneeded to it, though another path may
         // assign null; so too a nullable local first given a value never
-        // null (`narrowed`), whose check Temper keeps.
+        // null (`narrowed`), whose check Temper keeps, and a check of a
+        // value of a non-nullable type, which a host may pass null for.
         if std::mem::replace(&mut self.var_null_check, outer) && out.len() > start {
             let last = out.pop().unwrap();
             let rule = "pyright: ignore[reportUnnecessaryComparison]".to_string();
@@ -2584,9 +2585,15 @@ impl<'a> Translator<'a> {
             }
             Node::Null {} => Expr::None,
             Node::IsNull { value } => {
-                if let Node::Local { local } = p.nodes.get(value) {
-                    self.var_null_check |= p.decls.get(local).facts.contains(Facts::VAR)
-                        || self.narrowed.contains(&local);
+                match p.nodes.get(value) {
+                    Node::Local { local } => {
+                        self.var_null_check |= p.decls.get(local).facts.contains(Facts::VAR)
+                            || self.narrowed.contains(&local);
+                    }
+                    // A value of a non-nullable type, which Temper checks
+                    // as a host may pass null there.
+                    Node::AsNullable { .. } => self.var_null_check = true,
+                    _ => {}
                 }
                 Expr::bin(Bin::Is, self.expr(value)?, Expr::None)
             }

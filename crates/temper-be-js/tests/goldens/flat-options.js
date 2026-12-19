@@ -62,7 +62,13 @@ function nameOf(u) {
  * @returns {string}
  */
 function nameOrElse(u, fallback) {
-  return `${u.name}/${fallback}`;
+  /** @type {string} */
+  let t$0;
+  {
+    const subject = u.name;
+    t$0 = subject == null ? fallback : subject;
+  }
+  return `${t$0}/${fallback}`;
 }
 
 /**
@@ -72,8 +78,8 @@ function nameOrElse(u, fallback) {
  */
 function heldName(u) {
   const name = u.name;
-  const empty_ = !name;
-  return `${true} ${empty_} ${u.name}`;
+  const empty_ = name == null ? null : !name;
+  return `${name != null} ${empty_ == null || empty_} ${u.name}`;
 }
 
 /**
@@ -94,12 +100,24 @@ function keptName(u, fallback) {
 }
 
 /**
+ * @param {string} s
+ * @returns {string}
+ */
+function guarded(s) {
+  if (s == null) {
+    return "was null";
+  } else {
+    return s;
+  }
+}
+
+/**
  * @param {number} i
  * @param {number} j
  * @returns {number}
  */
 function sumOr(i, j) {
-  return (i + j) | 0;
+  return ((i == null ? j : i) + j) | 0;
 }
 
 /** @returns {number} */
@@ -110,13 +128,7 @@ function counted() {
 
 /** @returns {boolean} */
 function isCounted() {
-  /** @type {boolean} */
-  let t$0;
-  {
-    counted();
-    t$0 = true;
-  }
-  return t$0;
+  return counted() != null;
 }
 
 /**
@@ -201,6 +213,30 @@ function describe(v) {
 function describeBoth(v) {
   if (v != null) {
     return `${v.title()} ${v.size()}`;
+  } else {
+    return "none";
+  }
+}
+
+/**
+ * @template {Titled & Sized} A
+ * @template {A} B
+ * @param {B} b
+ * @returns {string}
+ */
+function throughA(b) {
+  return `${b.title()} ${b.size()}`;
+}
+
+/**
+ * @template {Titled} W
+ * @template {Sized & W} V
+ * @param {V | null} v
+ * @returns {string}
+ */
+function after(v) {
+  if (v != null) {
+    return `${v.size()} ${v.title()}`;
   } else {
     return "none";
   }
@@ -367,8 +403,14 @@ function folded(u) {
   /** @type {string} */
   let t$2;
   {
-    const subject = loud(u, "chain");
-    t$2 = subject.name;
+    /** @type {string} */
+    let t$3;
+    {
+      const subject2 = loud(u, "chain");
+      t$3 = subject2.name;
+    }
+    const subject = t$3;
+    t$2 = subject == null ? loud(u, "never").name : subject;
   }
   const c = t$2;
   return `${a} ${b} ${c}`;
@@ -507,18 +549,62 @@ function picked(p, a, b) {
 function nameHeld(h) {
   {
     /** @type {string | null} */
-    let t$3;
+    let t$4;
     {
       const subject2 = h.get();
-      t$3 = subject2 == null ? null : subject2.name;
+      t$4 = subject2 == null ? null : subject2.name;
     }
-    const subject = t$3;
+    const subject = t$4;
     if (subject == null) {
       return "none";
     } else {
       return subject;
     }
   }
+}
+
+/**
+ * @template U
+ * @template {U} W
+ * @param {W | null} w
+ * @returns {U | null}
+ */
+function upFormal(w) {
+  return /** @type {U | null} */ (/** @type {unknown} */ (w));
+}
+
+/**
+ * @template V
+ * @template {V} W
+ * @param {W | null} w
+ * @returns {V | null}
+ */
+function upNullableFormal(w) {
+  return /** @type {V | null} */ (/** @type {unknown} */ (w));
+}
+
+/**
+ * @template {Titled} W
+ * @template {W} U
+ * @param {U | null} u
+ * @returns {Titled | null}
+ */
+function upTitled(u) {
+  return /** @type {Titled | null} */ (/** @type {unknown} */ (u));
+}
+
+/** @param {Slot<number | null>} s */
+function setSeven(s) {
+  s.value = 7;
+}
+
+/**
+ * @template U
+ * @param {(arg0: U) => U | null} f
+ * @returns {(arg0: U) => U | null}
+ */
+function same(f) {
+  return f;
 }
 
 export class Named extends type() {
@@ -666,20 +752,47 @@ class C5 extends type(Holder) {
   }
 }
 
+/** @template T */
+class Slot extends type() {
+  /** @type {T} */
+  value = /** @type {any} */ (undefined);
+}
+
+class IntSlot extends type(Slot) {
+  /** @type {number | null} */
+  #v;
+
+  /** @param {number | null} v */
+  constructor(v) {
+    super();
+    this.#v = v;
+  }
+
+  /** @returns {number | null} */
+  get value() {
+    return this.#v;
+  }
+
+  /** @param {number | null} x */
+  set value(x) {
+    this.#v = x;
+  }
+}
+
 console.log(`${firstOrNull(Object.freeze([])) ?? "null"} ${firstOrNull(Object.freeze(["foo"])) ?? "null"}`);
 /** @type {readonly Named[]} */
 const noNameds = Object.freeze([]);
 const oneNamed = firstOrNull(Object.freeze([new Named("n")]));
 /** @type {string | null} */
-let t$4;
+let t$5;
 {
   const subject2 = firstOrNull(noNameds);
-  t$4 = subject2 == null ? null : subject2.name;
+  t$5 = subject2 == null ? null : subject2.name;
 }
-console.log(`${t$4 ?? "none"} ${(oneNamed == null ? null : oneNamed.name) ?? "none"} ${firstOrNull(Object.freeze([3])) ?? -1}`);
+console.log(`${t$5 ?? "none"} ${(oneNamed == null ? null : oneNamed.name) ?? "none"} ${firstOrNull(Object.freeze([3])) ?? -1}`);
 console.log(`${notNull(new Named("n"))} ${nameOr(new Named("o"), new Named("p"))} ${nameOf(new Named("q")) ?? "none"} ${nameOrElse(new Named("r"), "s")}`);
 console.log(`${heldName(new Named("t"))} ${keptName(new Named("v"), "v")} ${keptName(new Named("w"), "x")}`);
-console.log(`${sumOr(1, 2)} ${isCounted()}`);
+console.log(`${guarded("g")} ${sumOr(1, 2)} ${isCounted()}`);
 console.log(`${eitherOr(/** @type {string | null} */ (null), "b") ?? "null"} ${eitherOr("a", "b") ?? "null"} ${eitherOr(/** @type {number | null} */ (null), /** @type {number | null} */ (null)) ?? -1}`);
 console.log(`${isNull(/** @type {string | null} */ (null))} ${isNull("a")} ${isNull("a")}`);
 console.log(`${isNull(/** @type {number | null} */ (null))} ${isNull(1)} ${isNull(1)}`);
@@ -690,6 +803,7 @@ console.log(`firstNonNull: ${/** @type {string} */ (firstNonNull(Object.freeze([
 const maybeInts = Object.freeze([null, 4]);
 console.log(`${(/** @type {number} */ (firstNonNull(maybeInts)) + 1) | 0} ${/** @type {Named} */ (firstNonNull(Object.freeze([new Named("m")]))).name}`);
 console.log(`${describe(new Crate())} ${describe(/** @type {Crate | null} */ (null))} ${describeBoth(new Crate())}`);
+console.log(`${throughA(new Crate())} ${after(new Crate())} ${after(/** @type {Crate | null} */ (null))}`);
 console.log(`${label(new Tin())} ${labelVia(new Tin())} ${maybeLabel(/** @type {Tin | null} */ (null))} ${maybeLabel(new Tin())}`);
 const noInt = /** @type {number | null} */ (null);
 /** @type {readonly (number | null)[]} */
@@ -810,6 +924,38 @@ const picked2 = picked(firstOf, "z", /** @type {string | null} */ (null));
 const picked3 = picked(firstOf, /** @type {string | null} */ (null), /** @type {string | null} */ (null));
 console.log(`${fromA ?? "null"} ${fromB ?? "null"} ${fromC ?? "null"} ${picked1 ?? "null"} ${picked2 ?? "null"} ${picked3 ?? "null"}`);
 console.log(`${nameHeld(new C5(/** @type {Named | null} */ (null)))} ${nameHeld(new C5(new Named("w")))} ${nameHeld(new C5(new Named("v")))}`);
+const noTitled = upTitled(/** @type {Crate | null} */ (null));
+const titled = upTitled(new Crate());
+console.log(`${upFormal(/** @type {number | null} */ (null)) ?? -1} ${upFormal(2) ?? -1} ${upNullableFormal(/** @type {number | null} */ (null)) ?? -1} ${upNullableFormal(3) ?? -1} ${noTitled == null} ${(titled == null ? null : titled.title()) ?? "-"}`);
+/** @type {Slot<number | null>} */
+const slot = new IntSlot(1);
+const nextInt = slot.value == null ? 1 : null;
+slot.value = nextInt;
+const slotted = slot.value ?? -1;
+setSeven(slot);
+
+/**
+ * @param {string} s
+ * @returns {string | null}
+ */
+function fn6(s) {
+  if (!s) {
+    return null;
+  } else {
+    return `${s}!`;
+  }
+}
+
+/** @type {(arg0: string) => string | null} */
+let shout = fn6;
+{
+  let i = 0;
+  while (i < 200000) {
+    shout = same(shout);
+    i = (i + 1) | 0;
+  }
+}
+console.log(`${slotted} ${slot.value ?? -1} ${shout("a") ?? "null"} ${shout("") ?? "null"}`);
 /** @type {readonly (string | null)[]} */
 const nothing = Object.freeze([null]);
 console.log("before");

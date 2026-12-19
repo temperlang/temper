@@ -2206,8 +2206,12 @@ console.log(eitherOr<String?>(null, "b") ?? "none");
 What each kind allows:
 
 - A null check (`== null`, `!= null`, `??`, `?.`, `is X?`) on a `T` is
-  an error. On a `U`, it's allowed as on any non-nullable type, with
-  one outcome.
+  an error. On a `U`, or a `V` known not to be null, it's allowed, with
+  one outcome, which the translation keeps without asking the host.
+  On any other non-nullable type, as `String` or `Int`, the check stays
+  in the translation, since a host may pass null where Temper says it
+  can't, except where the host can't compare such a value with null at
+  all (as an `Int` in C++, C#, or Java).
 - A `V` known not to be null has the members of `V`'s bounds without
   `?`, and is still a `V`.
 - A `T` may be stored, returned, and passed where a `T` is wanted. It
@@ -2239,8 +2243,10 @@ asking for `id<String?>(null)`. Nor does anything bind a formal with
 several bounds that no argument or wanted type binds: it needs a type
 argument.
 
-`AnyValue` isn't nullable, so a nullable type doesn't fit a bound of
-`AnyValue`. Core's and std's formals that may bind nullable types, such
+`AnyValue` isn't nullable, so a nullable value doesn't fit `AnyValue`
+anywhere: not as a bound, a parameter, a result, or a list's item.
+`let f(s: String?): AnyValue { s }` is an error; write `AnyValue?`, or
+check for null first. Core's and std's formals that may bind nullable types, such
 as `Mapper`'s result, `Generator`'s `YIELD`, and `Promise`'s result,
 are agnostic.
 

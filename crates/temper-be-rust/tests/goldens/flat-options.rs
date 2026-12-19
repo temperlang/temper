@@ -60,7 +60,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 kept_name(Named::new("v"), "v"),
                 kept_name(Named::new("w"), "x")
             );
-            println!("{} {}", sum_or(1, 2), is_counted());
+            println!("{} {} {}", guarded("g"), sum_or(1, 2), is_counted());
             println!(
                 "{} {} {}",
                 {
@@ -144,6 +144,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 describe(Some(Crate::new())),
                 describe::<Crate>(None),
                 describe_both::<Crate, Crate>(Some(Crate::new()))
+            );
+            println!(
+                "{} {} {}",
+                through_a::<Crate, Crate>(Crate::new()),
+                after::<Crate, Crate>(Some(Crate::new())),
+                after::<Crate, Crate>(None)
             );
             println!(
                 "{} {} {} {}",
@@ -442,6 +448,80 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 name_held(Holder::new(C5::new(Some(Named::new("w"))))),
                 name_held(Holder::new(C5::new(Some(Named::new("v")))))
             );
+            let no_titled = up_titled::<Crate, Crate>(None);
+            let titled = up_titled::<Crate, Crate>(Some(Crate::new()));
+            println!(
+                "{} {} {} {} {} {}",
+                {
+                    let subject26 = up_formal::<i32, i32>(None);
+                    subject26.unwrap_or(-1)
+                },
+                {
+                    let subject27 = up_formal::<i32, i32>(Some(2));
+                    subject27.unwrap_or(-1)
+                },
+                {
+                    let subject28 = up_nullable_formal::<i32, i32>(None);
+                    subject28.unwrap_or(-1)
+                },
+                {
+                    let subject29 = up_nullable_formal::<i32, i32>(Some(3));
+                    subject29.unwrap_or(-1)
+                },
+                no_titled.is_none(),
+                {
+                    let subject30 = titled.as_ref().map(|titled| titled.title());
+                    subject30
+                        .clone()
+                        .unwrap_or_else(|| Arc::new("-".to_string()))
+                }
+            );
+            let slot: Slot<Option<i32>> = Slot::new(IntSlot::new(Some(1)));
+            let next_int = if slot.value().is_none() {
+                Some(1)
+            } else {
+                None
+            };
+            slot.set_value(next_int);
+            let slotted = {
+                let subject31 = slot.value();
+                subject31.unwrap_or(-1)
+            };
+            set_seven(slot.clone());
+            let mut shout: Arc<dyn Fn(Arc<String>) -> Option<Arc<String>> + Send + Sync> =
+                Arc::new(move |s: Arc<String>| {
+                    if s.is_empty() {
+                        None
+                    } else {
+                        Some(Arc::new(format!("{s}!")))
+                    }
+                });
+            {
+                let mut i: i32 = 0;
+                while i < 200000 {
+                    shout = same(shout.clone());
+                    i = i.wrapping_add(1);
+                }
+            }
+            println!(
+                "{slotted} {} {} {}",
+                {
+                    let subject32 = slot.value();
+                    subject32.unwrap_or(-1)
+                },
+                {
+                    let subject33 = shout(Arc::new("a".to_string()));
+                    subject33
+                        .clone()
+                        .unwrap_or_else(|| Arc::new("null".to_string()))
+                },
+                {
+                    let subject34 = shout(Arc::new(String::new()));
+                    subject34
+                        .clone()
+                        .unwrap_or_else(|| Arc::new("null".to_string()))
+                }
+            );
             let nothing: temper_core::List<Option<Arc<String>>> = Arc::new(vec![None]);
             println!("before");
             println!(
@@ -514,18 +594,27 @@ pub(crate) fn name_or_else<U: Clone + Send + Sync + 'static + Into<Named>>(
     fallback: impl ToArcString,
 ) -> Arc<String> {
     let fallback = fallback.to_arc_string();
-    Arc::new(format!(
-        "{}/{fallback}",
-        Into::<Named>::into(u.clone()).0.name
-    ))
+    Arc::new(format!("{}/{fallback}", {
+        let subject = Into::<Named>::into(u.clone()).0.name.clone();
+        if Some(subject.clone()).is_none() {
+            fallback.clone()
+        } else {
+            subject.clone()
+        }
+    }))
 }
 
 pub(crate) fn held_name<U: Clone + Send + Sync + 'static + Into<Named>>(u: U) -> Arc<String> {
     let name = Into::<Named>::into(u.clone()).0.name.clone();
-    let empty = name.is_empty();
+    let empty = if Some(name.clone()).is_none() {
+        None
+    } else {
+        Some(name.is_empty())
+    };
     Arc::new(format!(
-        "{} {empty} {}",
-        true,
+        "{} {} {}",
+        Some(name.clone()).is_some(),
+        empty.is_none() || empty.unwrap(),
         Into::<Named>::into(u.clone()).0.name
     ))
 }
@@ -551,8 +640,17 @@ pub(crate) fn kept_name<U: Clone + Send + Sync + 'static + Into<Named>>(
     }))
 }
 
+pub(crate) fn guarded(s: impl ToArcString) -> Arc<String> {
+    let s = s.to_arc_string();
+    if Some(s.clone()).is_none() {
+        Arc::new("was null".to_string())
+    } else {
+        s.clone()
+    }
+}
+
 pub(crate) fn sum_or(i: i32, j: i32) -> i32 {
-    i.wrapping_add(j)
+    (if Some(i).is_none() { j } else { i }).wrapping_add(j)
 }
 
 pub(crate) fn counted() -> i32 {
@@ -561,10 +659,7 @@ pub(crate) fn counted() -> i32 {
 }
 
 pub(crate) fn is_counted() -> bool {
-    {
-        counted();
-        true
-    }
+    Some(counted()).is_some()
 }
 
 pub(crate) fn either_or<V: Clone + Send + Sync + 'static>(a: Option<V>, b: Option<V>) -> Option<V> {
@@ -743,6 +838,34 @@ pub(crate) fn describe_both<
 ) -> Arc<String> {
     if let Some(v) = &v {
         Arc::new(format!("{} {}", TitledTrait::title(v), SizedTrait::size(v)))
+    } else {
+        Arc::new("none".to_string())
+    }
+}
+
+#[allow(clippy::extra_unused_type_parameters)]
+pub(crate) fn through_a<
+    A: SizedTrait + TitledTrait + Clone + Send + Sync + 'static,
+    B: SizedTrait + TitledTrait + Clone + Send + Sync + 'static + Into<A>,
+>(
+    b: B,
+) -> Arc<String> {
+    Arc::new(format!(
+        "{} {}",
+        TitledTrait::title(&b),
+        SizedTrait::size(&b)
+    ))
+}
+
+#[allow(clippy::extra_unused_type_parameters)]
+pub(crate) fn after<
+    W: TitledTrait + Clone + Send + Sync + 'static,
+    V: TitledTrait + SizedTrait + Clone + Send + Sync + 'static + Into<W>,
+>(
+    v: Option<V>,
+) -> Arc<String> {
+    if let Some(v) = &v {
+        Arc::new(format!("{} {}", SizedTrait::size(v), TitledTrait::title(v)))
     } else {
         Arc::new("none".to_string())
     }
@@ -994,8 +1117,15 @@ pub(crate) fn folded<U: Clone + Send + Sync + 'static + Into<Named>>(u: U) -> Ar
     };
     let b = Into::<Named>::into(u.clone()).0.name.clone();
     let c = {
-        let subject = loud(u.clone(), "chain");
-        Into::<Named>::into(subject.clone()).0.name.clone()
+        let subject = {
+            let subject = loud(u.clone(), "chain");
+            Into::<Named>::into(subject.clone()).0.name.clone()
+        };
+        if Some(subject.clone()).is_none() {
+            Into::<Named>::into(loud(u.clone(), "never")).0.name.clone()
+        } else {
+            subject.clone()
+        }
     };
     Arc::new(format!("{a} {b} {c}"))
 }
@@ -1201,4 +1331,127 @@ pub(crate) fn name_held<W: Clone + Send + Sync + 'static + Into<Named>>(
     subject
         .clone()
         .unwrap_or_else(|| Arc::new("none".to_string()))
+}
+
+pub(crate) fn up_formal<
+    U: Clone + Send + Sync + 'static,
+    W: Clone + Send + Sync + 'static + Into<U>,
+>(
+    w: Option<W>,
+) -> Option<U> {
+    w.clone().map(Into::<U>::into)
+}
+
+pub(crate) fn up_nullable_formal<
+    V: Clone + Send + Sync + 'static,
+    W: Clone + Send + Sync + 'static + Into<V>,
+>(
+    w: Option<W>,
+) -> Option<V> {
+    w.clone().map(Into::<V>::into)
+}
+
+#[allow(clippy::extra_unused_type_parameters)]
+pub(crate) fn up_titled<
+    W: TitledTrait + Clone + Send + Sync + 'static,
+    U: TitledTrait + Clone + Send + Sync + 'static + Into<W>,
+>(
+    u: Option<U>,
+) -> Option<Titled> {
+    u.clone().map(Titled::new)
+}
+
+pub(crate) trait SlotTrait<T: Clone + Send + Sync + 'static>:
+    temper_core::AsAnyValue + temper_core::AnyValueTrait + Send + Sync
+{
+    #[allow(dead_code)]
+    fn clone_boxed(&self) -> Slot<T>;
+
+    fn value(&self) -> T;
+
+    fn set_value(&self, v: T);
+}
+
+#[derive(Clone)]
+pub(crate) struct Slot<T: Clone + Send + Sync + 'static>(Arc<dyn SlotTrait<T>>);
+
+impl<T: Clone + Send + Sync + 'static> Slot<T> {
+    pub fn new(selfish: impl SlotTrait<T> + 'static) -> Slot<T> {
+        Slot(Arc::new(selfish))
+    }
+}
+
+impl<T: Clone + Send + Sync + 'static> SlotTrait<T> for Slot<T> {
+    fn clone_boxed(&self) -> Slot<T> {
+        SlotTrait::clone_boxed(&*self.0)
+    }
+
+    fn value(&self) -> T {
+        SlotTrait::value(&*self.0)
+    }
+
+    fn set_value(&self, v: T) {
+        SlotTrait::set_value(&*self.0, v)
+    }
+}
+
+temper_core::impl_any_value_trait_for_interface!(Slot<T>);
+
+impl<T: Clone + Send + Sync + 'static> std::ops::Deref for Slot<T> {
+    type Target = dyn SlotTrait<T>;
+
+    fn deref(&self) -> &Self::Target {
+        &*self.0
+    }
+}
+
+struct IntSlotStruct {
+    v: RwLock<Option<i32>>,
+}
+
+#[derive(Clone)]
+pub(crate) struct IntSlot(Arc<IntSlotStruct>);
+
+impl IntSlot {
+    pub fn new(v: Option<i32>) -> IntSlot {
+        IntSlot(Arc::new(IntSlotStruct { v: RwLock::new(v) }))
+    }
+
+    pub fn value(&self) -> Option<i32> {
+        self.v()
+    }
+
+    pub fn set_value(&self, x: Option<i32>) {
+        *self.0.v.write().unwrap() = x;
+    }
+
+    fn v(&self) -> Option<i32> {
+        *self.0.v.read().unwrap()
+    }
+}
+
+impl SlotTrait<Option<i32>> for IntSlot {
+    fn clone_boxed(&self) -> Slot<Option<i32>> {
+        Slot::new(self.clone())
+    }
+
+    fn value(&self) -> Option<i32> {
+        self.value()
+    }
+
+    fn set_value(&self, v: Option<i32>) {
+        self.set_value(v)
+    }
+}
+
+temper_core::impl_any_value_trait!(IntSlot, [Slot<Option<i32>>]);
+
+pub(crate) fn set_seven(s: Slot<Option<i32>>) {
+    s.set_value(Some(7));
+}
+
+pub(crate) fn same<U: Clone + Send + Sync + 'static>(
+    f: Arc<dyn Fn(U) -> Option<U> + Send + Sync>,
+) -> Arc<dyn Fn(U) -> Option<U> + Send + Sync> {
+    f.clone()
 }

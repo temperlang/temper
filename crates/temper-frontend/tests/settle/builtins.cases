@@ -159,8 +159,8 @@ log ok
 // No variant of an operator takes a function, an AnyValue, a String for
 // `++`, or Never: Kotlin Temper reports a mismatch with Int32's variant;
 // tempest names the operator and the operands' types. AnyValue has no
-// members. A nullable constant Kotlin folds (`c`), a nullable side of
-// `==`, and null are fine.
+// members. A nullable side of `==` and null are fine, but not a
+// nullable constant Kotlin Temper folded (`c`).
 let a2(f: Supplier<Int>): Int { 1 + f }
 let a3(x: AnyValue): Int { x * 2 }
 let a4(x: Int): Int { x + panic() }
@@ -210,6 +210,7 @@ let a13(x: AnyValue): Int { x.length }
 error `1 + f`: Operator `+` cannot be applied to Int32 and Supplier<Int32>
 error `x * 2`: Operator `*` cannot be applied to AnyValue and Int32
 error `x + panic()`: Operator `+` cannot be applied to Int32 and Never
+error `c`#3: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
 error `y++`: Operator `++` cannot be applied to String
 error `x < 2`: Operator `<` cannot be applied to AnyValue and Int32
 error `-x`: Operator `-` cannot be applied to AnyValue

@@ -3932,11 +3932,11 @@ impl Translator<'_> {
             // `null == null`.
             return self.not_yet(node, "a null check of null");
         }
-        // A check of a value never null ([`Self::never_null`]), as a
-        // `U`'s or an `Int`'s, has one outcome (`bounded-values`), which no
-        // backend need spell: after the value, where reading it may do
-        // more than read.
-        if let Some(value) = self.never_null(value) {
+        // A check of a type formal's value, never null
+        // ([`Self::folds_null_checks`]), has one outcome
+        // (`bounded-values`), which no backend need spell: after the
+        // value, where reading it may do more than read.
+        if let Some(value) = self.folds_null_checks(value) {
             let outcome = self.b.bool_lit(f == Some(Function::Ne));
             let outcome = self.made(outcome, node);
             self.folded_checks.insert(outcome);

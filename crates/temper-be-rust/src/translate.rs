@@ -112,9 +112,6 @@ pub struct Translator<'a> {
     qnames: QNames,
     /// Module `let`s kept in statics.
     statics: HashSet<DeclId>,
-    /// List literals given for a generic `List<U>` with a function for an
-    /// item, written with their item type ([`Self::turbofish`]).
-    typed_lists: HashSet<NodeId>,
     /// The locals, parameters, and module `let`s that something reads;
     /// the others, of locals, private module `let`s, and function
     /// literals' parameters, are named with a leading `_`, as Rust's
@@ -215,7 +212,6 @@ impl<'a> Translator<'a> {
             names,
             qnames: QNames::derive(p),
             statics: HashSet::new(),
-            typed_lists: HashSet::new(),
             read: (0..p.nodes.len())
                 .filter_map(|i| match p.nodes.get(NodeId(i as u32)) {
                     Node::Local { local } | Node::GetModuleLet { target: local } => Some(local),
@@ -660,11 +656,9 @@ impl<'a> Translator<'a> {
     /// Whether a call gives a function or function literal for a bare
     /// type parameter (`same(f)` for `same<U>(x: U?)`), where `Arc::new(f)`
     /// keeps `f`'s own type and Rust infers that, not the `Arc<dyn Fn…>`
-    /// it would coerce to. A list literal with one, given for a
-    /// `List<U?>`, is marked to say its item type instead (`impl ToList`
-    /// coerces nothing). `args` is aligned with the callee's last
-    /// parameters.
-    fn fresh_funs_for_type_params(&mut self, callee: DeclId, args: &[NodeId]) -> bool {
+    /// it would coerce to. (A list literal with one says its item type
+    /// itself.) `args` is aligned with the callee's last parameters.
+    fn fresh_funs_for_type_params(&self, callee: DeclId, args: &[NodeId]) -> bool {
         let p = self.p;
         let Some(sig) = p.signature(callee) else {
             return false;
@@ -675,21 +669,7 @@ impl<'a> Translator<'a> {
         let given = args
             .iter()
             .skip(args.len().saturating_sub(sig.params.len()));
-        let mut fresh = false;
-        for (&t, &a) in sig.params[skip..].iter().zip(given) {
-            if let Node::ListLit { items } = p.nodes.get(a) {
-                let generic = p
-                    .types
-                    .args(p.types.non_null(t))
-                    .first()
-                    .is_some_and(|&i| bare(i));
-                if generic && p.nodes.list(items).iter().any(|&x| self.fresh_fun(x)) {
-                    self.typed_lists.insert(a);
-                }
-            }
-            fresh |= bare(t) && self.fresh_fun(a);
-        }
-        fresh
+        (sig.params[skip..].iter().zip(given)).any(|(&t, &a)| bare(t) && self.fresh_fun(a))
     }
 
     /// Whether a `let` of a nullable type takes a function or function
@@ -2556,9 +2536,11 @@ impl<'a> Translator<'a> {
                 for &item in p.nodes.list(items) {
                     xs.push(self.expr(item, Want::Owned)?);
                 }
-                // Functions as `Arc<dyn Fn…>` where nothing else says so,
-                // for a generic parameter's `List<U?>`.
-                if self.typed_lists.contains(&id) {
+                // Functions made here as `Arc<dyn Fn…>`, by the item
+                // type, where Rust would infer each closure's own type,
+                // as for a generic parameter's `List<U?>` (`impl ToList`
+                // coerces nothing).
+                if p.nodes.list(items).iter().any(|&x| self.fresh_fun(x)) {
                     let item = match p.types.args(p.nodes.ty(id)).first() {
                         Some(&t) => self.ty(t)?,
                         None => return not_yet("a list literal without an item type"),

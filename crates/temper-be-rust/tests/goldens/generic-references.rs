@@ -35,7 +35,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 Arc::new(move |x: Arc<String>| identity(x.clone())),
             );
             let ops: temper_core::List<IntOp> =
-                Arc::new(vec![Arc::new(move |x: i32| identity(x)), op.clone()]);
+                Arc::<Vec<IntOp>>::new(vec![Arc::new(move |x: i32| identity(x)), op.clone()]);
             println!(
                 "places {} {} {} {} {} {}",
                 apply(Arc::new(move |x: i32| identity(x)), 7),
@@ -297,7 +297,7 @@ pub(crate) fn maybe_of<T: Clone + Send + Sync + 'static>(
 
 pub(crate) fn all_of<T: Clone + Send + Sync + 'static>(
 ) -> temper_core::List<Arc<dyn Fn(T) -> T + Send + Sync>> {
-    Arc::new(vec![
+    Arc::<Vec<Arc<dyn Fn(T) -> T + Send + Sync>>>::new(vec![
         Arc::new(move |item: T| identity(item.clone())),
         Arc::new(move |item: T| identity(item.clone())),
     ])
@@ -358,7 +358,11 @@ pub(crate) type IntLift = Arc<dyn Fn(Arc<dyn Fn(i32) -> i32 + Send + Sync>) -> i
 pub(crate) fn nested_roles() {
     let plus: Arc<dyn Fn(i32) -> i32 + Send + Sync> = Arc::new(incr);
     let ops: temper_core::List<Arc<dyn Fn(i32) -> i32 + Send + Sync>> =
-        Arc::new(vec![plus.clone(), of_int(), Arc::new(incr)]);
+        Arc::<Vec<Arc<dyn Fn(i32) -> i32 + Send + Sync>>>::new(vec![
+            plus.clone(),
+            of_int(),
+            Arc::new(incr),
+        ]);
     let first: Arc<dyn Fn(i32) -> i32 + Send + Sync> = temper_core::ListedTrait::get(&ops, 0);
     let by_name: temper_core::Map<Arc<String>, Arc<dyn Fn(i32) -> i32 + Send + Sync>> =
         temper_core::Map::new(Arc::new(vec![

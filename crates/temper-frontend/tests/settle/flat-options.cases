@@ -240,7 +240,8 @@ error `V extends Foo? & Bar`#2: V mixes nullable and non-nullable bounds; pick a
 === a narrowed V has the members of each bound
 // `nullable-bounds` and `bounded-values`: once checked, a value of a
 // nullable formal with several bounds has every bound's members, through
-// a bound that's a formal too.
+// a bound that's a formal too, and so does a non-nullable formal's, as
+// `h`'s `B` through `A`'s bounds, and `k`'s through two formals.
 interface Named { public name(): String; }
 interface Sized { public size(): Int; }
 class Box extends Named & Sized {
@@ -253,7 +254,12 @@ let f<V extends Named? & Sized?>(v: V): String {
 let g<N extends Named?, V extends N & Sized?>(v: V): String {
   if (v != null) { "${v.name()}: ${v.size()}" } else { "none" }
 }
+let h<A extends Named & Sized, B extends A>(b: B): String { "${b.name()}: ${b.size()}" }
+let k<A extends Named? & Sized?, B extends A, C extends B>(c: C): String {
+  if (c != null) { "${c.name()}: ${c.size()}" } else { "none" }
+}
 console.log("${f<Box?>(new Box())} ${f<Box?>(null)} ${g<Box?, Box?>(new Box())}");
+console.log("${h(new Box())} ${k<Box?, Box?, Box?>(new Box())} ${k<Box?, Box?, Box?>(null)}");
 --- settled
 (Block
   (Interface ^Named (Method ^name (Signature String)))
@@ -289,6 +295,28 @@ console.log("${f<Box?>(new Box())} ${f<Box?>(null)} ${g<Box?, Box?>(new Box())}"
           (Block
             (Call cat (Call (Call . v~2 \name)) ": " (Call (Call . v~2 \size))))
           (Block "none")))))
+  (Let
+    ^h
+    (Fn
+      (TypeParam ^A (Call & Named Sized))
+      (TypeParam ^B A)
+      (Let ^b B)
+      String
+      (Block (Call cat (Call (Call . b \name)) ": " (Call (Call . b \size))))))
+  (Let
+    ^k
+    (Fn
+      (TypeParam ^A~2 (Call & (Call ? Named) (Call ? Sized)))
+      (TypeParam ^B~2 A~2)
+      (TypeParam ^C B~2)
+      (Let ^c C)
+      String
+      (Block
+        (If
+          (Call != c null)
+          (Block
+            (Call cat (Call (Call . c \name)) ": " (Call (Call . c \size))))
+          (Block "none")))))
   (Call
     (Call . console \log)
     (Call
@@ -298,8 +326,34 @@ console.log("${f<Box?>(new Box())} ${f<Box?>(null)} ${g<Box?, Box?>(new Box())}"
       (Call f \typeArg (Call ? Box) null)
       " "
       (Call g \typeArg (Call ? Box) \typeArg (Call ? Box) (Call new Box))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call h (Call new Box))
+      " "
+      (Call
+        k
+        \typeArg
+        (Call ? Box)
+        \typeArg
+        (Call ? Box)
+        \typeArg
+        (Call ? Box)
+        (Call new Box))
+      " "
+      (Call
+        k
+        \typeArg
+        (Call ? Box)
+        \typeArg
+        (Call ? Box)
+        \typeArg
+        (Call ? Box)
+        null)))
   #void)
 log box: 3 none box: 3
+log box: 3 box: 3 none
 
 === agnostic T? is an error
 // `question-on-formals`: `T?` is an error wherever it's written, as a
@@ -2580,3 +2634,21 @@ error `mk<String?>(null)`: <K extends MapKey<K>> is non-nullable and can't bind 
 error `new MapBuilder<String?, Int>()`: <K extends MapKey<K>> is non-nullable and can't bind String?; pass a value of type String
 error `MapKey<K>`#4: <EQ extends AnyValue> is non-nullable and can't bind K, which is nullable; declare <K extends MapKey<K>>
 Failed: <K extends MapKey<K>> is non-nullable and can't bind String?; pass a value of type String
+
+=== a nullable formal's result doesn't fit a non-nullable type
+// `formal-bindings`: `ret("q")` binds `String?`, so its result is a
+// `String?`, which fits no `String`, whether the value is null or not,
+// though Kotlin Temper let a call it could work out while compiling fit.
+let ret<V extends AnyValue?>(v: V): V { v }
+let r: String = ret("q");
+let r2: String = ret(null);
+let r3: String? = ret("q");
+--- settled
+(Block
+  (Let ^ret (Fn (TypeParam ^V (Call ? AnyValue)) (Let ^v V) V (Block v)))
+  (Let ^r String (Call ret "q"))
+  (Let ^r2 String (Call ret null))
+  (Let ^r3 (Call ? String) (Call ret "q"))
+  #void)
+error `ret("q")`#2: Cannot assign to String from String?
+error `ret(null)`: Cannot assign to String from String?
