@@ -446,6 +446,7 @@ public final class LibrariesGlobal {
         Counting<String> stepper = counter;
         stepper.step();
         console.log(Core.listGet(stepper.step(), 0) + " " + counter.getCount() + " " + new Names().take(new Tag("abc")) + " " + new Quoting().escapeFlag(true));
+        console.log(Casing.shouted("hey").toString() + " " + Spelled.spell("hi").getLouder().getText() + " " + Core.listJoinObj(Spelled.spell("ho").twice(), ",", x -> x.getText()));
         @Nullable String subject4 = problem(0);
         String t10 = (subject4 == null ? "none" : subject4) + " ";
         @Nullable String subject5 = message(1);

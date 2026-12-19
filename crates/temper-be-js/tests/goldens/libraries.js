@@ -582,6 +582,27 @@ export class Grid extends type() {
   }
 }
 
+class Shout extends type() {
+  /** @type {string} */
+  #name;
+
+  /** @param {string} name */
+  constructor(name) {
+    super();
+    this.#name = name;
+  }
+
+  /** @returns {string} */
+  get name() {
+    return this.#name;
+  }
+
+  /** @returns {Casing} */
+  casing() {
+    return new Casing(`${this.#name}!`);
+  }
+}
+
 /** @type {Casing} */
 let Casing$first;
 /** @type {Casing} */
@@ -638,6 +659,64 @@ export class Casing extends type() {
   /** @returns {string} */
   get marked() {
     return Casing$mark + this.#name;
+  }
+
+  /**
+   * @param {string} name
+   * @returns {Casing}
+   */
+  static shouted(name) {
+    return new Shout(name).casing();
+  }
+}
+
+class Spelling extends type() {
+  /** @type {string} */
+  #text;
+
+  /** @param {string} text */
+  constructor(text) {
+    super();
+    this.#text = text;
+  }
+
+  /** @returns {string} */
+  get text() {
+    return this.#text;
+  }
+}
+
+export class Spelled extends type() {
+  /** @type {Spelling} */
+  #spelling;
+
+  /** @param {Spelling} spelling */
+  constructor(spelling) {
+    super();
+    this.#spelling = spelling;
+  }
+
+  /**
+   * @param {string} text
+   * @returns {Spelled}
+   */
+  static spell(text) {
+    return new Spelled(new Spelling(text));
+  }
+
+  /** @returns {Spelled} */
+  get louder() {
+    return new Spelled(new Spelling(`${this.#spelling.text}!`));
+  }
+
+  /** @returns {readonly Spelled[]} */
+  twice() {
+    return listedMap(/** @type {number[]} */ (Object.freeze([1, 2])), (n) => new Spelled(new Spelling(`${this.#spelling.text}${n}`)));
+  }
+
+  /** @returns {string} */
+  get text() {
+    return this.#spelling.text;
   }
 }
 
@@ -1155,4 +1234,5 @@ const counter = new Ticks();
 const stepper = /** @type {Counting<string>} */ (/** @type {unknown} */ (counter));
 stepper.step();
 console.log(`${listedGet(/** @type {string[]} */ (stepper.step()), 0)} ${counter.count} ${new Names().take(new Tag("abc"))} ${/** @type {Escapes} */ (/** @type {unknown} */ (new Quoting())).escapeFlag(true)}`);
+console.log(`${Casing.shouted("hey").toString()} ${Spelled.spell("hi").louder.text} ${listedJoin(/** @type {Spelled[]} */ (Spelled.spell("ho").twice()), ",", (x) => x.text)}`);
 console.log(`${problem(0) ?? "none"} ${message(1) ?? "none"} ${message(2) ?? "none"} ${sumParsed(Object.freeze(["1", "x", "2"]))} ${backwards(Object.freeze([1, 2, 3]))}`);

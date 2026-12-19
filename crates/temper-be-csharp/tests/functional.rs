@@ -357,6 +357,78 @@ fn goldens() {
     });
 }
 
+/// Host code that calls the `libraries` program's private constructors,
+/// for `runs`, which expects csc to refuse both calls.
+const FORGER: &str = "static class Forger
+{
+    static void Main()
+    {
+        _ = new Libraries.Casing(\"forged\");
+        _ = new Libraries.Spelled(null!);
+    }
+}
+";
+
+/// A private constructor is C#'s `private`, but `internal` where code
+/// outside its class's file calls it: the module class's static
+/// constructor, which gives static fields their values, a function
+/// literal's too, and a class declared in one of its methods, a file of
+/// its own. Its parameters may then be of types the library doesn't
+/// export (C# rejects a `public` one's, CS0051).
+#[test]
+fn private_constructor_access() {
+    kit::with_stack(|| {
+        let text = "# Made
+
+    class Part(public n: Int) {}
+    export class Factory {
+      private part: Part;
+      private constructor(part: Part) { this.part = part; }
+      public static make(n: Int): Factory { new Factory(new Part(n)) }
+      public get next(): Factory { new Factory(new Part(part.n + 1)) }
+    }
+    export class Field {
+      public n: Int;
+      private constructor(n: Int) { this.n = n; }
+      public static zero: Field = new Field(0);
+    }
+    export @fun interface Maker(n: Int): Lambda;
+    export class Lambda {
+      public n: Int;
+      private constructor(n: Int) { this.n = n; }
+      public static maker: Maker = fn (n: Int): Lambda { new Lambda(n) };
+    }
+    export class Local {
+      public n: Int;
+      private constructor(n: Int) { this.n = n; }
+      public static make(n: Int): Local {
+        class Inner(public n: Int) { public local(): Local { new Local(n) } }
+        new Inner(n).local()
+      }
+    }
+";
+        let case = Case::inline("made", "made.temper.md", text, Vec::new());
+        let files = generate(&case);
+        let constructor = |class: &str| {
+            let file = (files.iter())
+                .find(|f| f.path.ends_with(&format!("/{class}.cs")))
+                .unwrap_or_else(|| panic!("no {class}.cs"));
+            let line = (file.text.lines())
+                .find(|l| {
+                    l.contains(&format!(" {class}("))
+                        && !l.contains("new ")
+                        && !l.contains("static")
+                })
+                .unwrap_or_else(|| panic!("no constructor in {}", file.text));
+            line.trim().split(' ').next().unwrap().to_string()
+        };
+        assert_eq!(constructor("Factory"), "private");
+        assert_eq!(constructor("Field"), "internal");
+        assert_eq!(constructor("Lambda"), "internal");
+        assert_eq!(constructor("Local"), "internal");
+    });
+}
+
 /// What only the `reach` program's tests reach is only in the tests'
 /// project, and what nothing reaches nowhere, as tmpl's
 /// `reach::partition` splits the program; `runs` builds the library
@@ -1146,6 +1218,36 @@ fn runs() {
                 .chain(host.map(String::from))
                 .collect();
             run("host interop", &interop, &[], &expected);
+        }
+        // Host code can't call a private constructor: `Spelled`'s is
+        // C#'s `private`, and `Casing`'s `internal`, as a static field
+        // and a class declared in a static method call it. From another
+        // assembly, csc doesn't see either (CS1729, no such constructor;
+        // CS0122, inaccessible, where it does).
+        if cases.iter().any(|c| c.key == "libraries") {
+            let source = out.join("Forger.cs");
+            fs::write(&source, FORGER).unwrap();
+            let options = [
+                "-target:exe".to_string(),
+                "-nullable:enable".into(),
+                format!("-out:{}", bin.join("Forger.dll").display()),
+            ];
+            let build = dotnet.csc(&options, &references, &[source]);
+            let text = String::from_utf8_lossy(&build.stdout);
+            let errors: Vec<&str> = text.lines().filter(|l| l.contains(": error ")).collect();
+            let inaccessible = |line: &str| {
+                (errors.iter()).any(|e| {
+                    e.contains(&format!("({line},"))
+                        && (e.contains("CS1729") || e.contains("CS0122"))
+                })
+            };
+            assert!(
+                !build.status.success()
+                    && errors.len() == 2
+                    && inaccessible("5")
+                    && inaccessible("6"),
+                "csc, Forger.cs, which calls private constructors, should fail twice:\n{text}"
+            );
         }
         // Each library with host code, strictly, host code and all, and its
         // `Program.cs`, in a directory of its own.

@@ -4,7 +4,7 @@ local temper = require("temper-core")
 local ticks
 ---@type integer[]
 local extras
-local parseGrid
+local parseGrid, Casing
 
 ---Gives a class's instances a `__tostring` that calls their `toString`.
 ---@param class temper.Type
@@ -74,6 +74,26 @@ function parseGrid(s)
   return Grid(1, { temper.string_tofloat64(s) })
 end
 
+---@class libraries.Shout
+---@field name string
+---@field casing fun(self: libraries.Shout): libraries.Casing
+
+---@class libraries.Shout.type: temper.Type
+---@operator call: libraries.Shout
+local Shout = temper.type("libraries.Shout")
+
+---@param this libraries.Shout
+---@param name string
+function Shout.constructor(this, name)
+  this.name = name
+end
+
+---@param this libraries.Shout
+---@return libraries.Casing
+function Shout.methods.casing(this)
+  return Casing(this.name .. "!")
+end
+
 ---@class libraries.Casing
 ---@field name string
 ---@field eq fun(self: libraries.Casing, other: libraries.Casing): boolean
@@ -85,7 +105,7 @@ end
 ---@field last libraries.Casing
 ---@field mark string
 ---@operator call: libraries.Casing
-local Casing = temper.type("libraries.Casing")
+Casing = temper.type("libraries.Casing")
 
 ---@param this libraries.Casing
 ---@param other libraries.Casing
@@ -118,7 +138,66 @@ function Casing.get.marked(this)
   return Casing.mark .. this.name
 end
 
+---@param name string
+---@return libraries.Casing
+function Casing.shouted(name)
+  return Shout(name):casing()
+end
+
 with_tostring(Casing)
+
+---@class libraries.Spelling
+---@field text string
+
+---@class libraries.Spelling.type: temper.Type
+---@operator call: libraries.Spelling
+local Spelling = temper.type("libraries.Spelling")
+
+---@param this libraries.Spelling
+---@param text string
+function Spelling.constructor(this, text)
+  this.text = text
+end
+
+---@class libraries.Spelled
+---@field spelling libraries.Spelling
+---@field louder libraries.Spelled
+---@field twice fun(self: libraries.Spelled): libraries.Spelled[]
+---@field text string
+
+---@class libraries.Spelled.type: temper.Type
+---@operator call: libraries.Spelled
+local Spelled = temper.type("libraries.Spelled")
+
+---@param this libraries.Spelled
+---@param spelling libraries.Spelling
+function Spelled.constructor(this, spelling)
+  this.spelling = spelling
+end
+
+---@param text string
+---@return libraries.Spelled
+function Spelled.spell(text)
+  return Spelled(Spelling(text))
+end
+
+---@param this libraries.Spelled
+---@return libraries.Spelled
+function Spelled.get.louder(this)
+  return Spelled(Spelling(this.spelling.text .. "!"))
+end
+
+---@param this libraries.Spelled
+---@return libraries.Spelled[]
+function Spelled.methods.twice(this)
+  return temper.listed_map({ 1, 2 }, function(n) return Spelled(Spelling(this.spelling.text .. n)) end)
+end
+
+---@param this libraries.Spelled
+---@return string
+function Spelled.get.text(this)
+  return this.spelling.text
+end
 
 ---@class libraries.Shape
 ---@field size integer
@@ -981,6 +1060,7 @@ local counter = Ticks()
 local stepper = counter
 stepper:step()
 temper.log(temper.list_get(stepper:step(), 0) .. " " .. counter.count .. " " .. Names():take(Tag("abc")) .. " " .. Quoting():escapeFlag(true))
+temper.log(Casing.shouted("hey"):toString() .. " " .. Spelled.spell("hi").louder.text .. " " .. temper.listed_join(Spelled.spell("ho"):twice(), ",", function(x) return x.text end))
 local subject4 = problem(0)
 local subject5 = message(1)
 local subject6 = message(2)
@@ -990,6 +1070,7 @@ return {
   Grid = Grid,
   parseGrid = parseGrid,
   Casing = Casing,
+  Spelled = Spelled,
   Shape = Shape,
   Dot = Dot,
   Line = Line,

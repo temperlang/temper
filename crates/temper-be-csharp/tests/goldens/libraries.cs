@@ -636,6 +636,7 @@ public static class LibrariesGlobal
         ICounting<string> stepper = counter;
         stepper.Step();
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{Listed.Get(stepper.Step(), 0)} {counter.Count} {new Names().Take(new Tag("abc"))} {((IEscapes)new Quoting()).EscapeFlag(true)}"));
+        console.Log(global::Libraries.Casing.Shouted("hey").ToString() + " " + Spelled.Spell("hi").Louder.Text + " " + Listed.Join(Spelled.Spell("ho").Twice(), ",", (Spelled x) => x.Text));
         string? subject4 = Problem(0);
         string? subject5 = Message(1);
         string? subject6 = Message(2);

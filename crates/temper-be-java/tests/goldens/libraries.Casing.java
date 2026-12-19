@@ -26,6 +26,10 @@ public final class Casing {
         return Casing.mark + this.name;
     }
 
+    public static Casing shouted(String name) {
+        return new Shout(name).casing();
+    }
+
     public String getName() {
         return this.name;
     }

@@ -239,6 +239,16 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 Quoting::new().escape_flag(true)
             );
             println!(
+                "{} {} {}",
+                Casing::shouted("hey"),
+                Spelled::spell("hi").louder().text(),
+                temper_core::listed::join(
+                    &Spelled::spell("ho").twice(),
+                    Arc::new(",".to_string()),
+                    &(|x: Spelled| x.text()),
+                )
+            );
+            println!(
                 "{} {} {} {} {}",
                 {
                     let subject4 = problem(0);
@@ -318,6 +328,26 @@ pub fn parse_grid(s: impl ToArcString) -> temper_core::Result<Grid> {
     ))
 }
 
+struct ShoutStruct {
+    name: Arc<String>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Shout(Arc<ShoutStruct>);
+
+impl Shout {
+    pub fn new(name: impl ToArcString) -> Shout {
+        let name = name.to_arc_string();
+        Shout(Arc::new(ShoutStruct { name }))
+    }
+
+    pub fn casing(&self) -> Casing {
+        Casing::new(Arc::new(format!("{}!", self.0.name)))
+    }
+}
+
+temper_core::impl_any_value_trait!(Shout, []);
+
 struct CasingStruct {
     name: Arc<String>,
 }
@@ -367,6 +397,11 @@ impl Casing {
         Arc::new(format!("{}{}", Casing::mark(), self.0.name))
     }
 
+    pub fn shouted(name: impl ToArcString) -> Casing {
+        let name = name.to_arc_string();
+        Shout::new(name.clone()).casing()
+    }
+
     pub fn name(&self) -> Arc<String> {
         self.0.name.clone()
     }
@@ -385,6 +420,65 @@ impl PartialEq for Casing {
 }
 
 temper_core::impl_any_value_trait!(Casing, []);
+
+struct SpellingStruct {
+    text: Arc<String>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Spelling(Arc<SpellingStruct>);
+
+impl Spelling {
+    pub fn new(text: impl ToArcString) -> Spelling {
+        let text = text.to_arc_string();
+        Spelling(Arc::new(SpellingStruct { text }))
+    }
+}
+
+temper_core::impl_any_value_trait!(Spelling, []);
+
+struct SpelledStruct {
+    spelling: Spelling,
+}
+
+#[derive(Clone)]
+pub struct Spelled(Arc<SpelledStruct>);
+
+impl Spelled {
+    fn new(spelling: Spelling) -> Spelled {
+        Spelled(Arc::new(SpelledStruct { spelling }))
+    }
+
+    pub fn spell(text: impl ToArcString) -> Spelled {
+        let text = text.to_arc_string();
+        Spelled::new(Spelling::new(text.clone()))
+    }
+
+    pub fn louder(&self) -> Spelled {
+        Spelled::new(Spelling::new(Arc::new(format!(
+            "{}!",
+            self.0.spelling.0.text
+        ))))
+    }
+
+    pub fn twice(&self) -> temper_core::List<Spelled> {
+        temper_core::listed::map(&Arc::new(vec![1, 2]), &*{
+            let this = self.clone();
+            Arc::new(move |n: i32| {
+                Spelled::new(Spelling::new(Arc::new(format!(
+                    "{}{n}",
+                    this.0.spelling.0.text
+                ))))
+            })
+        })
+    }
+
+    pub fn text(&self) -> Arc<String> {
+        self.0.spelling.0.text.clone()
+    }
+}
+
+temper_core::impl_any_value_trait!(Spelled, []);
 
 pub trait ShapeTrait: temper_core::AsAnyValue + temper_core::AnyValueTrait + Send + Sync {
     fn clone_boxed(&self) -> Shape;

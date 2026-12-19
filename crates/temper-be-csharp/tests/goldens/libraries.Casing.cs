@@ -9,7 +9,7 @@ public class Casing
         return this.name == other.name;
     }
 
-    public Casing(string name)
+    internal Casing(string name)
     {
         this.name = name;
     }
@@ -62,5 +62,10 @@ public class Casing
         {
             return Casing.Mark + this.name;
         }
+    }
+
+    public static Casing Shouted(string name)
+    {
+        return new Shout(name).Casing();
     }
 }
