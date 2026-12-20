@@ -22,8 +22,8 @@ if (a) { b } else if (c) { d } else { e }
 "
 --- tree
 (Root)
-comment Semilit 0..7
-comment SemilitParagraph 6..7
+comment Semilit `[i]:h\n"`
+comment SemilitParagraph `"`
 
 === multi-quoted string closed in a later code block, which crashes Kotlin (markdown)
     """
@@ -32,9 +32,9 @@ a
     ""
 --- tree
 (QuotedGroup "\"\"\"" (Paren "\n" "(" ")") (QuotedGroup "\"" "\"" "\"\"\""))
-bracket 15..15: Unclosed { open: "(", close: ")", line: 4 }
-comment Semilit 8..11
-comment SemilitParagraph 8..10
+bracket before `""`#3: Unclosed { open: "(", close: ")", line: 4 }
+comment Semilit `a\n\n`
+comment SemilitParagraph `a\n`
 
 === unbalanced scriptlet with a comment, which crashes Kotlin
 """
@@ -46,7 +46,7 @@ comment SemilitParagraph 8..10
   "("
   (QuotedGroup ` `)
   ")")
-comment Line 6..9
+comment Line `//\n`
 
 === unbalanced scriptlet then content, which crashes Kotlin
 """
@@ -70,11 +70,11 @@ Para
 
 --- tree
 (Semi (Eq [let x] = 1) ; (Eq [let y] = (ParenGroup "(" ")")) ;)
-bracket 40..40: Unclosed { open: "(", close: ")", line: 5 }
-comment Semilit 0..19
-comment SemilitParagraph 2..7
-comment Semilit 42..47
-comment SemilitParagraph 42..47
+bracket before `;`#2: Unclosed { open: "(", close: ")", line: 5 }
+comment Semilit `- item\n\n  \`\`\`temper`
+comment SemilitParagraph `item\n`
+comment Semilit `Para\n`
+comment SemilitParagraph `Para\n`
 
 === empty fenced code that a list item ends leaves the next block code (markdown)
 - item
@@ -88,12 +88,12 @@ let z=(;
 
 --- tree
 (Semi (Eq [let z] = (ParenGroup "(" ")")) ;)
-bracket 43..43: Unclosed { open: "(", close: ")", line: 7 }
-comment Semilit 0..19
-comment SemilitParagraph 2..7
-comment Semilit 20..35
-comment SemilitParagraph 20..25
-comment Semilit 45..49
+bracket before `;`: Unclosed { open: "(", close: ")", line: 7 }
+comment Semilit `- item\n\n  \`\`\`temper`
+comment SemilitParagraph `item\n`
+comment Semilit `Para\n\n\`\`\`temper`
+comment SemilitParagraph `Para\n`
+comment Semilit `\`\`\`\n`
 
 === one line of fenced code that a list item ends (markdown)
 - item
@@ -103,10 +103,10 @@ comment Semilit 45..49
 
 --- tree
 (Semi (Eq [let x] = 1) ;)
-comment Semilit 0..18
-comment SemilitParagraph 2..7
-comment Semilit 30..37
-comment SemilitParagraph 32..37
+comment Semilit `- item\n  \`\`\`temper`
+comment SemilitParagraph `item\n`
+comment Semilit `- next\n`
+comment SemilitParagraph `next\n`
 
 === qualified new: the dots name the type, as in `new (a.b)(c)`
 new a.b(c);
@@ -206,13 +206,13 @@ a ?? f(x): T { y };
 if (a) { b </ } c
 --- tree
 (CallJoin (Curly (Paren if "(" a ")") { (Angle b </ >) }) callJoin: c)
-bracket 11..13: UnclosedAngle { less_than: None }
+bracket `</`: UnclosedAngle { less_than: None }
 
 === an open `</` in parentheses gets a `>` before the `)`
 f(a </ b);
 --- tree
 (Semi (Paren f "(" (Angle a </ b >) ")") ;)
-bracket 4..6: UnclosedAngle { less_than: None }
+bracket `</`: UnclosedAngle { less_than: None }
 
 === a `>` closes a `</`
 f(a </ b > c)
@@ -223,28 +223,28 @@ f(a </ b > c)
 f(a<b, c
 --- tree
 (Paren f "(" (Angle a < (Comma b , c) >) ")")
-bracket 3..4: UnclosedAngle { less_than: Some("a < b") }
-bracket 8..8: Unclosed { open: "(", close: ")", line: 1 }
+bracket `<`: UnclosedAngle { less_than: Some("a < b") }
+bracket at end: Unclosed { open: "(", close: ")", line: 1 }
 
 === a `]` added at the end closes a `<` left open too
 [a<b, c
 --- tree
 (SquareGroup "[" (Angle a < (Comma b , c) >) "]")
-bracket 2..3: UnclosedAngle { less_than: Some("a < b") }
-bracket 7..7: Unclosed { open: "[", close: "]", line: 1 }
+bracket `<`: UnclosedAngle { less_than: Some("a < b") }
+bracket at end: Unclosed { open: "[", close: "]", line: 1 }
 
 === a closer closing past a `[` left open also closes the `<` under it
 f(a<[b)
 --- tree
 (Paren f "(" (Angle a < (SquareGroup "[" b "]") >) ")")
-bracket 3..4: UnclosedAngle { less_than: None }
-bracket 6..6: Unclosed { open: "[", close: "]", line: 1 }
+bracket `<`: UnclosedAngle { less_than: None }
+bracket before `)`: Unclosed { open: "[", close: "]", line: 1 }
 
 === a `<` open at the end gets a `>`, as before `;`
 a<b
 --- tree
 (Angle a < b >)
-bracket 1..2: UnclosedAngle { less_than: Some("a < b") }
+bracket `<`: UnclosedAngle { less_than: Some("a < b") }
 
 === a `)` left out in a block closes before the `}`, and the next line stays apart
 if (x) {
@@ -256,8 +256,8 @@ g(d)
   (Curly (Paren if "(" x ")") { (Paren f "(" (Angle a < (Comma b , c) >) ")") })
   ;
   (Paren g "(" d ")"))
-bracket 14..15: UnclosedAngle { less_than: Some("a < b") }
-bracket 19..19: Unclosed { open: "(", close: ")", line: 2 }
+bracket `<`: UnclosedAngle { less_than: Some("a < b") }
+bracket before `\n}`: Unclosed { open: "(", close: ")", line: 2 }
 
 === a `>` in parentheses doesn't close the `<` around them
 Class<T where (T > U)>
@@ -302,7 +302,7 @@ x = List<f(a >= b, c >> d, e -> g, [h >>= i], { j => k })>
 a<b; c >= d
 --- tree
 (Semi (Angle a < b >) ; (Ge c >= d))
-bracket 1..2: UnclosedAngle { less_than: Some("a < b") }
+bracket `<`: UnclosedAngle { less_than: Some("a < b") }
 
 === a `>` in a string's hole doesn't close the `<` outside
 f<T>("${a > b}", "${c >= d}")

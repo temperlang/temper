@@ -4,13 +4,13 @@
 //! (docs/tools/cli.md):
 //!
 //!     temper build [-w DIR] [-ign FILE] [-o DIR] [-b BACKEND]... [--no-connected]
-//!                   [-v] [--logformat text|json] [--std DIR]
+//!                   [-v] [--logformat text|json] [--std DIR] [--timings]
 //!     temper test [-w DIR | DIR] [-ign FILE] [--library NAME] [-b interp|BACKEND]...
 //!                  [--fuel N|none] [--timeout S|none] [--no-connected] [--clean] [-v]
-//!                  [--logformat text|json] [--std DIR]
+//!                  [--logformat text|json] [--std DIR] [--timings]
 //!     temper run --library NAME -b interp|BACKEND [-w DIR] [-ign FILE] [-o DIR]
 //!                 [--timeout S|none] [--no-connected] [--clean] [-v] [--logformat text|json]
-//!                 [--std DIR]
+//!                 [--std DIR] [--timings]
 //!     temper repl [-w DIR] [-ign FILE] [-e CODE]... [--separator newline|semisemi|eof]
 //!                  [--prompt normal|hide] [--fuel N|none] [-v] [--std DIR]
 //!     temper init [-o DIR]
@@ -49,6 +49,8 @@
 //!   ([`temper_syntax::fmt`]).
 //! - `serve`, or `lsp`, serves an editor over stdio as a language server
 //!   ([`temper_lsp`]); Kotlin's `--port` says that it's stdio only.
+//! - `--timings`, for `build`, `test`, and `run`, prints each phase's
+//!   time per library to stderr at the end ([`temper_frontend::timings`]).
 //! - `version`, `license`, and `licenses` are about tempest itself; the
 //!   last lists the crates built into it, from a file that a test keeps
 //!   current (`tests/licenses.rs`).
@@ -73,7 +75,7 @@ mod help;
 mod repl;
 
 use std::io::{self, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::ExitCode;
 use std::sync::OnceLock;
 use temper_driver::{NOT_YET, Registry, build, bundle, init, run, test_run};
@@ -87,12 +89,14 @@ use temper_os::path::{slashed, slashed_path};
 use temper_tmpl::Backend;
 use temper_tmpl::tools;
 
+// docs: if-change(docs/tools/cli.md#exit-code-table)
 /// Exit codes.
 const FAILED: u8 = 1;
 const USAGE: u8 = 2;
 const NOT_YET_CODE: u8 = 3;
 /// A panic, a bug in tempest, as Rust's own panics exit.
 const PANICKED: u8 = 101;
+// docs: end
 
 fn main() -> ExitCode {
     // Runtimes, std, and core name this build's version, from git.
@@ -134,7 +138,8 @@ fn run_command(args: &[String]) -> u8 {
         print!("{}", help::command(name).unwrap_or_default());
         return 0;
     }
-    match name.as_str() {
+    // docs: if-change(docs/tools/cli.md#command-table)
+    let code = match name.as_str() {
         "build" => build_command(rest),
         "bundle" => bundle_command(rest),
         "test" => test_command(rest),
@@ -163,7 +168,13 @@ fn run_command(args: &[String]) -> u8 {
             eprint!("{}", help::overview());
             USAGE
         }
+    };
+    // docs: end
+    // `--timings`' table, once the command's done.
+    if let Some(table) = temper_frontend::timings::report() {
+        eprint!("{table}");
     }
+    code
 }
 
 /// What a command that isn't in tempest yet says, with what to do
@@ -188,7 +199,8 @@ struct Flags {
     library: Option<String>,
     no_connected: bool,
     prod: bool,
-    readmes: Vec<String>,
+    exclude_libraries: Vec<String>,
+    bundle_extras: Option<String>,
     clean: bool,
     verbose: bool,
     log: LogFormat,
@@ -207,8 +219,9 @@ struct Flags {
 }
 
 /// Each option: its long name, its short one if any, and whether it
-/// takes a value.
-const OPTIONS: [(&str, Option<&str>, bool); 23] = [
+/// takes a value; the REPL's own last.
+const OPTIONS: &[(&str, Option<&str>, bool)] = &[
+    // docs: if-change(docs/tools/cli.md#option-table)
     ("std", None, true),
     ("workroot", Some("w"), true),
     ("ignorefile", Some("ign"), true),
@@ -217,7 +230,8 @@ const OPTIONS: [(&str, Option<&str>, bool); 23] = [
     ("library", None, true),
     ("no-connected", None, false),
     ("prod", None, false),
-    ("readme", None, true),
+    ("exclude-library", None, true),
+    ("bundle-extras", None, true),
     ("clean", None, false),
     ("verbose", Some("v"), false),
     ("logformat", None, true),
@@ -225,13 +239,16 @@ const OPTIONS: [(&str, Option<&str>, bool); 23] = [
     ("tokens", None, true),
     ("fuel", None, true),
     ("timeout", None, true),
+    ("check", None, false),
+    ("timings", None, false),
+    // docs: next-if-change(docs/tools/repl.md#repl-options)
+    ("no-workroot", None, false),
     ("exec-before", Some("e"), true),
     ("separator", None, true),
     ("prompt", None, true),
     ("color", None, true),
     ("no-history", None, false),
-    ("no-workroot", None, false),
-    ("check", None, false),
+    // docs: end
 ];
 
 /// Parses a command's arguments, allowing the options in `allowed` (by
@@ -294,7 +311,8 @@ fn parse(command: &str, args: &[String], allowed: &[&str], positional: usize) ->
             "prompt" => once(&mut flags.prompt)?,
             "color" => once(&mut flags.color)?,
             "exec-before" => flags.exec.push(value),
-            "readme" => flags.readmes.push(value),
+            "exclude-library" => flags.exclude_libraries.push(value),
+            "bundle-extras" => once(&mut flags.bundle_extras)?,
             "backend" => {
                 if !flags.backends.contains(&value) {
                     flags.backends.push(value);
@@ -305,6 +323,9 @@ fn parse(command: &str, args: &[String], allowed: &[&str], positional: usize) ->
             "clean" => flags.clean = true,
             "no-history" => flags.no_history = true,
             "no-workroot" => flags.no_workroot = true,
+            // Phases are timed from here on, on this thread, and the
+            // table printed when the command's done (`run_command`).
+            "timings" => temper_frontend::timings::enable(),
             "check" => flags.check = true,
             "verbose" => flags.verbose = true,
             "logformat" => match LogFormat::named(&value) {
@@ -404,6 +425,7 @@ fn build_command(args: &[String]) -> u8 {
         "backend",
         "no-connected",
         "prod",
+        "timings",
         "verbose",
         "logformat",
     ];
@@ -433,7 +455,7 @@ fn build_command(args: &[String]) -> u8 {
         log: flags.log,
         hints: flags.verbose,
         clean: flags.clean,
-        keep: None,
+        keep_written: false,
     };
     let mut out = io::BufWriter::new(io::stdout().lock());
     let built = build::build(
@@ -458,6 +480,7 @@ fn test_command(args: &[String]) -> u8 {
         "backend",
         "no-connected",
         "prod",
+        "timings",
         "clean",
         "verbose",
         "logformat",
@@ -512,7 +535,7 @@ fn test_command(args: &[String]) -> u8 {
         log: flags.log,
         hints: flags.verbose,
         clean: flags.clean,
-        keep: None,
+        keep_written: false,
     };
     let json = flags.log == LogFormat::Json;
     let several = chosen.len() > 1;
@@ -565,8 +588,8 @@ fn bundle_command(args: &[String]) -> u8 {
     let allowed = [
         "std",
         "workroot",
-        "library",
-        "readme",
+        "exclude-library",
+        "bundle-extras",
         "backend",
         "output-directory",
         "prod",
@@ -587,24 +610,35 @@ fn bundle_command(args: &[String]) -> u8 {
         true => registry().defaults(),
         false => chosen,
     };
-    let sources = flags.sources();
+    // Every file the build reads, kept as read, for the snapshot.
+    let sources = flags.sources().keeping_reads();
     let root = flags.root(&sources, ".");
-    let readmes: Vec<PathBuf> = flags.readmes.iter().map(PathBuf::from).collect();
+    let extras = match flags.bundle_extras.as_deref().map(bundle::parse_extras) {
+        None => Default::default(),
+        Some(Ok(extras)) => extras,
+        Some(Err(why)) => {
+            eprintln!("temper bundle: {why}");
+            return 2;
+        }
+    };
     let request = bundle::Request {
-        library: flags.library.as_deref(),
+        exclude: &flags.exclude_libraries,
+        extras: &extras,
         backends: &chosen,
         prod: flags.prod,
-        readmes: &readmes,
         out_dir: Path::new(flags.output.as_deref().unwrap_or(".")),
         log: flags.log,
+        git: &temper_driver::git::Git,
     };
     let mut err = io::stderr();
     // What the build says goes to stderr, so stdout has only the
-    // bundle's line.
+    // bundles' lines.
     let made = bundle::bundle(&sources, &root, &request, &mut io::stderr(), &mut err);
     match made {
         Ok(made) => {
-            println!("{}  {}", made.sha256, slashed_path(&made.path));
+            for made in made {
+                println!("{}  {}", made.sha256, slashed_path(&made.path));
+            }
             finish(flags.log, "Bundle", true)
         }
         Err(why) => {
@@ -664,6 +698,7 @@ fn run_library(args: &[String]) -> u8 {
         "ignorefile",
         "output-directory",
         "no-connected",
+        "timings",
         "clean",
         "verbose",
         "logformat",
@@ -708,7 +743,7 @@ fn run_library(args: &[String]) -> u8 {
         log: flags.log,
         hints: flags.verbose,
         clean: flags.clean,
-        keep: None,
+        keep_written: false,
     };
     let mut out = io::stdout();
     let ok = run::run(
@@ -835,10 +870,11 @@ fn fmt_command(args: &[String]) -> u8 {
         std::panic::set_hook(Box::new(|_| {}));
         let formatted = std::panic::catch_unwind(|| {
             #[cfg(debug_assertions)]
-            if let Ok(marker) = std::env::var("TEMPER_TEST_FMT_PANIC_ON") {
-                if !marker.is_empty() && text.contains(&marker) {
-                    panic!("test hook: {marker}");
-                }
+            if let Ok(marker) = std::env::var("TEMPER_TEST_FMT_PANIC_ON")
+                && !marker.is_empty()
+                && text.contains(&marker)
+            {
+                panic!("test hook: {marker}");
             }
             temper_syntax::fmt::format(&text, kind)
         });
@@ -1068,11 +1104,11 @@ fn serve(name: &str, args: &[String]) -> u8 {
         Ok(flags) => flags,
         Err(code) => return code,
     };
-    if let Some(tokens) = &flags.tokens {
-        if !["add", "full", "none"].contains(&tokens.as_str()) {
-            eprintln!("temper {name}: --tokens is add, full, or none, not {tokens}");
-            return USAGE;
-        }
+    if let Some(tokens) = &flags.tokens
+        && !["add", "full", "none"].contains(&tokens.as_str())
+    {
+        eprintln!("temper {name}: --tokens is add, full, or none, not {tokens}");
+        return USAGE;
     }
     if let Some(port) = &flags.port {
         eprintln!(

@@ -1,57 +1,57 @@
 tmpl 1 model 1 library `actor-run` 0.0.0
 
-uses `temper-core`#2 0.0.0-alpha.0.0 {
-  fun interface Supplier#3<T#4> {
-    method apply#5(): T#4;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  fun interface Supplier<T> {
+    method apply(): T;
   }
-  interface SafeGenerator#6<YIELD#7> extends Generator#8<YIELD#7> {
-    connected method nextSafe#16(): GeneratorResult#17<YIELD#7>;
+  interface SafeGenerator<YIELD> extends Generator<YIELD> {
+    connected method nextSafe(): GeneratorResult<YIELD>;
   }
-  interface Generator#8<YIELD#9> {}
-  class Empty#10 {}
-  interface Console#13 {
-    connected method log#14(message: String): Void;
+  interface Generator<YIELD~2> {}
+  class Empty {}
+  interface Console {
+    connected method log(message: String): Void;
   }
-  interface GeneratorResult#17<YIELD#18> {}
-  class ValueResult#19<YIELD#20> extends GeneratorResult#17<YIELD#20> {
-    connected constructor constructor#21(value: YIELD#20): ValueResult#19<YIELD#20>;
+  interface GeneratorResult<YIELD~3> {}
+  class ValueResult<YIELD~4> extends GeneratorResult<YIELD~4> {
+    connected constructor constructor(value: YIELD~4): ValueResult<YIELD~4>;
   }
-  connected fn doneResult#22<YIELD#23>(): DoneResult#24<YIELD#23>;
-  class DoneResult#24<YIELD#25> extends GeneratorResult#17<YIELD#25> {}
-  connected fn empty#26(): Empty#10;
-  connected fn safeAdaptGeneratorFn#27<YIELD#28>(step: fn (SafeGenerator#6<YIELD#28>): GeneratorResult#17<YIELD#28>): SafeGenerator#6<YIELD#28>;
-  connected fn awakeUpon#29<T#30>(promise: Promise#31<T#30>, generator: SafeGenerator#6<Empty#10>): Void;
-  class Promise#31<R#32> {}
-  connected fn getPromiseResultSync#33<T#34>(promise: Promise#31<T#34>): T#34 throws Bubble;
-  class Int32#38 {
-    connected method toString#39(radix?: Int32): String;
+  connected fn doneResult<YIELD~5>(): DoneResult<YIELD~5>;
+  class DoneResult<YIELD~6> extends GeneratorResult<YIELD~6> {}
+  connected fn empty(): Empty;
+  connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
+  connected fn awakeUpon<T~2>(promise: Promise<T~2>, generator: SafeGenerator<Empty>): Void;
+  class Promise<R> {}
+  connected fn getPromiseResultSync<T~3>(promise: Promise<T~3>): T~3 throws Bubble;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn getConsole#40(name?: String): Console#13;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `actor-run`#0 {
-  let ~console#15: Console#13;
+module `actor-run` {
+  let ~console: Console;
 
-  fn f#1(body#11: Supplier#3<SafeGenerator#6<Empty#10>>): Void {
-    let generator#12: SafeGenerator#6<Empty#10> = body#11();
-    ~console#15.log#14("f0");
-    generator#12.nextSafe#16();
-    ~console#15.log#14("f1");
-    generator#12.nextSafe#16();
-    ~console#15.log#14("f2");
-    generator#12.nextSafe#16();
-    ~console#15.log#14("f3");
+  fn f(body: Supplier<SafeGenerator<Empty>>): Void {
+    let generator: SafeGenerator<Empty> = body();
+    ~console.log("f0");
+    generator.nextSafe();
+    ~console.log("f1");
+    generator.nextSafe();
+    ~console.log("f2");
+    generator.nextSafe();
+    ~console.log("f3");
   }
 
   init {
-    init ~console#15 = getConsole#40(omitted);
-    f#1((fn generator ~fn#35(): SafeGenerator#6<Empty#10> {
-      var i#36: Int32 = 0;
-      ~loop#37: while (true) {
-        ~console#15.log#14(%String.cat("generated ", i#36.toString#39(omitted)));
-        i#36 = %Int32.add(i#36, 1);
+    init ~console = getConsole(omitted);
+    f((fn generator ~fn(): SafeGenerator<Empty> {
+      var i: Int32 = 0;
+      ~loop: while (true) {
+        ~console.log(%String.cat("generated ", i.toString(omitted)));
+        i = %Int32.add(i, 1);
         yield;
       }
-    }): Supplier#3<SafeGenerator#6<Empty#10>>);
+    }): Supplier<SafeGenerator<Empty>>);
   }
 }

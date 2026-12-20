@@ -1188,28 +1188,27 @@ impl<'a> Translator<'a> {
             global.is_empty(),
             writes.is_empty(),
             widens,
-        ) {
-            if let Node::Return { value: Some(value) } = p.nodes.get(*ret) {
-                let mark = self.pre.len();
-                let walrus = std::mem::take(&mut self.walrus);
-                self.in_def += 1;
-                let temps = std::mem::take(&mut self.temps);
-                let value = self.expr(value);
-                self.temps = temps;
-                self.in_def -= 1;
-                self.walrus = walrus;
-                let value = value?;
-                if self.pre.len() == mark {
-                    let names: Vec<String> = (p.nodes.list(params).iter())
-                        .filter_map(|&param| match p.nodes.get(param) {
-                            Node::Param { decl } => Some(self.name(decl)),
-                            _ => None,
-                        })
-                        .collect();
-                    return Ok(Expr::Lambda(names, Box::new(value)));
-                }
-                self.pre.truncate(mark);
+        ) && let Node::Return { value: Some(value) } = p.nodes.get(*ret)
+        {
+            let mark = self.pre.len();
+            let walrus = std::mem::take(&mut self.walrus);
+            self.in_def += 1;
+            let temps = std::mem::take(&mut self.temps);
+            let value = self.expr(value);
+            self.temps = temps;
+            self.in_def -= 1;
+            self.walrus = walrus;
+            let value = value?;
+            if self.pre.len() == mark {
+                let names: Vec<String> = (p.nodes.list(params).iter())
+                    .filter_map(|&param| match p.nodes.get(param) {
+                        Node::Param { decl } => Some(self.name(decl)),
+                        _ => None,
+                    })
+                    .collect();
+                return Ok(Expr::Lambda(names, Box::new(value)));
             }
+            self.pre.truncate(mark);
         }
         let name = self.def_name(self.name(decl));
         let def = self.literal_def(id, decl, params, body, name.clone())?;
@@ -1982,10 +1981,11 @@ impl<'a> Translator<'a> {
                 // named("last")`, is used outside its class too.
                 let mut used = target;
                 temper_tmpl::analysis::walk(self.p, value, &mut |n| {
-                    if let Node::CallFunction { callee, .. } = self.p.nodes.get(n) {
-                        if self.is_member(callee) && self.private_use_needed(callee) {
-                            used = callee;
-                        }
+                    if let Node::CallFunction { callee, .. } = self.p.nodes.get(n)
+                        && self.is_member(callee)
+                        && self.private_use_needed(callee)
+                    {
+                        used = callee;
                     }
                 });
                 let value = self.expr(value)?;
@@ -2423,13 +2423,13 @@ impl<'a> Translator<'a> {
                 }
                 let ids = p.nodes.list(args);
                 // `x is not None` for `not (x is None)`.
-                if let (Spelling::Unary(tree::Unary::Not), [only]) = (spelling, ids) {
-                    if let Node::IsNull { .. } = p.nodes.get(*only) {
-                        let Expr::Bin(_, value, none) = self.expr(*only)? else {
-                            unreachable!("a null check is `is None`")
-                        };
-                        return Ok(Expr::Bin(Bin::IsNot, value, none));
-                    }
+                if let (Spelling::Unary(tree::Unary::Not), [only]) = (spelling, ids)
+                    && let Node::IsNull { .. } = p.nodes.get(*only)
+                {
+                    let Expr::Bin(_, value, none) = self.expr(*only)? else {
+                        unreachable!("a null check is `is None`")
+                    };
+                    return Ok(Expr::Bin(Bin::IsNot, value, none));
                 }
                 let mut args = present(self.ordered(ids)?)?;
                 // Strings' `<=>` writes each operand twice, so ones that
@@ -2440,10 +2440,10 @@ impl<'a> Translator<'a> {
                 // A negated literal that can't overflow, as `-1`.
                 if let (Spelling::Helper(_, "int_negate" | "int64_negate"), [Expr::Int(n)]) =
                     (spelling, &args[..])
+                    && *n != i64::from(i32::MIN)
+                    && *n != i64::MIN
                 {
-                    if *n != i64::from(i32::MIN) && *n != i64::MIN {
-                        return Ok(Expr::Int(-n));
-                    }
+                    return Ok(Expr::Int(-n));
                 }
                 let helper = match spelling {
                     Spelling::FloatCmp(_) => self.import("temper_core", "float_cmp"),
@@ -2509,22 +2509,20 @@ impl<'a> Translator<'a> {
             Node::BlockValue { stmts, value } => {
                 let list = p.nodes.list(stmts);
                 // `??`: `d if (subject := e) is None else subject`.
-                if let ([only], Node::IfValue { cond, .. }) = (list, p.nodes.get(value)) {
-                    if let (
+                if let ([only], Node::IfValue { cond, .. }) = (list, p.nodes.get(value))
+                    && let (
                         Node::Let {
                             local,
                             init: Some(init),
                         },
                         Node::IsNull { value: read },
                     ) = (p.nodes.get(*only), p.nodes.get(cond))
-                    {
-                        if matches!(p.nodes.get(read), Node::Local { local: l } if l == local) {
-                            let ty = p.nodes.ty(init);
-                            let init = self.expr(init)?;
-                            self.walrus.insert(local, (init, ty));
-                            return self.expr(value);
-                        }
-                    }
+                    && matches!(p.nodes.get(read), Node::Local { local: l } if l == local)
+                {
+                    let ty = p.nodes.ty(init);
+                    let init = self.expr(init)?;
+                    self.walrus.insert(local, (init, ty));
+                    return self.expr(value);
                 }
                 // After what's hoisted already, which a statement's own
                 // hoisted statements would otherwise join after it:

@@ -1,6 +1,8 @@
 // init.hpp
 #pragma once
 
+#include <temper-core/str.hpp>
+#include <cstdint>
 #include <memory>
 #include <sstream>
 
@@ -12,11 +14,21 @@ namespace build {
 void global_init_init();
 
 struct StringBuilderOwner;
+struct Joiner;
 
 struct StringBuilderOwner : public std::enable_shared_from_this<StringBuilderOwner> {
   std::shared_ptr<std::ostringstream> builder;
   static std::shared_ptr<StringBuilderOwner> make(std::shared_ptr<std::ostringstream> const & builder);
   std::shared_ptr<std::ostringstream> get_builder() const;
+};
+
+struct Joiner : public std::enable_shared_from_this<Joiner> {
+  std::shared_ptr<std::ostringstream> parts;
+  int32_t count;
+  static std::shared_ptr<Joiner> make(std::shared_ptr<std::ostringstream> const & parts);
+  temper::core::Str separated(temper::core::Str const & s);
+  void add(temper::core::Str const & s);
+  std::shared_ptr<std::ostringstream> get_parts() const;
 };
 
 }  // namespace build
@@ -25,13 +37,12 @@ struct StringBuilderOwner : public std::enable_shared_from_this<StringBuilderOwn
 #include <build/init.hpp>
 
 #include <temper-core/temper_bubble.hpp>
-#include <temper-core/str.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/boolean.hpp>
+#include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
 #include <temper-core/string.hpp>
 #include <temper-core/string_builder.hpp>
-#include <cstdint>
 
 namespace build {
 
@@ -45,6 +56,35 @@ std::shared_ptr<StringBuilderOwner> StringBuilderOwner::make(std::shared_ptr<std
 
 std::shared_ptr<std::ostringstream> StringBuilderOwner::get_builder() const {
   return this->builder;
+}
+
+static core::Str spaced(std::shared_ptr<std::ostringstream> const & b, core::Str const & s) {
+  core::StringBuilder::append(b, TEMPER_STR(" "));
+  return s;
+}
+
+std::shared_ptr<Joiner> Joiner::make(std::shared_ptr<std::ostringstream> const & parts) {
+  std::shared_ptr<Joiner> self = std::make_shared<Joiner>();
+  self->parts = parts;
+  self->count = 0;
+  return self;
+}
+
+core::Str Joiner::separated(core::Str const & s) {
+  if (this->count > 0) {
+    core::StringBuilder::append(this->parts, TEMPER_STR(", "));
+  }
+  this->count = core::Int::add(this->count, 1);
+  return s;
+}
+
+void Joiner::add(core::Str const & s) {
+  std::shared_ptr<Joiner> self = shared_from_this();
+  core::StringBuilder::append(self->parts, self->separated(s));
+}
+
+std::shared_ptr<std::ostringstream> Joiner::get_parts() const {
+  return this->parts;
 }
 
 void global_init_init() {
@@ -98,6 +138,17 @@ void global_init_init() {
     std::shared_ptr<StringBuilderOwner> owner = StringBuilderOwner::make(core::StringBuilder::make());
     core::StringBuilder::append(owner->builder, TEMPER_STR("Hi from inside."));
     core::Console::log(console, core::StringBuilder::toString(owner->builder));
+    core::StringBuilder::clear(builder);
+    core::StringBuilder::append(builder, TEMPER_STR("a"));
+    core::StringBuilder::append(builder, build::spaced(builder, TEMPER_STR("b")));
+    core::Str cd = TEMPER_STR("cd");
+    core::StringBuilder::appendBetween(builder, build::spaced(builder, cd), core::String::begin(), core::String::end(cd));
+    core::Console::log(console, "[" + core::StringBuilder::toString(builder) + "]");
+    std::shared_ptr<Joiner> joiner = Joiner::make(core::StringBuilder::make());
+    joiner->add(TEMPER_STR("x"));
+    joiner->add(TEMPER_STR("y"));
+    joiner->add(TEMPER_STR("z"));
+    core::Console::log(console, "[" + core::StringBuilder::toString(joiner->parts) + "]");
   });
 }
 

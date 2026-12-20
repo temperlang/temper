@@ -1,4 +1,5 @@
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, OnceLock, RwLock};
+use temper_core::ToArcString;
 
 pub(crate) fn init() -> temper_core::Result<()> {
     static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
@@ -64,6 +65,25 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 "{}",
                 temper_core::string::builder::to_string(&owner.0.builder)
             );
+            temper_core::string::builder::clear(&builder);
+            temper_core::string::builder::append(&builder, Arc::new("a".to_string()));
+            temper_core::string::builder::append(&builder, spaced(builder.clone(), "b"));
+            let cd = Arc::new("cd".to_string());
+            temper_core::string::builder::append_between(
+                &builder,
+                spaced(builder.clone(), cd.clone()),
+                0usize,
+                cd.len(),
+            );
+            println!("[{}]", temper_core::string::builder::to_string(&builder));
+            let joiner = Joiner::new(Arc::new(std::sync::RwLock::new(String::new())));
+            joiner.add("x");
+            joiner.add("y");
+            joiner.add("z");
+            println!(
+                "[{}]",
+                temper_core::string::builder::to_string(&joiner.0.parts)
+            );
             Ok(())
         })
         .clone()
@@ -83,3 +103,49 @@ impl StringBuilderOwner {
 }
 
 temper_core::impl_any_value_trait!(StringBuilderOwner, []);
+
+pub(crate) fn spaced(b: Arc<std::sync::RwLock<String>>, s: impl ToArcString) -> Arc<String> {
+    let s = s.to_arc_string();
+    temper_core::string::builder::append(&b, Arc::new(" ".to_string()));
+    s.clone()
+}
+
+struct JoinerStruct {
+    parts: Arc<std::sync::RwLock<String>>,
+    count: RwLock<i32>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Joiner(Arc<JoinerStruct>);
+
+impl Joiner {
+    pub fn new(parts: Arc<std::sync::RwLock<String>>) -> Joiner {
+        Joiner(Arc::new(JoinerStruct {
+            parts,
+            count: RwLock::new(0),
+        }))
+    }
+
+    fn separated(&self, s: impl ToArcString) -> Arc<String> {
+        let s = s.to_arc_string();
+        if self.count() > 0 {
+            temper_core::string::builder::append(&self.0.parts, Arc::new(", ".to_string()));
+        }
+        {
+            let mut count = self.0.count.write().unwrap();
+            *count = (*count).wrapping_add(1);
+        }
+        s.clone()
+    }
+
+    pub fn add(&self, s: impl ToArcString) {
+        let s = s.to_arc_string();
+        temper_core::string::builder::append(&self.0.parts, self.separated(s.clone()));
+    }
+
+    fn count(&self) -> i32 {
+        *self.0.count.read().unwrap()
+    }
+}
+
+temper_core::impl_any_value_trait!(Joiner, []);

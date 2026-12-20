@@ -310,16 +310,16 @@ impl Translator<'_> {
     /// field's.
     pub(crate) fn call_value(&mut self, callee: NodeId, args: Kids) -> R<Expr> {
         let p = self.p;
-        if let Node::Local { local } = p.nodes.get(callee) {
-            if self.group_member(local) {
-                // A group's function, called as a method.
-                let mut out = Vec::new();
-                for &a in p.nodes.list(args) {
-                    out.push(self.expr(a, Want::Owned)?);
-                }
-                let here = self.group.clone().unwrap();
-                return Ok(self.member_call(&here, &here.access, local, out));
+        if let Node::Local { local } = p.nodes.get(callee)
+            && self.group_member(local)
+        {
+            // A group's function, called as a method.
+            let mut out = Vec::new();
+            for &a in p.nodes.list(args) {
+                out.push(self.expr(a, Want::Owned)?);
             }
+            let here = self.group.clone().unwrap();
+            return Ok(self.member_call(&here, &here.access, local, out));
         }
         let f = self.expr(callee, Want::Borrowed)?;
         let f = match f {

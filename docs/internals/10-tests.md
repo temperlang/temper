@@ -55,6 +55,29 @@ review the diff:
 
 `REPL_DOCS_FIX=1` does the same for the docs' REPL transcripts.
 
+The syntax and settle cases show where each diagnostic, comment, and
+jump target is by the source text it spans, not by byte offsets, so
+editing one part of a case doesn't rewrite the expectations for the
+rest: ``error `sign("x")`#2: message``, ``(Break @`while (b) { f() }`)``. The text is escaped to one line (`\n`,
+`` \` ``), and over 40 characters keeps its first 24 and last 12 around
+`…`. `#n` appears only when the same text occurs more than once (as
+whole words, if the span is one), saying which. An empty span is
+``before `text` ``, the rest of its line, or `at end`
+([`print::quote_span`](../../crates/temper-syntax/src/print.rs)). The
+lexer cases keep byte offsets, as their tokens' spans are what they
+test.
+
+Settled trees, in the settle and REPL cases, name locals without
+numbers for the same reason: a local goes bare, `^x` where it's
+declared and `x` where it's used, unless another symbol in the case
+has its name. Then the second and later, in the order the tree
+declares them, are `x~2`, `x~3`, …, as in
+[tmpl goldens](detail/05-tmpl.md#goldens-without-ids); a builtin of
+that name, always bare, comes first. Compiler temporaries count apart
+by name, always numbered: `t#1`, `t#2`
+([`print`](../../crates/temper-frontend/src/print.rs),
+[`symbols.cases`](../../crates/temper-frontend/tests/settle/symbols.cases)).
+
 ## Running some of the tests
 
     cargo test -p temper-frontend --test settle   # one crate's test file

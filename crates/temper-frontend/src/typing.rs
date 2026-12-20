@@ -36,6 +36,7 @@ use crate::core::{self, ROLE_MASK, ROLE_TYPE_PARAM};
 use crate::library::{Level, Message};
 use crate::scope::{ScopeId, SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle};
+use crate::timings::Timer;
 use crate::types::{
     ANY_VALUE, BOOLEAN, FLOAT64, INT32, INT64, NEVER, NULL, Param, STRING, TypeData, TypeId, Types,
     UNKNOWN, VOID,
@@ -965,11 +966,16 @@ impl Settle {
 
     /// The type a type alias names, as `TestCase` in `export let TestCase
     /// = Pair<TestName, TestFun>` ([`Settle::alias_init`]). Not one that
-    /// names itself, even through others.
+    /// names itself, even through others: `symbol` is where a chain of
+    /// aliases ends ([`crate::scope::Scopes::type_symbol`]), so an alias
+    /// of a name here is in a cycle.
     fn alias_type(&mut self, symbol: SymbolId) -> TypeId {
         let Some(init) = self.alias_init(symbol) else {
             return UNKNOWN;
         };
+        if self.lib.tree.kind(init) == NodeKind::RightName {
+            return UNKNOWN;
+        }
         let decl = self.scopes.symbol(symbol).decl.unwrap();
         if self.typing.aliases.contains(&decl) {
             return UNKNOWN;
@@ -1131,9 +1137,12 @@ impl Settle {
     /// Reports type errors in each file, once declarations' types are
     /// known.
     pub(crate) fn check_types(&mut self) {
+        let timer = Timer::start();
         for root in self.round_roots() {
             self.check(root);
         }
+        timer.stop("check");
+        let timer = Timer::start();
         self.check_fields_first();
         self.check_definite_assignment();
         self.check_exports();
@@ -1149,7 +1158,10 @@ impl Settle {
                 self.check_members_exist(root, scope, &mut Vec::new());
             }
         }
+        timer.stop("later checks");
+        let timer = Timer::start();
         self.type_all_exprs();
+        timer.stop("record types");
     }
 
     /// Types and checks nodes a pass made once typing was done, those
@@ -1339,12 +1351,12 @@ impl Settle {
                 TypeData::Applied { base, .. } => *base,
                 _ => t,
             };
-            if let TypeData::Builtin(i) = *self.typing.types.get(base) {
-                if FULL_TYPES.contains(&crate::builtins::TYPES[i as usize]) {
-                    let message = Message::IncompatibleUsage(name, owner_text);
-                    self.lib.report(Level::Error, message, span);
-                    return;
-                }
+            if let TypeData::Builtin(i) = *self.typing.types.get(base)
+                && FULL_TYPES.contains(&crate::builtins::TYPES[i as usize])
+            {
+                let message = Message::IncompatibleUsage(name, owner_text);
+                self.lib.report(Level::Error, message, span);
+                return;
             }
         }
         if self.lib.tree.data(member) & core::MEMBER_PRIVATE == 0 || classes.contains(&owner) {
@@ -1571,12 +1583,11 @@ impl Settle {
                 self.check_reference(node);
                 self.check_bare_fn_type(node);
                 self.check_type_args(node);
-                if let [callee, subject, target] = *self.lib.tree.children(node) {
-                    if let Some(Builtin::Function(Function::Is | Function::As)) =
+                if let [callee, subject, target] = *self.lib.tree.children(node)
+                    && let Some(Builtin::Function(Function::Is | Function::As)) =
                         self.scopes.resolved_builtin(callee)
-                    {
-                        self.check_bare_generics(target, Some(subject));
-                    }
+                {
+                    self.check_bare_generics(target, Some(subject));
                 }
                 self.record_trailing_block(node);
                 let args = self
@@ -1898,14 +1909,14 @@ impl Settle {
                 // A function that may be null, as `act(i)` for `act: (fn
                 // (Int): Void)?`, as Kotlin Temper reports it; the
                 // arguments are checked against what it is when not null.
-                if let TypeData::Nullable(inner) = *self.typing.types.get(callee_type) {
-                    if let Some(f) = self.typing.types.as_fn(inner) {
-                        let (to, from) = (self.show(inner), self.show(callee_type));
-                        let span = self.lib.tree.span(callee);
-                        self.lib
-                            .report(Level::Error, Message::ExpectedSubType(to, from), span);
-                        callee_type = f;
-                    }
+                if let TypeData::Nullable(inner) = *self.typing.types.get(callee_type)
+                    && let Some(f) = self.typing.types.as_fn(inner)
+                {
+                    let (to, from) = (self.show(inner), self.show(callee_type));
+                    let span = self.lib.tree.span(callee);
+                    self.lib
+                        .report(Level::Error, Message::ExpectedSubType(to, from), span);
+                    callee_type = f;
                 }
                 match self.typing.types.get(callee_type) {
                     TypeData::Fn { params, .. } => params.clone(),

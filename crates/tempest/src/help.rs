@@ -139,6 +139,12 @@ const STD: &str = "    --std DIR
             Read std from DIR instead of the copy built in.
 ";
 
+const TIMINGS: &str = "    --timings
+            At the end, print to stderr the time each phase took, per
+            library: loading its files, the settle loop's rounds with
+            their steps, checks, tmpl, and each backend's translation.
+";
+
 use temper_frontend::interp::TEST_FUEL;
 
 /// A command's help, or `None` for a command there isn't.
@@ -157,36 +163,39 @@ pub fn command(name: &str) -> Option<String> {
              \x20           work root's temper.out.\n\
              {BACKEND}\
              \x20           Defaults to csharp, java, js, lua, py, and rust.\n\
-             {NO_CONNECTED}{PROD}{VERBOSE}{LOGFORMAT}{STD}"
+             {NO_CONNECTED}{PROD}{VERBOSE}{LOGFORMAT}{STD}{TIMINGS}"
         ),
         "bundle" => format!(
             "usage: temper bundle [OPTION]...\n\
              \n\
-             Makes NAME-VERSION.tar.gz, a library's bundle for publishing, VERSION\n\
-             being its config's, or 0.0.0-unversioned where it gives none, without\n\
-             any build identifiers (+...): its translation for each backend; in\n\
-             workroot-snapshot, the files the build read for it and the libraries\n\
-             it uses; in readmes, any READMEs given; and in .tempermeta, each\n\
-             file's SHA-256, dirHashes, the compiler, the Git commit checked out,\n\
-             and any files that aren't as that commit has them, which keep the\n\
-             bundle from being published. The work root is built, and what that\n\
-             build read and wrote is bundled. It doesn't run the tests; run temper\n\
-             test first.\n\
-             It prints the bundle's SHA-256 and path.\n\
+             Builds the work root, then makes NAME-VERSION.tar.gz for each library\n\
+             in it, a bundle for publishing, VERSION being its config's, or\n\
+             0.0.0-unversioned where it gives none, without any build identifiers\n\
+             (+...): its translation for each backend; in workroot-snapshot, the\n\
+             files the build read for it and the libraries it uses; in readmes,\n\
+             any READMEs its extras give; and in .tempermeta, each file's SHA-256,\n\
+             dirHashes, the compiler, the Git commit checked out, and any files\n\
+             that aren't as that commit has them, which keep the bundle from being\n\
+             published. It doesn't run the tests; run temper test first.\n\
+             It prints each bundle's SHA-256 and path.\n\
              \n\
              Options:\n\
              {WORKROOT}\
-             \x20   --library NAME\n\
-             \x20           The library, by its dashed name. Defaults to the one\n\
-             \x20           holding the current directory, or the only one.\n\
-             \x20   --readme FILE\n\
-             \x20           A README for the bundle's readmes directory, under\n\
-             \x20           its file name, as README.md or README.ja.md. May be\n\
-             \x20           given more than once, as for one per language.\n\
+             \x20   --exclude-library NAME\n\
+             \x20           A library not to bundle, by its dashed name, as an\n\
+             \x20           example or a tool that isn't published. May be given\n\
+             \x20           more than once.\n\
+             \x20   --bundle-extras JSON\n\
+             \x20           What goes in bundles that isn't source, and may be\n\
+             \x20           outside the work root, by library: for now, READMEs,\n\
+             \x20           each in the bundle's readmes directory by its file\n\
+             \x20           name, as {{\"foo\": {{\"readmes\": [\"README.md\",\n\
+             \x20           \"README.ja.md\"]}}}}. Paths are from the current\n\
+             \x20           directory.\n\
              {BACKEND}\
              \x20           Defaults to csharp, java, js, lua, py, and rust.\n\
              \x20   -o, --output-directory DIR\n\
-             \x20           Where to write the bundle. Defaults to the current\n\
+             \x20           Where to write the bundles. Defaults to the current\n\
              \x20           directory.\n\
              {PROD}\
              {LOGFORMAT}{STD}"
@@ -210,7 +219,7 @@ pub fn command(name: &str) -> Option<String> {
              \x20           that runs out fails alone. none for no limit.\n\
              {TIMEOUT}\
              \x20           Default 600.\n\
-             {CLEAN}{NO_CONNECTED}{PROD}{VERBOSE}{LOGFORMAT}{STD}"
+             {CLEAN}{NO_CONNECTED}{PROD}{VERBOSE}{LOGFORMAT}{STD}{TIMINGS}"
         ),
         "run" => format!(
             "usage: temper run --library NAME -b BACKEND [OPTION]...\n\
@@ -230,7 +239,7 @@ pub fn command(name: &str) -> Option<String> {
              {TIMEOUT}\
              \x20           The program itself has none by default; each step that\n\
              \x20           builds it, 600.\n\
-             {CLEAN}{NO_CONNECTED}{VERBOSE}{LOGFORMAT}{STD}"
+             {CLEAN}{NO_CONNECTED}{VERBOSE}{LOGFORMAT}{STD}{TIMINGS}"
         ),
         "init" => "usage: temper init [-o DIR]\n\
              \n\

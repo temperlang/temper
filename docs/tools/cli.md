@@ -6,11 +6,14 @@ explore Temper. Its commands and flags keep the names and short forms
 of Temper's earlier releases, so scripts written for those still work;
 what isn't available yet says so.
 
+<a id="command-table"></a>
+
 | Command | What it does |
 |---|---|
 | [`build`](#build) | Brings the libraries under the work root up to date, in every target language, under `temper.out/` (or elsewhere, with `-o DIR`) |
 | [`test`](#test) | Runs the libraries' tests on each backend given, or on the interpreter by default |
 | [`run`](#run) | Builds the work root, then runs a library's top level with a backend's language |
+| [`bundle`](#bundle) | Builds the work root, then makes each library's bundle for publishing: its source, its translations, and what's in them |
 | [`repl`](repl.md) | An interactive shell for Temper (a backend language's own, with `-b`, isn't available yet) |
 | [`init`](#init) | Creates a new library: a `config.temper.md` and a first source file |
 | [`fmt`](#fmt) | Lays out Temper source in the standard style |
@@ -20,10 +23,12 @@ what isn't available yet says so.
 | [`watch`](#not-available-yet) | Like `build`, but keeps running, rebuilding (and testing, with `-t`) as files change; not available yet |
 | [`doc`](#not-available-yet) | Generates documentation for the libraries; not available yet |
 
+<!-- docs:end command-table -->
+
 > **Note:** what isn't available yet is listed in
 > [inconsistencies](../inconsistencies.md#i9-the-command-line).
 
-## Options
+## <a id="option-table"></a>Options
 
 Options have a long form and often a short one: `--workroot DIR` or
 `-w DIR`, and `--workroot=DIR` too. Every command takes `--help` (`-h`). These mean
@@ -31,16 +36,18 @@ the same wherever they're taken:
 
 | Option | Taken by | Meaning |
 |---|---|---|
-| `-w DIR`, `--workroot DIR` | `build`, `test`, `run`, `repl` | The [work root](#the-work-root) |
+| `-w DIR`, `--workroot DIR` | `build`, `test`, `run`, `bundle`, `repl` | The [work root](#the-work-root) |
 | `-ign FILE`, `--ignorefile FILE` | `build`, `test`, `run`, `repl`, `fmt` | An [ignore file](#ignore-files) with the last word |
-| `-b BACKEND`, `--backend BACKEND` | `build`, `test`, `run` | A backend: `cpp`, `csharp`, `java`, `js`, `lua`, `py`, or `rust` ([target languages](../backends/README.md)), or `interp`, the interpreter, for `test` and `run`. `build` and `test` take it more than once |
+| `-b BACKEND`, `--backend BACKEND` | `build`, `test`, `run`, `bundle` | A backend: `cpp`, `csharp`, `java`, `js`, `lua`, `py`, or `rust` ([target languages](../backends/README.md)), or `interp`, the interpreter, for `test` and `run`. `build`, `test`, and `bundle` take it more than once |
 | `--no-connected` | `build`, `test`, `run` | Use the Temper bodies of `@connected` functions, where they have them, instead of each language's own code |
 | `-v`, `--verbose` | `build`, `test`, `run` | Say more: what was written, every test's result, what the code logs, and [hints](#diagnostics) |
-| `--logformat text\|json` | `build`, `test`, `run` | [How it reports](#logging) |
-| `-o DIR`, `--output-directory DIR` | `init`, `build`, `run` | Where to write |
+| `--logformat text\|json` | `build`, `test`, `run`, `bundle` | [How it reports](#logging) |
+| `-o DIR`, `--output-directory DIR` | `init`, `build`, `run`, `bundle` | Where to write |
 | `--library NAME` | `test`, `run` | A library, by its dashed name (`foo-bar`) |
-| `--std DIR` | `build`, `test`, `run`, `repl`, `serve` | Read Temper's std library from DIR instead of the copy built in |
+| `--std DIR` | `build`, `test`, `run`, `bundle`, `repl`, `serve` | Read Temper's std library from DIR instead of the copy built in |
+| `--prod` | `build`, `test`, `bundle` | A production build ([RFC 685](https://github.com/temperlang/rfcs/blob/main/rfcs/685-testonly/README.md)), which doesn't exist yet, so for now it changes nothing |
 | `--timeout S\|none` | `test`, `run` | Seconds each command a backend's tools start may take ([below](#what-tools-start)) |
+| `--timings` | `build`, `test`, `run` | At the end, print [how long each phase took](#timings) |
 
 Backends of Temper's earlier releases that aren't available yet
 (`cppv`, `data`, `java8`, and `mypyc`) [say so](#not-available-yet).
@@ -143,7 +150,7 @@ bundle` checks every name again.
 ## `build`
 
     temper build [-w DIR] [-ign FILE] [-b BACKEND]... [--no-connected] [-v] [--logformat text|json]
-    temper build [same] [-o DIR] [--std DIR]
+    temper build [same] [-o DIR] [--std DIR] [--timings]
 
 Writes `temper.out/BACKEND/LIBRARY/` for each library and backend,
 with each backend's runtime beside them as `temper-core`. Without `-b`,
@@ -172,7 +179,7 @@ written, failing where it runs, and the exit status is 1.
 ## `test`
 
     temper test -b BACKEND... [-w DIR] [-ign FILE] [--library NAME] [--no-connected] [--clean] [-v] [--logformat text|json]
-    temper test [-b BACKEND|interp]... [-w DIR | DIR] [same] [--fuel N|none] [--timeout S|none] [--std DIR]
+    temper test [-b BACKEND|interp]... [-w DIR | DIR] [same] [--fuel N|none] [--timeout S|none] [--std DIR] [--timings]
 
 Builds the libraries and runs their tests with each backend's own tools
 (Mocha, JUnit, `dotnet test`, `cargo test`, and so on), or on the
@@ -229,7 +236,7 @@ interpreter with `-b interp`. It prints the tests that failed, or with
 ## `run`
 
     temper run --library NAME -b BACKEND [-w DIR] [--no-connected] [--clean] [-v] [--logformat text|json]
-    temper run [same] [-ign FILE] [-o DIR] [--timeout S|none] [--std DIR]
+    temper run [same] [-ign FILE] [-o DIR] [--timeout S|none] [--std DIR] [--timings]
 
 Builds the work root for the backend, then runs the library's top
 level with that language: Python imports its package, Node imports its
@@ -292,30 +299,46 @@ terminal would stop; Temper has no way to read it.
 
 ## `bundle`
 
-    temper bundle [-w DIR] [--library NAME] [-b BACKEND]... [-o DIR] [--readme FILE]...
-    temper bundle [same] [--prod] [--logformat text|json] [--std DIR]
+    temper bundle [-w DIR] [--exclude-library NAME]... [--bundle-extras JSON] [-b BACKEND]...
+    temper bundle [same] [-o DIR] [--prod] [--logformat text|json] [--std DIR]
 
-Makes a library's bundle for publishing, `NAME-VERSION.tar.gz`, in the
-current directory or `-o DIR`, and prints its SHA-256 and path. The
-library is `--library`'s, or else the one holding the current
-directory, or the only one under the work root. Its version is its
+Builds the work root, as `build` would, then makes a bundle for
+publishing, `NAME-VERSION.tar.gz`, for each library in it but those
+`--exclude-library` names, in the current directory or `-o DIR`, and
+prints each one's SHA-256 and path. A library's version is its
 config's, or `0.0.0-unversioned` where it gives none; build identifiers
-(`+…`) are in the bundle but not its name.
+(`+…`) are in the bundle but not its name. If any library to bundle, or
+one it uses, has errors, or a backend fails it, no bundle is written.
 
-It builds the work root, as `build` would, and bundles what that build
-read and wrote: in `workroot-snapshot/`, the files it read for the
-library and the libraries it uses; in `temper.out/BACKEND/`, each
-backend's translation, tests included; and in `readmes/`, each
-`--readme` file, by its own name, for readers. `.tempermeta/` says
-what's in it: each file's SHA-256, each part's digest, the compiler,
-and the Git commit checked out, if any, with any file the build read
-that isn't as that commit has it, which keeps the bundle from being
-published. It doesn't run the tests; run `test` first. A library whose
-files have names a bundle can't hold doesn't build
-([file names](#file-names)), and the bundle is checked again as it's
-written. The tarball is reproducible: the same files make the same
-bytes. temperlang/rfcs' `rfcs/719-library-bundles` describes the
-format.
+Each bundle holds what the build read and wrote: in
+`workroot-snapshot/`, the files it read for the library and the
+libraries it uses, as it read them; in `temper.out/BACKEND/`, each
+backend's translation, tests included; and in `readmes/`, the READMEs
+its extras give. `.tempermeta/` says what's in it: each file's SHA-256,
+each part's digest, the compiler, and, where Git can say, the commit
+checked out, with any file the build read that isn't as that commit has
+it, which keeps the bundle from being published. Git isn't needed:
+without it, the bundles are the same but name no commit. It doesn't run
+the tests; run `test` first. A library whose files have names a bundle
+can't hold doesn't build ([file names](#file-names)), and each bundle is
+checked again as it's written. The tarball is reproducible: the same
+files make the same bytes. temperlang/rfcs' `rfcs/719-library-bundles`
+describes the format.
+
+*Extras* are what goes in a bundle that isn't source: what may live
+outside the work root, as a README about a whole project, or that a
+scan for sources wouldn't find. `--bundle-extras` gives them as a JSON
+object keyed by library name; for now, the only extra is `readmes`, a
+list of paths from the current directory, each going in `readmes/` by
+its file name, so `README.md` and `README.ja.md` can sit side by side:
+
+    temper bundle --bundle-extras '{"foo-core": {"readmes": ["README.md", "README.fr.md"]},
+                                    "foo-bar": {"readmes": ["src/bar/README.md"]}}'
+
+A key it doesn't know is an error, so a misspelling doesn't leave
+something out. A tarball keeps no owner and gives every file mode
+0644; `tar -xpf` applies the umask, so a script that wants files only
+its user can read sets `umask 077` first.
 
 ## `init`
 
@@ -450,7 +473,47 @@ text is kept; their `template` names are new (`UndeclaredName` where
 earlier releases say `BecauseNameUndeclared`). The tests' records are
 unchanged.
 
-## Exit codes
+## Timings
+
+With `--timings`, `build`, `test`, and `run` end by printing, to
+standard error, how long each phase of the compiler took, per library,
+in milliseconds. A library's phases are listed together, in the order
+they first ran, then its total; a phase that ran more than once is
+summed, saying how many runs. The settle loop's rounds, `expand` and
+`type`, also give their steps and the items they forced (a forced item
+waited on something that never came, as in a cycle). Times vary by
+machine and load. For a small library that imports std, its rows, among
+`configs` and `std`'s, on one machine:
+
+```text
+timings, in milliseconds:
+  a        load                  21.1
+  a        set up                 0.1
+  a        expand                 4.8  5302 steps, 0 forced
+  a        between rounds         1.4
+  a        type                  17.7  127 steps, 0 forced
+  a        check                 26.0
+  a        later checks           2.2
+  a        record types           1.6
+  a        assert messages        0.0
+  a        order                  0.3
+  a        autoescape             0.0
+  a        tmpl                   0.2
+  a        validate               0.1
+  a        interface js           0.1
+  a        translate js           0.4
+  a        total                 76.0
+```
+
+`configs` are the libraries' config files, settled and run together;
+`std` is std's own build, which libraries that import it share. Each
+module settles once, timed under the first library that loads it, so
+a library's rows include what it imports that no library before it
+did. The phases are the frontend's
+([internals](../internals/02-settle-loop.md)). It's for finding what's
+slow; the table's shape may change.
+
+## <a id="exit-code-table"></a>Exit codes
 
 | Code | Meaning |
 |---|---|

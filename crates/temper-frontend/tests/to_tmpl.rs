@@ -6,8 +6,9 @@
 //!   defaults, core's other types, and std's classes' members that
 //!   subset B's steps cover,
 //!   translates, the validator finds no problems, the text round trips
-//!   (with its spans), and its canonical text, without spans, matches the
-//!   golden in `tests/to_tmpl/`, named for the test's path
+//!   (with its spans), and its text, viewed without ids or spans
+//!   (`temper_tmpl::text::view`), matches the golden in
+//!   `tests/to_tmpl/`, named for the test's path
 //!   (`algos-fibonacci.tmpl`), with Temper's version as the sentinel
 //!   `0.0.0-alpha.0.0` (`temper_tmpl::version::sentinel`;
 //!   `std_library`'s `std.tmpl` names it as it is).
@@ -306,7 +307,7 @@ fn subset_a_goldens() {
 
             let mut plain = program.clone();
             plain.has_spans = false;
-            let mut outputs = vec![(String::new(), text::write(&plain))];
+            let mut outputs = vec![(String::new(), text::view(&plain))];
             // Generators as state machines, as Rust, C++, and Java write
             // them: valid, and as the golden `….state-machine.tmpl` has it.
             if ASYNC.contains(test) {
@@ -320,21 +321,21 @@ fn subset_a_goldens() {
                 assert_eq!(difference(&lowered, &back), None, "{test}");
                 let mut plain = lowered;
                 plain.has_spans = false;
-                outputs.push((".state-machine".into(), text::write(&plain)));
+                outputs.push((".state-machine".into(), text::view(&plain)));
             }
-            for (suffix, canonical) in outputs {
+            for (suffix, shown) in outputs {
                 // Temper's version as the sentinel, so a release changes
                 // only `std.tmpl` of these (`std_library`).
-                let canonical = current_as_sentinel(&canonical);
+                let shown = current_as_sentinel(&shown);
                 let name = format!("{}{suffix}.tmpl", test.replace('/', "-"));
                 let path = goldens.join(name);
                 let expected = fs::read_to_string(&path).unwrap_or_default();
-                if canonical != expected {
+                if shown != expected {
                     if update {
                         fs::create_dir_all(&goldens).unwrap();
-                        fs::write(&path, &canonical).unwrap();
+                        fs::write(&path, &shown).unwrap();
                     } else {
-                        differ.push(format!("{}:\n{canonical}", path.display()));
+                        differ.push(format!("{}:\n{shown}", path.display()));
                     }
                 }
             }
@@ -423,15 +424,15 @@ fn std_library() {
         assert_eq!(difference(&program, &back), None, "std");
         let mut plain = program.clone();
         plain.has_spans = false;
-        let canonical = text::write(&plain);
+        let shown = text::view(&plain);
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/to_tmpl/std.tmpl");
         if env::var_os("UPDATE_SNAPSHOTS").is_some() {
-            fs::write(&path, &canonical).unwrap();
+            fs::write(&path, &shown).unwrap();
         } else {
             let expected = fs::read_to_string(&path).unwrap_or_default();
             assert!(
-                canonical == expected,
-                "{} differs (UPDATE_SNAPSHOTS=1 accepts new output):\n{canonical}",
+                shown == expected,
+                "{} differs (UPDATE_SNAPSHOTS=1 accepts new output):\n{shown}",
                 path.display()
             );
         }
@@ -444,16 +445,16 @@ fn std_library() {
 #[test]
 fn std_settles_without_errors() {
     with_stack(|| {
-        let library = temper_frontend::stdlib::library(
-            &Sources::standard(),
-            &temper_frontend::stdlib::MODULES,
-        );
-        let settled = settle(library);
-        let errors: Vec<String> = (settled.library.diagnostics.iter())
-            .filter(|d| d.level == temper_frontend::library::Level::Error)
-            .map(|d| format!("{:?}: {}", d.span, d.message.text()))
-            .collect();
-        assert!(errors.is_empty(), "{errors:#?}");
+        // A cache of its own holds only core and std, so every
+        // diagnostic in it is theirs.
+        let mut cache = temper_frontend::library_cache::LibraryCache::new();
+        let errors = cache.with_std(&Sources::standard(), &[], |settled| {
+            (settled.library.diagnostics.iter())
+                .filter(|d| d.level == temper_frontend::library::Level::Error)
+                .map(|d| format!("{:?}: {}", d.span, d.message.text()))
+                .collect::<Vec<String>>()
+        });
+        assert_eq!(errors, Ok(vec![]));
     });
 }
 
@@ -769,15 +770,15 @@ fn joins_and_sealed_whens() {
     }
 ";
         let program = translate_source("joins", source);
-        let written = text::write(&program);
+        let written = text::view(&program);
         // The `when`'s missing `else` panics; `s` is a `String`, `xs` a list.
         assert!(written.contains("panic"), "{written}");
-        assert!(written.contains("let s#25: String"), "{written}");
-        assert!(written.contains("let xs#29: List#16<Int32>"), "{written}");
+        assert!(written.contains("let s: String"), "{written}");
+        assert!(written.contains("let xs: List<Int32>"), "{written}");
         // `x` is an `E`.
-        assert!(written.contains(": E#"), "{written}");
+        assert!(written.contains(": E"), "{written}");
         // `next` held first, then called.
-        assert!(written.contains("let subject#"), "{written}");
+        assert!(written.contains("let subject: "), "{written}");
     });
 }
 

@@ -41,6 +41,13 @@ temper-tmpl = { path = "../temper-tmpl" }
 
 [target.'cfg(any(unix, windows))'.dependencies]
 temper-bundle = { path = "../temper-bundle", features = ["tarball"] }
+# SHA-1, from RustCrypto, for Git's ids of the files `temper bundle`
+# compares with a commit's, in repositories that use it (src/git.rs;
+# approved 2026-12-20).
+sha1 = "0.11.0"
+# `temper bundle --bundle-extras`' JSON (src/bundle.rs), as tempest's
+# other JSON (notes/code-style.md).
+serde_json = "1"
 
 [dev-dependencies]
 # The case files' reader (temper-syntax's tests/common), for tests/repl.rs.

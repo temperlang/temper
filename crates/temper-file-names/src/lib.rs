@@ -1,13 +1,17 @@
 //! Which file names a Temper library, and the bundle it's published in
 //! (temperlang/rfcs, `rfcs/719-library-bundles`), may hold.
 //!
-//! A bundle is unpacked by `tar`, by Temper's tools, and by registries,
-//! on Windows, macOS, and Linux, sometimes into a Git checkout.  A name
-//! that's harmless on one can overwrite or run something on another, or
-//! can't be created there, so a library holding it can't be built there.
-//! So the compiler refuses such names as it finds a library's files, as
-//! it would a parse error, whatever command is run, and `temper bundle`
-//! and registries check every name in a bundle again.
+//! The point is to tell a developer early: a file name that no bundle
+//! can hold is an error as soon as the compiler finds the library's
+//! files, as a parse error is, whatever command is run (`build`, `test`,
+//! `run`, the language server), not first when a bundle is made.
+//! `temper bundle` and registries check every name in a bundle again.
+//!
+//! Why such names: a bundle is unpacked by `tar`, by Temper's tools, and
+//! by registries, on Windows, macOS, and Linux, sometimes into a Git
+//! checkout.  A name that's harmless on one can overwrite or run
+//! something on another, or can't be created there, so a library holding
+//! it can't be built there.
 //!
 //! There are two sets of rules:
 //!

@@ -135,7 +135,7 @@ fn version() {
         temper_driver::version::built().base >= workspace,
         "{expected}"
     );
-    if let Some(commit) = temper_driver::version::commit() {
+    if let Some(commit) = temper_driver::version::commit_short() {
         assert!(expected.contains(&format!(" ({commit}")), "{expected}");
     }
     for flag in ["version", "--version"] {
@@ -345,6 +345,164 @@ fn test_a_library() {
     });
 }
 
+/// The rows `--timings` printed to stderr, after its heading, as each
+/// row's library, phase, and what follows the milliseconds; columns are
+/// two or more spaces apart.
+#[cfg(feature = "js")]
+fn timings_rows(err: &str) -> Vec<(String, String, String)> {
+    let Some((_, table)) = err.split_once("timings, in milliseconds:\n") else {
+        return Vec::new();
+    };
+    (table.lines())
+        .take_while(|line| line.starts_with("  "))
+        .map(|line| {
+            let cells: Vec<&str> = (line.trim().split("  "))
+                .map(str::trim)
+                .filter(|c| !c.is_empty())
+                .collect();
+            assert!(cells.len() >= 3, "{line}");
+            assert!(cells[2].parse::<f64>().is_ok(), "{line}");
+            let rest = cells[3..].join(" ");
+            (cells[0].to_string(), cells[1].to_string(), rest)
+        })
+        .collect()
+}
+
+/// `--timings` prints, to stderr, the time each phase took, per library,
+/// with the settle loop's steps; without it, nothing. The shape, not the
+/// times, is tested. It builds for JS, so it needs that backend.
+#[test]
+#[cfg(feature = "js")]
+fn timings() {
+    let files = [(
+        "a.temper",
+        "let { Date } = import(\"std/temporal\");\n\
+         export let f(): Int { (new Date(2024, 3, 5) orelse panic()).year }\n\
+         test(\"a\") { assert(f() == 2024) }\n",
+    )];
+    with_library("timings", &files, |dir| {
+        let out = format!("{dir}/out");
+        let (code, _, err) = tempest(&["build", "-b", "js", "-o", &out, "-w", dir]);
+        assert_eq!((code, err.as_str()), (0, ""));
+        let (code, _, err) = tempest(&["build", "--timings", "-b", "js", "-o", &out, "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let rows = timings_rows(&err);
+        let phases = |library: &str| -> Vec<&str> {
+            (rows.iter())
+                .filter(|(l, _, _)| l == library)
+                .map(|(_, p, _)| p.as_str())
+                .collect()
+        };
+        let settling = [
+            "load",
+            "expand",
+            "between rounds",
+            "type",
+            "check",
+            "later checks",
+            "record types",
+            "order",
+        ];
+        for phase in settling
+            .iter()
+            .chain(&["tmpl", "validate", "translate js", "total"])
+        {
+            assert!(phases("a").contains(phase), "a {phase}: {err}");
+        }
+        // std, which the library imports, built for js too; configs only
+        // settle.
+        for phase in ["load", "expand", "tmpl", "translate js", "total"] {
+            assert!(phases("std").contains(&phase), "std {phase}: {err}");
+        }
+        assert!(phases("configs").contains(&"expand"), "{err}");
+        // std's modules that `a` imports load in `a`'s round, timed
+        // there; std's own build loads once, the rest.
+        let std_load = rows.iter().find(|(l, p, _)| l == "std" && p == "load");
+        assert!(
+            std_load.is_some_and(|(_, _, rest)| rest.is_empty()),
+            "{err}"
+        );
+        assert_eq!(phases("a").last(), Some(&"total"), "{err}");
+        // Each settle round's steps and items forced.
+        for (library, phase, rest) in &rows {
+            if ["expand", "type"].contains(&phase.as_str()) {
+                // With `(N runs)` after, where it settled more than once.
+                let words: Vec<&str> = rest.split(' ').collect();
+                assert!(
+                    matches!(words[..], [s, "steps,", f, "forced", ..]
+                        if s.parse::<u64>().is_ok() && f.parse::<u64>().is_ok()),
+                    "{library} {phase}: {rest}"
+                );
+            }
+        }
+        // `test` on the interpreter, and `run`, take it too.
+        let (code, _, err) = tempest(&["test", "--timings", dir]);
+        assert_eq!(code, 0, "{err}");
+        assert!(
+            timings_rows(&err)
+                .iter()
+                .any(|(l, p, _)| l == "a" && p == "check"),
+            "{err}"
+        );
+        let (code, _, err) = tempest(&[
+            "run",
+            "--timings",
+            "--library",
+            "a",
+            "-b",
+            "interp",
+            "-w",
+            dir,
+        ]);
+        assert_eq!(code, 0, "{err}");
+        assert!(
+            timings_rows(&err)
+                .iter()
+                .any(|(l, p, _)| l == "a" && p == "type"),
+            "{err}"
+        );
+        // `help` lists it.
+        let (_, help, _) = tempest(&["help", "build"]);
+        assert!(help.contains("--timings"), "{help}");
+    });
+    // `b` imports `a`, which a run's one cache settled in `a`'s round,
+    // so `b`'s round settles only `b`, in fewer steps than `a`'s.
+    let dir = std::env::temp_dir().join(format!("tempest-cli-{}-timings-b", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    let files = [
+        ("a/config.temper.md", "    export let name = \"a\";\n"),
+        ("a/a.temper", files[0].1),
+        ("b/config.temper.md", "    export let name = \"b\";\n"),
+        (
+            "b/b.temper",
+            "let { f } = import(\"a\");\n\
+             test(\"b\") { assert(f() == 2024) }\n",
+        ),
+    ];
+    for (name, text) in files {
+        let path = dir.join(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    let root = dir.to_string_lossy().to_string();
+    let out = format!("{root}-out");
+    let build = ["build", "--timings", "-b", "js", "-o", &out, "-w", &root];
+    for args in [&build[..], &["test", "--timings", "-w", &root]] {
+        let (code, _, err) = tempest(args);
+        assert_eq!(code, 0, "{args:?} {err}");
+        let rows = timings_rows(&err);
+        let steps = |library: &str| -> u64 {
+            let (_, _, rest) = (rows.iter())
+                .find(|(l, p, _)| l == library && p == "expand")
+                .unwrap_or_else(|| panic!("{library}: {err}"));
+            rest.split(' ').next().unwrap().parse().unwrap()
+        };
+        assert!(steps("b") < steps("a"), "{args:?} {err}");
+    }
+    let _ = fs::remove_dir_all(&out);
+    let _ = fs::remove_dir_all(&dir);
+}
+
 /// Hints, advice about correct code, are said only with `-v`; editors
 /// show them anyway. A warning is always said.
 #[test]
@@ -415,35 +573,60 @@ fn another_librarys_fun_interface() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// The audit's probe (scratch/deps): `b` imports `a`, which has an
+/// The audit's probe (scratch/deps): `b` and `c` import `a`, which has an
 /// error. Each command reports it once, under `a`, the library it's in,
-/// though settling `b` finds it again; and still fails.
+/// which is settled once and shared (temper-frontend's `library_cache`);
+/// and still fails. Named `z`, it's settled after its importers, in
+/// their rounds, and still reported once, under `z`.
 #[test]
 fn imported_errors_are_reported_once() {
-    let dir = std::env::temp_dir().join(format!("tempest-cli-{}-deps", std::process::id()));
+    for name in ["a", "z"] {
+        imported_error_reported_once(name);
+    }
+}
+
+/// [`imported_errors_are_reported_once`], with the library that has the
+/// error named `name`.
+fn imported_error_reported_once(name: &str) {
+    let dir = std::env::temp_dir().join(format!("tempest-cli-{}-deps-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
+    let config = format!("    export let name = \"{name}\";\n");
+    let import = format!("let {{ one }} = import(\"{name}\");\n");
     let files = [
-        ("a/config.temper.md", "    export let name = \"a\";\n"),
+        (format!("{name}/config.temper.md"), config),
         (
-            "a/a.temper",
-            "export let one(): Int { 1 }\nlet bad: String = 5;\n",
+            format!("{name}/{name}.temper"),
+            "export let one(): Int { 1 }\nlet bad: String = 5;\n".to_string(),
         ),
-        ("b/config.temper.md", "    export let name = \"b\";\n"),
         (
-            "b/b.temper",
-            "let { one } = import(\"a\");\nexport let two(): Int { one() + 1 }\n",
+            "b/config.temper.md".to_string(),
+            "    export let name = \"b\";\n".to_string(),
+        ),
+        (
+            "b/b.temper".to_string(),
+            format!("{import}export let two(): Int {{ one() + 1 }}\n"),
+        ),
+        (
+            "c/config.temper.md".to_string(),
+            "    export let name = \"c\";\n".to_string(),
+        ),
+        (
+            "c/c.temper".to_string(),
+            format!("{import}export let three(): Int {{ one() + 2 }}\n"),
         ),
     ];
-    for (name, text) in files {
-        let path = dir.join(name);
+    for (file, text) in files {
+        let path = dir.join(file);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, text).unwrap();
     }
     let root = dir.to_string_lossy().to_string();
     // Diagnostics name files with `/`, on Windows too.
     let shown = slashed(&root);
-    let error = format!("{shown}/a/a.temper:2:19: error: Cannot assign to String from Int32\n");
+    let error =
+        format!("{shown}/{name}/{name}.temper:2:19: error: Cannot assign to String from Int32\n");
     let error = error.as_str();
+    let summary = format!("{error}{name}: 1 error\n");
     for args in [
         &["test", "-w", &root][..],
         &["test", "-w", &root, "--library", "b"],
@@ -453,11 +636,11 @@ fn imported_errors_are_reported_once() {
         assert_eq!(out, "Tests passed: 0 of 0\n");
     }
     let (code, _, err) = tempest(&["run", "-w", &root, "--library", "b", "-b", "interp"]);
-    assert_eq!((code, err), (1, format!("{error}a: 1 error\n")));
+    assert_eq!((code, err), (1, summary.clone()));
     if built_in("js") {
         let out = format!("{root}-out");
         let (code, _, err) = tempest(&["build", "-w", &root, "-b", "js", "-o", &out]);
-        assert_eq!((code, err), (1, format!("{error}a: 1 error\n")));
+        assert_eq!((code, err), (1, summary));
         let json = [
             "build",
             "-w",
@@ -3723,6 +3906,75 @@ fn unbundleable_names_are_errors() {
     });
 }
 
+#[test]
+fn bundle_each_library_but_those_excluded() {
+    let files = [
+        ("a.temper.md", "    export let x = 1;\n"),
+        (
+            "tools/config.temper.md",
+            "    export let name = \"tools\";\n",
+        ),
+        ("tools/t.temper.md", "    export let t = 2;\n"),
+    ];
+    with_library("bundle-each", &files, |dir| {
+        let out = format!("{dir}/out");
+        let bundles = |extra: &[&str]| {
+            let _ = fs::remove_dir_all(&out);
+            let mut args = vec!["bundle", "-w", dir, "-b", "js", "-o", &out];
+            args.extend(extra);
+            let (code, stdout, stderr) = tempest(&args);
+            let mut names: Vec<String> = (fs::read_dir(&out).into_iter().flatten())
+                .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+                .collect();
+            names.sort();
+            (code, stdout.lines().count(), names, stderr)
+        };
+        let (code, lines, names, stderr) = bundles(&[]);
+        assert_eq!(code, 0, "{stderr}");
+        assert_eq!(
+            (lines, names),
+            (
+                2,
+                vec![
+                    "a-0.0.0-unversioned.tar.gz".to_string(),
+                    "tools-0.0.0-unversioned.tar.gz".into()
+                ]
+            )
+        );
+        let (code, _, names, stderr) = bundles(&["--exclude-library", "tools"]);
+        assert_eq!(code, 0, "{stderr}");
+        assert_eq!(names, ["a-0.0.0-unversioned.tar.gz"]);
+        // Mistakes make no bundles.
+        for (extra, code, why) in [
+            (
+                &["--exclude-library", "tool"][..],
+                1,
+                "no library named tool",
+            ),
+            (
+                &[
+                    "--exclude-library",
+                    "tools",
+                    "--bundle-extras",
+                    r#"{"tools": {}}"#,
+                ],
+                1,
+                "tools has extras but is excluded",
+            ),
+            (
+                &["--bundle-extras", r#"{"a": {"readme": []}}"#],
+                2,
+                "\"readme\" isn't an extra",
+            ),
+            (&["--bundle-extras", "[]"], 2, "not a JSON object"),
+        ] {
+            let (got, _, names, stderr) = bundles(extra);
+            assert_eq!((got, names.len()), (code, 0), "{extra:?}: {stderr}");
+            assert!(stderr.contains(why), "{extra:?}: {stderr}");
+        }
+    });
+}
+
 /// A bundle's entries, by their names under its top directory, with
 /// their text.
 fn bundle_entries(path: &str) -> std::collections::BTreeMap<String, String> {
@@ -3774,9 +4026,18 @@ fn bundle_what_was_built() {
         let path = format!("{out}/a-1.0.0.tar.gz");
         let readme = format!("{dir}/README.md");
         let readme_ja = format!("{dir}/README.ja.md");
+        let extras = serde_json::json!({ "a": { "readmes": [&readme, &readme_ja] } }).to_string();
         let args = [
-            "bundle", "-w", dir, "-b", "js", "--prod", "--readme", &readme, "--readme", &readme_ja,
-            "-o", &out,
+            "bundle",
+            "-w",
+            dir,
+            "-b",
+            "js",
+            "--prod",
+            "--bundle-extras",
+            &extras,
+            "-o",
+            &out,
         ];
         let (code, stdout, stderr) = tempest(&args);
         assert_eq!(code, 0, "{stderr}");
@@ -3837,7 +4098,7 @@ fn bundle_what_was_built() {
             tools.contains(&format!("\"version\": \"{version}\"")),
             "{tools}"
         );
-        if let Some(head) = temper_driver::version::git_head() {
+        if let Some(head) = temper_driver::version::commit_full() {
             assert!(
                 tools.contains(&format!("\"commit\": \"{head}\"")),
                 "{tools}"
@@ -3859,6 +4120,25 @@ fn bundle_what_was_built() {
             (again.as_str(), fs::read(&path).unwrap()),
             (stdout.as_str(), first.clone())
         );
+        // Without Git, as where it isn't installed, the same bundle but
+        // for the commit it can't name: Git only adds to it.
+        let no_git = format!("{dir}/no-git-on-path");
+        fs::create_dir_all(&no_git).unwrap();
+        let (code, _, stderr) = tempest_with(&args, &[("PATH", &no_git)]);
+        assert_eq!(code, 0, "{stderr}");
+        let without = bundle_entries(&path);
+        let differ: Vec<&str> = (entries.keys().chain(without.keys()))
+            .filter(|n| entries.get(*n) != without.get(*n))
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            differ,
+            [".tempermeta/bundle.json", ".tempermeta/bundle.json"]
+        );
+        let mut expected = json.clone();
+        expected.as_object_mut().unwrap().remove("source");
+        assert_eq!(meta(&without), expected);
+        fs::remove_dir(&no_git).unwrap();
         // An edit, not committed, is what's built from, and the bundle
         // says what isn't as committed: the edit, and a file not added.
         fs::write(format!("{dir}/src/a.temper.md"), "    export let x = 2;\n").unwrap();
@@ -3866,7 +4146,7 @@ fn bundle_what_was_built() {
         let (code, _, stderr) = tempest(&args);
         assert_eq!(code, 0, "{stderr}");
         assert!(
-            stderr.contains("warning: src/a.temper.md and 1 more aren't as commit "),
+            stderr.contains("warning: a: src/a.temper.md and 1 more aren't as commit "),
             "{stderr}"
         );
         let edited = bundle_entries(&path);
@@ -3891,16 +4171,16 @@ fn bundle_what_was_built() {
             "{stdout}"
         );
         let src_readme = format!("{dir}/src/README.md");
+        let same_name = serde_json::json!({ "a": { "readmes": [&readme, &src_readme] } });
+        let same_name = same_name.to_string();
         let (code, _, stderr) = tempest(&[
             "bundle",
             "-w",
             dir,
             "-b",
             "js",
-            "--readme",
-            &readme,
-            "--readme",
-            &src_readme,
+            "--bundle-extras",
+            &same_name,
             "-o",
             &out,
         ]);

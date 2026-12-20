@@ -15,6 +15,9 @@ pub mod build;
 // Not in the wasm, which runs no git or tools.
 #[cfg(any(unix, windows))]
 pub mod bundle;
+// What `temper bundle` asks of Git.
+#[cfg(any(unix, windows))]
+pub mod git;
 pub mod init;
 pub mod manifest;
 pub mod repl;
@@ -27,6 +30,7 @@ pub mod version;
 
 use std::path::Path;
 use temper_frontend::settle::Settled;
+use temper_frontend::timings;
 use temper_frontend::to_tmpl::to_tmpl;
 use temper_tmpl::naming::{Interface, assign};
 use temper_tmpl::{Backend, Profile, Program, validate};
@@ -121,7 +125,7 @@ impl Registry {
 /// a line.
 pub fn checked(settled: &Settled, name: &str) -> Result<Program, String> {
     let program = to_tmpl(settled, name).map_err(|e| e.to_string())?;
-    let problems = validate(&program, &Profile::full());
+    let problems = timings::time("validate", || validate(&program, &Profile::full()));
     if !problems.is_empty() {
         let problems: Vec<String> = problems.iter().map(|p| format!("tmpl: {p}")).collect();
         return Err(problems.join("\n"));
@@ -136,7 +140,9 @@ pub fn uses_std(p: &Program) -> bool {
 
 /// What other libraries use of a library, as a backend names it.
 pub fn interface(p: &Program, backend: &Backend) -> Interface {
-    Interface::of(p, &assign(p, backend.rules))
+    timings::time(format_args!("interface {}", backend.name), || {
+        Interface::of(p, &assign(p, backend.rules))
+    })
 }
 
 /// A library built alone, with std's interface for a backend where it
@@ -164,7 +170,9 @@ pub fn translate(
     backend: &Backend,
     maps: Option<&str>,
 ) -> Result<Vec<(String, String)>, String> {
-    let files = (backend.translate)(p, maps)?;
+    let files = timings::time(format_args!("translate {}", backend.name), || {
+        (backend.translate)(p, maps)
+    })?;
     let dirs = backend.tools.map_or(&[][..], |t| t.dirs);
     if let Some(why) = temper_tmpl::clashing_paths(&files, dirs) {
         return Err(why);

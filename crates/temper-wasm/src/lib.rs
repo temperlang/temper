@@ -97,7 +97,7 @@ pub extern "C" fn parse(ptr: *const u8, len: usize, markdown: u32) {
         let parsed = parse_source(source, kind);
         write_tree(&parsed, 100, out);
         out.push('\n');
-        write_ast(&build(&parsed), 100, out);
+        write_ast(&build(&parsed), source, 100, out);
     });
 }
 

@@ -26,14 +26,36 @@
 use crate::library::normalize;
 use crate::stdlib;
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::{self, ErrorKind::NotFound};
+use std::sync::Mutex;
 use temper_os::path::slashed;
 
 /// Layers of sources, read as the module docs describe.
 #[derive(Debug, Default)]
 pub struct Sources {
     layers: Vec<(String, Source)>,
+    snapshot: Snapshot,
+}
+
+/// Where every file read is kept, as read, for `temper bundle`, or
+/// nowhere. Every read is recorded ([`Sources::read`]), and recording
+/// where nothing is kept does nothing, so what's kept is all that was
+/// read, whatever read it. A file is kept as first read: the text the
+/// build used, even if it changes before a later read, as to show an
+/// error's snippet.
+#[derive(Debug, Default)]
+struct Snapshot(Option<Mutex<BTreeMap<String, String>>>);
+
+impl Snapshot {
+    fn record(&self, path: &str, text: &str) {
+        if let Some(kept) = &self.0 {
+            let mut kept = kept.lock().unwrap_or_else(|e| e.into_inner());
+            kept.entry(path.to_string())
+                .or_insert_with(|| text.to_string());
+        }
+    }
 }
 
 /// One layer's files.
@@ -81,6 +103,22 @@ impl Sources {
             .mount("", Source::memory(files))
     }
 
+    /// The same, keeping a copy of every file read from now on, for
+    /// [`snapshot`](Sources::snapshot).
+    pub fn keeping_reads(mut self) -> Sources {
+        self.snapshot = Snapshot(Some(Mutex::default()));
+        self
+    }
+
+    /// Every file read since [`keeping_reads`](Sources::keeping_reads),
+    /// by its path, with its text as first read; none without it.
+    pub fn snapshot(&self) -> BTreeMap<String, String> {
+        match &self.snapshot.0 {
+            Some(kept) => kept.lock().unwrap_or_else(|e| e.into_inner()).clone(),
+            None => BTreeMap::new(),
+        }
+    }
+
     /// Adds a layer at `at`, a directory's path, or `""` for every path,
     /// after those already at that prefix.
     pub fn mount(mut self, at: &str, source: Source) -> Sources {
@@ -94,7 +132,10 @@ impl Sources {
         let mut error: Option<io::Error> = None;
         for (source, start) in self.layers_for(path) {
             match source.read(&path[start..]) {
-                Ok(text) => return Ok(text),
+                Ok(text) => {
+                    self.snapshot.record(path, &text);
+                    return Ok(text);
+                }
                 // A layer's own failure says more than another's absence.
                 Err(e) if error.as_ref().is_none_or(|old| old.kind() == NotFound) => {
                     error = Some(e)
@@ -260,6 +301,29 @@ fn list_paths<'a>(paths: impl Iterator<Item = &'a str>, dir: &str) -> io::Result
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn snapshot_keeps_every_read_as_first_read() {
+        let files = [
+            ("lib/a.temper", "let a = 1;"),
+            ("lib/b.temper", "let b = 2;"),
+        ];
+        let plain = Sources::memory(&files);
+        plain.read("lib/a.temper").unwrap();
+        assert!(plain.snapshot().is_empty());
+
+        let mut keeping = Sources::memory(&files).keeping_reads();
+        keeping.read("lib/a.temper").unwrap();
+        assert!(keeping.read("lib/missing.temper").is_err());
+        // A later read of a changed file doesn't replace what was used.
+        keeping.layers[1].1 = Source::memory(&[("lib/a.temper", "changed")]);
+        keeping.read("lib/a.temper").unwrap();
+        let kept: Vec<(String, String)> = keeping.snapshot().into_iter().collect();
+        assert_eq!(
+            kept,
+            [("lib/a.temper".to_string(), "let a = 1;".to_string())]
+        );
+    }
 
     fn names(sources: &Sources, dir: &str) -> Vec<String> {
         let entries = sources.list(dir).unwrap();

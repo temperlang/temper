@@ -38,6 +38,7 @@
 - [Fixes on Windows](#fixes-on-windows)
 - [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
 - [🆕 `temper fmt`](#-temper-fmt)
+- [🚨Breaking change: `\x` escapes are ASCII](#breaking-change-x-escapes-are-ascii)
 
 ## 🚨Breaking change: map walks are a `Map`'s; list walks see changes
 
@@ -825,6 +826,9 @@ builds before this used other names for both, so scripts written for
 them need the new ones.
 `TEMPER_CXX_JOBS` sets how many compiles a C++ build runs at once,
 one per CPU, four at most, by default.
+`--timings`, for `build`, `test`, and `run`, prints how long each of
+the compiler's phases took, per library
+([the command line](../tools/cli.md#timings)).
 
 ## Fixes on Windows
 
@@ -861,3 +865,16 @@ default in VS Code. See [the formatting rules](../tools/fmt.md).
 -let p = {x:1, y :2};
 +let p = { x: 1, y: 2 };
 ```
+
+## 🚨Breaking change: `\x` escapes are ASCII
+
+A string's `\x` escape now takes only ASCII, `\x00` through `\x7F`.
+`\x` gives a code point, not a byte, so `"\xC3\xA9"` was the two
+characters `Ã©`, not the `é` that its UTF-8 bytes spell. It's an error
+now, which suggests `\u{E9}`. For any other code point past `\x7F`,
+write `\u{…}`, as `\u{80}`.
+
+Bad escapes are also reported where they are, with what's wrong: an
+unknown one, as `\q`; one cut short; or a UTF-16 surrogate, which a
+string can't hold, where the error for `\uD83D\uDE00` suggests
+`\u{1F600}`. They were errors before, reported only as malformed code.

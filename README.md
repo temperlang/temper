@@ -80,7 +80,7 @@ This repo contains the source for:
   (the `nightly` prerelease follows `main`), with the VS Code
   extension's `.vsix` files beside it
   ([getting started](docs/guide/getting-started.md#set-up-temper-tools-and-vs-code-support)).
-- **From source,** with [Rust](https://rustup.rs/) 1.85 or later:
+- **From source,** with [Rust](https://rustup.rs/) 1.100 or later:
 
       cargo build --release -p tempest
       target/release/temper test DIR        # run a library's tests

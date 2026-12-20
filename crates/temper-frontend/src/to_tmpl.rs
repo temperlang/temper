@@ -143,12 +143,13 @@ enum Home {
     Other { library: String, path: String },
 }
 
-/// Each module's home, by [`ModuleId`]: std's under its root
+/// Each of the view's modules' home, by [`ModuleId`]: std's under its root
 /// ([`Library::std_root`](crate::library::Library::std_root)), other
 /// libraries' under their roots, and the rest the library's own, whose
-/// root is the directory of its first file's module (or the library root
-/// holding it).
-fn homes(s: &Settled, library: &str) -> Vec<Home> {
+/// root is its root of [`Library::libraries`](crate::library::Library::libraries)
+/// by its name, else the directory of its first file's module (or the
+/// library root holding it).
+fn homes(s: &Settled, library: &str) -> HashMap<ModuleId, Home> {
     let lib = &s.library;
     let main = lib
         .files
@@ -162,39 +163,47 @@ fn homes(s: &Settled, library: &str) -> Vec<Home> {
         let rest = dir.strip_prefix(root)?.strip_prefix('/')?;
         Some(rest.trim_end_matches('/').to_string())
     };
-    let own_root = (lib.libraries.iter())
-        .map(|(_, root)| root.as_str())
-        .filter(|root| under(main, root).is_some())
-        .max_by_key(|root| root.len())
-        .unwrap_or(main)
-        .to_string();
-    (lib.modules.iter())
-        .map(|m| {
-            if let Some(path) = lib.std_path(&m.dir) {
-                let path = path.trim_end_matches('/').to_string();
-                if library == "std" {
-                    return Home::Own(path);
-                }
-                return Home::Other {
-                    library: "std".into(),
-                    path,
-                };
+    // The library's root, by its name, as an arena shared by several
+    // libraries holds others' files first ([`crate::library_cache`]);
+    // else the deepest library root holding its first file.
+    let named = (lib.libraries.iter()).find(|(name, _)| name == library);
+    let own_root = match named {
+        Some((_, root)) => root.clone(),
+        None => (lib.libraries.iter())
+            .map(|(_, root)| root.as_str())
+            .filter(|root| under(main, root).is_some())
+            .max_by_key(|root| root.len())
+            .unwrap_or(main)
+            .to_string(),
+    };
+    let home = |m: &crate::library::Module| {
+        if let Some(path) = lib.std_path(&m.dir) {
+            let path = path.trim_end_matches('/').to_string();
+            if library == "std" {
+                return Home::Own(path);
             }
-            let other = (lib.libraries.iter())
-                .filter(|(_, root)| *root != own_root)
-                .filter_map(|(name, root)| Some((name, root, under(&m.dir, root)?)))
-                .max_by_key(|(_, root, _)| root.len());
-            match (other, under(&m.dir, &own_root)) {
-                (Some((_, root, _)), Some(_)) if root.len() <= own_root.len() => {
-                    Home::Own(under(&m.dir, &own_root).unwrap_or_default())
-                }
-                (Some((name, _, path)), _) => Home::Other {
-                    library: name.clone(),
-                    path,
-                },
-                (None, own) => Home::Own(own.unwrap_or_else(|| m.dir.trim_matches('/').into())),
+            return Home::Other {
+                library: "std".into(),
+                path,
+            };
+        }
+        let other = (lib.libraries.iter())
+            .filter(|(_, root)| *root != own_root)
+            .filter_map(|(name, root)| Some((name, root, under(&m.dir, root)?)))
+            .max_by_key(|(_, root, _)| root.len());
+        match (other, under(&m.dir, &own_root)) {
+            (Some((_, root, _)), Some(_)) if root.len() <= own_root.len() => {
+                Home::Own(under(&m.dir, &own_root).unwrap_or_default())
             }
-        })
+            (Some((name, _, path)), _) => Home::Other {
+                library: name.clone(),
+                path,
+            },
+            (None, own) => Home::Own(own.unwrap_or_else(|| m.dir.trim_matches('/').into())),
+        }
+    };
+    (s.modules.iter())
+        .map(|m| (m.id, home(&lib.modules[m.id.0 as usize])))
         .collect()
 }
 
@@ -202,7 +211,7 @@ fn homes(s: &Settled, library: &str) -> Vec<Home> {
 /// modules, with what it uses of core, std, and other libraries, its
 /// errors as tmpl's `Error`s. Fails with what isn't covered yet.
 pub fn to_tmpl(settled: &Settled, library: &str) -> Result<Program, NotYet> {
-    translate(settled, library, None)
+    crate::timings::time("tmpl", || translate(settled, library, None))
 }
 
 /// Every gap in a library's translation, not only the first: each
@@ -224,14 +233,13 @@ fn translate(
     library: &str,
     gaps: Option<&mut Vec<NotYet>>,
 ) -> Result<Program, NotYet> {
-    let lib = &settled.library;
     // Code with errors fails where it runs, as tmpl's `Error`s, each
     // with the message reported where it is (notes/tmpl/nodes.md, "Level
     // 1: Errors stay values").
     // Type-only errors keep the value as written, which dynamically
     // typed targets run.
     let errors = |type_only: bool| {
-        (lib.diagnostics.iter())
+        (settled.diagnostics())
             .filter(|d| d.level == Level::Error && d.message.type_only() == type_only)
             .map(|d| ((d.span.start, d.span.end), d.message.text()))
             .collect()
@@ -284,7 +292,7 @@ fn translate_with(t: &mut Translator) -> Tx<()> {
     // class, then the classes' members, then bodies.
     let mut own = Vec::new();
     for module in &settled.modules {
-        if let Home::Own(path) = &t.homes[module.id.0 as usize] {
+        if let Home::Own(path) = &t.homes[&module.id] {
             let decl = if path.is_empty() {
                 let name = t.b.program().library.name.clone();
                 t.b.module(&name)
@@ -387,8 +395,8 @@ struct Translator<'a> {
     externals: HashMap<DeclId, DeclId>,
     /// The module's `~console`, and the call that first needed it.
     console: Option<(DeclId, FNode)>,
-    /// Each settled module's home, by [`ModuleId`].
-    homes: Vec<Home>,
+    /// Each of the view's modules' home ([`homes`]).
+    homes: HashMap<ModuleId, Home>,
     /// Modules by their scopes.
     scopes: HashMap<ScopeId, ModuleId>,
     /// Other libraries' `uses` declarations, by name.
@@ -715,12 +723,11 @@ impl Translator<'_> {
                 ft::STRING,
                 ft::ANY_VALUE,
             ];
-            if !scalar.contains(&t) {
-                if let Some(d) = self.core_decl(crate::builtins::TYPES[i as usize]) {
-                    if self.b.program().decls.type_params(d).is_empty() {
-                        return Ok(self.b.nominal(d));
-                    }
-                }
+            if !scalar.contains(&t)
+                && let Some(d) = self.core_decl(crate::builtins::TYPES[i as usize])
+                && self.b.program().decls.type_params(d).is_empty()
+            {
+                return Ok(self.b.nominal(d));
             }
         }
         Ok(match t {
@@ -912,10 +919,10 @@ impl Translator<'_> {
         }
         self.externals.insert(c, d);
         // A `@fun` interface's `apply`, which its type stands for.
-        if decl.facts.contains(Facts::FUN) {
-            if let Some(apply) = temper_tmpl::analysis::fun_apply(cat, c) {
-                self.external(apply);
-            }
+        if decl.facts.contains(Facts::FUN)
+            && let Some(apply) = temper_tmpl::analysis::fun_apply(cat, c)
+        {
+            self.external(apply);
         }
         d
     }
@@ -1050,7 +1057,7 @@ impl Translator<'_> {
         let Some(module) = self.module_of(symbol) else {
             return Ok(None);
         };
-        let Home::Other { library, path } = self.homes[module.0 as usize].clone() else {
+        let Some(Home::Other { library, path }) = self.homes.get(&module).cloned() else {
             return Ok(None);
         };
         let owner = self.external_module(&library, &path);
@@ -1135,7 +1142,7 @@ impl Translator<'_> {
         let Some(module) = self.module_of(symbol) else {
             return Ok(None);
         };
-        let Home::Other { library, path } = self.homes[module.0 as usize].clone() else {
+        let Some(Home::Other { library, path }) = self.homes.get(&module).cloned() else {
             return Ok(None);
         };
         let s = self.s.scopes.symbol(symbol);
@@ -2505,15 +2512,16 @@ impl Translator<'_> {
             };
             let continues = self.continues_to(body, node);
             // `do { body } while (cond)`: `next` checks.
-            if let Some((cond, then)) = self.while_shape(next, node) {
-                if self.kind(then) == NodeKind::Block && self.children(then).is_empty() {
-                    if continues {
-                        return self.not_yet(node, "continue in a do … while loop");
-                    }
-                    let body = self.block(body)?;
-                    let cond = self.condition(cond)?;
-                    return Ok(self.b.do_while(label, body, cond));
+            if let Some((cond, then)) = self.while_shape(next, node)
+                && self.kind(then) == NodeKind::Block
+                && self.children(then).is_empty()
+            {
+                if continues {
+                    return self.not_yet(node, "continue in a do … while loop");
                 }
+                let body = self.block(body)?;
+                let cond = self.condition(cond)?;
+                return Ok(self.b.do_while(label, body, cond));
             }
             // `for (…; cond; next) { body }`, `next` copied before each
             // `continue`, which a step that declares or loops can't be.
@@ -2693,14 +2701,14 @@ impl Translator<'_> {
         // own type, which runs on where the target runs ill-typed code.
         let span = self.s.library.tree.span(node);
         let span = (span.start, span.end);
-        if self.as_written != Some(span) {
-            if let Some(message) = self.type_errors.get(&span).cloned() {
-                let outer = self.as_written.replace(span);
-                let value = self.expr(node);
-                self.as_written = outer;
-                let made = self.b.type_error(TypeId::NONE, &message, value?);
-                return Ok(self.own(made, node));
-            }
+        if self.as_written != Some(span)
+            && let Some(message) = self.type_errors.get(&span).cloned()
+        {
+            let outer = self.as_written.replace(span);
+            let value = self.expr(node);
+            self.as_written = outer;
+            let made = self.b.type_error(TypeId::NONE, &message, value?);
+            return Ok(self.own(made, node));
         }
         let lib = &self.s.library;
         match self.kind(node) {
@@ -2947,14 +2955,15 @@ impl Translator<'_> {
     fn block_value(&mut self, node: FNode, ty: TypeId) -> Tx<NodeId> {
         let span = self.s.library.tree.span(node);
         let span = (span.start, span.end);
-        if self.kind(node) == NodeKind::Block && self.as_written != Some(span) {
-            if let Some(message) = self.type_errors.get(&span).cloned() {
-                let outer = self.as_written.replace(span);
-                let value = self.block_value(node, ty);
-                self.as_written = outer;
-                let made = self.b.type_error(TypeId::NONE, &message, value?);
-                return Ok(self.own(made, node));
-            }
+        if self.kind(node) == NodeKind::Block
+            && self.as_written != Some(span)
+            && let Some(message) = self.type_errors.get(&span).cloned()
+        {
+            let outer = self.as_written.replace(span);
+            let value = self.block_value(node, ty);
+            self.as_written = outer;
+            let made = self.b.type_error(TypeId::NONE, &message, value?);
+            return Ok(self.own(made, node));
         }
         // One whose value is wanted, as `do { c.p = v }`'s: the value
         // assigned ([`Self::expr`]).
@@ -3465,10 +3474,10 @@ impl Translator<'_> {
             if let Some(op) = Op::named(key) {
                 return self.op(node, op, Some(object), &args);
             }
-            if args.is_empty() {
-                if let Some(made) = self.core_as_op(node, key, object)? {
-                    return Ok(made);
-                }
+            if args.is_empty()
+                && let Some(made) = self.core_as_op(node, key, object)?
+            {
+                return Ok(made);
             }
             return self.core_method(node, key, object, &args);
         }
@@ -3533,6 +3542,7 @@ impl Translator<'_> {
         Ok(Some(self.own(made, node)))
     }
 
+    // docs: if-change(docs/language/builtins.md#fn-char)
     /// `char'a'`, the code point of a single character, as an `Int32`
     /// constant, as Kotlin makes it.
     fn char_tag(&mut self, node: FNode, args: &[FNode]) -> Tx<NodeId> {
@@ -3561,6 +3571,7 @@ impl Translator<'_> {
         let made = self.b.int32(code);
         Ok(self.own(made, node))
     }
+    // docs: end
 
     /// `raw"…"`: its text as written, escapes and all, as a constant;
     /// with no interpolations so far.
@@ -3590,10 +3601,10 @@ impl Translator<'_> {
     fn core_receiver(&mut self, object: FNode) -> Tx<NodeId> {
         let value = self.expr(object)?;
         let p = self.b.program();
-        if let TypeData::TypeParam { decl } = p.types.get(p.nodes.ty(value)) {
-            if let Some(&bound) = p.decls.supers(decl).first() {
-                return Ok(self.fit(value, bound));
-            }
+        if let TypeData::TypeParam { decl } = p.types.get(p.nodes.ty(value))
+            && let Some(&bound) = p.decls.supers(decl).first()
+        {
+            return Ok(self.fit(value, bound));
         }
         Ok(value)
     }

@@ -41,7 +41,7 @@ Repository: https://github.com/RustCrypto/utils
 Copyright (c) 2018-2025 The RustCrypto Project Developers
 
 --------------------
---- bytes 1.12.1 ---
+--- bytes 1.12.2 ---
 --------------------
 License: MIT
 Repository: https://github.com/tokio-rs/bytes
@@ -55,7 +55,7 @@ Repository: https://github.com/rust-lang/cfg-if
 Copyright (c) 2014 Alex Crichton
 
 ---------------------------
---- clipboard-win 5.4.3 ---
+--- clipboard-win 5.5.0 ---
 ---------------------------
 License: BSL-1.0
 Repository: https://github.com/DoumanAsh/clipboard-win
@@ -100,7 +100,7 @@ Copyright (c) 2017-2025 RustCrypto Developers
 Copyright (c) 2017 Artyom Pavlov
 
 -------------------------
---- endian-type 0.1.2 ---
+--- endian-type 0.2.0 ---
 -------------------------
 License: MIT
 Repository: https://github.com/Lolirofle/endian-type.git
@@ -169,7 +169,7 @@ Copyright (c) 2018-2024 The rust-random Project Developers
 Copyright (c) 2014 The Rust Project Developers
 
 ------------------
---- http 1.5.0 ---
+--- http 1.6.0 ---
 ------------------
 License: MIT OR Apache-2.0
 Repository: https://github.com/hyperium/http
@@ -191,7 +191,7 @@ Repository: https://github.com/RustCrypto/hybrid-array
 Copyright (c) 2022-2026 The RustCrypto Project Developers
 
 -------------------
---- itoa 1.0.18 ---
+--- itoa 1.0.19 ---
 -------------------
 License: MIT OR Apache-2.0
 Repository: https://github.com/dtolnay/itoa
@@ -204,7 +204,7 @@ Repository: https://github.com/rust-lang/libc
 Copyright (c) The Rust Project Developers
 
 ------------------
---- log 0.4.34 ---
+--- log 0.4.35 ---
 ------------------
 License: MIT OR Apache-2.0
 Repository: https://github.com/rust-lang/log
@@ -218,7 +218,7 @@ Repository: https://github.com/gluon-lang/lsp-types
 Copyright (c) 2016 Markus Westerlind
 
 --------------------
---- memchr 2.8.3 ---
+--- memchr 2.8.4 ---
 --------------------
 License: Unlicense OR MIT
 Repository: https://github.com/BurntSushi/memchr
@@ -243,7 +243,7 @@ Repository: https://github.com/michaelsproul/rust_nibble_vec
 Copyright (c) 2015 Michael Sproul
 
 ------------------
---- nix 0.30.1 ---
+--- nix 0.31.4 ---
 ------------------
 License: MIT
 Repository: https://github.com/nix-rust/nix
@@ -264,7 +264,7 @@ Repository: https://github.com/servo/rust-url/
 Copyright (c) 2013-2025 The rust-url developers
 
 ------------------------
---- radix_trie 0.2.1 ---
+--- radix_trie 0.3.1 ---
 ------------------------
 License: MIT
 Repository: https://github.com/michaelsproul/rust_radix_trie
@@ -580,7 +580,7 @@ OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
 CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ----------------------
---- rustls 0.23.46 ---
+--- rustls 0.23.49 ---
 ----------------------
 License: Apache-2.0 OR ISC OR MIT
 Repository: https://github.com/rustls/rustls
@@ -596,7 +596,7 @@ Copyright (c) 2016, Joseph Birr-Pixton <jpixton@gmail.com>
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
 
 -------------------------------
---- rustls-pki-types 1.15.1 ---
+--- rustls-pki-types 1.16.0 ---
 -------------------------------
 License: MIT OR Apache-2.0
 Repository: https://github.com/rustls/pki-types
@@ -604,7 +604,7 @@ Copyright 2023 Dirkjan Ochtman
 Copyright (c) 2023 Dirkjan Ochtman <dirkjan@ochtman.nl>
 
 ------------------------------
---- rustls-webpki 0.103.16 ---
+--- rustls-webpki 0.103.17 ---
 ------------------------------
 License: ISC
 Repository: https://github.com/rustls/webpki
@@ -632,29 +632,40 @@ The files under third-party/chromium are licensed as described in
 third-party/chromium/LICENSE.
 
 ------------------------
---- rustyline 17.0.2 ---
+--- rustyline 19.0.0 ---
 ------------------------
 License: MIT
 Repository: https://github.com/kkawakam/rustyline
 Copyright (c) 2015 Katsu Kawakami & Rustyline authors
 
 ---------------------
---- serde 1.0.229 ---
+--- serde 1.0.230 ---
 ---------------------
 License: MIT OR Apache-2.0
 Repository: https://github.com/serde-rs/serde
 
 --------------------------
---- serde_core 1.0.229 ---
+--- serde_core 1.0.230 ---
 --------------------------
 License: MIT OR Apache-2.0
 Repository: https://github.com/serde-rs/serde
 
 --------------------------
---- serde_json 1.0.154 ---
+--- serde_json 1.0.157 ---
 --------------------------
 License: MIT OR Apache-2.0
 Repository: https://github.com/serde-rs/json
+
+-------------------
+--- sha1 0.11.0 ---
+-------------------
+License: MIT OR Apache-2.0
+Repository: https://github.com/RustCrypto/hashes
+Some platforms only
+Copyright (c) 2016-2026 The RustCrypto Project Developers
+Copyright (c) 2016 Artyom Pavlov
+Copyright (c) 2009-2013 Mozilla Foundation
+Copyright (c) 2006-2009 Graydon Hoare
 
 -------------------
 --- sha2 0.11.3 ---
@@ -673,10 +684,10 @@ License: MIT
 Repository: https://github.com/mcountryman/simd-adler32
 
 -----------------------
---- smallvec 1.16.5 ---
+--- smallvec 1.16.6 ---
 -----------------------
 License: MIT OR Apache-2.0
-Repository: https://github.com/servo/rust-smallvec
+Repository: https://github.com/smallvec/smallvec
 Copyright (c) 2018 The Servo Project Developers
 
 --------------------
@@ -748,7 +759,7 @@ Copyright (c) 2015 The Rust Project Developers
 Copyright © 1991-2023 Unicode, Inc.
 
 -----------------------------------
---- unicode-segmentation 1.13.3 ---
+--- unicode-segmentation 1.14.0 ---
 -----------------------------------
 License: MIT OR Apache-2.0
 Repository: https://github.com/unicode-rs/unicode-segmentation
@@ -819,7 +830,7 @@ Repository: https://github.com/bytecodealliance/wasi
 Some platforms only
 
 ---------------------------
---- webpki-roots 1.0.11 ---
+--- webpki-roots 1.0.12 ---
 ---------------------------
 License: CDLA-Permissive-2.0
 Repository: https://github.com/rustls/webpki-roots
@@ -905,7 +916,7 @@ Some platforms only
 Copyright (c) Microsoft Corporation.
 
 --------------------------
---- windows-sys 0.60.2 ---
+--- windows-sys 0.61.2 ---
 --------------------------
 License: MIT OR Apache-2.0
 Repository: https://github.com/microsoft/windows-rs
@@ -920,24 +931,8 @@ Repository: https://github.com/microsoft/windows-rs
 Some platforms only
 Copyright (c) Microsoft Corporation.
 
-------------------------------
---- windows-targets 0.53.5 ---
-------------------------------
-License: MIT OR Apache-2.0
-Repository: https://github.com/microsoft/windows-rs
-Some platforms only
-Copyright (c) Microsoft Corporation.
-
 --------------------------------------
 --- windows_aarch64_gnullvm 0.52.6 ---
---------------------------------------
-License: MIT OR Apache-2.0
-Repository: https://github.com/microsoft/windows-rs
-Some platforms only
-Copyright (c) Microsoft Corporation.
-
---------------------------------------
---- windows_aarch64_gnullvm 0.53.1 ---
 --------------------------------------
 License: MIT OR Apache-2.0
 Repository: https://github.com/microsoft/windows-rs
@@ -952,24 +947,8 @@ Repository: https://github.com/microsoft/windows-rs
 Some platforms only
 Copyright (c) Microsoft Corporation.
 
------------------------------------
---- windows_aarch64_msvc 0.53.1 ---
------------------------------------
-License: MIT OR Apache-2.0
-Repository: https://github.com/microsoft/windows-rs
-Some platforms only
-Copyright (c) Microsoft Corporation.
-
 -------------------------------
 --- windows_i686_gnu 0.52.6 ---
--------------------------------
-License: MIT OR Apache-2.0
-Repository: https://github.com/microsoft/windows-rs
-Some platforms only
-Copyright (c) Microsoft Corporation.
-
--------------------------------
---- windows_i686_gnu 0.53.1 ---
 -------------------------------
 License: MIT OR Apache-2.0
 Repository: https://github.com/microsoft/windows-rs
@@ -984,24 +963,8 @@ Repository: https://github.com/microsoft/windows-rs
 Some platforms only
 Copyright (c) Microsoft Corporation.
 
------------------------------------
---- windows_i686_gnullvm 0.53.1 ---
------------------------------------
-License: MIT OR Apache-2.0
-Repository: https://github.com/microsoft/windows-rs
-Some platforms only
-Copyright (c) Microsoft Corporation.
-
 --------------------------------
 --- windows_i686_msvc 0.52.6 ---
---------------------------------
-License: MIT OR Apache-2.0
-Repository: https://github.com/microsoft/windows-rs
-Some platforms only
-Copyright (c) Microsoft Corporation.
-
---------------------------------
---- windows_i686_msvc 0.53.1 ---
 --------------------------------
 License: MIT OR Apache-2.0
 Repository: https://github.com/microsoft/windows-rs
@@ -1016,24 +979,8 @@ Repository: https://github.com/microsoft/windows-rs
 Some platforms only
 Copyright (c) Microsoft Corporation.
 
----------------------------------
---- windows_x86_64_gnu 0.53.1 ---
----------------------------------
-License: MIT OR Apache-2.0
-Repository: https://github.com/microsoft/windows-rs
-Some platforms only
-Copyright (c) Microsoft Corporation.
-
 -------------------------------------
 --- windows_x86_64_gnullvm 0.52.6 ---
--------------------------------------
-License: MIT OR Apache-2.0
-Repository: https://github.com/microsoft/windows-rs
-Some platforms only
-Copyright (c) Microsoft Corporation.
-
--------------------------------------
---- windows_x86_64_gnullvm 0.53.1 ---
 -------------------------------------
 License: MIT OR Apache-2.0
 Repository: https://github.com/microsoft/windows-rs
@@ -1048,16 +995,8 @@ Repository: https://github.com/microsoft/windows-rs
 Some platforms only
 Copyright (c) Microsoft Corporation.
 
-----------------------------------
---- windows_x86_64_msvc 0.53.1 ---
-----------------------------------
-License: MIT OR Apache-2.0
-Repository: https://github.com/microsoft/windows-rs
-Some platforms only
-Copyright (c) Microsoft Corporation.
-
 ---------------------
---- zeroize 1.9.1 ---
+--- zeroize 1.9.2 ---
 ---------------------
 License: Apache-2.0 OR MIT
 Repository: https://github.com/RustCrypto/utils

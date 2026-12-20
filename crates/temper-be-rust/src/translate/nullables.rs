@@ -87,15 +87,15 @@ impl Translator<'_> {
     /// A nullable value narrowed to its type.
     pub(crate) fn non_null(&mut self, id: NodeId, value: NodeId, want: Want) -> R<Expr> {
         let ty = self.p.nodes.ty(id);
-        if let Some(local) = self.plain_local(value) {
-            if let Some(&copy) = self.narrowed.get(&local) {
-                // Bound by `if let`: the value, or a reference to it.
-                let name = Expr::path(self.name(local));
-                return Ok(match want {
-                    Want::Owned | Want::IntoArc if !copy => name.method("clone", Vec::new()),
-                    _ => name,
-                });
-            }
+        if let Some(local) = self.plain_local(value)
+            && let Some(&copy) = self.narrowed.get(&local)
+        {
+            // Bound by `if let`: the value, or a reference to it.
+            let name = Expr::path(self.name(local));
+            return Ok(match want {
+                Want::Owned | Want::IntoArc if !copy => name.method("clone", Vec::new()),
+                _ => name,
+            });
         }
         if self.is_copy(ty) {
             return Ok(self
@@ -406,10 +406,11 @@ impl Translator<'_> {
 
     fn attempt_inner(&mut self, body: NodeId) -> R<Expr> {
         let p = self.p;
-        if p.nodes.flags(body).contains(Flags::MAY_BUBBLE) && !self.bubbles_below(body) {
-            if let Expr::Try(inner) = self.expr(body, Want::Owned)? {
-                return Ok(*inner);
-            }
+        if p.nodes.flags(body).contains(Flags::MAY_BUBBLE)
+            && !self.bubbles_below(body)
+            && let Expr::Try(inner) = self.expr(body, Want::Owned)?
+        {
+            return Ok(*inner);
         }
         if self.jumps(body) {
             return not_yet("a jump out of an orelse's body, as a value");
@@ -535,16 +536,16 @@ impl Translator<'_> {
         // A closure called in place that can't fail, as a state machine's
         // step with nothing that bubbles left, is its statements (clippy's
         // `redundant_closure_call`).
-        if let Expr::Call(f, args) = &attempt {
-            if let (Expr::Closure(params, block), true) = (&**f, args.is_empty()) {
-                let unit = Expr::path("Ok::<_, temper_core::Error>").call(vec![Expr::path("()")]);
-                if params.is_empty()
-                    && block.tail.as_deref() == Some(&unit)
-                    && !crate::tree::leave_early(&block.stmts)
-                {
-                    out.extend(block.stmts.iter().cloned());
-                    return Ok(());
-                }
+        if let Expr::Call(f, args) = &attempt
+            && let (Expr::Closure(params, block), true) = (&**f, args.is_empty())
+        {
+            let unit = Expr::path("Ok::<_, temper_core::Error>").call(vec![Expr::path("()")]);
+            if params.is_empty()
+                && block.tail.as_deref() == Some(&unit)
+                && !crate::tree::leave_early(&block.stmts)
+            {
+                out.extend(block.stmts.iter().cloned());
+                return Ok(());
             }
         }
         let mut then = Vec::new();
@@ -672,12 +673,12 @@ impl Translator<'_> {
 
     /// `!isNull(x)` as `x.is_some()`.
     pub(crate) fn is_some(&mut self, args: &[NodeId]) -> R<Option<Expr>> {
-        if let [arg] = args {
-            if let Node::IsNull { value } = self.p.nodes.get(*arg) {
-                self.checkable(value)?;
-                let v = self.expr(value, Want::Borrowed)?;
-                return Ok(Some(v.method("is_some", Vec::new())));
-            }
+        if let [arg] = args
+            && let Node::IsNull { value } = self.p.nodes.get(*arg)
+        {
+            self.checkable(value)?;
+            let v = self.expr(value, Want::Borrowed)?;
+            return Ok(Some(v.method("is_some", Vec::new())));
         }
         Ok(None)
     }
@@ -707,21 +708,20 @@ pub(crate) fn unwrap_or(e: Expr) -> Expr {
         return e;
     }
     // `if let Some(x) = x { Some(f(x)) } else { None }` as `x.map(|x| f(x))`.
-    if let (Expr::Call(f, args), Expr::Path(none)) = (t, d) {
-        if matches!(&**f, Expr::Path(s) if s == "Some")
-            && none == "None"
-            && args.len() == 1
-            && closure_safe(&args[0])
-        {
-            let scrutinee = Expr::path(scrutinee.trim_start_matches('&'));
-            let scrutinee = if by_ref {
-                scrutinee.method("as_ref", Vec::new())
-            } else {
-                scrutinee
-            };
-            let f = Expr::Closure(vec![name.to_string()], Block::of(args[0].clone()));
-            return scrutinee.method("map", vec![f]);
-        }
+    if let (Expr::Call(f, args), Expr::Path(none)) = (t, d)
+        && matches!(&**f, Expr::Path(s) if s == "Some")
+        && none == "None"
+        && args.len() == 1
+        && closure_safe(&args[0])
+    {
+        let scrutinee = Expr::path(scrutinee.trim_start_matches('&'));
+        let scrutinee = if by_ref {
+            scrutinee.method("as_ref", Vec::new())
+        } else {
+            scrutinee
+        };
+        let f = Expr::Closure(vec![name.to_string()], Block::of(args[0].clone()));
+        return scrutinee.method("map", vec![f]);
     }
     let value = Expr::path(name);
     let fits = if by_ref {

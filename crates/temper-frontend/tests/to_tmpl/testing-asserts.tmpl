@@ -1,148 +1,148 @@
 tmpl 1 model 1 library asserts 0.0.0
 
-uses std#16 0.0.0-alpha.0.0 {
-  module testing#17 {
-    class Test#18 {
-      connected method assert#48(success: Boolean, message: Supplier#45<String>): Void;
+uses std 0.0.0-alpha.0.0 {
+  module testing {
+    class Test {
+      connected method assert(success: Boolean, message: Supplier<String>): Void;
     }
   }
 }
 
-uses `temper-core`#19 0.0.0-alpha.0.0 {
-  class List#20<T#21> extends Listed#22<T#21> {
-    connected get length#39(): Int32;
-    connected method get#42(index: Int32): T#21;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class List<T> extends Listed<T> {
+    connected get length(): Int32;
+    connected method get(index: Int32): T;
   }
-  interface Listed#22<T#23> {}
-  class Float64#27 {
-    connected method toString#28(): String;
+  interface Listed<T~2> {}
+  class Float64 {
+    connected method toString(): String;
   }
-  fun interface Supplier#45<T#46> {
-    method apply#47(): T#46;
+  fun interface Supplier<T~3> {
+    method apply(): T~3;
   }
-  class Int32#50 {
-    connected method toString#51(radix?: Int32): String;
+  class Int32 {
+    connected method toString~2(radix?: Int32): String;
   }
 }
 
-module asserts#0 {
-  let name#13: String;
+module asserts {
+  let name: String;
 
-  export class Vec2#1 {
-    let x#4: Float64;
-    let y#5: Float64;
-    constructor constructor#7(x#29: Float64, y#30: Float64): Vec2#1 {
-      this.x#4 = x#29;
-      this.y#5 = y#30;
+  export class Vec2 {
+    let x: Float64;
+    let y: Float64;
+    constructor constructor(x~2: Float64, y~2: Float64): Vec2 {
+      this.x = x~2;
+      this.y = y~2;
     }
-    method toString#6(): String {
-      return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat("(", this.x#4.toString#28()), ", "), this.y#5.toString#28()), ") size squared "), normSquared#14(this).toString#28());
-    }
-  }
-
-  fn normSquared#14(vec#31: Vec2#1): Float64 {
-    return %Float64.add(%Float64.mul(vec#31.x#4, vec#31.x#4), %Float64.mul(vec#31.y#5, vec#31.y#5));
-  }
-
-  class TestHelper#2 {
-    let i#8: Int32;
-    let j#9: Int32;
-    constructor constructor#10(i#32: Int32, j#33: Int32): TestHelper#2 {
-      this.i#8 = i#32;
-      this.j#9 = j#33;
+    method toString~3(): String {
+      return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat("(", this.x.toString()), ", "), this.y.toString()), ") size squared "), normSquared(this).toString());
     }
   }
 
-  fn assertMoreThings#15(t#34: Test#18, helper#35: TestHelper#2, strings#36: List#20<List#20<String>>): Void throws Bubble {
+  fn normSquared(vec: Vec2): Float64 {
+    return %Float64.add(%Float64.mul(vec.x, vec.x), %Float64.mul(vec.y, vec.y));
+  }
+
+  class TestHelper {
+    let i: Int32;
+    let j: Int32;
+    constructor constructor~2(i~2: Int32, j~2: Int32): TestHelper {
+      this.i = i~2;
+      this.j = j~2;
+    }
+  }
+
+  fn assertMoreThings(t: Test, helper: TestHelper, strings: List<List<String>>): Void throws Bubble {
     {
-      var i#37: Int32 = 0;
-      ~loop#38: while (%Int32.lt(i#37, strings#36.length#39())) {
+      var i~3: Int32 = 0;
+      ~loop: while (%Int32.lt(i~3, strings.length())) {
         {
-          var j#40: Int32 = 0;
-          ~loop#41: while (%Int32.lt(j#40, strings#36.get#42(i#37).length#39())) {
+          var j~3: Int32 = 0;
+          ~loop~2: while (%Int32.lt(j~3, strings.get(i~3).length())) {
             {
-              let actual#43: Int32 = helper#35.i#8;
-              let expected#44: Int32 = helper#35.j#9;
-              t#34.assert#48(%Int32.eq(actual#43, expected#44), (fn ~fn#49(): String [actual#43, expected#44] {
-                return %String.cat(%String.cat(%String.cat(%String.cat("expected helper.i == (", expected#44.toString#51(omitted)), ") not ("), actual#43.toString#51(omitted)), ")");
-              }): Supplier#45<String>);
+              let actual: Int32 = helper.i;
+              let expected: Int32 = helper.j;
+              t.assert(%Int32.eq(actual, expected), (fn ~fn(): String [actual, expected] {
+                return %String.cat(%String.cat(%String.cat(%String.cat("expected helper.i == (", expected.toString~2(omitted)), ") not ("), actual.toString~2(omitted)), ")");
+              }): Supplier<String>);
             }
-            let s#52: String = strings#36.get#42(i#37).get#42(j#40);
+            let s: String = strings.get(i~3).get(j~3);
             {
-              let actual#53: String = s#52;
-              let expected#54: String = "hi";
-              t#34.assert#48(%String.eq(actual#53, expected#54), (fn ~fn#55(): String [actual#53, expected#54] {
-                return %String.cat(%String.cat(%String.cat(%String.cat("expected s == (", expected#54), ") not ("), actual#53), ")");
-              }): Supplier#45<String>);
+              let actual~2: String = s;
+              let expected~2: String = "hi";
+              t.assert(%String.eq(actual~2, expected~2), (fn ~fn~2(): String [actual~2, expected~2] {
+                return %String.cat(%String.cat(%String.cat(%String.cat("expected s == (", expected~2), ") not ("), actual~2), ")");
+              }): Supplier<String>);
             }
-            j#40 = %Int32.add(j#40, 1);
+            j~3 = %Int32.add(j~3, 1);
           }
         }
-        i#37 = %Int32.add(i#37, 1);
+        i~3 = %Int32.add(i~3, 1);
       }
     }
   }
 
-  let unitVecs#24: List#20<Vec2#1>;
+  let unitVecs: List<Vec2>;
 
-  keep class KeptForHost#3 {
-    let n#11: Int32;
-    constructor constructor#12(n#56: Int32): KeptForHost#3 {
-      this.n#11 = n#56;
+  keep class KeptForHost {
+    let n: Int32;
+    constructor constructor~3(n~2: Int32): KeptForHost {
+      this.n = n~2;
     }
   }
 
-  fn sumOf#25(helper#57: TestHelper#2): Int32 {
-    return %Int32.add(helper#57.i#8, helper#57.j#9);
+  fn sumOf(helper~2: TestHelper): Int32 {
+    return %Int32.add(helper~2.i, helper~2.j);
   }
 
-  keepTest fn keptForTests#26(helper#58: TestHelper#2): Int32 {
-    return sumOf#25(helper#58);
+  keepTest fn keptForTests(helper~3: TestHelper): Int32 {
+    return sumOf(helper~3);
   }
 
   init {
-    init name#13 = "case";
-    init unitVecs#24 = (list(new constructor#7(1.0, 0.0), new constructor#7(0.0, 1.0))): List#20<Vec2#1>;
+    init name = "case";
+    init unitVecs = (list(new constructor(1.0, 0.0), new constructor(0.0, 1.0))): List<Vec2>;
   }
 
-  test "a test case" ~test#59(test#60: Test#18): Void throws Bubble {
-    test#60.assert#48(%Float64.eq(normSquared#14(new constructor#7(0.0, 0.0)), 0.0), (fn ~fn#61(): String {
+  test "a test case" ~test(test: Test): Void throws Bubble {
+    test.assert(%Float64.eq(normSquared(new constructor(0.0, 0.0)), 0.0), (fn ~fn~3(): String {
       return "Oh noes";
-    }): Supplier#45<String>);
+    }): Supplier<String>);
   }
 
-  test "a failing test" ~test#62(test#63: Test#18): Void throws Bubble {
-    test#63.assert#48(false, (fn ~fn#64(): String {
+  test "a failing test" ~test~2(test~2: Test): Void throws Bubble {
+    test~2.assert(false, (fn ~fn~4(): String {
       return "because it's wrong";
-    }): Supplier#45<String>);
-    let helper#65: TestHelper#2 = new constructor#10(3, 2);
-    assertMoreThings#15(test#63, helper#65, (list((list("bye")): List#20<String>)): List#20<List#20<String>>)^;
+    }): Supplier<String>);
+    let helper~4: TestHelper = new constructor~2(3, 2);
+    assertMoreThings(test~2, helper~4, (list((list("bye")): List<String>)): List<List<String>>)^;
   }
 
-  test "exported" ~test#66(test#67: Test#18): Void throws Bubble {
-    let vec#68: Vec2#1 = new constructor#7(1.5, 2.5);
+  test "exported" ~test~3(test~3: Test): Void throws Bubble {
+    let vec~2: Vec2 = new constructor(1.5, 2.5);
     {
-      let actual#69: String = vec#68.toString#6();
-      let expected#70: String = "(1.5, 2.5) size squared 8.5";
-      test#67.assert#48(%String.eq(actual#69, expected#70), (fn ~fn#71(): String [actual#69, expected#70] {
-        return %String.cat(%String.cat(%String.cat(%String.cat("expected vec.toString() == (", expected#70), ") not ("), actual#69), ")");
-      }): Supplier#45<String>);
+      let actual~3: String = vec~2.toString~3();
+      let expected~3: String = "(1.5, 2.5) size squared 8.5";
+      test~3.assert(%String.eq(actual~3, expected~3), (fn ~fn~5(): String [actual~3, expected~3] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected vec.toString() == (", expected~3), ") not ("), actual~3), ")");
+      }): Supplier<String>);
     }
   }
 
-  test "module values" ~test#72(test#73: Test#18): Void throws Bubble {
+  test "module values" ~test~4(test~4: Test): Void throws Bubble {
     {
-      let ~length#74: Int32 = unitVecs#24.length#39();
-      var ~i#75: Int32 = 0;
-      ~loop#76: while (%Int32.lt(~i#75, ~length#74)) {
-        let vec#77: Vec2#1 = unitVecs#24.get#42(~i#75);
-        ~i#75 = %Int32.add(~i#75, 1);
+      let ~length: Int32 = unitVecs.length();
+      var ~i: Int32 = 0;
+      ~loop~3: while (%Int32.lt(~i, ~length)) {
+        let vec~3: Vec2 = unitVecs.get(~i);
+        ~i = %Int32.add(~i, 1);
         {
-          let actual#78: Float64 = normSquared#14(vec#77);
-          let expected#79: Float64 = 1.0;
-          test#73.assert#48(%Float64.eq(actual#78, expected#79), (fn ~fn#80(): String [actual#78, expected#79] {
-            return %String.cat(%String.cat(%String.cat(%String.cat("expected normSquared(vec) == (", expected#79.toString#28()), ") not ("), actual#78.toString#28()), ")");
-          }): Supplier#45<String>);
+          let actual~4: Float64 = normSquared(vec~3);
+          let expected~4: Float64 = 1.0;
+          test~4.assert(%Float64.eq(actual~4, expected~4), (fn ~fn~6(): String [actual~4, expected~4] {
+            return %String.cat(%String.cat(%String.cat(%String.cat("expected normSquared(vec) == (", expected~4.toString()), ") not ("), actual~4.toString()), ")");
+          }): Supplier<String>);
         }
       }
     }

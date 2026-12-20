@@ -399,7 +399,7 @@ spills nor fails; its translator hoists and orders operands itself.
 
 | | C++ | C# | Java | JavaScript | Lua | Python | Rust |
 |---|---|---|---|---|---|---|---|
-| **Target** | C++14, as Kotlin | .NET 6 (`net6.0`) | Java 17 | ES modules, Node | Lua 5.1 declared; tested on 5.4.6 and LuaJIT | Python 3.11+ | `rust-version` 1.71.1, as Kotlin, and checked on it; tested on 1.85.0, linted on 1.100.1 too |
+| **Target** | C++14, as Kotlin | .NET 6 (`net6.0`) | Java 17 | ES modules, Node | Lua 5.1 declared; tested on 5.4.6 and LuaJIT | Python 3.11+ | `rust-version` 1.71.1, as Kotlin, and checked on it; tested on 1.100.0, linted on 1.100.1 too |
 | **Package** | `init.hpp`/`.cpp` per module, `main.cpp`, `test.cpp`, plus a CMake project (Kotlin writes none) | `src` and `program` projects, `ROOTGlobal` class, a file per type | Maven `pom.xml`, `NAMEGlobal` and `NAMEMain`, a file per type | `package.json`, `.internal.js` modules re-exported by public ones | `init.lua` per library, a rockspec | `pyproject.toml`, a package, `__all__` | a crate, `Cargo.toml` |
 | **Failure (`orelse`)** | `try`/`catch` of `TemperBubble` | `try`/`catch`; `panic()` uncaught | `try`/`catch (RuntimeException)`; `panic()` an `AssertionError` | `try`/`catch` | `temper.pcall` | `try`/`except Exception`; `panic()` a `BaseException` | `Result` and `?`, closures for complex bodies |
 | **Null** | null `shared_ptr` or `NullableParam` | `T?` | `@Nullable`, boxed | `T \| null` (JSDoc) | `temper.null` (Lua's `nil` can't be a table value) | `T \| None` | `Option<T>` |
@@ -490,6 +490,7 @@ tests: [`temper-be-testkit`](../../../crates/temper-be-testkit/src/lib.rs).
 | Test | What it pins | Where |
 |---|---|---|
 | Goldens | Each covered functional test's and shared program's output, file by file, in `tests/goldens/` (93 for C++ to 404 for C#); `UPDATE_SNAPSHOTS=1` rewrites them for review | each crate's `tests/functional.rs` |
+| Source maps | JavaScript's maps, on every case: none empty; each mapping lands on matching source, in bounds and in order; every statement (compiler-made too) and declaration written starts one, each declaration's name has a named one, and a block's statements are written in their order; two maps are goldens, as examples | `temper-be-js`'s `tests/functional.rs`, `source_maps` |
 | Runs | The output runs with the language's own tools against its runtime and logs what Kotlin's backend is expected to log; tests run as tests compare their failures with `expectedFailures` | each crate's `tests/functional.rs` |
 | Strict checkers | The checkers in [the table above](#per-backend-choices), on every case; ill-typed programs' output is skipped, as Kotlin's | each crate's `tests/functional.rs` |
 | Strict at `-O2` | C++'s every generated file compiled at `-O2` with `STRICT` by g++ 12 and 14 (14 at `-O3` too), and in CI by clang++ too ([policy](#cs-warning-policy)) | `temper-be-cpp`'s `tests/functional.rs`, `strict` |
@@ -530,7 +531,7 @@ The OS calls for this are `temper-os`'s
 ([OS calls in one crate](07-cli.md#os-calls-in-one-crate-the-only-unsafe-code)).
 
 **Not covered:** the declared MSRV (generated crates say 1.71.1; CI
-builds them with 1.85.0, and lints them with 1.100.1's clippy too);
+builds them with 1.100.0, and lints them with 1.100.1's clippy too);
 PUC Lua 5.1 (LuaJIT runs the Lua tests);
 C#'s `net48` side, and Java 8; output built against published
 runtimes rather than those beside it; and `temper test -b`

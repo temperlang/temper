@@ -175,10 +175,10 @@ impl<'a> Exprs<'a> {
     fn fn_parts(&self, f: NodeId, out: &mut Vec<Expr>) {
         let (params, _, body) = core::fn_parts(&self.lib.tree, f);
         for param in params {
-            if self.kind(param) == NodeKind::Let {
-                if let Some(default) = core::let_parts(&self.lib.tree, param).2 {
-                    self.value(default, out);
-                }
+            if self.kind(param) == NodeKind::Let
+                && let Some(default) = core::let_parts(&self.lib.tree, param).2
+            {
+                self.value(default, out);
             }
         }
         if let Some(body) = body {

@@ -203,30 +203,129 @@ impl BigDigits {
 /// Kotlin's `unpackQuotedString`. With `delimited`, the first and last
 /// characters are quotes to skip.
 pub fn unpack_string(text: &str, delimited: bool) -> Option<String> {
-    let chars: Vec<char> = text.chars().collect();
+    unpack_string_checked(text, delimited).ok()
+}
+
+/// A bad escape in string content: where it is, in bytes of the text
+/// given to [`unpack_string_checked`], and what's wrong.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EscapeProblem {
+    pub start: usize,
+    pub end: usize,
+    pub kind: EscapeProblemKind,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum EscapeProblemKind {
+    /// A backslash before something that isn't an escape, as `\q`.
+    Unknown(String),
+    /// An escape cut short or out of range, as `\x4` or `\u{110000}`.
+    Malformed(String),
+    /// `\x80` or more, which `\x` doesn't take, so that `\xC3\xA9` can't
+    /// be mistaken for UTF-8: the escapes as written, the `\u{…}` to
+    /// write instead, and whether that's what they encode as UTF-8.
+    NotAscii {
+        written: String,
+        instead: String,
+        utf8: bool,
+    },
+    /// A UTF-16 surrogate, which strings can't hold: as written, and the
+    /// `\u{…}` to write instead if it's half of a pair.
+    Surrogate {
+        written: String,
+        instead: Option<String>,
+    },
+}
+
+impl EscapeProblemKind {
+    /// What to say about it.
+    pub fn text(&self) -> String {
+        match self {
+            EscapeProblemKind::Unknown(written) => {
+                format!("Unrecognized escape `{written}`; `\\\\` is a backslash")
+            }
+            EscapeProblemKind::Malformed(written) => format!("Malformed escape `{written}`"),
+            EscapeProblemKind::NotAscii {
+                written,
+                instead,
+                utf8: true,
+            } => format!(
+                "`{written}` looks like UTF-8, but `\\x` is ASCII only, up to `\\x7F`; \
+                 write `{instead}` for what it encodes"
+            ),
+            EscapeProblemKind::NotAscii {
+                written, instead, ..
+            } => format!("`\\x` is ASCII only, up to `\\x7F`; write `{instead}`, not `{written}`"),
+            EscapeProblemKind::Surrogate {
+                written,
+                instead: Some(instead),
+            } => format!("`{written}` is a UTF-16 surrogate pair; write `{instead}`"),
+            EscapeProblemKind::Surrogate { written, .. } => {
+                format!("`{written}` is a UTF-16 surrogate, which a string can't hold")
+            }
+        }
+    }
+}
+
+fn is_surrogate(code: u32) -> bool {
+    (0xD800..=0xDFFF).contains(&code)
+}
+
+/// The code point a UTF-16 pair encodes, if `high` and `low` are one.
+fn pair(high: u32, low: u32) -> Option<u32> {
+    ((0xD800..0xDC00).contains(&high) && (0xDC00..0xE000).contains(&low))
+        .then(|| 0x10000 + ((high - 0xD800) << 10) + (low - 0xDC00))
+}
+
+/// `\u{…}` for code points, comma separated.
+fn braced(codes: impl IntoIterator<Item = u32>) -> String {
+    let hex: Vec<String> = codes.into_iter().map(|c| format!("{c:X}")).collect();
+    format!("\\u{{{}}}", hex.join(","))
+}
+
+/// [`unpack_string`], saying what's wrong with the first bad escape.
+pub fn unpack_string_checked(text: &str, delimited: bool) -> Result<String, EscapeProblem> {
+    let chars: Vec<(usize, char)> = text.char_indices().collect();
     let (mut i, limit) = if delimited {
         if chars.len() < 2 {
-            return None;
+            return Err(EscapeProblem {
+                start: 0,
+                end: text.len(),
+                kind: EscapeProblemKind::Malformed(text.to_string()),
+            });
         }
         (1, chars.len() - 1)
     } else {
         (0, chars.len())
     };
-    let mut out = String::with_capacity(text.len());
+    // The byte offset of char `j`, and the char there, within the limit.
+    let at = |j: usize| chars.get(j).map_or(text.len(), |&(b, _)| b);
+    let char_at = |j: usize| chars.get(j).filter(|_| j < limit).map(|&(_, c)| c);
+    // Hex digits from `from` to `to`, or `None` if any isn't one.
     let hex = |from: usize, to: usize| -> Option<u32> {
-        chars[from..to]
-            .iter()
-            .try_fold(0u32, |n, c| Some((n << 4) | c.to_digit(16)?))
+        (from..to).try_fold(0u32, |n, j| {
+            Some((n << 4) | char_at(j).filter(char::is_ascii_hexdigit)?.to_digit(16)?)
+        })
     };
+    let mut out = String::with_capacity(text.len());
     while i < limit {
-        let c = chars[i];
+        let c = chars[i].1;
         i += 1;
         if c != '\\' {
             out.push(c);
             continue;
         }
-        let next = *chars.get(i).filter(|_| i < limit)?;
+        let start = i - 1;
+        let problem = |end: usize, kind: fn(String) -> EscapeProblemKind| EscapeProblem {
+            start: at(start),
+            end: at(end),
+            kind: kind(text[at(start)..at(end)].to_string()),
+        };
+        let Some(next) = char_at(i) else {
+            return Err(problem(i, EscapeProblemKind::Malformed));
+        };
         i += 1;
+        // docs: if-change(docs/language/syntax.md#escape-sequences, docs/language/types.md#escape-table)
         match next {
             '\\' | '"' | '\'' | '`' | '$' | '{' | '}' | '/' => out.push(next),
             '0' => out.push('\0'),
@@ -236,60 +335,112 @@ pub fn unpack_string(text: &str, delimited: bool) -> Option<String> {
             'v' => out.push('\u{b}'),
             'f' => out.push('\u{c}'),
             'r' => out.push('\r'),
-            'u' if chars.get(i) == Some(&'{') && i < limit => {
-                // `\u{...}`: comma-separated code points.
-                let end = hex_comma_run(&chars[..limit], i + 1, &mut out)?;
-                if end >= limit || chars[end] != '}' {
-                    return None;
+            'u' if char_at(i) == Some('{') => {
+                // `\u{...}`: comma-separated code points; the last may be
+                // empty, as `\u{}` or `\u{41,}`.
+                let mut codes = Vec::new();
+                let mut j = i + 1;
+                loop {
+                    let from = j;
+                    let mut code = 0u32;
+                    while let Some(d) = char_at(j).filter(char::is_ascii_hexdigit) {
+                        // Past U+10FFFF stays past it, checked below.
+                        code = code
+                            .saturating_mul(16)
+                            .saturating_add(d.to_digit(16).unwrap_or(0));
+                        j += 1;
+                    }
+                    let digits = j > from;
+                    if digits {
+                        codes.push(code);
+                    }
+                    match char_at(j) {
+                        Some(',') if digits => j += 1,
+                        Some('}') => break,
+                        _ => {
+                            // Through the `}`, if there's one.
+                            let close = (j..limit).find(|&k| char_at(k) == Some('}'));
+                            let end = close.map_or(limit, |k| k + 1);
+                            return Err(problem(end, EscapeProblemKind::Malformed));
+                        }
+                    }
                 }
-                i = end + 1;
+                i = j + 1;
+                if codes.iter().any(|&code| code > 0x10FFFF) {
+                    return Err(problem(i, EscapeProblemKind::Malformed));
+                }
+                for (k, &code) in codes.iter().enumerate() {
+                    if is_surrogate(code) {
+                        let paired = codes.get(k + 1).and_then(|&low| pair(code, low));
+                        return Err(EscapeProblem {
+                            start: at(start),
+                            end: at(i),
+                            kind: EscapeProblemKind::Surrogate {
+                                written: text[at(start)..at(i)].to_string(),
+                                instead: paired.map(|c| braced([c])),
+                            },
+                        });
+                    }
+                    out.extend(char::from_u32(code));
+                }
             }
             'u' | 'x' => {
                 let count = if next == 'u' { 4 } else { 2 };
-                if i + count > limit {
-                    return None;
-                }
-                let code = hex(i, i + count)?;
-                out.push(char::from_u32(code)?);
+                let Some(code) = hex(i, i + count) else {
+                    return Err(problem(
+                        (i + count).min(limit),
+                        EscapeProblemKind::Malformed,
+                    ));
+                };
                 i += count;
-            }
-            _ => return None,
-        }
-    }
-    Some(out)
-}
-
-/// Reads `hex(,hex)*` code points from `i`, returning where it stopped.
-fn hex_comma_run(chars: &[char], mut i: usize, out: &mut String) -> Option<usize> {
-    let mut code = 0u32;
-    let mut digit = false;
-    while i < chars.len() {
-        let c = chars[i];
-        i += 1;
-        let value = match c {
-            ',' if !digit => return None,
-            ',' => {
-                out.push(char::from_u32(code)?);
-                (code, digit) = (0, false);
-                continue;
-            }
-            _ => match c.to_digit(16).filter(|_| c.is_ascii()) {
-                Some(value) => value,
-                None => {
-                    if digit {
-                        out.push(char::from_u32(code)?);
+                if next == 'x' && code >= 0x80 {
+                    // The run of `\x80` and up, as UTF-8 bytes.
+                    let mut bytes = vec![code as u8];
+                    let mut j = i;
+                    while char_at(j) == Some('\\') && char_at(j + 1) == Some('x') {
+                        match hex(j + 2, j + 4).filter(|&b| b >= 0x80) {
+                            Some(b) => bytes.push(b as u8),
+                            None => break,
+                        }
+                        j += 4;
                     }
-                    return Some(i - 1);
+                    let (end, instead, utf8) = match std::str::from_utf8(&bytes) {
+                        Ok(decoded) => (j, braced(decoded.chars().map(u32::from)), true),
+                        Err(_) => (i, braced([code]), false),
+                    };
+                    return Err(EscapeProblem {
+                        start: at(start),
+                        end: at(end),
+                        kind: EscapeProblemKind::NotAscii {
+                            written: text[at(start)..at(end)].to_string(),
+                            instead,
+                            utf8,
+                        },
+                    });
                 }
-            },
-        };
-        code = (code << 4) | value;
-        digit = true;
-        if code > 0x10FFFF || (0xD800..=0xDFFF).contains(&code) {
-            return None;
+                if is_surrogate(code) {
+                    // Half of a pair, if a `\uXXXX` with the other half follows.
+                    let low = (char_at(i) == Some('\\') && char_at(i + 1) == Some('u'))
+                        .then(|| hex(i + 2, i + 6))
+                        .flatten();
+                    let paired = low.and_then(|low| pair(code, low));
+                    let end = if paired.is_some() { i + 6 } else { i };
+                    return Err(EscapeProblem {
+                        start: at(start),
+                        end: at(end),
+                        kind: EscapeProblemKind::Surrogate {
+                            written: text[at(start)..at(end)].to_string(),
+                            instead: paired.map(|c| braced([c])),
+                        },
+                    });
+                }
+                out.extend(char::from_u32(code));
+            }
+            _ => return Err(problem(i, EscapeProblemKind::Unknown)),
         }
+        // docs: end
     }
-    Some(i)
+    Ok(out)
 }
 
 /// A word's name: itself, or for ``nym`...` `` the quoted text, which must
@@ -557,6 +708,55 @@ mod tests {
         );
         assert_eq!(unpack_string(r"\q", false), None);
         assert_eq!(unpack_string(r"\uD800", false), None);
+        assert_eq!(unpack_string(r"\u{}\u{41,}", false).as_deref(), Some("A"));
+        assert_eq!(unpack_string(r"\u{,41}", false), None);
+        assert_eq!(unpack_string(r"\x7F", false).as_deref(), Some("\x7F"));
+    }
+
+    #[test]
+    fn escape_problems() {
+        let kind = |text: &str| unpack_string_checked(text, false).unwrap_err().kind.text();
+        let at = |text: &str| {
+            let p = unpack_string_checked(text, false).unwrap_err();
+            (p.start, p.end)
+        };
+        assert_eq!(
+            kind(r"a\q"),
+            r"Unrecognized escape `\q`; `\\` is a backslash"
+        );
+        assert_eq!(at(r"a\q"), (1, 3));
+        assert_eq!(kind(r"\x4"), r"Malformed escape `\x4`");
+        assert_eq!(kind(r"\u{zz}!"), r"Malformed escape `\u{zz}`");
+        assert_eq!(kind(r"\u{110000}"), r"Malformed escape `\u{110000}`");
+        // UTF-8 bytes, which `\x` doesn't take.
+        assert_eq!(
+            kind(r"caf\xC3\xA9!"),
+            r"`\xC3\xA9` looks like UTF-8, but `\x` is ASCII only, up to `\x7F`; write `\u{E9}` for what it encodes"
+        );
+        assert_eq!(at(r"caf\xC3\xA9!"), (3, 11));
+        assert_eq!(
+            kind(r"\xF0\x9F\x98\x80"),
+            r"`\xF0\x9F\x98\x80` looks like UTF-8, but `\x` is ASCII only, up to `\x7F`; write `\u{1F600}` for what it encodes"
+        );
+        assert_eq!(
+            kind(r"\xE9t\xE9"),
+            r"`\x` is ASCII only, up to `\x7F`; write `\u{E9}`, not `\xE9`"
+        );
+        assert_eq!(at(r"\xE9t\xE9"), (0, 4));
+        // Surrogates, paired or not.
+        assert_eq!(
+            kind(r"\uD83D\uDE00"),
+            r"`\uD83D\uDE00` is a UTF-16 surrogate pair; write `\u{1F600}`"
+        );
+        assert_eq!(
+            kind(r"\u{D83D,DE00}"),
+            r"`\u{D83D,DE00}` is a UTF-16 surrogate pair; write `\u{1F600}`"
+        );
+        assert_eq!(
+            kind(r"x\uDE00"),
+            r"`\uDE00` is a UTF-16 surrogate, which a string can't hold"
+        );
+        assert_eq!(at(r"x\uDE00"), (1, 7));
         assert_eq!(decode_name("nym`a-b`").as_deref(), Some("a-b"));
         assert_eq!(decode_name("x").as_deref(), Some("x"));
         // Not in NFKC.

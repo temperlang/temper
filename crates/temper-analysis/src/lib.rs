@@ -374,10 +374,10 @@ impl Analysis<'_> {
                 shape: self.value_shape(t),
             });
         };
-        if let Target::Symbol(symbol) = target {
-            if let Some(h) = self.namespace_hover(symbol) {
-                return Some(Hover { span, ..h });
-            }
+        if let Target::Symbol(symbol) = target
+            && let Some(h) = self.namespace_hover(symbol)
+        {
+            return Some(Hover { span, ..h });
         }
         let (name, kind, ty, decl) = match target {
             Target::Symbol(symbol) => {
@@ -698,10 +698,10 @@ impl Analysis<'_> {
         if let Some(exports) = self.namespace_completions(file, before, object_end) {
             return Some(exports);
         }
-        if let Some(node) = self.receiver_node(file, object_end) {
-            if let Some(members) = self.members_after(node) {
-                return Some(members);
-            }
+        if let Some(node) = self.receiver_node(file, object_end)
+            && let Some(members) = self.members_after(node)
+        {
+            return Some(members);
         }
         // Code too broken to type: a local's declared type.
         let object = before

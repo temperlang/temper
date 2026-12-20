@@ -156,6 +156,7 @@ pub fn settle_configs(texts: &[&str], classes: &Classes) -> Vec<Said> {
 fn settle_anew(texts: &[&str], classes: &Classes) -> Vec<Said> {
     #[cfg(test)]
     RUNS.with(|runs| runs.set(runs.get() + 1));
+    let _configs = crate::timings::library("configs");
     let mut lib = Library::new();
     let names: Vec<&str> = classes.types.iter().map(|t| t.class).collect();
     let prelude = (!names.is_empty()).then(|| {
@@ -227,7 +228,7 @@ fn settle_anew(texts: &[&str], classes: &Classes) -> Vec<Said> {
         let span = s.library.tree.span(node);
         errors().any(|d| span.start <= d.span.start && d.span.end <= span.end)
     };
-    let (session, failed) = Session::new_each(&s, CONFIG_FUEL);
+    let (session, failed) = crate::timings::time("run", || Session::new_each(&s, CONFIG_FUEL));
     let reader = Reader {
         s: &s,
         classes,
@@ -433,6 +434,7 @@ struct Reader<'a> {
 }
 
 impl Reader<'_> {
+    // docs: if-change(docs/backends/README.md#config-rules)
     /// Reads an export's value into what its config says; one of a class
     /// set `twice` is checked, but not kept.
     fn read(&self, key: &str, value: Option<Val>, place: &Place, twice: bool, said: &mut Said) {
@@ -522,6 +524,7 @@ impl Reader<'_> {
             }
         }
     }
+    // docs: end
 }
 
 /// What's wrong with a string the config exports, if anything. Package
