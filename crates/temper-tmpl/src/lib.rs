@@ -83,6 +83,7 @@ pub use profile::{Features, Profile};
 pub use qname::{QName, QNames};
 pub use same::difference;
 pub use schema::{Kind, Node};
+use temper_semver::{Dotted, PreReleaseId};
 pub use types::{Scalar, Signature, TypeArgs, TypeData, TypeList, TypeTable};
 pub use validate::{Problem, Rule, validate};
 
@@ -130,32 +131,51 @@ pub fn spell_version(text: &str, spelling: version::Spelling) -> String {
     let Ok(v) = text.parse::<temper_semver::SemVer>() else {
         return text.to_string();
     };
-    let build = match v.build.is_empty() {
-        true => String::new(),
-        false => format!("+{}", temper_semver::Dotted(&v.build)),
+    let base = [v.major, v.minor, v.patch];
+    // The version without build identifiers: a release; one of Temper's
+    // own stages, which every spelling knows; or another pre-release.
+    let spelled = if v.pre.is_empty() {
+        version::Version::new(base, version::Stage::Release, 0).spell(spelling)
+    } else {
+        let semver = format!("{}.{}.{}-{}", base[0], base[1], base[2], Dotted(&v.pre));
+        match version::Version::parse(&semver) {
+            Some(staged) => staged.spell(spelling),
+            None => spell_pre_release(&semver, base, &v.pre, spelling),
+        }
     };
-    let numbers = format!("{}.{}.{}", v.major, v.minor, v.patch);
-    let pre = temper_semver::Dotted(&v.pre).to_string();
-    let without_build = match pre.is_empty() {
-        true => numbers.clone(),
-        false => format!("{numbers}-{pre}"),
-    };
-    if let Some(staged) = version::Version::parse(&without_build) {
-        return match spelling {
-            S::SemVer | S::Go => format!("{}{build}", staged.spell(spelling)),
-            _ => staged.spell(spelling),
-        };
-    }
+    // Only SemVer's and Go's spellings can hold build identifiers.
     match spelling {
-        S::SemVer => format!("{without_build}{build}"),
-        S::Go => format!("v{without_build}{build}"),
+        S::SemVer | S::Go if !v.build.is_empty() => format!("{spelled}+{}", Dotted(&v.build)),
+        _ => spelled,
+    }
+}
+
+/// A pre-release that isn't one of Temper's stages, `semver` in SemVer's
+/// spelling, in an ecosystem's, without build identifiers.
+fn spell_pre_release(
+    semver: &str,
+    base: [u64; 3],
+    pre: &[PreReleaseId],
+    spelling: version::Spelling,
+) -> String {
+    use version::Spelling as S;
+    let numbers = format!("{}.{}.{}", base[0], base[1], base[2]);
+    match spelling {
+        S::SemVer => semver.to_string(),
+        S::Go => format!("v{semver}"),
         S::Python => format!("{numbers}.dev0"),
         S::LuaRocks | S::Rockspec => {
-            let sorts_first = ["alpha", "beta", "pre", "rc"].contains(&v.pre[0].as_ref());
+            let ids = pre.iter().map(AsRef::as_ref);
+            let sorts_first = ["alpha", "beta", "pre", "rc"];
+            // `pre` first, unless the first is already a word LuaRocks
+            // sorts before a release.
+            let lead = match pre.first() {
+                Some(first) if sorts_first.contains(&first.as_ref()) => None,
+                _ => Some("pre"),
+            };
             let mut lua = numbers;
             let mut after_word = false;
-            let words = (!sorts_first).then_some("pre").into_iter();
-            for id in words.chain(v.pre.iter().map(AsRef::as_ref)) {
+            for id in lead.into_iter().chain(ids) {
                 // LuaRocks reads a word right after a word in the place
                 // of the first, so a 0 keeps both.
                 if after_word && id.starts_with(|c: char| c.is_ascii_alphabetic()) {
