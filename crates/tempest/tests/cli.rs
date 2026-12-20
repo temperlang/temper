@@ -3866,6 +3866,7 @@ fn fmt_ignores_and_named_directories() {
 }
 
 /// `git` in `dir`, as a test's fixed author.
+#[cfg(feature = "js")]
 fn git(dir: &str, args: &[&str]) {
     let status = Command::new("git")
         .arg("-C")
@@ -3893,8 +3894,9 @@ fn unbundleable_names_are_errors() {
     with_library("names", &files, |dir| {
         let out = format!("{dir}/out");
         for args in [
-            vec!["build", "-w", dir, "-b", "js", "-o", &out],
-            vec!["test", "-w", dir, "-b", "js"],
+            // No backend, so it runs in builds with none.
+            vec!["build", "-w", dir, "-o", &out],
+            vec!["test", "-w", dir],
         ] {
             let (code, _, stderr) = tempest(&args);
             assert_eq!(code, 1, "{args:?}: {stderr}");
@@ -3906,6 +3908,7 @@ fn unbundleable_names_are_errors() {
     });
 }
 
+#[cfg(feature = "js")]
 #[test]
 fn bundle_each_library_but_those_excluded() {
     let files = [
@@ -3977,6 +3980,7 @@ fn bundle_each_library_but_those_excluded() {
 
 /// A bundle's entries, by their names under its top directory, with
 /// their text.
+#[cfg(feature = "js")]
 fn bundle_entries(path: &str) -> std::collections::BTreeMap<String, String> {
     let bytes = fs::read(path).unwrap();
     let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(bytes.as_slice()));
@@ -3992,6 +3996,7 @@ fn bundle_entries(path: &str) -> std::collections::BTreeMap<String, String> {
     out
 }
 
+#[cfg(feature = "js")]
 #[test]
 fn bundle_what_was_built() {
     if Command::new("git").arg("--version").output().is_err() {
