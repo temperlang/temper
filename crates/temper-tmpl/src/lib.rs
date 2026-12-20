@@ -132,10 +132,10 @@ pub fn spell_version(text: &str, spelling: version::Spelling) -> String {
     };
     let build = match v.build.is_empty() {
         true => String::new(),
-        false => format!("+{}", v.build.join(".")),
+        false => format!("+{}", temper_semver::Dotted(&v.build)),
     };
     let numbers = format!("{}.{}.{}", v.major, v.minor, v.patch);
-    let pre = v.pre.join(".");
+    let pre = temper_semver::Dotted(&v.pre).to_string();
     let without_build = match pre.is_empty() {
         true => numbers.clone(),
         false => format!("{numbers}-{pre}"),
@@ -151,11 +151,11 @@ pub fn spell_version(text: &str, spelling: version::Spelling) -> String {
         S::Go => format!("v{without_build}{build}"),
         S::Python => format!("{numbers}.dev0"),
         S::LuaRocks | S::Rockspec => {
-            let sorts_first = ["alpha", "beta", "pre", "rc"].contains(&v.pre[0].as_str());
+            let sorts_first = ["alpha", "beta", "pre", "rc"].contains(&v.pre[0].as_ref());
             let mut lua = numbers;
             let mut after_word = false;
             let words = (!sorts_first).then_some("pre").into_iter();
-            for id in words.chain(v.pre.iter().map(String::as_str)) {
+            for id in words.chain(v.pre.iter().map(AsRef::as_ref)) {
                 // LuaRocks reads a word right after a word in the place
                 // of the first, so a 0 keeps both.
                 if after_word && id.starts_with(|c: char| c.is_ascii_alphabetic()) {
