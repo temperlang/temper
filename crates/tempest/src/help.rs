@@ -198,7 +198,7 @@ pub fn command(name: &str) -> Option<String> {
              \x20           Where to write the bundles. Defaults to the current\n\
              \x20           directory.\n\
              {PROD}\
-             {LOGFORMAT}{STD}"
+             {LOGFORMAT}{STD}{TIMINGS}"
         ),
         "test" => format!(
             "usage: temper test [OPTION]... [DIR]\n\
