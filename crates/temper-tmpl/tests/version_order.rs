@@ -62,6 +62,7 @@ fn library_spelled(spelling: Spelling) -> Vec<String> {
         "1.0.3-0.3.7",
         "1.0.3",
         "1.1.0-beta",
+        "1.1.0-beta.x",
         "1.1.0-rc.1",
         "1.1.0",
         "2.0.0-x-y",
@@ -73,6 +74,12 @@ fn library_spelled(spelling: Spelling) -> Vec<String> {
     match spelling {
         // A dash in an identifier would read as the revision's.
         Spelling::Rockspec => spelled.filter(|v| !v.contains("x-y")).collect(),
+        // Pre-releases outside Temper's stages are all `.dev0`, equal.
+        Spelling::Python => {
+            let mut all: Vec<String> = spelled.collect();
+            all.dedup();
+            all
+        }
         _ => spelled.collect(),
     }
 }

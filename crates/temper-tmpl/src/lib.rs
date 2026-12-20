@@ -111,7 +111,7 @@ pub fn version_or_default(version: &str) -> &str {
 ///
 /// | SemVer | Python (PEP 440) | LuaRocks |
 /// | --- | --- | --- |
-/// | `1.0.2-wip` | `1.0.2.dev0` | `1.0.2.pre.wip` |
+/// | `1.0.2-wip` | `1.0.2.dev0` | `1.0.2.pre.0.wip` |
 /// | `1.0.2-beta` | `1.0.2.dev0` | `1.0.2.beta` |
 /// | `1.0.2-0.3.7` | `1.0.2.dev0` | `1.0.2.pre.0.3.7` |
 ///
@@ -120,6 +120,8 @@ pub fn version_or_default(version: &str) -> &str {
 /// a word it doesn't know, and a number, after a release, so `pre`,
 /// which it sorts before one, comes first, unless the first identifier
 /// is already one of its words that do (`alpha`, `beta`, `pre`, `rc`).
+/// It reads a word right after another in the first's place, so a `0`
+/// goes between them.
 /// Build identifiers (`+…`) stay in SemVer's and Go's spellings and are
 /// left out of the others, which can't hold them. Text that isn't a
 /// semantic version is as it is.
@@ -150,10 +152,19 @@ pub fn spell_version(text: &str, spelling: version::Spelling) -> String {
         S::Python => format!("{numbers}.dev0"),
         S::LuaRocks | S::Rockspec => {
             let sorts_first = ["alpha", "beta", "pre", "rc"].contains(&v.pre[0].as_str());
-            let lua = match sorts_first {
-                true => format!("{numbers}.{pre}"),
-                false => format!("{numbers}.pre.{pre}"),
-            };
+            let mut lua = numbers;
+            let mut after_word = false;
+            let words = (!sorts_first).then_some("pre").into_iter();
+            for id in words.chain(v.pre.iter().map(String::as_str)) {
+                // LuaRocks reads a word right after a word in the place
+                // of the first, so a 0 keeps both.
+                if after_word && id.starts_with(|c: char| c.is_ascii_alphabetic()) {
+                    lua.push_str(".0");
+                }
+                lua.push('.');
+                lua.push_str(id);
+                after_word = id.ends_with(|c: char| c.is_ascii_alphabetic());
+            }
             match spelling {
                 S::Rockspec => format!("{lua}-1"),
                 _ => lua,
@@ -453,8 +464,8 @@ mod tests {
                     "1.0.2-wip",
                     "v1.0.2-wip",
                     "1.0.2.dev0",
-                    "1.0.2.pre.wip",
-                    "1.0.2.pre.wip-1",
+                    "1.0.2.pre.0.wip",
+                    "1.0.2.pre.0.wip-1",
                     "1.0.2",
                 ],
             ),

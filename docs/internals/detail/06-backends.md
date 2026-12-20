@@ -309,7 +309,7 @@ but Maven, though not always among themselves:
 
 | SemVer: npm, Cargo, NuGet, Maven, C++ | Python (PEP 440) | LuaRocks |
 | --- | --- | --- |
-| `1.0.2-wip` | `1.0.2.dev0` | `1.0.2.pre.wip` |
+| `1.0.2-wip` | `1.0.2.dev0` | `1.0.2.pre.0.wip` |
 | `1.0.2-beta` | `1.0.2.dev0` | `1.0.2.beta` |
 | `1.0.2-0.3.7` | `1.0.2.dev0` | `1.0.2.pre.0.3.7` |
 | `1.0.2+exp.5` | `1.0.2` | `1.0.2` |
@@ -319,7 +319,10 @@ but Maven, though not always among themselves:
   same Python version.
 - **LuaRocks** sorts a word it doesn't know, or a number, after the
   release, so `pre`, which it sorts before one, goes first, unless the
-  first identifier is already `alpha`, `beta`, `pre`, or `rc`.
+  first identifier is already `alpha`, `beta`, `pre`, or `rc`. It
+  reads a word right after another word in the first's place (its
+  `luarocks.core.vers`), so `pre.wip` would be `wip`, after the
+  release; a `0` between them keeps both.
 - **Maven** takes the text as it is, and sorts a qualifier it doesn't
   know, as `wip`, after the release; Maven ranges and "latest" see
   `1.0.2-wip` as newer than `1.0.2`.

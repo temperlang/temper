@@ -61,7 +61,7 @@ registry, know which later versions it will refuse. Anything that asks
 | Registry | `1.0.2-wip` is published as | then another pre-release, `1.0.2-x` | then the same with only build identifiers changed, `1.0.2-wip+b.8` |
 |---|---|---|---|
 | **PyPI** (Python) | `1.0.2.dev0` | **refused**: also `1.0.2.dev0` | **refused**: also `1.0.2.dev0` |
-| **LuaRocks** | `1.0.2.pre.wip-1` | `1.0.2.pre.x-1`, a different version | **refused**: also `1.0.2.pre.wip-1`, unless forced, which replaces the first for everyone |
+| **LuaRocks** | `1.0.2.pre.0.wip-1` | `1.0.2.pre.0.x-1`, a different version | **refused**: also `1.0.2.pre.0.wip-1`, unless forced, which replaces the first for everyone |
 | **npm, crates.io, NuGet, Maven** | `1.0.2-wip` | `1.0.2-x`, a different version | expect it **refused**: SemVer gives build identifiers no weight, so registries treat it as the same version |
 
 - **PyPI never takes the same file name again,** even after the first
