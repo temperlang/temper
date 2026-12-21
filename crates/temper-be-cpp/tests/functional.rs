@@ -2408,7 +2408,7 @@ fn net_client_from_host() {
 /// The lines `tests/expected.cpp` prints, the same as with `std::expected`
 /// (checked against it while the runtime still used it from C++23).
 const EXPECTED_LINES: &[&str] = &[
-    "value 1 1 1 1 1",
+    "value 1 1 1 1",
     "error 0 z 7",
     "value() threw for z",
     "wider 0 missing (key: q) 1",
@@ -2594,7 +2594,7 @@ fn expected_mixed() {
                 "own 3 -1 -1",
                 "to -5 -2 3 6 7 -8",
                 "back -5 9 -2 -5",
-                "bool 10 10 10",
+                "bool 10 10 10 10",
                 "member copied unnamed 2",
                 "member moved unnamed 1 2",
                 "member moved back unnamed 1 3",

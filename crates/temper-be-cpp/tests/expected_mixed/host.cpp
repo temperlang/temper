@@ -135,15 +135,24 @@ static void members() {
     std::cout << "back " << back.error() << " " << *nine << " " << deduced.error() << " "
               << to.error() << "\n";
 
-    // A `bool` value, copy-initialized or by `to_std`, never through
-    // `explicit operator bool`, which std's constructor would take given
-    // `std::expected<bool, int32_t>(flag)`.
-    core::Expected<bool, int32_t> flag = false;
+    // A `bool` value, by `=`, by std's constructor, or by `to_std`: there's
+    // no conversion to `bool`, which std's constructor would take as the
+    // value given `std::expected<bool, int32_t> direct(flag)`.
+    using Flag = core::Expected<bool, int32_t>;
+    static_assert(!std::is_constructible<bool, Flag>::value, "no bool from Expected<bool>");
+    static_assert(!std::is_convertible<Flag, bool>::value, "no implicit bool either");
+    static_assert(!std::is_constructible<bool, Int>::value, "no bool from Expected<int32_t>");
+    static_assert(
+        !std::is_constructible<bool, core::Expected<void, int32_t>>::value,
+        "no bool from Expected<void>");
+    Flag flag = false;
     std::expected<bool, int32_t> stdFlag = flag;
+    std::expected<bool, int32_t> directFlag(flag);
     auto toStdFlag = core::to_std(flag);
-    core::Expected<bool, int32_t> flagBack(stdFlag);
-    std::cout << "bool " << stdFlag.has_value() << *stdFlag << " " << toStdFlag.has_value()
-              << *toStdFlag << " " << flagBack.has_value() << *flagBack << "\n";
+    Flag flagBack(stdFlag);
+    std::cout << "bool " << stdFlag.has_value() << *stdFlag << " " << directFlag.has_value()
+              << *directFlag << " " << toStdFlag.has_value() << *toStdFlag << " "
+              << flagBack.has_value() << *flagBack << "\n";
 
     // Copies and moves, by their use counts.
     using Named = std::expected<std::string, std::shared_ptr<std::string>>;

@@ -9,6 +9,7 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <type_traits>
 #include <utility>
 
 namespace core = temper::core;
@@ -92,7 +93,11 @@ namespace {
     void values() {
         core::Expected<int, std::shared_ptr<Missing>> one = find("a");
         core::Expected<int, std::shared_ptr<Missing>> none = find("z");
-        std::cout << "value " << one.has_value() << " " << static_cast<bool>(one) << " " << *one
+        static_assert(!std::is_constructible<bool, decltype(one)>::value, "no bool conversion");
+        static_assert(
+            !std::is_constructible<bool, core::Expected<bool, std::shared_ptr<Missing>>>::value,
+            "no bool conversion, even with a bool value");
+        std::cout << "value " << one.has_value() << " " << *one
                   << " " << one.value() << " " << one.value_or(7) << "\n";
         std::cout << "error " << none.has_value() << " " << none.error()->key << " "
                   << none.value_or(7) << "\n";

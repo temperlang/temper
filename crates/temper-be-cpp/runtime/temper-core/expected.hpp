@@ -6,11 +6,13 @@
 //
 // - `Expected<T, E>` (and `Expected<void, E>`), made from a value that
 //   converts to `T`, or from an `Unexpected<G>` whose error converts to
-//   `E`; copied, moved, and assigned; `has_value()` and `explicit
-//   operator bool`; `value()`, which throws `BadExpectedAccess<E>` (C++23's
-//   `std::bad_expected_access<E>`) where there's none; `*` and `->`, which
-//   don't check, as std's don't; `error()`, only where there's no value;
-//   and `value_or(default)`.
+//   `E`; copied, moved, and assigned; `has_value()`; `value()`, which
+//   throws `BadExpectedAccess<E>` (C++23's `std::bad_expected_access<E>`)
+//   where there's none; `*` and `->`, which don't check, as std's don't;
+//   `error()`, only where there's no value; and `value_or(default)`.
+// - No conversion to `bool`, which std's has: `std::expected<bool, E>
+//   s(result)` would take it as the value, and `if (result)` is easily
+//   misread where the value is a `bool`. Test with `has_value()`.
 // - `Unexpected<E>`, a failure on its way into an `Expected`, and
 //   `unexpected(e)`, which makes one, as C++17's deduction makes
 //   `std::unexpected(e)`.
@@ -29,10 +31,7 @@
 // unit, at every standard, so the class has no `#if`. Where
 // `std::expected` exists (`__cpp_lib_expected`, as in C++23),
 // `to_std(result)` and `from_std(result)` spell the same conversions out,
-// deducing the types. A `bool` value converts only by copy-initializing
-// (`std::expected<bool, E> s = result;`) or `to_std`: std's own
-// constructor takes `std::expected<bool, E>(result)` as a value, made by
-// `explicit operator bool`.
+// deducing the types.
 
 #include <cstdlib>
 #include <exception>
@@ -329,10 +328,6 @@ namespace temper {
                 return has_;
             }
 
-            explicit operator bool() const noexcept {
-                return has_;
-            }
-
             T& value() & {
                 if (!has_) {
                     expected_detail::bad_access(error_);
@@ -514,10 +509,6 @@ namespace temper {
             }
 
             bool has_value() const noexcept {
-                return has_;
-            }
-
-            explicit operator bool() const noexcept {
                 return has_;
             }
 

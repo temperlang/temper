@@ -46,7 +46,7 @@ namespace {
             return core::unexpected(found.error());
         }
         auto sign = lib::sign(text);
-        if (!sign) {
+        if (!sign.has_value()) {
             return core::unexpected(sign.error());
         }
         return *found + *sign;

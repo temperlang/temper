@@ -121,7 +121,7 @@ namespace temper {
                 }
             }();
             // A step that fails, or ends, leaves it done.
-            if (!result || (*result)->is_done()) {
+            if (!result.has_value() || (*result)->is_done()) {
                 generator->done = true;
             }
             return result;

@@ -156,9 +156,9 @@ temper::core::Expected<int32_t, std::shared_ptr<NotFound>> back(std::move(found)
 auto again = temper::core::to_std(back); // std::expected, deduced
 ```
 
-A `bool` value converts by `=` or `to_std`, not by
-`std::expected<bool, E>(result)`, which std takes as a value made by
-`explicit operator bool`.
+Unlike `std::expected`, it has no conversion to `bool`, so test it
+with `has_value()`: with one, `std::expected<bool, E> s(result)` would
+take it as the value.
 
 When a program built by `temper run -b cpp` panics or lets an error
 reach its top level, it prints a stack trace of the generated
