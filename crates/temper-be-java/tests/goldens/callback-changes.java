@@ -21,6 +21,7 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
+import temper.core.LateInit;
 import temper.core.Nullable;
 
 public final class CallbackChangesGlobal {
@@ -41,6 +42,9 @@ public final class CallbackChangesGlobal {
     static final List<String> jw;
     static final List<Integer> nest;
     static Generator<String> current;
+    static String spoken;
+    static List<String> spokenList;
+    static Wrapped wrapped;
     static final List<Integer> t;
     static final List<Integer> u;
     static final List<Integer> s;
@@ -133,6 +137,37 @@ public final class CallbackChangesGlobal {
         } else {
             return Core.listGet(got, 0);
         }
+    }
+
+    static String keptText(String s, Hook cb) {
+        cb.apply();
+        return s;
+    }
+
+    static int keptLength(List<String> ls, Hook cb) {
+        cb.apply();
+        return ls.size();
+    }
+
+    static String fromLocal() {
+        class MineCell {
+            @LateInit String value;
+        }
+        final MineCell mine = new MineCell();
+        mine.value = showWords(words(2));
+        Hook fn = () -> {
+            mine.value = "p";
+        };
+        String a = keptText(mine.value, fn);
+        Hook fn2 = () -> {
+            mine.value = "q";
+        };
+        String b = new Keeper().keep(mine.value, fn2);
+        Hook fn3 = () -> {
+            mine.value = "r";
+        };
+        Kept c = new Kept(mine.value, fn3);
+        return a + " " + b + " " + c.s + " " + mine.value;
     }
 
     static {
@@ -322,28 +357,44 @@ public final class CallbackChangesGlobal {
         String firstStep = stepped(current);
         String lastStep = stepped(current);
         console.log("generator reassigning " + firstStep + " " + lastStep + " " + stepped(current));
+        spoken = showWords(words(3));
+        spokenList = List.copyOf(words(3));
+        wrapped = new Wrapped(showWords(words(2)));
+        Hook fn16 = () -> {
+            spoken = "x";
+        };
+        String fromModule = keptText(spoken, fn16);
+        Hook fn17 = () -> {
+            spokenList = List.<String>of();
+        };
+        int fromModuleList = keptLength(spokenList, fn17);
+        Hook fn18 = () -> {
+            wrapped = new Wrapped("y");
+        };
+        String fromField = keptText(wrapped.s, fn18);
+        console.log("arguments " + fromModule + " " + fromModuleList + " " + fromField + " " + fromLocal() + " " + spoken);
         t = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        Comparator<Integer> fn16 = (a, z2) -> {
+        Comparator<Integer> fn19 = (a, z2) -> {
             Core.listSet(t, 0, 99);
             return a - z2;
         };
-        Core.listSortInt(t, fn16::compare);
+        Core.listSortInt(t, fn19::compare);
         u = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        Comparator<Integer> fn17 = (a, z2) -> {
+        Comparator<Integer> fn20 = (a, z2) -> {
             int last = Core.listRemoveLast(u);
             u.add(last + 10);
             return a - z2;
         };
-        Core.listSortInt(u, fn17::compare);
+        Core.listSortInt(u, fn20::compare);
         console.log("same length " + show(t) + " " + show(u));
         s = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        Comparator<Integer> fn18 = (a, z2) -> {
+        Comparator<Integer> fn21 = (a, z2) -> {
             if (s.size() < 40) {
                 s.add(0);
             }
             return a - z2;
         };
-        Core.listSortInt(s, fn18::compare);
+        Core.listSortInt(s, fn21::compare);
         console.log("sorted " + s.size());
     }
 }

@@ -158,6 +158,75 @@ public static class FunctionsGlobal
         }
     }
 
+    /// <returns><c>int IntOp(int x)</c></returns>
+    internal static IntOp Parity(int limit)
+    {
+        int calls = 0;
+        bool isEven(int n)
+        {
+            calls = calls + 1;
+            if (n == 0)
+            {
+                return true;
+            }
+            else
+            {
+                return isOdd(n - 1);
+            }
+        }
+        bool isOdd(int n2)
+        {
+            if (n2 != 0)
+            {
+                return isEven(n2 - 1);
+            }
+            else
+            {
+                return false;
+            }
+        }
+        int fn3(int n3)
+        {
+            if (n3 <= limit && isEven(n3))
+            {
+                return calls;
+            }
+            else
+            {
+                return -calls;
+            }
+        }
+        return fn3;
+    }
+
+    /// <returns><c>int Counter()</c></returns>
+    internal static Counter Escaping(int seed)
+    {
+        int v = seed;
+        Counter ping(int n)
+        {
+            if (n <= 0)
+            {
+                int fn2()
+                {
+                    v = v + 1;
+                    return pong(v);
+                }
+                return fn2;
+            }
+            else
+            {
+                return ping(n - 1);
+            }
+        }
+        int pong(int k)
+        {
+            v = v + 1;
+            return k * 2;
+        }
+        return ping(3);
+    }
+
     internal static bool StringIsPalindrome(string s)
     {
         int i = 0;
@@ -795,6 +864,12 @@ public static class FunctionsGlobal
         Drive(5, fn8);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"sum {SumFrom(ns, 4)} doubles {Doubles("bookkeeper")}"));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"climb {Climb(0)} {Climb(1)}"));
+        IntOp even = Parity(10);
+        Counter esc = Escaping(4);
+        esc();
+        Counter step = new Countdown(9).Stepper();
+        step();
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"escaped {even(4)} {even(3)} {esc()} {step()}"));
         Gate gate = new Gate();
         console.Log("gate " + (gate.Allows(0) ? "true" : "false") + " " + gate.Passed(4).ToString(CultureInfo.InvariantCulture));
         gate.Check = (int x) => x - 1;

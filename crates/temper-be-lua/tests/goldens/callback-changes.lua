@@ -30,6 +30,12 @@ local jw
 local nest
 ---@type temper.Generator
 local current
+---@type string
+local spoken
+---@type string[]
+local spokenList
+---@type callback-changes.Wrapped
+local wrapped
 ---@type integer[]
 local t
 ---@type integer[]
@@ -111,6 +117,90 @@ local function stepped(g)
   else
     return temper.listed_get(got, 0)
   end
+end
+
+---@alias callback-changes.Hook fun()
+
+---@param s string
+---@param cb callback-changes.Hook
+---@return string
+local function keptText(s, cb)
+  cb()
+  return s
+end
+
+---@param ls string[]
+---@param cb callback-changes.Hook
+---@return integer
+local function keptLength(ls, cb)
+  cb()
+  return temper.listed_length(ls)
+end
+
+---@class callback-changes.Keeper
+---@field keep fun(self: callback-changes.Keeper, s: string, cb: callback-changes.Hook): string
+
+---@class callback-changes.Keeper.type: temper.Type
+---@operator call: callback-changes.Keeper
+local Keeper = temper.type("callback-changes.Keeper")
+
+---@param this callback-changes.Keeper
+function Keeper.constructor(this)
+end
+
+---@param this callback-changes.Keeper
+---@param s string
+---@param cb callback-changes.Hook
+---@return string
+function Keeper.methods.keep(this, s, cb)
+  cb()
+  return s
+end
+
+---@class callback-changes.Kept
+---@field s string
+
+---@class callback-changes.Kept.type: temper.Type
+---@operator call: callback-changes.Kept
+local Kept = temper.type("callback-changes.Kept")
+
+---@param this callback-changes.Kept
+---@param s string
+---@param cb callback-changes.Hook
+function Kept.constructor(this, s, cb)
+  cb()
+  this.s = s
+end
+
+---@class callback-changes.Wrapped
+---@field s string
+
+---@class callback-changes.Wrapped.type: temper.Type
+---@operator call: callback-changes.Wrapped
+local Wrapped = temper.type("callback-changes.Wrapped")
+
+---@param this callback-changes.Wrapped
+---@param s string
+function Wrapped.constructor(this, s)
+  this.s = s
+end
+
+---@return string
+local function fromLocal()
+  local mine = showWords(words(2))
+  local function fn()
+    mine = "p"
+  end
+  local a = keptText(mine, fn)
+  local function fn2()
+    mine = "q"
+  end
+  local b = Keeper():keep(mine, fn2)
+  local function fn3()
+    mine = "r"
+  end
+  local c = Kept(mine, fn3)
+  return a .. " " .. b .. " " .. c.s .. " " .. mine
 end
 
 local b = temper.list_tolistbuilder({ 1, 2 })
@@ -319,43 +409,65 @@ current = generated(temper.adapt_generator_fn(fn15))
 local firstStep = stepped(current)
 local lastStep = stepped(current)
 temper.log("generator reassigning " .. firstStep .. " " .. lastStep .. " " .. stepped(current))
+spoken = showWords(words(3))
+spokenList = temper.listbuilder_tolist(words(3))
+wrapped = Wrapped(showWords(words(2)))
+
+local function fn16()
+  spoken = "x"
+end
+
+local fromModule = keptText(spoken, fn16)
+
+local function fn17()
+  spokenList = {}
+end
+
+local fromModuleList = keptLength(spokenList, fn17)
+
+local function fn18()
+  wrapped = Wrapped("y")
+end
+
+local fromField = keptText(wrapped.s, fn18)
+temper.log("arguments " .. fromModule .. " " .. fromModuleList .. " " .. fromField .. " " .. fromLocal() .. " " .. spoken)
 t = temper.list_tolistbuilder({ 3, 1, 2 })
 
 ---@param a integer
 ---@param z integer
 ---@return integer
-local function fn16(a, z)
+local function fn19(a, z)
   temper.listbuilder_set(t, 0, 99)
   return temper.int32_sub(a, z)
 end
 
-temper.listbuilder_sort(t, fn16)
+temper.listbuilder_sort(t, fn19)
 u = temper.list_tolistbuilder({ 3, 1, 2 })
 
 ---@param a integer
 ---@param z integer
 ---@return integer
-local function fn17(a, z)
+local function fn20(a, z)
   local last = temper.listbuilder_removelast(u)
   temper.listbuilder_add(u, temper.int32_add(last, 10))
   return temper.int32_sub(a, z)
 end
 
-temper.listbuilder_sort(u, fn17)
+temper.listbuilder_sort(u, fn20)
 temper.log("same length " .. show(t) .. " " .. show(u))
 s = temper.list_tolistbuilder({ 3, 1, 2 })
 
 ---@param a integer
 ---@param z integer
 ---@return integer
-local function fn18(a, z)
+local function fn21(a, z)
   if temper.listbuilder_length(s) < 40 then
     temper.listbuilder_add(s, 0)
   end
   return temper.int32_sub(a, z)
 end
 
-temper.listbuilder_sort(s, fn18)
+temper.listbuilder_sort(s, fn21)
 temper.log("sorted " .. temper.listbuilder_length(s))
 
 return {}

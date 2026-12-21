@@ -194,6 +194,7 @@ patches that made them (other docs cite these numbers):
 | C++ | 0022 | Skip `List::make`'s `reserve` for Booleans, so g++'s false `-Warray-bounds` at -O3 in `vector<bool>` doesn't fail `-Werror` builds |
 | C++ | 0023 | `DenseBitVector` (std's `BitVector` now), as core's Temper body: `get` past the end is false, and `set` past it grows the vector for a true bit, where both bubbled (the regex engine's `ctype`) |
 | C++ | 0028 | A list builder's `splice` of its own values copies them first, where inserting a vector into itself was undefined |
+| C++ | 0038 | `List::items`, a list's items for a range-for in host code, which keeps a list a call returns alive for the loop |
 | C# | 0009 | Run async steps one at a time on one thread, and hold top-level code in a turn |
 | C# | 0014 | Let host code swap the runner, block on a promise only where that can't deadlock, and resume after an await outside any turn |
 | C# | 0029 | A list builder's `splice` of its own values copies them first, where it put back what was left after removing |

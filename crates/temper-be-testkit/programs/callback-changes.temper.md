@@ -189,6 +189,39 @@ the new one done):
     let lastStep = stepped(current);
     console.log("generator reassigning ${firstStep} ${lastStep} ${stepped(current)}");
 
+An argument read from a variable is the variable's value when the call
+begins, even where the callee, through a callback, reassigns it: a
+module `var`, a field of the object one holds, and a local `var` that a
+function literal assigns, given to a function, a method, and a
+constructor (C++ once passed a reference to the variable's storage, so
+the callee saw the new value, or the freed object a field was of):
+
+    @fun interface Hook(): Void;
+    let keptText(s: String, cb: Hook): String { cb(); s }
+    let keptLength(ls: Listed<String>, cb: Hook): Int { cb(); ls.length }
+    class Keeper() {
+      public keep(s: String, cb: Hook): String { cb(); s }
+    }
+    class Kept {
+      public s: String;
+      public constructor(s: String, cb: Hook) { cb(); this.s = s; }
+    }
+    class Wrapped(public s: String) {}
+    var spoken = showWords(words(3));
+    var spokenList = words(3).toList();
+    var wrapped = new Wrapped(showWords(words(2)));
+    let fromModule = keptText(spoken) { (): Void => spoken = "x"; };
+    let fromModuleList = keptLength(spokenList) { (): Void => spokenList = []; };
+    let fromField = keptText(wrapped.s) { (): Void => wrapped = new Wrapped("y"); };
+    let fromLocal(): String {
+      var mine = showWords(words(2));
+      let a = keptText(mine) { (): Void => mine = "p"; };
+      let b = new Keeper().keep(mine) { (): Void => mine = "q"; };
+      let c = new Kept(mine, fn (): Void { mine = "r"; });
+      "${a} ${b} ${c.s} ${mine}"
+    }
+    console.log("arguments ${fromModule} ${fromModuleList} ${fromField} ${fromLocal()} ${spoken}");
+
 A map has no walks while it's built: `forEach` and `toListWith` are a
 `Map`'s, which nothing changes, so a `MapBuilder` is walked as its
 `toList()` or `toMap()` gives it.
@@ -246,6 +279,7 @@ join growing words w0,w1,x2,x3
 nested 121020100,121020100,121020100,121020100,121020100 1,2,10,20,100
 type parameters 6 3
 generator reassigning first done w0
+arguments w0,w1,w2 3 w0,w1 w0,w1 p q r x
 ```
 
 ```log

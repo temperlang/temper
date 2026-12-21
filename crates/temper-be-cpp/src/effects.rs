@@ -290,9 +290,9 @@ impl Effects {
 
 /// The expressions that hold some of their own operands in temporaries,
 /// for C++'s order of evaluation, or may: two operands whose order shows,
-/// a nullable equality's operand that isn't a local, or a field passed
-/// to a function of the program's, which could change while it runs. A
-/// superset, for `temper_tmpl::spill::spill_with`, which makes a choice's
+/// a nullable equality's operand that isn't a local, or a field, a
+/// cell, or a module `var` passed to a function of the program's, which
+/// could change while it runs. A superset, for `temper_tmpl::spill::spill_with`, which makes a choice's
 /// part or a loop's condition holding one statements, where temporaries
 /// can go. Choices run their parts in order, so aren't among them.
 pub fn needing_temporaries(p: &Program, effects: &Effects, names: &NameMap) -> HashSet<NodeId> {
@@ -310,7 +310,7 @@ pub fn needing_temporaries(p: &Program, effects: &Effects, names: &NameMap) -> H
     for module in &p.modules {
         for root in module.roots() {
             walk(p, root, &mut |n| {
-                if needs_temporaries(p, &each, n) {
+                if needs_temporaries(p, effects, &each, n) {
                     found.insert(n);
                 }
             });
@@ -321,11 +321,25 @@ pub fn needing_temporaries(p: &Program, effects: &Effects, names: &NameMap) -> H
 
 /// Whether `n` may hold some of its own operands in temporaries
 /// ([`needing_temporaries`]).
-fn needs_temporaries(p: &Program, effects: &Subtrees<Effect>, n: NodeId) -> bool {
+fn needs_temporaries(p: &Program, effects: &Effects, each: &Subtrees<Effect>, n: NodeId) -> bool {
     let operands: Vec<NodeId> = (p.nodes.kids(n).iter().copied())
         .filter(|&k| p.nodes.kind(k).family() == Family::Expr)
         .collect();
-    let field = |k: &NodeId| matches!(p.nodes.get(*k), Node::GetField { .. });
+    // Storage a call could assign, which the translator copies first
+    // when it's passed by reference (its `unstable`): a field, a cell,
+    // or a module `var` that code writes.
+    let assignable = |k: &NodeId| {
+        let mut at = *k;
+        while let Node::Upcast { value } = p.nodes.get(at) {
+            at = value;
+        }
+        match p.nodes.get(at) {
+            Node::GetField { .. } => true,
+            Node::Local { local } => effects.cells.contains(&local),
+            Node::GetModuleLet { target } => effects.mutable.contains(&target),
+            _ => false,
+        }
+    };
     let named = match p.nodes.get(n) {
         Node::And { .. }
         | Node::Or { .. }
@@ -340,17 +354,17 @@ fn needs_temporaries(p: &Program, effects: &Subtrees<Effect>, n: NodeId) -> bool
                 .any(|&k| !matches!(p.nodes.get(k), Node::Local { .. }));
         }
         Node::CallFunction { callee: d, .. } | Node::New { ctor: d, .. } if !is_external(p, d) => {
-            operands.iter().any(field)
+            operands.iter().any(assignable)
         }
         // Past the receiver.
         Node::CallMethod { method, .. } if !is_external(p, method) => {
-            operands.iter().skip(1).any(field)
+            operands.iter().skip(1).any(assignable)
         }
         _ => false,
     };
     if named {
         return true;
     }
-    let each: Vec<Effect> = operands.iter().map(|&k| effects.of(k)).collect();
-    (0..each.len()).any(|i| each[i + 1..].iter().any(|&j| each[i].conflicts(j)))
+    let found: Vec<Effect> = operands.iter().map(|&k| each.of(k)).collect();
+    (0..found.len()).any(|i| found[i + 1..].iter().any(|&j| found[i].conflicts(j)))
 }

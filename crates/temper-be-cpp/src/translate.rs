@@ -2646,24 +2646,41 @@ impl<'a> Translator<'a> {
     }
 
     /// Whether an argument for a `const &` parameter could change while
-    /// the call runs: a field the call might assign, or one of an object
-    /// a field holds, which C++ would refer to, not copy. Kotlin's passes
-    /// it so (`this_->replace(this_->box->item)`), and the callee sees
-    /// another object, or one freed, if it assigns the field; this names
-    /// such an argument first, which copies the `shared_ptr`.
+    /// the call runs: storage the call might assign, which C++ would
+    /// refer to, not copy: a `var` field, a module `var` read in place (not
+    /// through the lock's copy), or a cell, a local that a function
+    /// literal assigns; or a field of an object one of those holds.
+    /// Kotlin's passes it so (`this_->replace(this_->box->item)`), and the
+    /// callee sees another object, or one freed, if it assigns the
+    /// storage; this names such an argument first, which copies the
+    /// `shared_ptr`.
     fn unstable(&self, id: NodeId) -> bool {
         let p = self.p;
-        fn changes(p: &Program, id: NodeId) -> bool {
-            match p.nodes.get(id) {
-                Node::GetField { field, object } => {
-                    p.decls.get(field).facts.contains(Facts::VAR) || changes(p, object)
+        let mut at = id;
+        let changes = loop {
+            match p.nodes.get(at) {
+                Node::GetField { field, .. } if p.decls.get(field).facts.contains(Facts::VAR) => {
+                    break true;
                 }
-                _ => false,
+                // A conversion that's no call in C++ is the value it
+                // converts.
+                Node::GetField { object: next, .. } | Node::Upcast { value: next } => at = next,
+                Node::Local { local } => break self.is_cell(local),
+                Node::GetModuleLet { target } => break self.module_in_place(target),
+                _ => break false,
             }
-        }
-        matches!(p.nodes.get(id), Node::GetField { .. })
-            && self.ty(p.nodes.ty(id)).is_ok_and(|t| self.indirect(&t))
-            && changes(p, id)
+        };
+        changes && self.ty(p.nodes.ty(id)).is_ok_and(|t| self.indirect(&t))
+    }
+
+    /// Whether a read of a module `let` here refers to its storage, which
+    /// code may assign, rather than a copy: a `var` that functions or
+    /// function literals write, read outside [`read_module`]'s lock.
+    ///
+    /// [`read_module`]: Self::read_module
+    fn module_in_place(&self, target: DeclId) -> bool {
+        let shared_copy = self.in_function && !self.locked && self.shared.contains(&target);
+        self.whole.effects.mutable.contains(&target) && !shared_copy
     }
 
     /// Arguments of a function or constructor of the program's, as

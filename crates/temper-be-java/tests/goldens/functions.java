@@ -179,6 +179,71 @@ public final class FunctionsGlobal {
         }
     }
 
+    static IntOp parity(int limit) {
+        class CallsCell {
+            int value;
+        }
+        final CallsCell calls = new CallsCell();
+        calls.value = 0;
+        class IsEvenGroup {
+            boolean isEven(int n) {
+                calls.value = calls.value + 1;
+                if (n == 0) {
+                    return true;
+                } else {
+                    return isOdd(n - 1);
+                }
+            }
+
+            boolean isOdd(int n2) {
+                if (n2 != 0) {
+                    return isEven(n2 - 1);
+                } else {
+                    return false;
+                }
+            }
+        }
+        IsEvenGroup isEvenGroup = new IsEvenGroup();
+        IntPredicate isEven = isEvenGroup::isEven;
+        IntOp fn3 = n3 -> {
+            if (n3 <= limit && isEven.test(n3)) {
+                return calls.value;
+            } else {
+                return -calls.value;
+            }
+        };
+        return fn3;
+    }
+
+    static Counter escaping(int seed) {
+        class VCell {
+            int value;
+        }
+        final VCell v = new VCell();
+        v.value = seed;
+        class PingGroup {
+            Counter ping(int n) {
+                if (n <= 0) {
+                    Counter fn2 = () -> {
+                        v.value = v.value + 1;
+                        return pong(v.value);
+                    };
+                    return fn2;
+                } else {
+                    return ping(n - 1);
+                }
+            }
+
+            int pong(int k) {
+                v.value = v.value + 1;
+                return k * 2;
+            }
+        }
+        PingGroup pingGroup = new PingGroup();
+        IntFunction<Counter> ping = pingGroup::ping;
+        return ping.apply(3);
+    }
+
     static boolean stringIsPalindrome(String s) {
         int i = 0;
         int j = s.length();
@@ -745,6 +810,12 @@ public final class FunctionsGlobal {
         drive(5, fn8);
         console.log("sum " + sumFrom(ns, 4) + " doubles " + doubles("bookkeeper"));
         console.log("climb " + climb(0) + " " + climb(1));
+        IntOp even = parity(10);
+        Counter esc = escaping(4);
+        esc.apply();
+        Counter step = new Countdown(9).stepper();
+        step.apply();
+        console.log("escaped " + even.apply(4) + " " + even.apply(3) + " " + esc.apply() + " " + step.apply());
         Gate gate = new Gate();
         console.log("gate " + gate.allows(0) + " " + gate.passed(4));
         gate.check = x -> x - 1;

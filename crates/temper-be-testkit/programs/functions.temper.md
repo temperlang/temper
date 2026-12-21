@@ -152,6 +152,43 @@ and in one that's a function's.
 climb 5 -1
 ```
 
+Local functions that outlive the call that made them: two that call
+each other, kept by the closure returned; a closure that one of them
+returns, which calls the other; and a method's, kept by its closure;
+each assigning what it captures (C++ once captured them by reference,
+reaching into the dead call's frame, which AddressSanitizer checks).
+
+    let parity(limit: Int): IntOp {
+      var calls = 0;
+      let isEven(n: Int): Boolean { calls += 1; n == 0 || isOdd(n - 1) }
+      let isOdd(n: Int): Boolean { n != 0 && isEven(n - 1) }
+      fn (n: Int): Int { if (n <= limit && isEven(n)) { calls } else { -calls } }
+    }
+    let escaping(seed: Int): Counter {
+      var v = seed;
+      let ping(n: Int): Counter {
+        if (n <= 0) { fn (): Int { v += 1; pong(v) } } else { ping(n - 1) }
+      }
+      let pong(k: Int): Int { v += 1; k * 2 }
+      ping(3)
+    }
+    class Countdown(public var left: Int) {
+      public stepper(): Counter {
+        let down(n: Int): Int { if (n <= 0) { left } else { left -= 1; down(n - 1) } }
+        fn (): Int { down(2) }
+      }
+    }
+    let even = parity(10);
+    let esc = escaping(4);
+    esc();
+    let step = new Countdown(9).stepper();
+    step();
+    console.log("escaped ${even(4)} ${even(3)} ${esc()} ${step()}");
+
+```log
+escaped 3 -5 14 5
+```
+
 A nullable `@fun` value held in a local and called after a null check.
 
     class Gate() {

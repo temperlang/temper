@@ -1,4 +1,5 @@
 use std::sync::{Arc, OnceLock, RwLock};
+use temper_core::ToArcString;
 
 pub(crate) fn init() -> temper_core::Result<()> {
     static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
@@ -283,6 +284,32 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 "generator reassigning {first_step} {last_step} {}",
                 stepped(current())
             );
+            *SPOKEN.write().unwrap() = Some(show_words(words(3)));
+            *SPOKEN_LIST.write().unwrap() = Some(temper_core::ListedTrait::to_list(&words(3)));
+            *WRAPPED.write().unwrap() = Some(Wrapped::new(show_words(words(2))));
+            let from_module = kept_text(
+                spoken(),
+                Arc::new(move || {
+                    *SPOKEN.write().unwrap() = Some(Arc::new("x".to_string()));
+                }),
+            );
+            let from_module_list = kept_length(
+                spoken_list(),
+                Arc::new(move || {
+                    *SPOKEN_LIST.write().unwrap() = Some(Arc::new(vec![]));
+                }),
+            );
+            let from_field = kept_text(
+                wrapped().0.s.clone(),
+                Arc::new(move || {
+                    *WRAPPED.write().unwrap() = Some(Wrapped::new("y"));
+                }),
+            );
+            println!(
+                "arguments {from_module} {from_module_list} {from_field} {} {}",
+                from_local(),
+                spoken()
+            );
             T.set(temper_core::ListedTrait::to_list_builder(
                 &Arc::new(vec![3, 1, 2]),
             ))
@@ -520,6 +547,117 @@ static CURRENT: RwLock<Option<temper_core::SafeGenerator<Arc<String>>>> = RwLock
 
 pub(crate) fn current() -> temper_core::SafeGenerator<Arc<String>> {
     crate::support::initialized(|| CURRENT.read().unwrap().clone())
+}
+
+pub(crate) type Hook = Arc<dyn Fn() + Send + Sync>;
+
+pub(crate) fn kept_text(s: impl ToArcString, cb: Hook) -> Arc<String> {
+    let s = s.to_arc_string();
+    cb();
+    s.clone()
+}
+
+pub(crate) fn kept_length(ls: impl temper_core::ToListed<Arc<String>>, cb: Hook) -> i32 {
+    let ls = ls.to_listed();
+    cb();
+    temper_core::ListedTrait::len(&*ls)
+}
+
+struct KeeperStruct {}
+
+#[derive(Clone)]
+pub(crate) struct Keeper(Arc<KeeperStruct>);
+
+impl Keeper {
+    pub fn new() -> Keeper {
+        Keeper(Arc::new(KeeperStruct {}))
+    }
+
+    pub fn keep(&self, s: impl ToArcString, cb: Hook) -> Arc<String> {
+        let s = s.to_arc_string();
+        cb();
+        s.clone()
+    }
+}
+
+temper_core::impl_any_value_trait!(Keeper, []);
+
+struct KeptStruct {
+    s: Arc<String>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Kept(Arc<KeptStruct>);
+
+impl Kept {
+    pub fn new(s: impl ToArcString, cb: Hook) -> Kept {
+        let s = s.to_arc_string();
+        cb();
+        Kept(Arc::new(KeptStruct { s }))
+    }
+}
+
+temper_core::impl_any_value_trait!(Kept, []);
+
+struct WrappedStruct {
+    s: Arc<String>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Wrapped(Arc<WrappedStruct>);
+
+impl Wrapped {
+    pub fn new(s: impl ToArcString) -> Wrapped {
+        let s = s.to_arc_string();
+        Wrapped(Arc::new(WrappedStruct { s }))
+    }
+}
+
+temper_core::impl_any_value_trait!(Wrapped, []);
+
+static SPOKEN: RwLock<Option<Arc<String>>> = RwLock::new(None);
+
+pub(crate) fn spoken() -> Arc<String> {
+    crate::support::initialized(|| SPOKEN.read().unwrap().clone())
+}
+
+static SPOKEN_LIST: RwLock<Option<temper_core::List<Arc<String>>>> = RwLock::new(None);
+
+pub(crate) fn spoken_list() -> temper_core::List<Arc<String>> {
+    crate::support::initialized(|| SPOKEN_LIST.read().unwrap().clone())
+}
+
+static WRAPPED: RwLock<Option<Wrapped>> = RwLock::new(None);
+
+pub(crate) fn wrapped() -> Wrapped {
+    crate::support::initialized(|| WRAPPED.read().unwrap().clone())
+}
+
+pub(crate) fn from_local() -> Arc<String> {
+    let mine: Arc<RwLock<Arc<String>>> = Arc::new(RwLock::new(show_words(words(2))));
+    let a = kept_text(temper_core::read_locked(&mine), {
+        let mine = mine.clone();
+        Arc::new(move || {
+            *mine.write().unwrap() = Arc::new("p".to_string());
+        })
+    });
+    let b = Keeper::new().keep(temper_core::read_locked(&mine), {
+        let mine = mine.clone();
+        Arc::new(move || {
+            *mine.write().unwrap() = Arc::new("q".to_string());
+        })
+    });
+    let c = Kept::new(temper_core::read_locked(&mine), {
+        let mine = mine.clone();
+        Arc::new(move || {
+            *mine.write().unwrap() = Arc::new("r".to_string());
+        })
+    });
+    Arc::new(format!(
+        "{a} {b} {} {}",
+        c.0.s,
+        temper_core::read_locked(&mine)
+    ))
 }
 
 static T: OnceLock<temper_core::ListBuilder<i32>> = OnceLock::new();

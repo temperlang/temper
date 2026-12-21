@@ -2,8 +2,9 @@
 // for `functional.rs`'s `co_await_interop`: it prints a line per check,
 // which the test compares with what it expects. A C++20 coroutine
 // `co_await`s a generated promise, behind the runtime's guard, and a
-// range-for steps a generated generator (C++14). C++'s runtime is one
-// thread with nothing that blocks, so there's no blocking check.
+// range-for steps a generated generator and walks a list a call returns
+// (C++14). C++'s runtime is one thread with nothing that blocks, so
+// there's no blocking check.
 #include "async-turns/init.hpp"
 #include <cstdio>
 #include <exception>
@@ -61,6 +62,15 @@ int main() {
     auto items = std::make_shared<std::vector<int32_t>>(std::vector<int32_t>{1, 2, 3});
     auto passed = async_turns::passing(items, [](int32_t i) { return i > 1; });
     std::printf("passing %zu\n", passed->size());
+
+    // A range-for over a list a call returns, through `core::List::items`,
+    // which keeps the list alive for the loop (`*` of the call's
+    // `shared_ptr`, a temporary, would leave the loop a freed vector).
+    std::string kept;
+    for (int32_t i : core::List::items(async_turns::passing(items, [](int32_t i) { return i != 2; }))) {
+        kept += (kept.empty() ? "" : ",") + std::to_string(i);
+    }
+    std::printf("items %s\n", kept.c_str());
 
     // A generator stepped again after a failed step is done.
     auto g = async_turns::ticks(3, [](int32_t i) {

@@ -94,6 +94,47 @@ namespace temper {
                 return src;
             }
 
+            // A list's items for a range-for in host code, `for (auto x :
+            // core::List::items(lib::names()))`. It keeps the list alive for
+            // the loop, where a range-for over `*lib::names()` refers to the
+            // vector of a temporary `shared_ptr`, freed before the loop runs
+            // (C++ finds no `begin` for a `shared_ptr` to a `std::vector` of
+            // its own). It reads each item by index while the index is less
+            // than the list's length then, as Temper's walks do, so a loop
+            // that changes a builder it walks stays in bounds.
+            template<class Elem>
+            struct Items {
+                struct Iterator {
+                    const std::vector<Elem>* list;
+                    std::size_t index;
+                    Elem operator*() const {
+                        return (*list)[index];
+                    }
+                    Iterator& operator++() {
+                        ++index;
+                        return *this;
+                    }
+                    bool operator!=(const Iterator&) const {
+                        return index < list->size();
+                    }
+                    bool operator==(const Iterator& other) const {
+                        return !(*this != other);
+                    }
+                };
+                std::shared_ptr<std::vector<Elem>> list;
+                Iterator begin() const {
+                    return Iterator{list.get(), 0};
+                }
+                Iterator end() const {
+                    return Iterator{list.get(), 0};
+                }
+            };
+
+            template<class Elem>
+            Items<Elem> items(std::shared_ptr<std::vector<Elem>> list) {
+                return Items<Elem>{std::move(list)};
+            }
+
             template<class Elem>
             bool isEmpty(const std::shared_ptr<std::vector<Elem>>& list) {
                 return list->empty();

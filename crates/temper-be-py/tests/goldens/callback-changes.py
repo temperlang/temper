@@ -31,6 +31,7 @@ from types import MappingProxyType as _MappingProxyType
 from typing import (
     Any as _Any,
     Generator as _Generator,
+    TypeAlias as _TypeAlias,
     TypeVar as _TypeVar,
     cast as _cast,
 )
@@ -88,6 +89,70 @@ def _stepped(g: _Generator[_Any, _Any, None], /) -> str:
         return 'done'
     else:
         return _list_get(got, 0)
+
+
+_Hook: _TypeAlias = _Callable[[], None]
+
+
+def _kept_text(s: str, cb: _Hook, /) -> str:
+    cb()
+    return s
+
+
+def _kept_length(ls: _Sequence[str], cb: _Hook, /) -> int:
+    cb()
+    return len(ls)
+
+
+class _Keeper:
+    __slots__ = ()
+
+    def keep(self, s: str, cb: _Hook, /) -> str:
+        cb()
+        return s
+
+
+class _Kept:
+    __slots__ = ('_s',)
+    _s: str
+
+    def __init__(self, /, s: str, cb: _Hook) -> None:
+        cb()
+        self._s = s
+
+    @property
+    def s(self, /) -> str:
+        return self._s
+
+
+class _Wrapped:
+    __slots__ = ('_s',)
+    _s: str
+
+    def __init__(self, /, s: str) -> None:
+        self._s = s
+
+    @property
+    def s(self, /) -> str:
+        return self._s
+
+
+def _from_local() -> str:
+    mine = _show_words(_words(2))
+    def fn() -> None:
+        nonlocal mine
+        mine = 'p'
+    a = _kept_text(mine, fn)
+    t_0 = _Keeper()
+    def fn2() -> None:
+        nonlocal mine
+        mine = 'q'
+    b = t_0.keep(mine, fn2)
+    def fn3() -> None:
+        nonlocal mine
+        mine = 'r'
+    c = _Kept(mine, fn3)
+    return f'{a} {b} {c.s} {mine}'
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
@@ -267,34 +332,63 @@ _current = _generated(_fn15)
 _first_step: str = _stepped(_current)
 _last_step: str = _stepped(_current)
 _console.log(f'generator reassigning {_first_step} {_last_step} {_stepped(_current)}')
+_spoken: str = _show_words(_words(3))
+_spoken_list: _Sequence[str] = tuple(_words(3))
+_wrapped: _Wrapped = _Wrapped(_show_words(_words(2)))
+
+
+def _fn16() -> None:
+    global _spoken
+    _spoken = 'x'
+
+
+_from_module: str = _kept_text(_spoken, _fn16)
+
+
+def _fn17() -> None:
+    global _spoken_list
+    _spoken_list = ()
+
+
+_from_module_list: int = _kept_length(_spoken_list, _fn17)
+_t_0 = _wrapped.s
+
+
+def _fn18() -> None:
+    global _wrapped
+    _wrapped = _Wrapped('y')
+
+
+_from_field: str = _kept_text(_t_0, _fn18)
+_console.log(f'arguments {_from_module} {_from_module_list} {_from_field} {_from_local()} {_spoken}')
 _t: _MutableSequence[int] = list((3, 1, 2))
 
 
-def _fn16(a: int, z: int, /) -> int:
+def _fn19(a: int, z: int, /) -> int:
     _list_builder_set(_t, 0, 99)
     return _int_sub(a, z)
 
 
-_list_builder_sort(_cast('list[_Any]', _t), _fn16)
+_list_builder_sort(_cast('list[_Any]', _t), _fn19)
 _u: _MutableSequence[int] = list((3, 1, 2))
 
 
-def _fn17(a: int, z: int, /) -> int:
+def _fn20(a: int, z: int, /) -> int:
     last = _list_builder_remove_last(_u)
     _u.append(_int_add(last, 10))
     return _int_sub(a, z)
 
 
-_list_builder_sort(_cast('list[_Any]', _u), _fn17)
+_list_builder_sort(_cast('list[_Any]', _u), _fn20)
 _console.log(f'same length {_show(_t)} {_show(_u)}')
 _s: _MutableSequence[int] = list((3, 1, 2))
 
 
-def _fn18(a: int, z: int, /) -> int:
+def _fn21(a: int, z: int, /) -> int:
     if len(_s) < 40:
         _s.append(0)
     return _int_sub(a, z)
 
 
-_list_builder_sort(_cast('list[_Any]', _s), _fn18)
+_list_builder_sort(_cast('list[_Any]', _s), _fn21)
 _console.log(f'sorted {len(_s)}')

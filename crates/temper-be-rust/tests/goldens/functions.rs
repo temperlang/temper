@@ -155,6 +155,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 doubles("bookkeeper")
             );
             println!("climb {} {}", climb(0), climb(1));
+            let even = parity(10);
+            let esc = escaping(4);
+            esc();
+            let step = Countdown::new(9).stepper();
+            step();
+            println!("escaped {} {} {} {}", even(4), even(3), esc(), step());
             let gate = Gate::new();
             println!("gate {} {}", gate.allows(0), gate.passed(4));
             *gate.0.check.write().unwrap() = Some(Arc::new(move |x: i32| x.wrapping_sub(1)));
@@ -702,6 +708,132 @@ pub(crate) fn climb(x: i32) -> i32 {
         d
     }
 }
+
+pub(crate) fn parity(limit: i32) -> IntOp {
+    let calls: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+    #[derive(Clone)]
+    struct IsEvenGroup {
+        calls: Arc<RwLock<i32>>,
+    }
+    impl IsEvenGroup {
+        fn is_even(&self, n: i32) -> bool {
+            let calls = self.calls.clone();
+            *calls.write().unwrap() = temper_core::read_locked(&calls).wrapping_add(1);
+            if n == 0 {
+                true
+            } else {
+                self.is_odd(n.wrapping_sub(1))
+            }
+        }
+
+        fn is_odd(&self, n: i32) -> bool {
+            if n != 0 {
+                self.is_even(n.wrapping_sub(1))
+            } else {
+                false
+            }
+        }
+    }
+    let is_even_group = IsEvenGroup {
+        calls: calls.clone(),
+    };
+    let is_even = Arc::new(move |a0: i32| is_even_group.is_even(a0));
+    {
+        let calls = calls.clone();
+        let is_even = is_even.clone();
+        Arc::new(move |n: i32| {
+            if n <= limit && is_even(n) {
+                temper_core::read_locked(&calls)
+            } else {
+                temper_core::read_locked(&calls).wrapping_neg()
+            }
+        })
+    }
+}
+
+pub(crate) fn escaping(seed: i32) -> Counter {
+    let v: Arc<RwLock<i32>> = Arc::new(RwLock::new(seed));
+    #[derive(Clone)]
+    struct PingGroup {
+        v: Arc<RwLock<i32>>,
+    }
+    impl PingGroup {
+        fn ping(&self, n: i32) -> Counter {
+            let v = self.v.clone();
+            if n <= 0 {
+                {
+                    let pong = {
+                        let group = self.clone();
+                        Arc::new(move |a0: i32| group.pong(a0))
+                    };
+                    let v = v.clone();
+                    Arc::new(move || {
+                        *v.write().unwrap() = temper_core::read_locked(&v).wrapping_add(1);
+                        pong(temper_core::read_locked(&v))
+                    })
+                }
+            } else {
+                self.ping(n.wrapping_sub(1))
+            }
+        }
+
+        fn pong(&self, k: i32) -> i32 {
+            let v = self.v.clone();
+            *v.write().unwrap() = temper_core::read_locked(&v).wrapping_add(1);
+            k.wrapping_mul(2)
+        }
+    }
+    let ping_group = PingGroup { v: v.clone() };
+    let ping = Arc::new(move |a0: i32| ping_group.ping(a0));
+    ping(3)
+}
+
+struct CountdownStruct {
+    left: RwLock<i32>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Countdown(Arc<CountdownStruct>);
+
+impl Countdown {
+    pub fn new(left: i32) -> Countdown {
+        Countdown(Arc::new(CountdownStruct {
+            left: RwLock::new(left),
+        }))
+    }
+
+    pub fn stepper(&self) -> Counter {
+        #[derive(Clone)]
+        struct DownGroup {
+            this: Countdown,
+        }
+        impl DownGroup {
+            fn down(&self, n: i32) -> i32 {
+                if n <= 0 {
+                    self.this.left()
+                } else {
+                    {
+                        let mut left = self.this.0.left.write().unwrap();
+                        *left = (*left).wrapping_sub(1);
+                    }
+                    self.down(n.wrapping_sub(1))
+                }
+            }
+        }
+        let down_group = DownGroup { this: self.clone() };
+        let down = Arc::new(move |a0: i32| down_group.down(a0));
+        {
+            let down = down.clone();
+            Arc::new(move || down(2))
+        }
+    }
+
+    pub fn left(&self) -> i32 {
+        *self.0.left.read().unwrap()
+    }
+}
+
+temper_core::impl_any_value_trait!(Countdown, []);
 
 struct GateStruct {
     check: RwLock<Option<IntOp>>,

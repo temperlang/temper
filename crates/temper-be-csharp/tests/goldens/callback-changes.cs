@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using TemperLang.Core;
+using Hook = System.Action;
 
 namespace CallbackChanges;
 
@@ -22,6 +23,9 @@ public static class CallbackChangesGlobal
     internal static readonly IList<string> jw;
     internal static readonly IList<int> nest;
     internal static IEnumerable<string> current;
+    internal static string spoken;
+    internal static IReadOnlyList<string> spokenList;
+    internal static Wrapped wrapped;
     internal static readonly IList<int> t;
     internal static readonly IList<int> u;
     internal static readonly IList<int> s;
@@ -104,6 +108,41 @@ public static class CallbackChangesGlobal
         {
             return Listed.Get(got, 0);
         }
+    }
+
+    /// <param name="cb"><c>void Hook()</c></param>
+    internal static string KeptText(string s, Hook cb)
+    {
+        cb();
+        return s;
+    }
+
+    /// <param name="cb"><c>void Hook()</c></param>
+    internal static int KeptLength(IReadOnlyList<string> ls, Hook cb)
+    {
+        cb();
+        return ls.Count;
+    }
+
+    internal static string FromLocal()
+    {
+        string mine = ShowWords(Listed.AsReadOnly(Words(2)));
+        void fn()
+        {
+            mine = "p";
+        }
+        string a = KeptText(mine, fn);
+        void fn2()
+        {
+            mine = "q";
+        }
+        string b = new Keeper().Keep(mine, fn2);
+        void fn3()
+        {
+            mine = "r";
+        }
+        Kept c = new Kept(mine, fn3);
+        return a + " " + b + " " + c.S + " " + mine;
     }
 
     static CallbackChangesGlobal()
@@ -288,24 +327,43 @@ public static class CallbackChangesGlobal
         string firstStep = Stepped(current);
         string lastStep = Stepped(current);
         console.Log("generator reassigning " + firstStep + " " + lastStep + " " + Stepped(current));
+        spoken = ShowWords(Listed.AsReadOnly(Words(3)));
+        spokenList = Listed.ToReadOnlyList(Words(3));
+        wrapped = new Wrapped(ShowWords(Listed.AsReadOnly(Words(2))));
+        void fn16()
+        {
+            spoken = "x";
+        }
+        string fromModule = KeptText(spoken, fn16);
+        void fn17()
+        {
+            spokenList = Listed.CreateReadOnlyList<string>();
+        }
+        int fromModuleList = KeptLength(spokenList, fn17);
+        void fn18()
+        {
+            wrapped = new Wrapped("y");
+        }
+        string fromField = KeptText(wrapped.S, fn18);
+        console.Log("arguments " + fromModule + " " + fromModuleList.ToString(CultureInfo.InvariantCulture) + " " + fromField + " " + FromLocal() + " " + spoken);
         t = new List<int>(Listed.CreateReadOnlyList<int>(3, 1, 2));
-        int fn16(int a, int z)
+        int fn19(int a, int z)
         {
             Listed.Set(t, 0, 99);
             return a - z;
         }
-        Listed.Sort(t, (Comparison<int>)fn16);
+        Listed.Sort(t, (Comparison<int>)fn19);
         u = new List<int>(Listed.CreateReadOnlyList<int>(3, 1, 2));
-        int fn17(int a, int z)
+        int fn20(int a, int z)
         {
             int last = Listed.RemoveLast(u);
             u.Add(last + 10);
             return a - z;
         }
-        Listed.Sort(u, (Comparison<int>)fn17);
+        Listed.Sort(u, (Comparison<int>)fn20);
         console.Log("same length " + Show(Listed.AsReadOnly(t)) + " " + Show(Listed.AsReadOnly(u)));
         s = new List<int>(Listed.CreateReadOnlyList<int>(3, 1, 2));
-        int fn18(int a, int z)
+        int fn21(int a, int z)
         {
             if (s.Count < 40)
             {
@@ -313,7 +371,7 @@ public static class CallbackChangesGlobal
             }
             return a - z;
         }
-        Listed.Sort(s, (Comparison<int>)fn18);
+        Listed.Sort(s, (Comparison<int>)fn21);
         console.Log("sorted " + s.Count.ToString(CultureInfo.InvariantCulture));
     }
 }

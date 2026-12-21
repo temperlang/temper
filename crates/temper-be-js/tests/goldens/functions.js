@@ -165,6 +165,82 @@ function climb(x) {
 }
 
 /**
+ * @param {number} limit
+ * @returns {IntOp}
+ */
+function parity(limit) {
+  let calls = 0;
+  /**
+   * @param {number} n
+   * @returns {boolean}
+   */
+  function isEven(n) {
+    calls = (calls + 1) | 0;
+    if (n === 0) {
+      return true;
+    } else {
+      return isOdd((n - 1) | 0);
+    }
+  }
+  /**
+   * @param {number} n2
+   * @returns {boolean}
+   */
+  function isOdd(n2) {
+    if (n2 !== 0) {
+      return isEven((n2 - 1) | 0);
+    } else {
+      return false;
+    }
+  }
+  /**
+   * @param {number} n3
+   * @returns {number}
+   */
+  function fn3(n3) {
+    if (n3 <= limit && isEven(n3)) {
+      return calls;
+    } else {
+      return -calls | 0;
+    }
+  }
+  return fn3;
+}
+
+/**
+ * @param {number} seed
+ * @returns {Counter}
+ */
+function escaping(seed) {
+  let v = seed;
+  /**
+   * @param {number} n
+   * @returns {Counter}
+   */
+  function ping(n) {
+    if (n <= 0) {
+      /** @returns {number} */
+      function fn2() {
+        v = (v + 1) | 0;
+        return pong(v);
+      }
+      return fn2;
+    } else {
+      return ping((n - 1) | 0);
+    }
+  }
+  /**
+   * @param {number} k
+   * @returns {number}
+   */
+  function pong(k) {
+    v = (v + 1) | 0;
+    return Math.imul(k, 2);
+  }
+  return ping(3);
+}
+
+/**
  * @param {string} s
  * @returns {boolean}
  */
@@ -1101,6 +1177,45 @@ class Button extends type() {
   }
 }
 
+class Countdown extends type() {
+  /** @type {number} */
+  #left;
+
+  /** @param {number} left */
+  constructor(left) {
+    super();
+    this.#left = left;
+  }
+
+  /** @returns {number} */
+  get left() {
+    return this.#left;
+  }
+
+  /** @param {number} value */
+  set left(value) {
+    this.#left = value;
+  }
+
+  /** @returns {Counter} */
+  stepper() {
+    const self = this;
+    /**
+     * @param {number} n
+     * @returns {number}
+     */
+    function down(n) {
+      if (n <= 0) {
+        return self.#left;
+      } else {
+        self.#left = (self.#left - 1) | 0;
+        return down((n - 1) | 0);
+      }
+    }
+    return () => down(2);
+  }
+}
+
 class Gate extends type() {
   /** @type {IntOp | null} */
   #check;
@@ -1417,6 +1532,12 @@ function* fn8(doAwait) {
 drive(5, adaptAwaiter(fn8));
 console.log(`sum ${sumFrom(ns, 4)} doubles ${doubles("bookkeeper")}`);
 console.log(`climb ${climb(0)} ${climb(1)}`);
+const even = parity(10);
+const esc = escaping(4);
+esc();
+const step = new Countdown(9).stepper();
+step();
+console.log(`escaped ${even(4)} ${even(3)} ${esc()} ${step()}`);
 const gate = new Gate();
 console.log(`gate ${gate.allows(0)} ${gate.passed(4)}`);
 gate.check = (x) => (x - 1) | 0;

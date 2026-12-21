@@ -19,6 +19,7 @@ from temper_core import (
     int_add as _int_add,
     int_div as _int_div,
     int_mul as _int_mul,
+    int_negate as _int_negate,
     int_sub as _int_sub,
     list_filter as _list_filter,
     list_get as _list_get,
@@ -160,6 +161,71 @@ def _climb(x: int, /) -> int:
         return up(d)
     else:
         return d
+
+
+def _parity(limit: int, /) -> _IntOp:
+    calls = 0
+    def is_even(n: int, /) -> bool:
+        nonlocal calls
+        calls = _int_add(calls, 1)
+        if n == 0:
+            return True
+        else:
+            return is_odd(_int_sub(n, 1))
+    def is_odd(n: int, /) -> bool:
+        if n != 0:
+            return is_even(_int_sub(n, 1))
+        else:
+            return False
+    def fn3(n: int, /) -> int:
+        if n <= limit and is_even(n):
+            return calls
+        else:
+            return _int_negate(calls)
+    return fn3
+
+
+def _escaping(seed: int, /) -> _Counter:
+    v = seed
+    def ping(n: int, /) -> _Counter:
+        if n <= 0:
+            def fn2() -> int:
+                nonlocal v
+                v = _int_add(v, 1)
+                return pong(v)
+            return fn2
+        else:
+            return ping(_int_sub(n, 1))
+    def pong(k: int, /) -> int:
+        nonlocal v
+        v = _int_add(v, 1)
+        return _int_mul(k, 2)
+    return ping(3)
+
+
+class _Countdown:
+    __slots__ = ('_left',)
+    _left: int
+
+    def __init__(self, /, left: int) -> None:
+        self._left = left
+
+    @property
+    def left(self, /) -> int:
+        return self._left
+
+    @left.setter
+    def left(self, value: int, /) -> None:
+        self._left = value
+
+    def stepper(self, /) -> _Counter:
+        def down(n: int, /) -> int:
+            if n <= 0:
+                return self._left
+            else:
+                self._left = _int_sub(self._left, 1)
+                return down(_int_sub(n, 1))
+        return lambda: down(2)
 
 
 class _Gate:
@@ -776,6 +842,12 @@ def _fn8(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any
 _drive(5, _fn8)
 _console.log(f"sum {_sum_from(_ns, 4)} doubles {_doubles('bookkeeper')}")
 _console.log(f'climb {_climb(0)} {_climb(1)}')
+_even: _IntOp = _parity(10)
+_esc: _Counter = _escaping(4)
+_esc()
+_step: _Counter = _Countdown(9).stepper()
+_step()
+_console.log(f'escaped {_even(4)} {_even(3)} {_esc()} {_step()}')
 _gate: _Gate = _Gate()
 _console.log(f'gate {_boolean_to_string(_gate.allows(0))} {_gate.passed(4)}')
 _gate.check = lambda x: _int_sub(x, 1)

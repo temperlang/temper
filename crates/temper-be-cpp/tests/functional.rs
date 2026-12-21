@@ -82,8 +82,9 @@
 //!   Temper promises, built with `-std=c++20` under the sanitizers,
 //!   logs as they settle, then range-for loops over a generator, which a
 //!   failed step leaves done, and `host/interop.cpp` does the same with
-//!   the `async-turns` program's generated library; skipped where `g++`
-//!   has no coroutines.
+//!   the `async-turns` program's generated library, and loops over a
+//!   list one of its calls returns (`core::List::items`); skipped where
+//!   `g++` has no coroutines.
 //! - `list_builder_self`: `host/list_builder.cpp` adds a list to itself
 //!   with the runtime's `addAll` and `splice`, under libstdc++'s checked
 //!   debug mode.
@@ -1414,7 +1415,7 @@ int main(int argc, char **argv) {{
 /// few tries do instead), or crashes silently as it starts.
 fn run(failures: &mut Vec<String>, name: &str, exe: &Path, args: &[&str], expected: &[String]) {
     for _ in 0..40 {
-        let out = Command::new(exe).args(args).output().unwrap();
+        let out = program(exe).args(args).output().unwrap();
         let stdout = String::from_utf8_lossy(&out.stdout);
         let stderr = String::from_utf8_lossy(&out.stderr);
         if out.status.code() == Some(66) && stderr.contains("unexpected memory mapping") {
@@ -1443,13 +1444,28 @@ fn run(failures: &mut Vec<String>, name: &str, exe: &Path, args: &[&str], expect
     ));
 }
 
+/// A built program's command, which AddressSanitizer, where it's built
+/// in, also checks for uses of a returned call's frame (a closure that
+/// refers to a local of its maker's), which sanitizers before GCC 13's
+/// and Clang 15's check only when asked; `ASAN_OPTIONS` given still
+/// applies, after it.
+fn program(exe: &Path) -> Command {
+    let mut command = Command::new(exe);
+    let given = env::var("ASAN_OPTIONS").unwrap_or_default();
+    command.env(
+        "ASAN_OPTIONS",
+        format!("detect_stack_use_after_return=1:{given}"),
+    );
+    command
+}
+
 /// [`run`] for a case: one expected to fail ([`Case::fails`]) must fail,
 /// after logging what's expected, as [`kit::check_case`] checks.
 fn run_case(failures: &mut Vec<String>, name: &str, exe: &Path, args: &[&str], case: &Case) {
     if !case.fails {
         return run(failures, name, exe, args, &case.expected);
     }
-    let out = Command::new(exe).args(args).output().unwrap();
+    let out = program(exe).args(args).output().unwrap();
     kit::check_case(failures, "cpp", name, &out, case);
 }
 
@@ -2025,6 +2041,7 @@ fn co_await_interop() {
                     "co_await 2",
                     "range-for 0,1,2",
                     "passing 2",
+                    "items 1,3",
                     "failed step",
                     "then done 1",
                     "fibonacci 0,1,1,2,3,5,8,13",

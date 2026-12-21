@@ -186,6 +186,102 @@ local function climb(x)
   end
 end
 
+---@param limit integer
+---@return functions.IntOp
+local function parity(limit)
+  local calls = 0
+  ---@type fun(arg0: integer): boolean
+  local isOdd
+  ---@param n integer
+  ---@return boolean
+  local function isEven(n)
+    calls = temper.int32_add(calls, 1)
+    if n == 0 then
+      return true
+    else
+      return isOdd(temper.int32_sub(n, 1))
+    end
+  end
+  ---@param n2 integer
+  ---@return boolean
+  function isOdd(n2)
+    if n2 ~= 0 then
+      return isEven(temper.int32_sub(n2, 1))
+    else
+      return false
+    end
+  end
+  ---@param n3 integer
+  ---@return integer
+  local function fn3(n3)
+    if n3 <= limit and isEven(n3) then
+      return calls
+    else
+      return temper.int32_unm(calls)
+    end
+  end
+  return fn3
+end
+
+---@param seed integer
+---@return functions.Counter
+local function escaping(seed)
+  local v = seed
+  ---@type fun(arg0: integer): integer
+  local pong
+  ---@param n integer
+  ---@return functions.Counter
+  local function ping(n)
+    if n <= 0 then
+      ---@return integer
+      local function fn2()
+        v = temper.int32_add(v, 1)
+        return pong(v)
+      end
+      return fn2
+    else
+      return ping(temper.int32_sub(n, 1))
+    end
+  end
+  ---@param k integer
+  ---@return integer
+  function pong(k)
+    v = temper.int32_add(v, 1)
+    return temper.int32_mul(k, 2)
+  end
+  return ping(3)
+end
+
+---@class functions.Countdown
+---@field left integer
+---@field stepper fun(self: functions.Countdown): functions.Counter
+
+---@class functions.Countdown.type: temper.Type
+---@operator call: functions.Countdown
+local Countdown = temper.type("functions.Countdown")
+
+---@param this functions.Countdown
+---@param left integer
+function Countdown.constructor(this, left)
+  this.left = left
+end
+
+---@param this functions.Countdown
+---@return functions.Counter
+function Countdown.methods.stepper(this)
+  ---@param n integer
+  ---@return integer
+  local function down(n)
+    if n <= 0 then
+      return this.left
+    else
+      this.left = temper.int32_sub(this.left, 1)
+      return down(temper.int32_sub(n, 1))
+    end
+  end
+  return function() return down(2) end
+end
+
 ---@class functions.Gate
 ---@field check (functions.IntOp)|temper.Null
 ---@field allows fun(self: functions.Gate, n: integer): boolean
@@ -588,12 +684,12 @@ end
 
 ---@param x integer
 ---@return integer
-local function halfOf(x)
+function module.halfOf(x)
   return temper.int32_div(x, 2)
 end
 
 ---@return integer
-local function untypedLocal()
+function module.untypedLocal()
   ---@param x integer
   ---@return integer
   local function thrice(x)
@@ -612,7 +708,7 @@ local function untypedLocal()
 end
 
 ---@return integer
-local function solvedLocal()
+function module.solvedLocal()
   local doubled = temper.listed_map({ 1, 2, 3 }, function(n) return temper.int32_mul(n, 2) end)
   return temper.list_get(doubled, 2)
 end
@@ -1133,6 +1229,12 @@ end
 drive(5, temper.adapt_generator_fn(fn8))
 temper.log("sum " .. sumFrom(ns, 4) .. " doubles " .. doubles("bookkeeper"))
 temper.log("climb " .. climb(0) .. " " .. climb(1))
+local even = parity(10)
+local esc = escaping(4)
+esc()
+local step = Countdown(9):stepper()
+step()
+temper.log("escaped " .. even(4) .. " " .. even(3) .. " " .. esc() .. " " .. step())
 local gate = Gate()
 temper.log("gate " .. tostring(gate:allows(0)) .. " " .. gate:passed(4))
 gate.check = function(x) return temper.int32_sub(x, 1) end
@@ -1207,11 +1309,11 @@ local receiver2 = nextTally()
 local fromNext = function() return receiver2:get() end
 retally()
 temper.log("bound " .. boundEarly() .. " " .. tallyNow:get() .. " " .. boundLocal() .. " " .. tallies .. " " .. fromNext() .. " " .. fromNext() .. " " .. tallies)
-local earlyFactorial = factorialOf(5)
-temper.log("declared " .. earlyFactorial .. " " .. halfOf(9) .. " " .. applyTo(halfOf, 7) .. " " .. twice(factorialOf)(3) .. " " .. untypedLocal())
-local solvedShown = temper.listed_map({ 1, 22 }, function(n) return tostring(n) end)
-local marked = temper.listed_map({ 3, 4 }, function(x) return x .. "!" end)
-temper.log("solved " .. temper.list_get(solvedShown, 1) .. " " .. solvedLocal() .. " " .. temper.list_get(marked, 0))
+module.earlyFactorial = factorialOf(5)
+temper.log("declared " .. module.earlyFactorial .. " " .. module.halfOf(9) .. " " .. applyTo(module.halfOf, 7) .. " " .. twice(factorialOf)(3) .. " " .. module.untypedLocal())
+module.solvedShown = temper.listed_map({ 1, 22 }, function(n) return tostring(n) end)
+module.marked = temper.listed_map({ 3, 4 }, function(x) return x .. "!" end)
+temper.log("solved " .. temper.list_get(module.solvedShown, 1) .. " " .. module.solvedLocal() .. " " .. temper.list_get(module.marked, 0))
 module.selfCalled = function(n) return n <= 0 or not module.selfCalled(temper.int32_sub(n, 1)) end
 module.oddAtTop = function(n) return n ~= 0 and module.evenAtTop(temper.int32_sub(n, 1)) end
 module.evenAtTop = function(n) return n == 0 or module.oddAtTop(temper.int32_sub(n, 1)) end
@@ -1314,4 +1416,4 @@ module.shownInt = function(i) return tostring(i) end
 temper.log("shapes " .. module.flipped(module.flip) .. " " .. module.tagged(module.tag) .. " " .. module.tagged(function(x) return temper.int32_mul(x, 5) end) .. " " .. module.TagBox():run(module.tag) .. " " .. module.nameWith(module.namer, module.Dog("rex")) .. " " .. module.shownInt(5))
 module.specialized()
 
-return { halfOf = halfOf }
+return { halfOf = module.halfOf }

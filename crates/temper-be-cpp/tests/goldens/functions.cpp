@@ -17,6 +17,7 @@ void global_init_init();
 
 struct Scaler;
 struct Button;
+struct Countdown;
 struct Gate;
 struct Tally;
 struct Climber;
@@ -52,6 +53,13 @@ struct Button : public std::enable_shared_from_this<Button> {
   temper::core::Str press() const;
   temper::core::Str get_label() const;
   Counter get_onPress() const;
+};
+
+struct Countdown : public std::enable_shared_from_this<Countdown> {
+  int32_t left;
+  static std::shared_ptr<Countdown> make(int32_t left);
+  Counter stepper();
+  int32_t get_left();
 };
 
 struct Gate : public std::enable_shared_from_this<Gate> {
@@ -292,6 +300,84 @@ static int32_t climb(int32_t x) {
       return d;
     }
   }
+}
+
+static IntOp parity(int32_t limit) {
+  std::shared_ptr<int32_t> calls = std::make_shared<int32_t>(0);
+  struct IsEvenGroup {
+    std::shared_ptr<int32_t> calls;
+    bool isEven(int32_t n) const {
+      *calls = core::Int::add((*calls), 1);
+      if (n == 0) {
+        return true;
+      } else {
+        return isOdd(core::Int::sub(n, 1));
+      }
+    }
+    bool isOdd(int32_t n2) const {
+      if (n2 != 0) {
+        return isEven(core::Int::sub(n2, 1));
+      } else {
+        return false;
+      }
+    }
+  };
+  IsEvenGroup const isEven_group = IsEvenGroup{calls};
+  std::function<bool(int32_t)> isEven = [=](int32_t a0) -> bool { return isEven_group.isEven(a0); };
+  return [=](int32_t n3) -> int32_t { if (n3 <= limit && isEven(n3)) { return (*calls); } else { return core::Int::neg((*calls)); } };
+}
+
+static Counter escaping(int32_t seed) {
+  std::shared_ptr<int32_t> v = std::make_shared<int32_t>(seed);
+  struct PingGroup {
+    std::shared_ptr<int32_t> v;
+    Counter ping(int32_t n) const {
+      if (n <= 0) {
+        auto fn2 = [=, v = v, ping_group = *this]() -> int32_t {
+          *v = core::Int::add((*v), 1);
+          return ping_group.pong((*v));
+        };
+        return fn2;
+      } else {
+        return ping(core::Int::sub(n, 1));
+      }
+    }
+    int32_t pong(int32_t k) const {
+      *v = core::Int::add((*v), 1);
+      return core::Int::mul(k, 2);
+    }
+  };
+  PingGroup const ping_group = PingGroup{v};
+  std::function<Counter(int32_t)> ping = [=](int32_t a0) -> Counter { return ping_group.ping(a0); };
+  return ping(3);
+}
+
+std::shared_ptr<Countdown> Countdown::make(int32_t left) {
+  std::shared_ptr<Countdown> self = std::make_shared<Countdown>();
+  self->left = left;
+  return self;
+}
+
+Counter Countdown::stepper() {
+  std::shared_ptr<Countdown> self = shared_from_this();
+  struct DownGroup {
+    std::shared_ptr<Countdown> self;
+    int32_t down(int32_t n) const {
+      if (n <= 0) {
+        return self->left;
+      } else {
+        self->left = core::Int::sub(self->left, 1);
+        return down(core::Int::sub(n, 1));
+      }
+    }
+  };
+  DownGroup const down_group = DownGroup{self};
+  std::function<int32_t(int32_t)> down = [=](int32_t a0) -> int32_t { return down_group.down(a0); };
+  return [=]() -> int32_t { return down(2); };
+}
+
+int32_t Countdown::get_left() {
+  return this->left;
 }
 
 std::shared_ptr<Gate> Gate::make() {
@@ -1033,26 +1119,35 @@ void global_init_init() {
     core::Console::log(temper_globals::console.value, "sum " + std::to_string(functions_program::sumFrom(temper_globals::ns.value, 4)) + " doubles " + std::to_string(functions_program::doubles(TEMPER_STR("bookkeeper"))));
     int32_t value4 = climb(0);
     core::Console::log(temper_globals::console.value, "climb " + std::to_string(value4) + " " + std::to_string(climb(1)));
+    IntOp even = parity(10);
+    Counter esc = escaping(4);
+    esc();
+    Counter step = Countdown::make(9)->stepper();
+    step();
+    int32_t value5 = even(4);
+    int32_t value6 = even(3);
+    int32_t value7 = esc();
+    core::Console::log(temper_globals::console.value, "escaped " + std::to_string(value5) + " " + std::to_string(value6) + " " + std::to_string(value7) + " " + std::to_string(step()));
     std::shared_ptr<Gate> gate = Gate::make();
     bool boolean = gate->allows(0);
     core::Console::log(temper_globals::console.value, "gate " + core::Boolean::toString(boolean) + " " + std::to_string(gate->passed(4)));
     gate->check = [](int32_t x) -> int32_t { return core::Int::sub(x, 1); };
-    bool value5 = gate->allows(1);
-    bool value6 = gate->allows(2);
-    core::Console::log(temper_globals::console.value, "gate " + core::Boolean::toString(value5) + " " + core::Boolean::toString(value6) + " " + std::to_string(gate->passed(4)));
+    bool value8 = gate->allows(1);
+    bool value9 = gate->allows(2);
+    core::Console::log(temper_globals::console.value, "gate " + core::Boolean::toString(value8) + " " + core::Boolean::toString(value9) + " " + std::to_string(gate->passed(4)));
     core::NullableParam<int32_t> none = gate->allows(0) ? core::NullableParam<int32_t>(3) : nullptr;
     core::Console::log(temper_globals::console.value, core::Boolean::toString(functions_program::stringIsPalindrome(TEMPER_STR("step on no pets"))) + " " + core::Boolean::toString(functions_program::stringIsPalindrome(TEMPER_STR("steps"))));
     core::Console::log(temper_globals::console.value, std::to_string(functions_program::intOrZero(none)) + " " + std::to_string(functions_program::listFirstOr<int32_t>(core::List::make<int32_t>(4, 5), 0)) + " " + functions_program::listFirstOr<core::Str>(core::List::make<core::Str>(TEMPER_STR("x")), TEMPER_STR("-")));
     core::Console::log(temper_globals::console.value, functions_program::stringPadded(TEMPER_STR("ab"), 2) + " " + functions_program::stringPadded(TEMPER_STR("ab"), 1, TEMPER_STR("*")));
-    int32_t value7 = gate->passed(4);
-    core::Console::log(temper_globals::console.value, std::to_string(value7) + " " + functions_program::gatePassed(gate, TEMPER_STR("gate")));
+    int32_t value10 = gate->passed(4);
+    core::Console::log(temper_globals::console.value, std::to_string(value10) + " " + functions_program::gatePassed(gate, TEMPER_STR("gate")));
     std::shared_ptr<std::vector<core::Str>> tags = core::List::map(temper_globals::ns.value, [](int32_t n) -> core::Str { return "<" + std::to_string(n) + ">"; });
     core::Str digits = core::List::reduceFrom(temper_globals::ns.value, core::Str(), [](core::Str s, int32_t n) -> core::Str { return s + std::to_string(n); });
     temper_globals::named.value = core::Map::make<core::Str, int32_t>(core::List::make<std::shared_ptr<core::Pair<core::Str, int32_t>>>(core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("a"), 1), core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("b"), 2)));
     std::shared_ptr<std::vector<core::Str>> entries = core::Mapped::toListWith(temper_globals::named.value, [](core::Str k, int32_t v) -> core::Str { return k + "=" + std::to_string(v); });
     core::Str string = core::List::get<core::Str>(tags, 0);
-    core::Str value8 = core::List::get<core::Str>(tags, 4);
-    core::Console::log(temper_globals::console.value, string + value8 + " " + digits + " " + core::List::join(entries, TEMPER_STR(","), [](core::Str e) -> core::Str { return e; }));
+    core::Str value11 = core::List::get<core::Str>(tags, 4);
+    core::Console::log(temper_globals::console.value, string + value11 + " " + digits + " " + core::List::join(entries, TEMPER_STR(","), [](core::Str e) -> core::Str { return e; }));
     core::Str hashed = functions_program::listFirstThrough<int32_t, core::Str>(core::List::make<int32_t>(3), [](int32_t n) -> core::Str { return "#" + std::to_string(n); });
     int32_t bumped = functions_program::listFirstThrough<int32_t, int32_t>(core::List::make<int32_t>(3), [](int32_t n) -> int32_t { return core::Int::add(n, 1); });
     core::Console::log(temper_globals::console.value, hashed + " " + std::to_string(bumped) + " " + std::to_string(functions_program::listFirstOr<int32_t>(core::List::make<int32_t>(4, 5), 0)));
@@ -1061,11 +1156,11 @@ void global_init_init() {
     Step stepRef = addOne;
     Mapping<int32_t, int32_t> mapping = stepRef;
     Mapping<int32_t, int32_t> explicit_ = viaStep;
-    int32_t value9 = viaStep(1);
-    int32_t value10 = backToOp(2);
-    int32_t value11 = functions_program::applyTo(stepRef, 4);
-    int32_t value12 = mapping(5);
-    core::Console::log(temper_globals::console.value, "converted " + std::to_string(value9) + " " + std::to_string(value10) + " " + std::to_string(value11) + " " + std::to_string(value12) + " " + std::to_string(explicit_(6)));
+    int32_t value12 = viaStep(1);
+    int32_t value13 = backToOp(2);
+    int32_t value14 = functions_program::applyTo(stepRef, 4);
+    int32_t value15 = mapping(5);
+    core::Console::log(temper_globals::console.value, "converted " + std::to_string(value12) + " " + std::to_string(value13) + " " + std::to_string(value14) + " " + std::to_string(value15) + " " + std::to_string(explicit_(6)));
     std::shared_ptr<std::vector<int32_t>> odd = functions_program::kept(temper_globals::ns.value, [](int32_t n) -> bool { return n % 2 == 1; });
     std::shared_ptr<std::vector<int32_t>> down = functions_program::ordered(temper_globals::ns.value, [](int32_t a, int32_t b) -> int32_t { return core::Int::sub(b, a); });
     int32_t sum = functions_program::summed(temper_globals::ns.value, [](int32_t a, int32_t n) -> int32_t { return core::Int::add(a, n); });
@@ -1080,13 +1175,13 @@ void global_init_init() {
     temper_globals::seen.value = core::Str();
     functions_program::visited(temper_globals::named.value, [](core::Str k, int32_t) -> void { temper_globals::seen.value = temper_globals::seen.value + k; });
     core::Str join = core::List::join(odd, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); });
-    int32_t value13 = core::List::get<int32_t>(down, 0);
-    core::Str value14 = core::List::join(pairs, TEMPER_STR(","), [](core::Str e) -> core::Str { return e; });
-    core::Str value15 = temper_globals::seen.value;
-    int32_t value16 = viaOrder(1, 2);
-    core::Console::log(temper_globals::console.value, "roles " + join + " " + std::to_string(value13) + " " + std::to_string(sum) + " " + value14 + " " + value15 + " " + std::to_string(value16) + " " + std::to_string(core::List::get<int32_t>(back, 0)));
-    int32_t value17 = functions_program::orLess(maybeRef, 1);
-    core::Console::log(temper_globals::console.value, "adapted " + std::to_string(functions_program::orZero(4)) + " " + std::to_string(value17) + " " + std::to_string(functions_program::orLess(maybeVal, 2)));
+    int32_t value16 = core::List::get<int32_t>(down, 0);
+    core::Str value17 = core::List::join(pairs, TEMPER_STR(","), [](core::Str e) -> core::Str { return e; });
+    core::Str value18 = temper_globals::seen.value;
+    int32_t value19 = viaOrder(1, 2);
+    core::Console::log(temper_globals::console.value, "roles " + join + " " + std::to_string(value16) + " " + std::to_string(sum) + " " + value17 + " " + value18 + " " + std::to_string(value19) + " " + std::to_string(core::List::get<int32_t>(back, 0)));
+    int32_t value20 = functions_program::orLess(maybeRef, 1);
+    core::Console::log(temper_globals::console.value, "adapted " + std::to_string(functions_program::orZero(4)) + " " + std::to_string(value20) + " " + std::to_string(functions_program::orLess(maybeVal, 2)));
     primitiveRoles();
     Pred positive = [](int32_t x) -> bool { return x > 0; };
     IntOp doubler = [](int32_t x) -> int32_t { return core::Int::mul(x, 2); };
@@ -1094,24 +1189,24 @@ void global_init_init() {
     std::function<void(int32_t)> consume = [](int32_t n) -> void { temper_globals::consumed.value = core::Int::add(temper_globals::consumed.value, n); };
     core::NullableParam<IntOp> maybeDouble = positive(1) ? core::NullableParam<IntOp>(doubler) : nullptr;
     if (maybeDouble != nullptr) {
-      bool value18 = positive(2);
-      int32_t value19 = doubler(3);
-      int32_t value20 = maybeDouble.value(4);
-      core::Console::log(temper_globals::console.value, "module " + core::Boolean::toString(value18) + " " + std::to_string(value19) + " " + std::to_string(value20) + " " + std::to_string(maybeDouble.value(5)));
+      bool value21 = positive(2);
+      int32_t value22 = doubler(3);
+      int32_t value23 = maybeDouble.value(4);
+      core::Console::log(temper_globals::console.value, "module " + core::Boolean::toString(value21) + " " + std::to_string(value22) + " " + std::to_string(value23) + " " + std::to_string(maybeDouble.value(5)));
     }
     consume(1);
     consume(2);
     std::function<core::Str(int32_t)> shownAs = [](int32_t n) -> core::Str { return "n" + std::to_string(n); };
     std::function<int32_t(int32_t)> plusOne = addOne;
     std::function<int32_t(int32_t, int32_t)> cmp = [](int32_t a, int32_t b) -> int32_t { return core::Int::sub(a, b); };
-    bool value21 = positive(-1);
-    int32_t value22 = doubler(6);
-    int32_t value23 = temper_globals::consumed.value;
-    core::Str value24 = shownAs(7);
-    int32_t value25 = functions_program::applied<int32_t>(plusOne, 8);
-    int32_t value26 = plusOne(9);
-    int32_t value27 = cmp(1, 2);
-    core::Console::log(temper_globals::console.value, "applied " + core::Boolean::toString(value21) + " " + std::to_string(value22) + " " + std::to_string(value23) + " " + value24 + " " + std::to_string(value25) + " " + std::to_string(value26) + " " + std::to_string(value27) + " " + core::Boolean::toString(functions_program::tinyOrNot([](double x) -> bool { return core::Float64::lt(x, 1.0); })));
+    bool value24 = positive(-1);
+    int32_t value25 = doubler(6);
+    int32_t value26 = temper_globals::consumed.value;
+    core::Str value27 = shownAs(7);
+    int32_t value28 = functions_program::applied<int32_t>(plusOne, 8);
+    int32_t value29 = plusOne(9);
+    int32_t value30 = cmp(1, 2);
+    core::Console::log(temper_globals::console.value, "applied " + core::Boolean::toString(value24) + " " + std::to_string(value25) + " " + std::to_string(value26) + " " + value27 + " " + std::to_string(value28) + " " + std::to_string(value29) + " " + std::to_string(value30) + " " + core::Boolean::toString(functions_program::tinyOrNot([](double x) -> bool { return core::Float64::lt(x, 1.0); })));
     temper_globals::tallyNow.value = Tally::make(1);
     std::shared_ptr<Tally> receiver = temper_globals::tallyNow.value;
     Counter boundEarly = [=]() -> int32_t { return receiver->get(); };
@@ -1119,43 +1214,43 @@ void global_init_init() {
     std::shared_ptr<Tally> receiver2 = nextTally();
     Counter fromNext = [=]() -> int32_t { return receiver2->get(); };
     retally();
-    int32_t value28 = boundEarly();
-    int32_t value29 = temper_globals::tallyNow.value->get();
-    core::Str value30 = boundLocal();
-    int32_t value31 = temper_globals::tallies.value;
-    int32_t value32 = fromNext();
-    int32_t value33 = fromNext();
-    core::Console::log(temper_globals::console.value, "bound " + std::to_string(value28) + " " + std::to_string(value29) + " " + value30 + " " + std::to_string(value31) + " " + std::to_string(value32) + " " + std::to_string(value33) + " " + std::to_string(temper_globals::tallies.value));
+    int32_t value31 = boundEarly();
+    int32_t value32 = temper_globals::tallyNow.value->get();
+    core::Str value33 = boundLocal();
+    int32_t value34 = temper_globals::tallies.value;
+    int32_t value35 = fromNext();
+    int32_t value36 = fromNext();
+    core::Console::log(temper_globals::console.value, "bound " + std::to_string(value31) + " " + std::to_string(value32) + " " + value33 + " " + std::to_string(value34) + " " + std::to_string(value35) + " " + std::to_string(value36) + " " + std::to_string(temper_globals::tallies.value));
     int32_t earlyFactorial = factorialOf(5);
-    int32_t value34 = functions_program::applyTo(halfOf, 7);
-    int32_t value35 = functions_program::twice(factorialOf)(3);
-    core::Console::log(temper_globals::console.value, "declared " + std::to_string(earlyFactorial) + " " + std::to_string(halfOf(9)) + " " + std::to_string(value34) + " " + std::to_string(value35) + " " + std::to_string(untypedLocal()));
+    int32_t value37 = functions_program::applyTo(halfOf, 7);
+    int32_t value38 = functions_program::twice(factorialOf)(3);
+    core::Console::log(temper_globals::console.value, "declared " + std::to_string(earlyFactorial) + " " + std::to_string(halfOf(9)) + " " + std::to_string(value37) + " " + std::to_string(value38) + " " + std::to_string(untypedLocal()));
     std::shared_ptr<std::vector<core::Str>> solvedShown = core::List::map(core::List::make<int32_t>(1, 22), [](int32_t n) -> core::Str { return std::to_string(n); });
     std::shared_ptr<std::vector<core::Str>> marked = core::List::map(core::List::make<int32_t>(3, 4), [](int32_t x) -> core::Str { return std::to_string(x) + "!"; });
-    core::Str value36 = core::List::get<core::Str>(solvedShown, 1);
-    int32_t value37 = solvedLocal();
-    core::Console::log(temper_globals::console.value, "solved " + value36 + " " + std::to_string(value37) + " " + core::List::get<core::Str>(marked, 0));
+    core::Str value39 = core::List::get<core::Str>(solvedShown, 1);
+    int32_t value40 = solvedLocal();
+    core::Console::log(temper_globals::console.value, "solved " + value39 + " " + std::to_string(value40) + " " + core::List::get<core::Str>(marked, 0));
     temper_globals::selfCalled.value = [](int32_t n) -> bool { return n <= 0 || !temper_globals::selfCalled.value(core::Int::sub(n, 1)); };
     temper_globals::oddAtTop.value = [](int32_t n) -> bool { return n != 0 && temper_globals::evenAtTop.value(core::Int::sub(n, 1)); };
     temper_globals::evenAtTop.value = [](int32_t n) -> bool { return n == 0 || temper_globals::oddAtTop.value(core::Int::sub(n, 1)); };
-    bool value38 = temper_globals::selfCalled.value(4);
-    bool value39 = temper_globals::selfCalled.value(3);
-    bool value40 = temper_globals::evenAtTop.value(4);
-    bool value41 = temper_globals::oddAtTop.value(3);
-    core::Console::log(temper_globals::console.value, "itself " + core::Boolean::toString(value38) + " " + core::Boolean::toString(value39) + " " + core::Boolean::toString(value40) + " " + core::Boolean::toString(value41) + " " + selfReferring());
+    bool value41 = temper_globals::selfCalled.value(4);
+    bool value42 = temper_globals::selfCalled.value(3);
+    bool value43 = temper_globals::evenAtTop.value(4);
+    bool value44 = temper_globals::oddAtTop.value(3);
+    core::Console::log(temper_globals::console.value, "itself " + core::Boolean::toString(value41) + " " + core::Boolean::toString(value42) + " " + core::Boolean::toString(value43) + " " + core::Boolean::toString(value44) + " " + selfReferring());
     IntCheck picked = functions_program::checkOf(nullptr)(6) ? [](int32_t n) -> bool { return n < 0; } : [](int32_t n) -> bool { return n > 0; };
     IntOp sameLiteral = functions_program::same<IntOp>([](int32_t x) -> int32_t { return core::Int::add(x, 2); });
     IntOp sameRef = functions_program::same<IntOp>(addOne);
-    bool value42 = functions_program::checkOf(nullptr)(6);
-    bool value43 = functions_program::checkOf(temper_globals::selfCalled.value)(3);
-    bool value44 = picked(-1);
-    int32_t value45 = sameLiteral(1);
-    int32_t value46 = sameRef(1);
-    core::Console::log(temper_globals::console.value, "branches " + core::Boolean::toString(value42) + " " + core::Boolean::toString(value43) + " " + core::Boolean::toString(value44) + " " + std::to_string(value45) + " " + std::to_string(value46) + " " + core::Boolean::toString(pickedHere(false)));
+    bool value45 = functions_program::checkOf(nullptr)(6);
+    bool value46 = functions_program::checkOf(temper_globals::selfCalled.value)(3);
+    bool value47 = picked(-1);
+    int32_t value48 = sameLiteral(1);
+    int32_t value49 = sameRef(1);
+    core::Console::log(temper_globals::console.value, "branches " + core::Boolean::toString(value45) + " " + core::Boolean::toString(value46) + " " + core::Boolean::toString(value47) + " " + std::to_string(value48) + " " + std::to_string(value49) + " " + core::Boolean::toString(pickedHere(false)));
     std::shared_ptr<Climber> climber = Climber::make(3);
-    core::Str value47 = climber->evens();
-    int32_t value48 = climber->odds(1);
-    core::Console::log(temper_globals::console.value, "this " + value47 + " " + std::to_string(value48) + " " + std::to_string(climber->ping(3)));
+    core::Str value50 = climber->evens();
+    int32_t value51 = climber->odds(1);
+    core::Console::log(temper_globals::console.value, "this " + value50 + " " + std::to_string(value51) + " " + std::to_string(climber->ping(3)));
     temper_globals::voided.value = 0;
     auto fn42 = [](int32_t n) -> void {
       std::lock_guard<std::mutex> lock(moduleMutex);
@@ -1206,12 +1301,12 @@ void global_init_init() {
     Tagged<bool> tag = [](int32_t x) -> int32_t { return core::Int::add(x, 1); };
     Namer<std::shared_ptr<Dog>> namer = [](std::shared_ptr<Dog> d) -> core::Str { return "<" + d->name + ">"; };
     Flip<core::Str, int32_t> shownInt = [](int32_t i) -> core::Str { return std::to_string(i); };
-    int32_t value49 = functions_program::flipped(flip);
-    int32_t value50 = functions_program::tagged<bool>(tag);
-    int32_t value51 = functions_program::tagged<core::Str>([](int32_t x) -> int32_t { return core::Int::mul(x, 5); });
-    int32_t value52 = TagBox::make()->run<bool>(tag);
-    core::Str value53 = functions_program::nameWith<std::shared_ptr<Dog>>(namer, Dog::make(TEMPER_STR("rex")));
-    core::Console::log(temper_globals::console.value, "shapes " + std::to_string(value49) + " " + std::to_string(value50) + " " + std::to_string(value51) + " " + std::to_string(value52) + " " + value53 + " " + shownInt(5));
+    int32_t value52 = functions_program::flipped(flip);
+    int32_t value53 = functions_program::tagged<bool>(tag);
+    int32_t value54 = functions_program::tagged<core::Str>([](int32_t x) -> int32_t { return core::Int::mul(x, 5); });
+    int32_t value55 = TagBox::make()->run<bool>(tag);
+    core::Str value56 = functions_program::nameWith<std::shared_ptr<Dog>>(namer, Dog::make(TEMPER_STR("rex")));
+    core::Console::log(temper_globals::console.value, "shapes " + std::to_string(value52) + " " + std::to_string(value53) + " " + std::to_string(value54) + " " + std::to_string(value55) + " " + value56 + " " + shownInt(5));
     specialized();
   });
 }

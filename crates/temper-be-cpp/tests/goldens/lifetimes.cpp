@@ -283,11 +283,12 @@ void global_init_init() {
     core::Console::log(console, std::to_string(core::List::length<core::Str>(made())));
     temper_globals::text.value = joined(20);
     std::shared_ptr<temper_std::Regex> regex = temper_std::CodePoints::make(TEMPER_STR("w"))->compiled();
+    core::Str string = temper_globals::text.value;
     auto fn = [](std::shared_ptr<temper_std::Match>) -> core::Str {
       temper_globals::text.value = joined(1);
       return TEMPER_STR("W");
     };
-    core::Str replaced = regex->replace(temper_globals::text.value, fn);
+    core::Str replaced = regex->replace(string, fn);
     core::Console::log(console, replaced + " " + temper_globals::text.value);
   });
 }

@@ -136,6 +136,12 @@ parameters named, `using Tick = std::function<void(int32_t i)>;`, so C++
 code passes any lambda that fits; core's role names are the
 `std::function` itself.
 
+A list is a `std::shared_ptr<std::vector<T>>`. Loop over one that a
+call returns through the runtime's `List::items`, which keeps it alive
+for the loop: `for (auto name : temper::core::List::items(lib::names()))`.
+A range-for over `*lib::names()` would loop over a freed vector, since
+the `shared_ptr` that owns it is gone before the loop starts.
+
 Generated code compiles without warnings under `-Wall -Wextra
 -Wpedantic -Werror`, and is tested under AddressSanitizer, UBSan, and
 TSan. C++ leaves the order of evaluation of arguments open, so the

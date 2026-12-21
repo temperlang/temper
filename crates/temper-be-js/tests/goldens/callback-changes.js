@@ -6,6 +6,7 @@ import {
   listBuilderSet,
   listBuilderSort,
   listBuilderSplice,
+  listBuilderToList,
   listedFilter,
   listedGet,
   listedJoin,
@@ -16,6 +17,7 @@ import {
   mapConstructor,
   mappedToList,
   pairConstructor,
+  type,
 } from "@temperlang/core";
 
 /**
@@ -112,6 +114,104 @@ function stepped(g) {
     return "done";
   } else {
     return listedGet(got, 0);
+  }
+}
+
+/**
+ * @param {string} s
+ * @param {Hook} cb
+ * @returns {string}
+ */
+function keptText(s, cb) {
+  cb();
+  return s;
+}
+
+/**
+ * @param {readonly string[]} ls
+ * @param {Hook} cb
+ * @returns {number}
+ */
+function keptLength(ls, cb) {
+  cb();
+  return ls.length;
+}
+
+/** @returns {string} */
+function fromLocal() {
+  let mine = showWords(words(2));
+  function fn() {
+    mine = "p";
+  }
+  const a = keptText(mine, fn);
+  function fn2() {
+    mine = "q";
+  }
+  const b = new Keeper().keep(mine, fn2);
+  function fn3() {
+    mine = "r";
+  }
+  const c = new Kept(mine, fn3);
+  return `${a} ${b} ${c.s} ${mine}`;
+}
+
+/**
+ * @callback Hook
+ */
+
+class Keeper extends type() {
+  /**
+   * @param {string} s
+   * @param {Hook} cb
+   * @returns {string}
+   */
+  keep(s, cb) {
+    cb();
+    return s;
+  }
+}
+
+class Kept extends type() {
+  /** @type {string} */
+  #s;
+
+  /**
+   * @param {{ s: string, cb: Hook }} props
+   * @returns {Kept}
+   */
+  static new(props) {
+    return new Kept(props.s, props.cb);
+  }
+
+  /**
+   * @param {string} s
+   * @param {Hook} cb
+   */
+  constructor(s, cb) {
+    super();
+    cb();
+    this.#s = s;
+  }
+
+  /** @returns {string} */
+  get s() {
+    return this.#s;
+  }
+}
+
+class Wrapped extends type() {
+  /** @type {string} */
+  #s;
+
+  /** @param {string} s */
+  constructor(s) {
+    super();
+    this.#s = s;
+  }
+
+  /** @returns {string} */
+  get s() {
+    return this.#s;
   }
 }
 
@@ -381,6 +481,29 @@ current = generated(adaptAwaiter(fn15));
 const firstStep = stepped(current);
 const lastStep = stepped(current);
 console.log(`generator reassigning ${firstStep} ${lastStep} ${stepped(current)}`);
+let spoken = showWords(words(3));
+/** @type {readonly string[]} */
+let spokenList = listBuilderToList(words(3));
+let wrapped = new Wrapped(showWords(words(2)));
+
+function fn16() {
+  spoken = "x";
+}
+
+const fromModule = keptText(spoken, fn16);
+
+function fn17() {
+  spokenList = Object.freeze([]);
+}
+
+const fromModuleList = keptLength(spokenList, fn17);
+
+function fn18() {
+  wrapped = new Wrapped("y");
+}
+
+const fromField = keptText(wrapped.s, fn18);
+console.log(`arguments ${fromModule} ${fromModuleList} ${fromField} ${fromLocal()} ${spoken}`);
 /** @type {number[]} */
 const t = Object.freeze([3, 1, 2]).slice();
 
@@ -389,12 +512,12 @@ const t = Object.freeze([3, 1, 2]).slice();
  * @param {number} z
  * @returns {number}
  */
-function fn16(a, z) {
+function fn19(a, z) {
   listBuilderSet(t, 0, 99);
   return (a - z) | 0;
 }
 
-listBuilderSort(t, fn16);
+listBuilderSort(t, fn19);
 /** @type {number[]} */
 const u = Object.freeze([3, 1, 2]).slice();
 
@@ -403,13 +526,13 @@ const u = Object.freeze([3, 1, 2]).slice();
  * @param {number} z
  * @returns {number}
  */
-function fn17(a, z) {
+function fn20(a, z) {
   const last = listBuilderRemoveLast(u);
   u.push((last + 10) | 0);
   return (a - z) | 0;
 }
 
-listBuilderSort(u, fn17);
+listBuilderSort(u, fn20);
 console.log(`same length ${show(t)} ${show(u)}`);
 /** @type {number[]} */
 const s = Object.freeze([3, 1, 2]).slice();
@@ -419,12 +542,12 @@ const s = Object.freeze([3, 1, 2]).slice();
  * @param {number} z
  * @returns {number}
  */
-function fn18(a, z) {
+function fn21(a, z) {
   if (s.length < 40) {
     s.push(0);
   }
   return (a - z) | 0;
 }
 
-listBuilderSort(s, fn18);
+listBuilderSort(s, fn21);
 console.log(`sorted ${s.length}`);
