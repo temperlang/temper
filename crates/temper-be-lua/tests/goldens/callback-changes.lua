@@ -1,4 +1,8 @@
 local temper = require("temper-core")
+local Regex = require("std/regex").Regex
+local RegexNode = require("std/regex").RegexNode
+local CodePoints = require("std/regex").CodePoints
+local Match = require("std/regex").Match
 
 ---@type integer[]
 local f
@@ -40,6 +44,14 @@ local wrapped
 local held
 ---@type callback-changes.Outer
 local holding
+---@type callback-changes.Hook
+local hook
+---@type string
+local hooked
+---@type callback-changes.Holder
+local holder
+---@type string
+local pressed
 ---@type callback-changes.Wrapped
 local wrappedToo
 ---@type table<string, string>
@@ -52,6 +64,10 @@ local toldStatic
 local chained
 ---@type integer
 local count
+---@type string
+local listed
+---@type string
+local replaced
 ---@type integer[]
 local t
 ---@type integer[]
@@ -286,6 +302,49 @@ local function fromLocalReceiver()
     w = Wrapped("y")
   end
   return w:read(fn)
+end
+
+---@param s string
+---@return callback-changes.Hook
+local function hookOf(s)
+  local function fn()
+    local function fn2()
+    end
+    hook = fn2
+    hooked = s
+  end
+  return fn
+end
+
+---@class callback-changes.Holder
+---@field onPress callback-changes.Hook
+---@field press fun(self: callback-changes.Holder)
+
+---@class callback-changes.Holder.type: temper.Type
+---@operator call: callback-changes.Holder
+local Holder = temper.type("callback-changes.Holder")
+
+---@param this callback-changes.Holder
+---@param onPress callback-changes.Hook
+function Holder.constructor(this, onPress)
+  this.onPress = onPress
+end
+
+---@param this callback-changes.Holder
+function Holder.methods.press(this)
+  this.onPress()
+end
+
+---@param s string
+---@return callback-changes.Hook
+local function pressOf(s)
+  local function fn()
+    local function fn2()
+    end
+    holder.onPress = fn2
+    pressed = s
+  end
+  return fn
 end
 
 ---@return string
@@ -543,7 +602,23 @@ local function fn20()
 end
 
 local fromInner = holding.inner:read(fn20)
-temper.log("receivers " .. fromReceiver .. " " .. fromInner .. " " .. fromLocalReceiver())
+
+local function fn21()
+end
+
+hook = fn21
+hooked = "none"
+hook = hookOf(showWords(words(2)))
+hook()
+
+local function fn22()
+end
+
+holder = Holder(fn22)
+pressed = "none"
+holder.onPress = pressOf(showWords(words(2)))
+holder:press()
+temper.log("receivers " .. fromReceiver .. " " .. fromInner .. " " .. fromLocalReceiver() .. " " .. hooked .. " " .. pressed)
 wrappedToo = Wrapped(showWords(words(2)))
 mapped = temper.map_constructor({ temper.pair_constructor("a", showWords(words(2))) })
 told = showWords(words(2))
@@ -552,42 +627,42 @@ chained = Outer(Wrapped(showWords(words(2))))
 count = 1
 local keeps = Keeper()
 
-local function fn21()
+local function fn23()
   wrappedToo = Wrapped("y")
 end
 
-local fromObject = keptWrapped(wrappedToo, fn21)
+local fromObject = keptWrapped(wrappedToo, fn23)
 
-local function fn22()
+local function fn24()
   mapped = temper.map_constructor({})
 end
 
-local fromMap = keptMapped(mapped, fn22)
+local fromMap = keptMapped(mapped, fn24)
 
-local function fn23()
+local function fn25()
   told = "z"
 end
 
-local fromInterface = keeps:keep(told, fn23)
+local fromInterface = keeps:keep(told, fn25)
 
-local function fn24()
+local function fn26()
   toldStatic = "z"
 end
 
-local fromStatic = Keeper.kept(toldStatic, fn24)
+local fromStatic = Keeper.kept(toldStatic, fn26)
 
-local function fn25()
+local function fn27()
   chained = Outer(Wrapped("y"))
 end
 
-local fromChain = keptText(chained.inner.s, fn25)
+local fromChain = keptText(chained.inner.s, fn27)
 
-local function fn26()
+local function fn28()
   local g = showWords(words(2))
-  local function fn27()
+  local function fn29()
     g = "z"
   end
-  local got = keptText(g, fn27)
+  local got = keptText(g, fn29)
   do
     local i = 0
     while i < 1 do
@@ -597,51 +672,70 @@ local function fn26()
   end
 end
 
-local fromGenerator = stepped(generated(temper.adapt_generator_fn(fn26)))
+local fromGenerator = stepped(generated(temper.adapt_generator_fn(fn28)))
 
-local function fn27()
+local function fn29()
   count = 2
 end
 
-local fromCount = keptCount(count, fn27)
-temper.log("more arguments " .. fromObject .. " " .. fromMap .. " " .. fromInterface .. " " .. fromStatic .. " " .. fromChain .. " " .. fromGenerator .. " " .. fromNested() .. " " .. fromCount)
+local fromCount = keptCount(count, fn29)
+local going = true
+listed = showWords(words(2))
+replaced = showWords(words(2))
+local letterW = CodePoints("w"):compiled()
+
+local function fn30()
+  listed = "z"
+end
+
+local fromListItem = going and keptLength({ listed }, fn30) == 1
+
+---@param m std.regex.Match
+---@return string
+local function fn31(m)
+  replaced = "z"
+  return "W"
+end
+
+local fromRegex = going and letterW:replace(replaced, fn31) or "none"
+temper.log("more arguments " .. fromObject .. " " .. fromMap .. " " .. fromInterface .. " " .. fromStatic .. " " .. fromChain .. " " .. fromGenerator .. " " .. fromNested() .. " " .. fromCount .. " " .. tostring(fromListItem) .. " " .. fromRegex)
 t = temper.list_tolistbuilder({ 3, 1, 2 })
 
 ---@param a integer
 ---@param z integer
 ---@return integer
-local function fn28(a, z)
+local function fn32(a, z)
   temper.listbuilder_set(t, 0, 99)
   return temper.int32_sub(a, z)
 end
 
-temper.listbuilder_sort(t, fn28)
+temper.listbuilder_sort(t, fn32)
 u = temper.list_tolistbuilder({ 3, 1, 2 })
 
 ---@param a integer
 ---@param z integer
 ---@return integer
-local function fn29(a, z)
+local function fn33(a, z)
   local last = temper.listbuilder_removelast(u)
   temper.listbuilder_add(u, temper.int32_add(last, 10))
   return temper.int32_sub(a, z)
 end
 
-temper.listbuilder_sort(u, fn29)
+temper.listbuilder_sort(u, fn33)
 temper.log("same length " .. show(t) .. " " .. show(u))
 s = temper.list_tolistbuilder({ 3, 1, 2 })
 
 ---@param a integer
 ---@param z integer
 ---@return integer
-local function fn30(a, z)
+local function fn34(a, z)
   if temper.listbuilder_length(s) < 40 then
     temper.listbuilder_add(s, 0)
   end
   return temper.int32_sub(a, z)
 end
 
-temper.listbuilder_sort(s, fn30)
+temper.listbuilder_sort(s, fn34)
 temper.log("sorted " .. temper.listbuilder_length(s))
 
 return {}

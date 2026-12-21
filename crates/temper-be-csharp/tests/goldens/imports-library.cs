@@ -11,6 +11,8 @@ namespace ImportsLibrary;
 
 public static class ImportsLibraryGlobal
 {
+    internal static string spoken;
+
     public static int Both(int n)
     {
         return ModulesGlobal.Sum(n) + HelpersGlobal.Twice(n) + HelpersGlobal.Base;
@@ -33,6 +35,14 @@ public static class ImportsLibraryGlobal
         console.Log(@string + ((left == null ? false : left.Eq(third)) ? "true" : "false") + " " + ((left2 == null ? false : left2.Eq(third)) ? "true" : "false"));
         int ruledBy = ViaRule((int x) => x * 5);
         console.Log("viaRule " + ruledBy.ToString(CultureInfo.InvariantCulture));
+        bool going = true;
+        spoken = "spoken " + ruledBy.ToString(CultureInfo.InvariantCulture);
+        void fn2()
+        {
+            spoken = "z";
+        }
+        string keptThere = going ? HelpersGlobal.KeptText(spoken, fn2) : "none";
+        console.Log("keptText " + keptThere + " " + spoken);
         Rule added = HelpersGlobal.RuleOf(2);
         IReadOnlyList<Rule> rules = Listed.CreateReadOnlyList<Rule>(added, HelpersGlobal.RuleOf(3));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"ruleOf {added(1)} {HelpersGlobal.Applied(Listed.Get(rules, 1), 1)}"));

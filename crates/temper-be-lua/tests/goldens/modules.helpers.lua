@@ -29,6 +29,16 @@ local function ruleOf(k)
   return function(x) return temper.int32_add(x, k) end
 end
 
+---@alias modules.helpers.Then fun()
+
+---@param s string
+---@param then_ modules.helpers.Then
+---@return string
+local function keptText(s, then_)
+  then_()
+  return s
+end
+
 ---@return integer
 local function bump()
   exports.calls = temper.int32_add(exports.calls, 1)
@@ -44,5 +54,6 @@ exports.intDoubled = intDoubled
 exports.base = base
 exports.applied = applied
 exports.ruleOf = ruleOf
+exports.keptText = keptText
 exports.bump = bump
 return exports

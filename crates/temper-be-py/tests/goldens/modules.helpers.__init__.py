@@ -14,6 +14,8 @@ __all__ = (
     'Rule',
     'applied',
     'rule_of',
+    'Then',
+    'kept_text',
     'calls',
     'bump',
 )
@@ -37,6 +39,14 @@ def applied(rule: Rule, x: int, /) -> int:
 
 def rule_of(k: int, /) -> Rule:
     return lambda x: _int_add(x, k)
+
+
+Then: _TypeAlias = _Callable[[], None]
+
+
+def kept_text(s: str, then: Then, /) -> str:
+    then()
+    return s
 
 
 def bump() -> int:

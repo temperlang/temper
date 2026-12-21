@@ -8,7 +8,7 @@
 use std::collections::{HashMap, HashSet};
 use temper_tmpl::analysis::{Effect, PURE_CORE, Subtrees, module_writes, walk};
 use temper_tmpl::naming::NameMap;
-use temper_tmpl::qname::is_external;
+use temper_tmpl::qname::{by_connection, is_external};
 use temper_tmpl::schema::Family;
 use temper_tmpl::{DeclId, DeclKind, Facts, Module, Node, NodeId, Program, QNames};
 
@@ -122,6 +122,9 @@ pub struct Effects {
     /// Locals that function literals capture and that are assigned,
     /// which a call of a function value may write.
     pub(crate) cells: HashSet<DeclId>,
+    /// The cells that a function literal assigns, which a call may change
+    /// while it runs: not those that only their own function assigns.
+    pub(crate) reassigned: HashSet<DeclId>,
 }
 
 impl Effects {
@@ -147,6 +150,19 @@ impl Effects {
             cells: temper_tmpl::analysis::assigned_captures(p),
             ..Effects::default()
         };
+        for root in p.modules.iter().flat_map(|m| m.roots()) {
+            walk(p, root, &mut |n| {
+                if let Node::FunctionLiteral { decl, body, .. } = p.nodes.get(n) {
+                    let captured = p.decls.captures(decl);
+                    walk(p, body, &mut |m| match p.nodes.get(m) {
+                        Node::Assign { local, .. } if captured.contains(&local) => {
+                            effects.reassigned.insert(local);
+                        }
+                        _ => {}
+                    });
+                }
+            });
+        }
         let mut functions = Vec::new();
         for module in &p.modules {
             // A function literal in the init block may run later.
@@ -290,13 +306,12 @@ impl Effects {
 
 /// The expressions that hold some of their own operands in temporaries,
 /// for C++'s order of evaluation, or may: two operands whose order shows,
-/// a nullable equality's operand that isn't a local, or a `var` field,
-/// a cell, a module `var`, or a field of an object one holds, passed to
-/// a function of the program's, or as the receiver of a method of its,
-/// which could change while it runs. A superset, for
-/// `temper_tmpl::spill::spill_with`, which makes a choice's part or a
-/// loop's condition holding one statements, where temporaries can go.
-/// Choices run their parts in order, so aren't among them.
+/// a nullable equality's operand that isn't a local, or storage a call
+/// could assign ([`assignable`]) passed to a call that isn't
+/// [`connected`], as its receiver too, or called as a function value. A
+/// superset, for `temper_tmpl::spill::spill_with`, which makes a choice's
+/// part or a loop's condition holding one statements, where temporaries
+/// can go. Choices run their parts in order, so aren't among them.
 pub fn needing_temporaries(p: &Program, effects: &Effects, names: &NameMap) -> HashSet<NodeId> {
     // Each operand's effect, kept: asked of every node's operands, a
     // walk of each would be quadratic in a deep tree's depth.
@@ -328,22 +343,14 @@ fn needs_temporaries(p: &Program, effects: &Effects, each: &Subtrees<Effect>, n:
         .filter(|&k| p.nodes.kind(k).family() == Family::Expr)
         .collect();
     // Storage a call could assign, which the translator copies first
-    // when it's passed by reference (its `unstable`): a `var` field, a
-    // cell, or a module `var` that code writes, or a field of an object
-    // one of those holds.
+    // (its `unstable`), wherever it reads a module `var` in place.
     let assignable = |k: &NodeId| {
-        let mut at = *k;
-        loop {
-            match p.nodes.get(at) {
-                Node::GetField { field, .. } if p.decls.get(field).facts.contains(Facts::VAR) => {
-                    return true;
-                }
-                Node::GetField { object: next, .. } | Node::Upcast { value: next } => at = next,
-                Node::Local { local } => return effects.cells.contains(&local),
-                Node::GetModuleLet { target } => return effects.mutable.contains(&target),
-                _ => return false,
-            }
-        }
+        assignable(
+            p,
+            *k,
+            |local| effects.reassigned.contains(&local),
+            |target| effects.mutable.contains(&target),
+        )
     };
     let named = match p.nodes.get(n) {
         Node::And { .. }
@@ -358,13 +365,16 @@ fn needs_temporaries(p: &Program, effects: &Effects, each: &Subtrees<Effect>, n:
                 .iter()
                 .any(|&k| !matches!(p.nodes.get(k), Node::Local { .. }));
         }
-        Node::CallFunction { callee: d, .. } | Node::New { ctor: d, .. } if !is_external(p, d) => {
-            operands.iter().any(assignable)
-        }
         // The receiver too, which a call could free.
-        Node::CallMethod { method, .. } if !is_external(p, method) => {
+        Node::CallFunction { callee: d, .. }
+        | Node::New { ctor: d, .. }
+        | Node::CallMethod { method: d, .. }
+            if !connected(p, d) =>
+        {
             operands.iter().any(assignable)
         }
+        // The function value, which its call could free.
+        Node::CallValue { callee, .. } => assignable(&callee),
         _ => false,
     };
     if named {
@@ -372,4 +382,41 @@ fn needs_temporaries(p: &Program, effects: &Effects, each: &Subtrees<Effect>, n:
     }
     let found: Vec<Effect> = operands.iter().map(|&k| each.of(k)).collect();
     (0..found.len()).any(|i| found[i + 1..].iter().any(|&j| found[i].conflicts(j)))
+}
+
+/// Whether C++ reaches a declaration through the runtime, by its
+/// connection, rather than as the program's code: core's, and std's that
+/// [`crate::connected`] connects. The translator copies no operand of a
+/// call of one, which calls nothing of the program's back but the
+/// callbacks it's given; it may of others: the program's, std's
+/// unconnected ones in Temper (`Regex::replace`), and other libraries'.
+pub(crate) fn connected(p: &Program, d: DeclId) -> bool {
+    by_connection(p, d, crate::connected::connects_std)
+}
+
+/// Whether evaluating `id` reads storage that a call could assign as it
+/// runs, which C++ refers to in place where it's passed by `const &`
+/// or is a receiver or a function value, rather than copying it: a
+/// `var` field, a cell that a function literal assigns (`cell`), or a
+/// module `var` that code writes and that's read in place (`module`);
+/// or a field of an object that one of those holds. A conversion that's
+/// no call in C++ (an upcast) is the value it converts.
+pub(crate) fn assignable(
+    p: &Program,
+    id: NodeId,
+    cell: impl Fn(DeclId) -> bool,
+    module: impl Fn(DeclId) -> bool,
+) -> bool {
+    let mut at = id;
+    loop {
+        match p.nodes.get(at) {
+            Node::GetField { field, .. } if p.decls.get(field).facts.contains(Facts::VAR) => {
+                return true;
+            }
+            Node::GetField { object: next, .. } | Node::Upcast { value: next } => at = next,
+            Node::Local { local } => return cell(local),
+            Node::GetModuleLet { target } => return module(target),
+            _ => return false,
+        }
+    }
 }

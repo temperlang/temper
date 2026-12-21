@@ -17,6 +17,10 @@ uses modules 0.0.0 {
     fn twice(x: Int32): Int32;
     let base: Int32;
     fn applied(rule: Rule, x: Int32): Int32;
+    fun interface Then {
+      method apply~2(): Void;
+    }
+    fn keptText(s: String, then: Then): String;
     fn ruleOf(k: Int32): Rule;
   }
   module `` {
@@ -80,6 +84,12 @@ module `imports-library` {
 
   let ruledBy: Int32;
 
+  var going: Boolean;
+
+  var spoken: String;
+
+  let keptThere: String;
+
   let added: Rule;
 
   let rules: List<Rule>;
@@ -97,6 +107,12 @@ module `imports-library` {
       return %Int32.mul(x, 5);
     }): Rule);
     ~console.log(%String.cat("viaRule ", ruledBy.toString(omitted)));
+    init going = true;
+    init spoken = %String.cat("spoken ", ruledBy.toString(omitted));
+    init keptThere = (if (going) keptText(spoken, (fn ~fn~2(): Void {
+      spoken = "z";
+    }): Then) else "none"): String;
+    ~console.log(%String.cat(%String.cat(%String.cat("keptText ", keptThere), " "), spoken));
     init added = ruleOf(2);
     init rules = (list(added, ruleOf(3))): List<Rule>;
     ~console.log(%String.cat(%String.cat(%String.cat("ruleOf ", added(1).toString(omitted)), " "), applied(rules.get(1), 1).toString(omitted)));

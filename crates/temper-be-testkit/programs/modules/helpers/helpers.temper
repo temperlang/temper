@@ -9,6 +9,8 @@ export let base = 10;
 @fun export interface Rule(x: Int): Int;
 export let applied(rule: Rule, x: Int): Int { rule(x) }
 export let ruleOf(k: Int): Rule { fn (x: Int): Int { x + k } }
+@fun export interface Then(): Void;
+export let keptText(s: String, then: Then): String { then(); s }
 export var calls = 0;
 
 export let bump(): Int {

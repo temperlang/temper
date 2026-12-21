@@ -235,7 +235,9 @@ the callee saw the new value, or the freed object a field was of):
 So is a method's receiver, the object it runs for, which the callback
 frees when it reassigns the only variable that holds it: a module `var`,
 a field of the object one holds, and a local `var` (C++ once ran the
-method for the freed object):
+method for the freed object); and a function value called, read from a
+module `var` or a `var` field, which it reassigns as it runs (C++ once
+freed the running closure, and what it captured):
 
     var held = new Wrapped(showWords(words(2)));
     var holding = new Outer(new Wrapped(showWords(words(2))));
@@ -245,13 +247,33 @@ method for the freed object):
       var w = new Wrapped(showWords(words(2)));
       w.read { (): Void => w = new Wrapped("y"); }
     }
-    console.log("receivers ${fromReceiver} ${fromInner} ${fromLocalReceiver()}");
+    var hook: Hook = fn (): Void {};
+    var hooked = "none";
+    let hookOf(s: String): Hook {
+      fn (): Void { hook = fn (): Void {}; hooked = s; }
+    }
+    hook = hookOf(showWords(words(2)));
+    hook();
+    class Holder(public var onPress: Hook) {
+      public press(): Void { onPress(); }
+    }
+    let holder = new Holder(fn (): Void {});
+    var pressed = "none";
+    let pressOf(s: String): Hook {
+      fn (): Void { holder.onPress = fn (): Void {}; pressed = s; }
+    }
+    holder.onPress = pressOf(showWords(words(2)));
+    holder.press();
+    console.log("receivers ${fromReceiver} ${fromInner} ${fromLocalReceiver()} ${hooked} ${pressed}");
 
 And so are an object and a map, an argument of an interface's method
 and of a static one, a field of a field, a local `var` of a generator,
-and one that a function literal in a function literal assigns; and an
-`Int`, which every backend copies:
+and one that a function literal in a function literal assigns; an
+`Int`, which every backend copies; and, where a choice's part holds the
+call, as `&&`'s right or an `if`'s branch does, a list literal's item,
+and an argument of std's regex `replace`:
 
+    let { CodePoints } = import("std/regex");
     var wrappedToo = new Wrapped(showWords(words(2)));
     var mapped = new Map<String, String>([new Pair("a", showWords(words(2)))]);
     var told = showWords(words(2));
@@ -279,7 +301,17 @@ and one that a function literal in a function literal assigns; and an
       outer()
     }
     let fromCount = keptCount(count) { (): Void => count = 2; };
-    console.log("more arguments ${fromObject} ${fromMap} ${fromInterface} ${fromStatic} ${fromChain} ${fromGenerator} ${fromNested()} ${fromCount}");
+    var going = true;
+    var listed = showWords(words(2));
+    var replaced = showWords(words(2));
+    let letterW = new CodePoints("w").compiled();
+    let fromListItem = going && keptLength([listed]) { (): Void => listed = "z"; } == 1;
+    let fromRegex = if (going) {
+      letterW.replace(replaced) { (m): String => replaced = "z"; "W" }
+    } else {
+      "none"
+    };
+    console.log("more arguments ${fromObject} ${fromMap} ${fromInterface} ${fromStatic} ${fromChain} ${fromGenerator} ${fromNested()} ${fromCount} ${fromListItem} ${fromRegex}");
 
 A map has no walks while it's built: `forEach` and `toListWith` are a
 `Map`'s, which nothing changes, so a `MapBuilder` is walked as its
@@ -339,8 +371,8 @@ nested 121020100,121020100,121020100,121020100,121020100 1,2,10,20,100
 type parameters 6 3
 generator reassigning first done w0
 arguments w0,w1,w2 3 w0,w1 w0,w1 p q r x
-receivers w0,w1 w0,w1 w0,w1
-more arguments w0,w1 w0,w1 w0,w1 w0,w1 w0,w1 w0,w1 w0,w1 1
+receivers w0,w1 w0,w1 w0,w1 w0,w1 w0,w1
+more arguments w0,w1 w0,w1 w0,w1 w0,w1 w0,w1 w0,w1 w0,w1 1 true W0,W1
 ```
 
 ```log

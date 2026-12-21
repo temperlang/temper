@@ -20,6 +20,7 @@ import {
   pairConstructor,
   type,
 } from "@temperlang/core";
+import { CodePoints, Match, RegexNode } from "@temperlang/std/regex";
 
 /**
  * @param {readonly number[]} ls
@@ -195,6 +196,34 @@ function fromLocalReceiver() {
   return w.read(fn);
 }
 
+/**
+ * @param {string} s
+ * @returns {Hook}
+ */
+function hookOf(s) {
+  function fn() {
+    function fn2() {
+    }
+    hook = fn2;
+    hooked = s;
+  }
+  return fn;
+}
+
+/**
+ * @param {string} s
+ * @returns {Hook}
+ */
+function pressOf(s) {
+  function fn() {
+    function fn2() {
+    }
+    holder.onPress = fn2;
+    pressed = s;
+  }
+  return fn;
+}
+
 /** @returns {string} */
 function fromNested() {
   let mine = showWords(words(2));
@@ -305,6 +334,31 @@ class Outer extends type() {
   /** @returns {Wrapped} */
   get inner() {
     return this.#inner;
+  }
+}
+
+class Holder extends type() {
+  /** @type {Hook} */
+  #onPress;
+
+  /** @param {Hook} onPress */
+  constructor(onPress) {
+    super();
+    this.#onPress = onPress;
+  }
+
+  /** @returns {Hook} */
+  get onPress() {
+    return this.#onPress;
+  }
+
+  /** @param {Hook} value */
+  set onPress(value) {
+    this.#onPress = value;
+  }
+
+  press() {
+    this.#onPress();
   }
 }
 
@@ -611,7 +665,24 @@ function fn20() {
 }
 
 const fromInner = holding.inner.read(fn20);
-console.log(`receivers ${fromReceiver} ${fromInner} ${fromLocalReceiver()}`);
+
+function fn21() {
+}
+
+/** @type {Hook} */
+let hook = fn21;
+let hooked = "none";
+hook = hookOf(showWords(words(2)));
+hook();
+
+function fn22() {
+}
+
+const holder = new Holder(fn22);
+let pressed = "none";
+holder.onPress = pressOf(showWords(words(2)));
+holder.press();
+console.log(`receivers ${fromReceiver} ${fromInner} ${fromLocalReceiver()} ${hooked} ${pressed}`);
 let wrappedToo = new Wrapped(showWords(words(2)));
 /** @type {Map<string, string>} */
 let mapped = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("a", showWords(words(2)))])));
@@ -621,46 +692,46 @@ let chained = new Outer(new Wrapped(showWords(words(2))));
 let count = 1;
 const keeps = new Keeper();
 
-function fn21() {
+function fn23() {
   wrappedToo = new Wrapped("y");
 }
 
-const fromObject = keptWrapped(wrappedToo, fn21);
+const fromObject = keptWrapped(wrappedToo, fn23);
 
-function fn22() {
+function fn24() {
   mapped = mapConstructor(/** @type {any} */ (Object.freeze([])));
 }
 
-const fromMap = keptMapped(mapped, fn22);
+const fromMap = keptMapped(mapped, fn24);
 
-function fn23() {
+function fn25() {
   told = "z";
 }
 
-const fromInterface = keeps.keep(told, fn23);
+const fromInterface = keeps.keep(told, fn25);
 
-function fn24() {
+function fn26() {
   toldStatic = "z";
 }
 
-const fromStatic = Keeper.kept(toldStatic, fn24);
+const fromStatic = Keeper.kept(toldStatic, fn26);
 
-function fn25() {
+function fn27() {
   chained = new Outer(new Wrapped("y"));
 }
 
-const fromChain = keptText(chained.inner.s, fn25);
+const fromChain = keptText(chained.inner.s, fn27);
 
 /**
  * @param {(p: Promise<unknown>) => void} doAwait
  * @returns {Generator<any>}
  */
-function* fn26(doAwait) {
+function* fn28(doAwait) {
   let g = showWords(words(2));
-  function fn27() {
+  function fn29() {
     g = "z";
   }
-  const got = keptText(g, fn27);
+  const got = keptText(g, fn29);
   {
     let i = 0;
     while (i < 1) {
@@ -670,14 +741,42 @@ function* fn26(doAwait) {
   }
 }
 
-const fromGenerator = stepped(generated(adaptAwaiter(fn26)));
+const fromGenerator = stepped(generated(adaptAwaiter(fn28)));
 
-function fn27() {
+function fn29() {
   count = 2;
 }
 
-const fromCount = keptCount(count, fn27);
-console.log(`more arguments ${fromObject} ${fromMap} ${fromInterface} ${fromStatic} ${fromChain} ${fromGenerator} ${fromNested()} ${fromCount}`);
+const fromCount = keptCount(count, fn29);
+let going = true;
+let listed = showWords(words(2));
+let replaced = showWords(words(2));
+const letterW = /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("w"))).compiled();
+let t$0 = going;
+if (t$0) {
+  function fn30() {
+    listed = "z";
+  }
+  t$0 = keptLength(Object.freeze([listed]), fn30) === 1;
+}
+const fromListItem = t$0;
+/** @type {string} */
+let t$1;
+if (going) {
+  /**
+   * @param {Match} m
+   * @returns {string}
+   */
+  function fn31(m) {
+    replaced = "z";
+    return "W";
+  }
+  t$1 = letterW.replace(replaced, fn31);
+} else {
+  t$1 = "none";
+}
+const fromRegex = t$1;
+console.log(`more arguments ${fromObject} ${fromMap} ${fromInterface} ${fromStatic} ${fromChain} ${fromGenerator} ${fromNested()} ${fromCount} ${fromListItem} ${fromRegex}`);
 /** @type {number[]} */
 const t = Object.freeze([3, 1, 2]).slice();
 
@@ -686,12 +785,12 @@ const t = Object.freeze([3, 1, 2]).slice();
  * @param {number} z
  * @returns {number}
  */
-function fn28(a, z) {
+function fn32(a, z) {
   listBuilderSet(t, 0, 99);
   return (a - z) | 0;
 }
 
-listBuilderSort(t, fn28);
+listBuilderSort(t, fn32);
 /** @type {number[]} */
 const u = Object.freeze([3, 1, 2]).slice();
 
@@ -700,13 +799,13 @@ const u = Object.freeze([3, 1, 2]).slice();
  * @param {number} z
  * @returns {number}
  */
-function fn29(a, z) {
+function fn33(a, z) {
   const last = listBuilderRemoveLast(u);
   u.push((last + 10) | 0);
   return (a - z) | 0;
 }
 
-listBuilderSort(u, fn29);
+listBuilderSort(u, fn33);
 console.log(`same length ${show(t)} ${show(u)}`);
 /** @type {number[]} */
 const s = Object.freeze([3, 1, 2]).slice();
@@ -716,12 +815,12 @@ const s = Object.freeze([3, 1, 2]).slice();
  * @param {number} z
  * @returns {number}
  */
-function fn30(a, z) {
+function fn34(a, z) {
   if (s.length < 40) {
     s.push(0);
   }
   return (a - z) | 0;
 }
 
-listBuilderSort(s, fn30);
+listBuilderSort(s, fn34);
 console.log(`sorted ${s.length}`);

@@ -4,12 +4,16 @@ local ratioOf = require("modules/core").ratioOf
 local twice = require("modules/helpers").twice
 local base = require("modules/helpers").base
 local applied = require("modules/helpers").applied
+local keptText = require("modules/helpers").keptText
 local ruleOf = require("modules/helpers").ruleOf
 local Checked = require("renamed").Checked
 local Builtins = require("renamed").Builtins
 local lambda = require("renamed").lambda
 local native = require("renamed").native
 local sum = require("modules").sum
+
+---@type string
+local spoken
 
 ---@param n integer
 ---@return integer
@@ -31,6 +35,15 @@ local left2 = ratioOf(1, 0)
 temper.log(string_ .. tostring(not temper.is_null(left) and (left --[[@as modules.core.Ratio]]):eq(third)) .. " " .. tostring(not temper.is_null(left2) and (left2 --[[@as modules.core.Ratio]]):eq(third)))
 local ruledBy = viaRule(function(x) return temper.int32_mul(x, 5) end)
 temper.log("viaRule " .. ruledBy)
+local going = true
+spoken = "spoken " .. ruledBy
+
+local function fn2()
+  spoken = "z"
+end
+
+local keptThere = going and keptText(spoken, fn2) or "none"
+temper.log("keptText " .. keptThere .. " " .. spoken)
 local added = ruleOf(2)
 local rules = { added, ruleOf(3) }
 temper.log("ruleOf " .. added(1) .. " " .. applied(temper.list_get(rules, 1), 1))

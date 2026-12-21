@@ -96,13 +96,16 @@ namespace temper {
 
             // A list's items for a range-for in host code, `for (auto x :
             // core::List::items(lib::names()))`. It keeps the list alive for
-            // the loop, where a range-for over `*lib::names()` refers to the
-            // vector of a temporary `shared_ptr`, freed before the loop runs
-            // (C++ finds no `begin` for a `shared_ptr` to a `std::vector` of
-            // its own). It reads each item by index while the index is less
-            // than the list's length then, as Temper's walks do, so a loop
-            // that changes a builder it walks stays in bounds. The list
-            // mustn't be null: check a nullable list's none first.
+            // the loop, where, before C++23 (P2718), a range-for over
+            // `*lib::names()` refers to the vector of a temporary
+            // `shared_ptr`, freed before the loop runs (C++ finds no `begin`
+            // for a `shared_ptr` to a `std::vector` of its own). It reads
+            // each item by index while the index is less than the list's
+            // length then, as Temper's walks do, so a loop that changes a
+            // builder it walks stays in bounds. For a range-for only, not
+            // `<algorithm>` or ranges, and each item is a copy: take it as
+            // `auto` or `const auto&`, not `auto&`. The list mustn't be null:
+            // check a nullable list's none first.
             template<class Elem>
             struct Items {
                 struct Iterator {

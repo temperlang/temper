@@ -23,6 +23,9 @@ import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
 import temper.core.LateInit;
 import temper.core.Nullable;
+import temper.std.regex.CodePoints;
+import temper.std.regex.Regex;
+import temper.std.regex.Replacer;
 
 public final class CallbackChangesGlobal {
     private CallbackChangesGlobal() {}
@@ -47,12 +50,18 @@ public final class CallbackChangesGlobal {
     static Wrapped wrapped;
     static Wrapped held;
     static Outer holding;
+    static volatile Hook hook;
+    static volatile String hooked;
+    static final Holder holder;
+    static volatile String pressed;
     static Wrapped wrappedToo;
     static Map<String, String> mapped;
     static String told;
     static String toldStatic;
     static Outer chained;
     static int count;
+    static String listed;
+    static String replaced;
     static final List<Integer> t;
     static final List<Integer> u;
     static final List<Integer> s;
@@ -203,6 +212,26 @@ public final class CallbackChangesGlobal {
             w.value = new Wrapped("y");
         };
         return w.value.read(fn);
+    }
+
+    static Hook hookOf(String s) {
+        Hook fn = () -> {
+            Hook fn2 = () -> {
+            };
+            hook = fn2;
+            hooked = s;
+        };
+        return fn;
+    }
+
+    static Hook pressOf(String s) {
+        Hook fn = () -> {
+            Hook fn2 = () -> {
+            };
+            holder.onPress = fn2;
+            pressed = s;
+        };
+        return fn;
     }
 
     static String fromNested() {
@@ -434,7 +463,19 @@ public final class CallbackChangesGlobal {
             holding = new Outer(new Wrapped("y"));
         };
         String fromInner = holding.inner.read(fn20);
-        console.log("receivers " + fromReceiver + " " + fromInner + " " + fromLocalReceiver());
+        Hook fn21 = () -> {
+        };
+        hook = fn21;
+        hooked = "none";
+        hook = hookOf(showWords(words(2)));
+        hook.apply();
+        Hook fn22 = () -> {
+        };
+        holder = new Holder(fn22);
+        pressed = "none";
+        holder.onPress = pressOf(showWords(words(2)));
+        holder.press();
+        console.log("receivers " + fromReceiver + " " + fromInner + " " + fromLocalReceiver() + " " + hooked + " " + pressed);
         wrappedToo = new Wrapped(showWords(words(2)));
         mapped = Core.mapConstructor(List.<Entry<String, String>>of(new SimpleImmutableEntry<String, String>("a", showWords(words(2)))));
         told = showWords(words(2));
@@ -442,27 +483,27 @@ public final class CallbackChangesGlobal {
         chained = new Outer(new Wrapped(showWords(words(2))));
         count = 1;
         Keeps keeps = new Keeper();
-        Hook fn21 = () -> {
+        Hook fn23 = () -> {
             wrappedToo = new Wrapped("y");
         };
-        String fromObject = keptWrapped(wrappedToo, fn21);
-        Hook fn22 = () -> {
+        String fromObject = keptWrapped(wrappedToo, fn23);
+        Hook fn24 = () -> {
             mapped = Core.mapConstructor(List.<Entry<String, String>>of());
         };
-        String fromMap = keptMapped(mapped, fn22);
-        Hook fn23 = () -> {
+        String fromMap = keptMapped(mapped, fn24);
+        Hook fn25 = () -> {
             told = "z";
         };
-        String fromInterface = keeps.keep(told, fn23);
-        Hook fn24 = () -> {
+        String fromInterface = keeps.keep(told, fn25);
+        Hook fn26 = () -> {
             toldStatic = "z";
         };
-        String fromStatic = Keeper.kept(toldStatic, fn24);
-        Hook fn25 = () -> {
+        String fromStatic = Keeper.kept(toldStatic, fn26);
+        Hook fn27 = () -> {
             chained = new Outer(new Wrapped("y"));
         };
-        String fromChain = keptText(chained.inner.s, fn25);
-        Supplier<Generator<String>> fn26 = () -> {
+        String fromChain = keptText(chained.inner.s, fn27);
+        Supplier<Generator<String>> fn28 = () -> {
             class CaseIndexCell {
                 int value;
             }
@@ -490,10 +531,10 @@ public final class CallbackChangesGlobal {
                     switch (caseIndexLocal) {
                         case 0: {
                             g2.value = showWords(words(2));
-                            Hook fn27 = () -> {
+                            Hook fn29 = () -> {
                                 g2.value = "z";
                             };
-                            got.value = keptText(g2.value, fn27);
+                            got.value = keptText(g2.value, fn29);
                             i.value = 0;
                             caseIndex.value = 1;
                             break;
@@ -519,34 +560,47 @@ public final class CallbackChangesGlobal {
             };
             return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
         };
-        String fromGenerator = stepped(generated(fn26));
-        Hook fn27 = () -> {
+        String fromGenerator = stepped(generated(fn28));
+        Hook fn29 = () -> {
             count = 2;
         };
-        int fromCount = keptCount(count, fn27);
-        console.log("more arguments " + fromObject + " " + fromMap + " " + fromInterface + " " + fromStatic + " " + fromChain + " " + fromGenerator + " " + fromNested() + " " + fromCount);
+        int fromCount = keptCount(count, fn29);
+        boolean going = true;
+        listed = showWords(words(2));
+        replaced = showWords(words(2));
+        Regex letterW = new CodePoints("w").compiled();
+        Hook fn30 = () -> {
+            listed = "z";
+        };
+        boolean fromListItem = going && keptLength(List.<String>of(listed), fn30) == 1;
+        Replacer fn31 = m -> {
+            replaced = "z";
+            return "W";
+        };
+        String fromRegex = going ? letterW.replace(replaced, fn31) : "none";
+        console.log("more arguments " + fromObject + " " + fromMap + " " + fromInterface + " " + fromStatic + " " + fromChain + " " + fromGenerator + " " + fromNested() + " " + fromCount + " " + fromListItem + " " + fromRegex);
         t = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        Comparator<Integer> fn28 = (a, z2) -> {
+        Comparator<Integer> fn32 = (a, z2) -> {
             Core.listSet(t, 0, 99);
             return a - z2;
         };
-        Core.listSortInt(t, fn28::compare);
+        Core.listSortInt(t, fn32::compare);
         u = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        Comparator<Integer> fn29 = (a, z2) -> {
+        Comparator<Integer> fn33 = (a, z2) -> {
             int last = Core.listRemoveLast(u);
             u.add(last + 10);
             return a - z2;
         };
-        Core.listSortInt(u, fn29::compare);
+        Core.listSortInt(u, fn33::compare);
         console.log("same length " + show(t) + " " + show(u));
         s = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        Comparator<Integer> fn30 = (a, z2) -> {
+        Comparator<Integer> fn34 = (a, z2) -> {
             if (s.size() < 40) {
                 s.add(0);
             }
             return a - z2;
         };
-        Core.listSortInt(s, fn30::compare);
+        Core.listSortInt(s, fn34::compare);
         console.log("sorted " + s.size());
     }
 }

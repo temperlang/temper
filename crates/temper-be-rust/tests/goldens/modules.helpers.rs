@@ -1,6 +1,7 @@
 pub mod deep;
 
 use std::sync::{Arc, OnceLock, RwLock};
+use temper_core::ToArcString;
 
 pub(crate) fn init() -> temper_core::Result<()> {
     static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
@@ -37,6 +38,14 @@ pub fn applied(rule: Rule, x: i32) -> i32 {
 
 pub fn rule_of(k: i32) -> Rule {
     Arc::new(move |x: i32| x.wrapping_add(k))
+}
+
+pub type Then = Arc<dyn Fn() + Send + Sync>;
+
+pub fn kept_text(s: impl ToArcString, then: Then) -> Arc<String> {
+    let s = s.to_arc_string();
+    then();
+    s.clone()
 }
 
 static CALLS: RwLock<Option<i32>> = RwLock::new(None);

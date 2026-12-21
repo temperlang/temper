@@ -9,6 +9,7 @@ public final class CallbackChangesMain {
         Core.initSimpleLogging();
         Core.beginTopLevel();
         try {
+            Class.forName("temper.std.regex.RegexGlobal");
             Class.forName("callback_changes.CallbackChangesGlobal");
         } finally {
             Core.endTopLevel();

@@ -26,6 +26,20 @@ Another library's `@fun` interface, as a parameter's type here.
     let ruledBy = viaRule { (x: Int): Int => x * 5 };
     console.log("viaRule ${ruledBy.toString()}");
 
+And a call of another library's function, in an `if`'s branch, given a
+module `var` that its callback reassigns, which is the argument's value
+when the call begins.
+
+    let { keptText } = import("modules/helpers");
+    var going = true;
+    var spoken = "spoken ${ruledBy.toString()}";
+    let keptThere = if (going) {
+      keptText(spoken) { (): Void => spoken = "z"; }
+    } else {
+      "none"
+    };
+    console.log("keptText ${keptThere} ${spoken}");
+
 And where nothing here names it: locals of `ruleOf`'s results, alone
 and in a list, whose types backends write by its name there.
 
@@ -58,6 +72,7 @@ true true true
 both 29
 ratio true true false
 viaRule 5
+keptText spoken 5 z
 ruleOf 3 4
 renamed 6 5 3
 builtins 4 5 6 6 #4 40 41

@@ -2646,33 +2646,24 @@ impl<'a> Translator<'a> {
         Ok(recv.arrow(name).call(ops))
     }
 
-    /// Whether an argument for a `const &` parameter, or a method's
-    /// receiver, could change while the call runs: storage the call
-    /// might assign, which C++ would refer to, not copy: a `var` field, a
-    /// module `var` read in place (not through the lock's copy), or a
-    /// cell, a local that a function literal assigns; or a field of an
-    /// object one of those holds.
-    /// Kotlin's passes it so (`this_->replace(this_->box->item)`), and the
-    /// callee sees another object, or one freed, if it assigns the
-    /// storage; this names such an argument first, which copies the
-    /// `shared_ptr`.
+    /// Whether an argument for a `const &` parameter, a method's
+    /// receiver, or a function value called could change while the call
+    /// runs: storage the call might assign ([`effects::assignable`]), a
+    /// module `var` read in place here (not through the lock's copy),
+    /// that C++ refers to, not copies. Kotlin's passes it so
+    /// (`this_->replace(this_->box->item)`), and the callee sees another
+    /// object, or one freed, if it assigns the storage, as a closure does
+    /// that reassigns the variable holding it; this names such an operand
+    /// first, which copies the `shared_ptr` or `std::function`.
     fn unstable(&self, id: NodeId) -> bool {
         let p = self.p;
-        let mut at = id;
-        let changes = loop {
-            match p.nodes.get(at) {
-                Node::GetField { field, .. } if p.decls.get(field).facts.contains(Facts::VAR) => {
-                    break true;
-                }
-                // A conversion that's no call in C++ is the value it
-                // converts.
-                Node::GetField { object: next, .. } | Node::Upcast { value: next } => at = next,
-                Node::Local { local } => break self.is_cell(local),
-                Node::GetModuleLet { target } => break self.module_in_place(target),
-                _ => break false,
-            }
-        };
-        changes && self.ty(p.nodes.ty(id)).is_ok_and(|t| self.indirect(&t))
+        let reassigned = &self.whole.effects.reassigned;
+        effects::assignable(
+            p,
+            id,
+            |local| reassigned.contains(&local),
+            |target| self.module_in_place(target),
+        ) && self.ty(p.nodes.ty(id)).is_ok_and(|t| self.indirect(&t))
     }
 
     /// Whether a read of a module `let` here refers to its storage, which
@@ -2864,7 +2855,7 @@ impl<'a> Translator<'a> {
                 ..
             } => {
                 let args = p.nodes.list(args);
-                if temper_tmpl::qname::by_connection(p, callee, crate::connected::connects_std) {
+                if effects::connected(p, callee) {
                     self.call = id;
                     return self.connected(callee, args);
                 }
@@ -2890,10 +2881,7 @@ impl<'a> Translator<'a> {
                 let args = self.program_args(args)?;
                 Expr::name(format!("{name}{targs}")).call(args)
             }
-            Node::New { ctor, args, .. }
-                if is_external(p, ctor) && library_of(p, ctor) == "core"
-                    || by_connection(p, ctor, crate::connected::connects_std) =>
-            {
+            Node::New { ctor, args, .. } if effects::connected(p, ctor) => {
                 self.call = id;
                 return self.connected(ctor, p.nodes.list(args));
             }
@@ -2907,7 +2895,8 @@ impl<'a> Translator<'a> {
             // ([`tree::Limits::list_part`]).
             Node::ListLit { items } => {
                 let targs = self.template_args(p.types.args(p.nodes.ty(id)))?;
-                let items = self.program_args(p.nodes.list(items))?;
+                // `make` calls nothing back, so nothing changes an item.
+                let items = self.operands(p.nodes.list(items))?;
                 let make = self.core(&format!("List::make{targs}"));
                 if items.len() <= self.limits.list_part {
                     make.call(items)
@@ -2931,7 +2920,7 @@ impl<'a> Translator<'a> {
                 ..
             } => {
                 let args = p.nodes.list(args);
-                if by_connection(p, method, crate::connected::connects_std) {
+                if effects::connected(p, method) {
                     let mut all = vec![receiver];
                     all.extend_from_slice(args);
                     self.call = id;
@@ -3228,6 +3217,12 @@ impl<'a> Translator<'a> {
                 };
                 let f = match f {
                     Some(f) => f,
+                    // One the call could free, as a closure that
+                    // reassigns what holds it, copied first.
+                    None if self.unstable(callee) => {
+                        let f = self.expr(callee)?;
+                        self.temporary(callee, f)?
+                    }
                     None => self.expr(callee)?,
                 };
                 let args: Vec<NodeId> = p.nodes.list(args).to_vec();

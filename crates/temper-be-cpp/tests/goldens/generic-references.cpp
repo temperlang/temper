@@ -338,7 +338,8 @@ static void nestedRoles() {
   int32_t value13 = liftNamed(plus);
   int32_t value14 = give()(32);
   core::Str join = core::List::join(ones, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); });
-  int32_t value15 = cell->value(35);
+  std::function<int32_t(int32_t)> mapper = cell->value;
+  int32_t value15 = mapper(35);
   core::Console::log(temper_globals::console.value, "nested " + std::to_string(value12) + " " + std::to_string(value13) + " " + std::to_string(value14) + " " + join + " " + std::to_string(total) + " " + std::to_string(value15) + " " + std::to_string(core::List::get<std::function<int32_t(int32_t)>>(generic_references::single<std::function<int32_t(int32_t)>>(plus), 0)(40)));
 }
 

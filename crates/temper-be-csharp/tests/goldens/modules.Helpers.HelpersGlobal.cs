@@ -1,6 +1,7 @@
 using Modules.Helpers.Deep;
 using TemperLang.Core;
 using Rule = System.Func<int, int>;
+using Then = System.Action;
 
 namespace Modules.Helpers;
 
@@ -30,6 +31,13 @@ public static class HelpersGlobal
     public static Rule RuleOf(int k)
     {
         return (int x) => x + k;
+    }
+
+    /// <param name="then"><c>void Then()</c></param>
+    public static string KeptText(string s, Then then)
+    {
+        then();
+        return s;
     }
 
     public static int Bump()

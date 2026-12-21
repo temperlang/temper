@@ -1,4 +1,4 @@
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, OnceLock, RwLock};
 
 pub(crate) fn init() -> temper_core::Result<()> {
     static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
@@ -28,6 +28,19 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             let ruled_by = via_rule(Arc::new(move |x: i32| x.wrapping_mul(5)));
             println!("viaRule {ruled_by}");
+            let going = true;
+            *SPOKEN.write().unwrap() = Some(Arc::new(format!("spoken {ruled_by}")));
+            let kept_there = if going {
+                modules::helpers::kept_text(
+                    spoken(),
+                    Arc::new(move || {
+                        *SPOKEN.write().unwrap() = Some(Arc::new("z".to_string()));
+                    }),
+                )
+            } else {
+                Arc::new("none".to_string())
+            };
+            println!("keptText {kept_there} {}", spoken());
             let added = modules::helpers::rule_of(2);
             let rules: temper_core::List<modules::helpers::Rule> =
                 Arc::new(vec![added.clone(), modules::helpers::rule_of(3)]);
@@ -68,4 +81,10 @@ pub fn both(n: i32) -> i32 {
 
 pub fn via_rule(rule: modules::helpers::Rule) -> i32 {
     modules::helpers::applied(rule.clone(), 1)
+}
+
+static SPOKEN: RwLock<Option<Arc<String>>> = RwLock::new(None);
+
+pub(crate) fn spoken() -> Arc<String> {
+    crate::support::initialized(|| SPOKEN.read().unwrap().clone())
 }

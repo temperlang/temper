@@ -7,6 +7,7 @@ import modules.core.CoreGlobal;
 import modules.core.Ratio;
 import modules.helpers.HelpersGlobal;
 import modules.helpers.Rule;
+import modules.helpers.Then;
 import renamed.Builtins;
 import renamed.Checked;
 import renamed.RenamedGlobal;
@@ -16,6 +17,8 @@ import temper.core.Nullable;
 
 public final class ImportsLibraryGlobal {
     private ImportsLibraryGlobal() {}
+
+    static String spoken;
 
     public static int both(int n) {
         return ModulesGlobal.sum(n) + HelpersGlobal.twice(n) + HelpersGlobal.base;
@@ -36,6 +39,13 @@ public final class ImportsLibraryGlobal {
         console.log(t2 + (left2 == null ? false : left2.eq(third)));
         int ruledBy = viaRule(x -> x * 5);
         console.log("viaRule " + ruledBy);
+        boolean going = true;
+        spoken = "spoken " + ruledBy;
+        Then fn2 = () -> {
+            spoken = "z";
+        };
+        String keptThere = going ? HelpersGlobal.keptText(spoken, fn2) : "none";
+        console.log("keptText " + keptThere + " " + spoken);
         Rule added = HelpersGlobal.ruleOf(2);
         List<Rule> rules = List.<Rule>of(added, HelpersGlobal.ruleOf(3));
         console.log("ruleOf " + added.apply(1) + " " + HelpersGlobal.applied(Core.listGet(rules, 1), 1));

@@ -1,7 +1,7 @@
 import { listedGet } from "@temperlang/core";
 import { sum } from "modules";
 import { Ratio, ratioOf } from "modules/core";
-import { applied, base, ruleOf, twice } from "modules/helpers";
+import { applied, base, keptText, ruleOf, twice } from "modules/helpers";
 import { Builtins, Checked, lambda, native } from "renamed";
 
 /**
@@ -37,6 +37,20 @@ let t$1;
 console.log(`ratio ${third.eq(new Ratio(3, 9))} ${t$0} ${t$1}`);
 const ruledBy = viaRule((x) => Math.imul(x, 5));
 console.log(`viaRule ${ruledBy}`);
+let going = true;
+let spoken = `spoken ${ruledBy}`;
+/** @type {string} */
+let t$2;
+if (going) {
+  function fn2() {
+    spoken = "z";
+  }
+  t$2 = keptText(spoken, fn2);
+} else {
+  t$2 = "none";
+}
+const keptThere = t$2;
+console.log(`keptText ${keptThere} ${spoken}`);
 const added = ruleOf(2);
 /** @type {readonly import("modules/helpers").Rule[]} */
 const rules = Object.freeze([added, ruleOf(3)]);

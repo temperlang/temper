@@ -27,6 +27,11 @@ public final class HelpersGlobal {
         return x -> x + k;
     }
 
+    public static String keptText(String s, Then then) {
+        then.apply();
+        return s;
+    }
+
     public static int bump() {
         synchronized (HelpersGlobal.class) {
             calls = calls + 1;

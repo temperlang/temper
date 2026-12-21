@@ -60,6 +60,15 @@ module helpers in "helpers" {
     }): Rule;
   }
 
+  export fun interface Then {
+    abstract method apply~2(): Void;
+  }
+
+  export fn keptText(s: String, then: Then): String {
+    then();
+    return s;
+  }
+
   export var calls: Int32;
 
   export fn bump(): Int32 {

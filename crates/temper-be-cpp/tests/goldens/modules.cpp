@@ -32,6 +32,7 @@ void global_init_deep() {}
 // helpers.hpp
 #pragma once
 
+#include <temper-core/str.hpp>
 #include <temper-core/module_init.hpp>
 #include <cstdint>
 #include <functional>
@@ -45,6 +46,7 @@ namespace modules {
 void global_init_helpers();
 
 using Rule = std::function<int32_t(int32_t x)>;
+using Then = std::function<void()>;
 
 // Storage, which the library reads and its init sets; read values
 // through the accessors below.
@@ -62,6 +64,7 @@ int32_t twice(int32_t x);
 int32_t intDoubled(int32_t x);
 int32_t applied(Rule const & rule, int32_t x);
 Rule ruleOf(int32_t k);
+temper::core::Str keptText(temper::core::Str const & s, Then const & then);
 int32_t bump();
 
 }  // namespace modules
@@ -69,7 +72,6 @@ int32_t bump();
 // helpers.cpp
 #include <modules/helpers.hpp>
 
-#include <temper-core/str.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
 #include <memory>
@@ -123,6 +125,12 @@ int32_t applied(Rule const & rule, int32_t x) {
 Rule ruleOf(int32_t k) {
   global_init_helpers();
   return [=](int32_t x) -> int32_t { return core::Int::add(x, k); };
+}
+
+core::Str keptText(core::Str const & s, Then const & then) {
+  global_init_helpers();
+  then();
+  return s;
 }
 
 int32_t bump() {

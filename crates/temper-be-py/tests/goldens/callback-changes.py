@@ -10,6 +10,7 @@ from temper_core import (
     LoggingConsole as _LoggingConsole,
     Pair as _Pair,
     adapt_generator_factory as _adapt_generator_factory,
+    boolean_to_string as _boolean_to_string,
     int_add as _int_add,
     int_mul as _int_mul,
     int_sub as _int_sub,
@@ -27,6 +28,11 @@ from temper_core import (
     listed_reduce_from_index as _listed_reduce_from_index,
     map_constructor as _map_constructor,
     mapped_to_list as _mapped_to_list,
+)
+from temper_std.regex import (
+    CodePoints as _CodePoints,
+    Match as _Match,
+    Regex as _Regex,
 )
 from types import MappingProxyType as _MappingProxyType
 from typing import (
@@ -206,6 +212,47 @@ def _from_local_receiver() -> str:
         nonlocal w
         w = _Wrapped('y')
     return w.read(fn)
+
+
+def _hook_of(s: str, /) -> _Hook:
+    global _hook, _hooked
+    def fn() -> None:
+        global _hook, _hooked
+        def fn2() -> None:
+            pass
+        _hook = fn2
+        _hooked = s
+    return fn
+
+
+class _Holder:
+    __slots__ = ('_on_press',)
+    _on_press: _Hook
+
+    def __init__(self, /, on_press: _Hook) -> None:
+        self._on_press = on_press
+
+    @property
+    def on_press(self, /) -> _Hook:
+        return self._on_press
+
+    @on_press.setter
+    def on_press(self, value: _Hook, /) -> None:
+        self._on_press = value
+
+    def press(self, /) -> None:
+        self._on_press()
+
+
+def _press_of(s: str, /) -> _Hook:
+    global _pressed
+    def fn() -> None:
+        global _pressed
+        def fn2() -> None:
+            pass
+        _holder.on_press = fn2
+        _pressed = s
+    return fn
 
 
 def _from_nested() -> str:
@@ -443,7 +490,27 @@ def _fn20() -> None:
 
 
 _from_inner: str = _t_1.read(_fn20)
-_console.log(f'receivers {_from_receiver} {_from_inner} {_from_local_receiver()}')
+
+
+def _fn21() -> None:
+    pass
+
+
+_hook: _Hook = _fn21
+_hooked: str = 'none'
+_hook = _hook_of(_show_words(_words(2)))
+_hook()
+
+
+def _fn22() -> None:
+    pass
+
+
+_holder: _Holder = _Holder(_fn22)
+_pressed: str = 'none'
+_holder.on_press = _press_of(_show_words(_words(2)))
+_holder.press()
+_console.log(f'receivers {_from_receiver} {_from_inner} {_from_local_receiver()} {_hooked} {_pressed}')
 _wrapped_too: _Wrapped = _Wrapped(_show_words(_words(2)))
 _mapped: _MappingProxyType[str, str] = _map_constructor((_Pair('a', _show_words(_words(2))),))
 _told: str = _show_words(_words(2))
@@ -453,98 +520,121 @@ _count: int = 1
 _keeps: _Keeps = _Keeper()
 
 
-def _fn21() -> None:
+def _fn23() -> None:
     global _wrapped_too
     _wrapped_too = _Wrapped('y')
 
 
-_from_object: str = _kept_wrapped(_wrapped_too, _fn21)
+_from_object: str = _kept_wrapped(_wrapped_too, _fn23)
 
 
-def _fn22() -> None:
+def _fn24() -> None:
     global _mapped
     _mapped = _map_constructor(())
 
 
-_from_map: str = _kept_mapped(_mapped, _fn22)
+_from_map: str = _kept_mapped(_mapped, _fn24)
 
 
-def _fn23() -> None:
+def _fn25() -> None:
     global _told
     _told = 'z'
 
 
-_from_interface: str = _keeps.keep(_told, _fn23)
+_from_interface: str = _keeps.keep(_told, _fn25)
 
 
-def _fn24() -> None:
+def _fn26() -> None:
     global _told_static
     _told_static = 'z'
 
 
-_from_static: str = _Keeper.kept(_told_static, _fn24)
+_from_static: str = _Keeper.kept(_told_static, _fn26)
 _t_2 = _chained.inner.s
 
 
-def _fn25() -> None:
+def _fn27() -> None:
     global _chained
     _chained = _Outer(_Wrapped('y'))
 
 
-_from_chain: str = _kept_text(_t_2, _fn25)
+_from_chain: str = _kept_text(_t_2, _fn27)
 
 
 @_adapt_generator_factory
-def _fn26(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+def _fn28(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
     g = _show_words(_words(2))
-    def fn27() -> None:
+    def fn29() -> None:
         nonlocal g
         g = 'z'
-    got = _kept_text(g, fn27)
+    got = _kept_text(g, fn29)
     i = 0
     while i < 1:
         yield got
         i = _int_add(i, 1)
 
 
-_from_generator: str = _stepped(_generated(_fn26))
+_from_generator: str = _stepped(_generated(_fn28))
 
 
-def _fn27() -> None:
+def _fn29() -> None:
     global _count
     _count = 2
 
 
-_from_count: int = _kept_count(_count, _fn27)
-_console.log(f'more arguments {_from_object} {_from_map} {_from_interface} {_from_static} {_from_chain} {_from_generator} {_from_nested()} {_from_count}')
+_from_count: int = _kept_count(_count, _fn29)
+_going: bool = True
+_listed: str = _show_words(_words(2))
+_replaced: str = _show_words(_words(2))
+_letter_w: _Regex = _CodePoints('w').compiled()
+_t_4: bool
+_t_4 = _going
+if _t_4:
+    _t_3 = (_listed,)
+    def _fn30() -> None:
+        global _listed
+        _listed = 'z'
+    _t_4 = _kept_length(_t_3, _fn30) == 1
+_from_list_item: bool = _t_4
+_t_5: str
+if _going:
+    def _fn31(m: _Match, /) -> str:
+        global _replaced
+        _replaced = 'z'
+        return 'W'
+    _t_5 = _letter_w.replace(_replaced, _fn31)
+else:
+    _t_5 = 'none'
+_from_regex: str = _t_5
+_console.log(f'more arguments {_from_object} {_from_map} {_from_interface} {_from_static} {_from_chain} {_from_generator} {_from_nested()} {_from_count} {_boolean_to_string(_from_list_item)} {_from_regex}')
 _t: _MutableSequence[int] = list((3, 1, 2))
 
 
-def _fn28(a: int, z: int, /) -> int:
+def _fn32(a: int, z: int, /) -> int:
     _list_builder_set(_t, 0, 99)
     return _int_sub(a, z)
 
 
-_list_builder_sort(_cast('list[_Any]', _t), _fn28)
+_list_builder_sort(_cast('list[_Any]', _t), _fn32)
 _u: _MutableSequence[int] = list((3, 1, 2))
 
 
-def _fn29(a: int, z: int, /) -> int:
+def _fn33(a: int, z: int, /) -> int:
     last = _list_builder_remove_last(_u)
     _u.append(_int_add(last, 10))
     return _int_sub(a, z)
 
 
-_list_builder_sort(_cast('list[_Any]', _u), _fn29)
+_list_builder_sort(_cast('list[_Any]', _u), _fn33)
 _console.log(f'same length {_show(_t)} {_show(_u)}')
 _s: _MutableSequence[int] = list((3, 1, 2))
 
 
-def _fn30(a: int, z: int, /) -> int:
+def _fn34(a: int, z: int, /) -> int:
     if len(_s) < 40:
         _s.append(0)
     return _int_sub(a, z)
 
 
-_list_builder_sort(_cast('list[_Any]', _s), _fn30)
+_list_builder_sort(_cast('list[_Any]', _s), _fn34)
 _console.log(f'sorted {len(_s)}')

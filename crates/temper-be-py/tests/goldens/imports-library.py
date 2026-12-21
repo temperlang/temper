@@ -5,6 +5,7 @@ from modules.helpers import (
     Rule as _Rule,
     applied as _applied,
     base as _base,
+    kept_text as _kept_text,
     rule_of as _rule_of,
     twice as _twice,
 )
@@ -39,6 +40,18 @@ _third: _Ratio = _Ratio(1, 3)
 _console.log(f'ratio {_boolean_to_string(_third == _Ratio(3, 9))} {_boolean_to_string(False if (_left := _ratio_of(2, 6)) is None else _left == _third)} {_boolean_to_string(False if (_left2 := _ratio_of(1, 0)) is None else _left2 == _third)}')
 _ruled_by: int = via_rule(lambda x: _int_mul(x, 5))
 _console.log(f'viaRule {_ruled_by}')
+_going: bool = True
+_spoken: str = f'spoken {_ruled_by}'
+_t_0: str
+if _going:
+    def _fn2() -> None:
+        global _spoken
+        _spoken = 'z'
+    _t_0 = _kept_text(_spoken, _fn2)
+else:
+    _t_0 = 'none'
+_kept_there: str = _t_0
+_console.log(f'keptText {_kept_there} {_spoken}')
 _added: _Rule = _rule_of(2)
 _rules: _Sequence[_Rule] = (_added, _rule_of(3))
 _console.log(f'ruleOf {_added(1)} {_applied(_list_get(_rules, 1), 1)}')

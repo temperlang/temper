@@ -33,6 +33,16 @@ export function ruleOf(k) {
   return (x) => (x + k) | 0;
 }
 
+/**
+ * @param {string} s
+ * @param {Then} then
+ * @returns {string}
+ */
+export function keptText(s, then) {
+  then();
+  return s;
+}
+
 /** @returns {number} */
 export function bump() {
   calls = (calls + 1) | 0;
@@ -43,6 +53,10 @@ export function bump() {
  * @callback Rule
  * @param {number} x
  * @returns {number}
+ */
+
+/**
+ * @callback Then
  */
 
 export const base = 10;

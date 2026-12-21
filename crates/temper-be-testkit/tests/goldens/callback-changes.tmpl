@@ -77,7 +77,30 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   connected fn awakeUpon<T~12>(promise: Promise<T~12>, generator: SafeGenerator<Empty>): Void;
   class Promise<R~2> {}
   connected fn getPromiseResultSync<T~13>(promise: Promise<T~13>): T~13 throws Bubble;
+  class Boolean {
+    connected method toString~2(): String;
+  }
   connected fn getConsole(name?: String): Console;
+}
+
+uses std 0.0.0-alpha.0.0 {
+  module regex {
+    class Regex {
+      method replace(text: String, replacer: Replacer): String;
+    }
+    interface RegexNode {
+      method compiled(): Regex;
+    }
+    class CodePoints extends CodePart {
+      let value~3: String;
+      constructor constructor~5(value: String): CodePoints;
+    }
+    interface CodePart extends RegexNode {}
+    fun interface Replacer {
+      method apply~6(match: Match): String;
+    }
+    class Match {}
+  }
 }
 
 module `callback-changes` {
@@ -221,7 +244,7 @@ module `callback-changes` {
   let lastStep: String;
 
   fun interface Hook {
-    abstract method apply~6(): Void;
+    abstract method apply~7(): Void;
   }
 
   fn keptText(s~2: String, cb: Hook): String {
@@ -236,7 +259,7 @@ module `callback-changes` {
 
   class Wrapped {
     let s~3: String;
-    constructor constructor~5(s~4: String): Wrapped {
+    constructor constructor~6(s~4: String): Wrapped {
       this.s~3 = s~4;
     }
     method read(cb~3: Hook): String {
@@ -265,7 +288,7 @@ module `callback-changes` {
   }
 
   class Keeper extends Keeps {
-    constructor constructor~6(): Keeper {}
+    constructor constructor~7(): Keeper {}
     method keep~2(s~6: String, cb~8: Hook): String {
       cb~8();
       return s~6;
@@ -278,7 +301,7 @@ module `callback-changes` {
 
   class Kept {
     let s~8: String;
-    constructor constructor~7(s~9: String, cb~10: Hook): Kept {
+    constructor constructor~8(s~9: String, cb~10: Hook): Kept {
       cb~10();
       this.s~8 = s~9;
     }
@@ -286,7 +309,7 @@ module `callback-changes` {
 
   class Outer {
     let inner: Wrapped;
-    constructor constructor~8(inner~2: Wrapped): Outer {
+    constructor constructor~9(inner~2: Wrapped): Outer {
       this.inner = inner~2;
     }
   }
@@ -308,10 +331,10 @@ module `callback-changes` {
     let a: String = keptText(mine, (fn ~fn~6(): Void [mine] {
       mine = "p";
     }): Hook);
-    let b~2: String = new constructor~6().keep~2(mine, (fn ~fn~7(): Void [mine] {
+    let b~2: String = new constructor~7().keep~2(mine, (fn ~fn~7(): Void [mine] {
       mine = "q";
     }): Hook);
-    let c~2: Kept = new constructor~7(mine, (fn ~fn~8(): Void [mine] {
+    let c~2: Kept = new constructor~8(mine, (fn ~fn~8(): Void [mine] {
       mine = "r";
     }): Hook);
     return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(a, " "), b~2), " "), c~2.s~8), " "), mine);
@@ -326,10 +349,42 @@ module `callback-changes` {
   let fromInner: String;
 
   fn fromLocalReceiver(): String {
-    var w~4: Wrapped = new constructor~5(showWords((upcast(words(2))): Listed<String>));
+    var w~4: Wrapped = new constructor~6(showWords((upcast(words(2))): Listed<String>));
     return w~4.read((fn ~fn~9(): Void [w~4] {
-      w~4 = new constructor~5("y");
+      w~4 = new constructor~6("y");
     }): Hook);
+  }
+
+  var hook: Hook;
+
+  var hooked: String;
+
+  fn hookOf(s~10: String): Hook {
+    return (fn ~fn~10(): Void [s~10] {
+      hook = (fn ~fn~11(): Void {}): Hook;
+      hooked = s~10;
+    }): Hook;
+  }
+
+  class Holder {
+    var onPress: Hook;
+    constructor constructor~10(onPress~2: Hook): Holder {
+      this.onPress = onPress~2;
+    }
+    method press(): Void {
+      this.onPress();
+    }
+  }
+
+  let holder: Holder;
+
+  var pressed: String;
+
+  fn pressOf(s~11: String): Hook {
+    return (fn ~fn~12(): Void [s~11] {
+      holder.onPress = (fn ~fn~13(): Void {}): Hook;
+      pressed = s~11;
+    }): Hook;
   }
 
   var wrappedToo: Wrapped;
@@ -360,8 +415,8 @@ module `callback-changes` {
 
   fn fromNested(): String {
     var mine~2: String = showWords((upcast(words(2))): Listed<String>);
-    let outer~2: fn (): String = (fn ~fn~10(): String [mine~2] {
-      return keptText(mine~2, (fn ~fn~11(): Void [mine~2] {
+    let outer~2: fn (): String = (fn ~fn~14(): String [mine~2] {
+      return keptText(mine~2, (fn ~fn~15(): Void [mine~2] {
         mine~2 = "z";
       }): Hook);
     }): fn (): String;
@@ -370,11 +425,23 @@ module `callback-changes` {
 
   let fromCount: Int32;
 
+  var going: Boolean;
+
+  var listed: String;
+
+  var replaced: String;
+
+  let letterW: Regex;
+
+  let fromListItem: Boolean;
+
+  let fromRegex: String;
+
   let t: ListBuilder<Int32>;
 
   let u: ListBuilder<Int32>;
 
-  let s~10: ListBuilder<Int32>;
+  let s~12: ListBuilder<Int32>;
 
   init {
     init ~console = getConsole(omitted);
@@ -386,20 +453,20 @@ module `callback-changes` {
     init removed = d.splice(1, 1, (upcast(d)): Listed<Int32>);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("self ", show((upcast(b)): Listed<Int32>)), " "), show((upcast(c)): Listed<Int32>)), " "), show((upcast(d)): Listed<Int32>)), " "), show((upcast(removed)): Listed<Int32>)));
     init e = ((list(1, 2)): List<Int32>).toListBuilder();
-    init kept = e.filter((fn ~fn~12(n~5: Int32): Boolean {
+    init kept = e.filter((fn ~fn~16(n~5: Int32): Boolean {
       return %Int32.gt(n~5, 0);
     }): Predicate<Int32>);
     e.add(3, omitted);
     ~console.log(%String.cat(%String.cat(%String.cat("filter ", show((upcast(kept)): Listed<Int32>)), " "), show((upcast(e)): Listed<Int32>)));
     init f = ((list(3, 1, 2)): List<Int32>).toListBuilder();
     init peeks = 0;
-    f.sort((fn ~fn~13(a~2: Int32, z~2: Int32): Int32 {
+    f.sort((fn ~fn~17(a~2: Int32, z~2: Int32): Int32 {
       peeks = %Int32.add(peeks, f.length~2());
       return %Int32.sub(a~2, z~2);
     }): Comparator<Int32>);
     ~console.log(%String.cat("peeking ", show((upcast(f)): Listed<Int32>)));
     init g = ((list(1, 2)): List<Int32>).toListBuilder();
-    init grown = listedReduceFrom<Int32, Int32>((upcast(g)): Listed<Int32>, 0, (fn ~fn~14(sum~3: Int32, n~6: Int32): Int32 {
+    init grown = listedReduceFrom<Int32, Int32>((upcast(g)): Listed<Int32>, 0, (fn ~fn~18(sum~3: Int32, n~6: Int32): Int32 {
       if (%Int32.lt(g.length~2(), 4)) {
         g.add(9, omitted);
       }
@@ -407,23 +474,23 @@ module `callback-changes` {
     }): Accumulator<Int32, Int32>);
     ~console.log(%String.cat("reduceFrom growing ", grown.toString(omitted)));
     init w~2 = words(3);
-    init shrunk = listedMap<String, String>((upcast(w~2)): Listed<String>, (fn ~fn~15(s~11: String): String {
+    init shrunk = listedMap<String, String>((upcast(w~2)): Listed<String>, (fn ~fn~19(s~13: String): String {
       if (%Int32.gt(w~2.length~2(), 1)) {
         w~2.removeLast();
       }
-      return s~11;
+      return s~13;
     }): Mapper<String, String>);
     ~console.log(%String.cat("map shrinking ", showWords((upcast(shrunk)): Listed<String>)));
     init v = words(3);
-    init all = v.reduce((fn ~fn~16(acc: String, s~12: String): String {
+    init all = v.reduce((fn ~fn~20(acc: String, s~14: String): String {
       if (%Int32.gt(v.length~2(), 1)) {
         v.removeLast();
       }
-      return %String.cat(acc, s~12);
+      return %String.cat(acc, s~14);
     }): Accumulator<String, String>);
     ~console.log(%String.cat("reduce shrinking ", all));
     init h = ((list(1, 2)): List<Int32>).toListBuilder();
-    init filtered = h.filter((fn ~fn~17(n~7: Int32): Boolean {
+    init filtered = h.filter((fn ~fn~21(n~7: Int32): Boolean {
       if (%Int32.lt(h.length~2(), 4)) {
         h.add(9, omitted);
       }
@@ -431,7 +498,7 @@ module `callback-changes` {
     }): Predicate<Int32>);
     ~console.log(%String.cat("filter growing ", show((upcast(filtered)): Listed<Int32>)));
     init j = ((list(1, 2)): List<Int32>).toListBuilder();
-    init joined = j.join(",", (fn ~fn~18(n~8: Int32): String {
+    init joined = j.join(",", (fn ~fn~22(n~8: Int32): String {
       if (%Int32.lt(j.length~2(), 4)) {
         j.add(9, omitted);
       }
@@ -439,7 +506,7 @@ module `callback-changes` {
     }): Mapper<Int32, String>);
     ~console.log(%String.cat("join growing ", joined));
     init k = ((list(1, 2, 3)): List<Int32>).toListBuilder();
-    init seen = listedMap<Int32, Int32>((upcast(k)): Listed<Int32>, (fn ~fn~19(n~9: Int32): Int32 {
+    init seen = listedMap<Int32, Int32>((upcast(k)): Listed<Int32>, (fn ~fn~23(n~9: Int32): Int32 {
       if (%Int32.eq(n~9, 1)) {
         k.set(1, 7);
       }
@@ -447,27 +514,27 @@ module `callback-changes` {
     }): Mapper<Int32, Int32>);
     ~console.log(%String.cat("map setting ", show((upcast(seen)): Listed<Int32>)));
     init r = ((list(1, 2, 3, 4)): List<Int32>).toListBuilder();
-    init fromIndex = listedReduceFromIndex<Int32, Int32>((upcast(r)): Listed<Int32>, 0, 1, (fn ~fn~20(sum~4: Int32, n~10: Int32): Int32 {
+    init fromIndex = listedReduceFromIndex<Int32, Int32>((upcast(r)): Listed<Int32>, 0, 1, (fn ~fn~24(sum~4: Int32, n~10: Int32): Int32 {
       r.removeLast();
       return %Int32.add(%Int32.mul(sum~4, 10), n~10);
     }): Accumulator<Int32, Int32>);
     ~console.log(%String.cat("reduceFromIndex shrinking ", fromIndex.toString(omitted)));
     init x = words(4);
-    init skipping = listedMap<String, String>((upcast(x)): Listed<String>, (fn ~fn~21(s~13: String): String {
-      if (%String.eq(s~13, "w1")) {
+    init skipping = listedMap<String, String>((upcast(x)): Listed<String>, (fn ~fn~25(s~15: String): String {
+      if (%String.eq(s~15, "w1")) {
         x.splice(0, 1, omitted);
       }
-      return s~13;
+      return s~15;
     }): Mapper<String, String>);
     ~console.log(%String.cat(%String.cat(%String.cat("map removing before ", showWords((upcast(skipping)): Listed<String>)), " "), showWords((upcast(x)): Listed<String>)));
     init y = words(3);
-    init cleared = listedMap<String, String>((upcast(y)): Listed<String>, (fn ~fn~22(s~14: String): String {
+    init cleared = listedMap<String, String>((upcast(y)): Listed<String>, (fn ~fn~26(s~16: String): String {
       y.clear();
-      return s~14;
+      return s~16;
     }): Mapper<String, String>);
     ~console.log(%String.cat(%String.cat(%String.cat("map clearing ", showWords((upcast(cleared)): Listed<String>)), " "), y.length~2().toString(omitted)));
     init z = words(3);
-    init fewer = z.filter((fn ~fn~23(s~15: String): Boolean {
+    init fewer = z.filter((fn ~fn~27(s~17: String): Boolean {
       if (%Int32.gt(z.length~2(), 1)) {
         z.removeLast();
       }
@@ -475,16 +542,16 @@ module `callback-changes` {
     }): Predicate<String>);
     ~console.log(%String.cat("filter shrinking ", showWords((upcast(fewer)): Listed<String>)));
     init jw = words(2);
-    init joinedWords = jw.join(",", (fn ~fn~24(s~16: String): String {
+    init joinedWords = jw.join(",", (fn ~fn~28(s~18: String): String {
       if (%Int32.lt(jw.length~2(), 4)) {
         jw.add(%String.cat("x", jw.length~2().toString(omitted)), omitted);
       }
-      return s~16;
+      return s~18;
     }): Mapper<String, String>);
     ~console.log(%String.cat("join growing words ", joinedWords));
     init nest = ((list(1, 2)): List<Int32>).toListBuilder();
-    init outer = listedMap<Int32, String>((upcast(nest)): Listed<Int32>, (fn ~fn~25(n~11: Int32): String {
-      return nest.join("", (fn ~fn~26(m~3: Int32): String {
+    init outer = listedMap<Int32, String>((upcast(nest)): Listed<Int32>, (fn ~fn~29(n~11: Int32): String {
+      return nest.join("", (fn ~fn~30(m~3: Int32): String {
         if (%Int32.lt(nest.length~2(), 5)) {
           nest.add(%Int32.mul(m~3, 10), omitted);
         }
@@ -495,7 +562,7 @@ module `callback-changes` {
     init counts = new constructor~2<String, Int32>((list(new constructor~3<String, Int32>("a", 1), new constructor~3<String, Int32>("b", 2))): List<Pair<String, Int32>>);
     ~console.log(%String.cat(%String.cat(%String.cat("type parameters ", total<List<Int32>>((list(1, 2, 3)): List<Int32>).toString(omitted)), " "), totalValues<Map<String, Int32>>(counts).toString(omitted)));
     init current = fresh();
-    current = generated<String>((fn generator ~fn~27(): SafeGenerator<String> {
+    current = generated<String>((fn generator ~fn~31(): SafeGenerator<String> {
       {
         var i~3: Int32 = 0;
         ~loop~3: while (%Int32.lt(i~3, 2)) {
@@ -513,51 +580,59 @@ module `callback-changes` {
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("generator reassigning ", firstStep), " "), lastStep), " "), stepped(current)));
     init spoken = showWords((upcast(words(3))): Listed<String>);
     init spokenList = words(3).toList();
-    init wrapped = new constructor~5(showWords((upcast(words(2))): Listed<String>));
-    init fromModule = keptText(spoken, (fn ~fn~28(): Void {
+    init wrapped = new constructor~6(showWords((upcast(words(2))): Listed<String>));
+    init fromModule = keptText(spoken, (fn ~fn~32(): Void {
       spoken = "x";
     }): Hook);
-    init fromModuleList = keptLength((upcast(spokenList)): Listed<String>, (fn ~fn~29(): Void {
+    init fromModuleList = keptLength((upcast(spokenList)): Listed<String>, (fn ~fn~33(): Void {
       spokenList = (list()): List<String>;
     }): Hook);
-    init fromField = keptText(wrapped.s~3, (fn ~fn~30(): Void {
-      wrapped = new constructor~5("y");
+    init fromField = keptText(wrapped.s~3, (fn ~fn~34(): Void {
+      wrapped = new constructor~6("y");
     }): Hook);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("arguments ", fromModule), " "), fromModuleList.toString(omitted)), " "), fromField), " "), fromLocal()), " "), spoken));
-    init held = new constructor~5(showWords((upcast(words(2))): Listed<String>));
-    init holding = new constructor~8(new constructor~5(showWords((upcast(words(2))): Listed<String>)));
-    init fromReceiver = held.read((fn ~fn~31(): Void {
-      held = new constructor~5("y");
+    init held = new constructor~6(showWords((upcast(words(2))): Listed<String>));
+    init holding = new constructor~9(new constructor~6(showWords((upcast(words(2))): Listed<String>)));
+    init fromReceiver = held.read((fn ~fn~35(): Void {
+      held = new constructor~6("y");
     }): Hook);
-    init fromInner = holding.inner.read((fn ~fn~32(): Void {
-      holding = new constructor~8(new constructor~5("y"));
+    init fromInner = holding.inner.read((fn ~fn~36(): Void {
+      holding = new constructor~9(new constructor~6("y"));
     }): Hook);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("receivers ", fromReceiver), " "), fromInner), " "), fromLocalReceiver()));
-    init wrappedToo = new constructor~5(showWords((upcast(words(2))): Listed<String>));
+    init hook = (fn ~fn~37(): Void {}): Hook;
+    init hooked = "none";
+    hook = hookOf(showWords((upcast(words(2))): Listed<String>));
+    hook();
+    init holder = new constructor~10((fn ~fn~38(): Void {}): Hook);
+    init pressed = "none";
+    holder.onPress = pressOf(showWords((upcast(words(2))): Listed<String>));
+    holder.press();
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("receivers ", fromReceiver), " "), fromInner), " "), fromLocalReceiver()), " "), hooked), " "), pressed));
+    init wrappedToo = new constructor~6(showWords((upcast(words(2))): Listed<String>));
     init mapped = new constructor~2<String, String>((list(new constructor~3<String, String>("a", showWords((upcast(words(2))): Listed<String>)))): List<Pair<String, String>>);
     init told = showWords((upcast(words(2))): Listed<String>);
     init toldStatic = showWords((upcast(words(2))): Listed<String>);
-    init chained = new constructor~8(new constructor~5(showWords((upcast(words(2))): Listed<String>)));
+    init chained = new constructor~9(new constructor~6(showWords((upcast(words(2))): Listed<String>)));
     init count = 1;
-    init keeps = (upcast(new constructor~6())): Keeps;
-    init fromObject = keptWrapped(wrappedToo, (fn ~fn~33(): Void {
-      wrappedToo = new constructor~5("y");
+    init keeps = (upcast(new constructor~7())): Keeps;
+    init fromObject = keptWrapped(wrappedToo, (fn ~fn~39(): Void {
+      wrappedToo = new constructor~6("y");
     }): Hook);
-    init fromMap = keptMapped(mapped, (fn ~fn~34(): Void {
+    init fromMap = keptMapped(mapped, (fn ~fn~40(): Void {
       mapped = new constructor~2<String, String>((list()): List<Pair<String, String>>);
     }): Hook);
-    init fromInterface = keeps.keep(told, (fn ~fn~35(): Void {
+    init fromInterface = keeps.keep(told, (fn ~fn~41(): Void {
       told = "z";
     }): Hook);
-    init fromStatic = kept~2(toldStatic, (fn ~fn~36(): Void {
+    init fromStatic = kept~2(toldStatic, (fn ~fn~42(): Void {
       toldStatic = "z";
     }): Hook);
-    init fromChain = keptText(chained.inner.s~3, (fn ~fn~37(): Void {
-      chained = new constructor~8(new constructor~5("y"));
+    init fromChain = keptText(chained.inner.s~3, (fn ~fn~43(): Void {
+      chained = new constructor~9(new constructor~6("y"));
     }): Hook);
-    init fromGenerator = stepped(generated<String>((fn generator ~fn~38(): SafeGenerator<String> {
+    init fromGenerator = stepped(generated<String>((fn generator ~fn~44(): SafeGenerator<String> {
       var g~3: String = showWords((upcast(words(2))): Listed<String>);
-      let got~2: String = keptText(g~3, (fn ~fn~39(): Void [g~3] {
+      let got~2: String = keptText(g~3, (fn ~fn~45(): Void [g~3] {
         g~3 = "z";
       }): Hook);
       {
@@ -568,29 +643,40 @@ module `callback-changes` {
         }
       }
     }): Supplier<SafeGenerator<String>>));
-    init fromCount = keptCount(count, (fn ~fn~40(): Void {
+    init fromCount = keptCount(count, (fn ~fn~46(): Void {
       count = 2;
     }): Hook);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("more arguments ", fromObject), " "), fromMap), " "), fromInterface), " "), fromStatic), " "), fromChain), " "), fromGenerator), " "), fromNested()), " "), fromCount.toString(omitted)));
+    init going = true;
+    init listed = showWords((upcast(words(2))): Listed<String>);
+    init replaced = showWords((upcast(words(2))): Listed<String>);
+    init letterW = ((upcast(new constructor~5("w"))): RegexNode).compiled();
+    init fromListItem = going && %Int32.eq(keptLength((upcast((list(listed)): List<String>)): Listed<String>, (fn ~fn~47(): Void {
+      listed = "z";
+    }): Hook), 1);
+    init fromRegex = (if (going) letterW.replace(replaced, (fn ~fn~48(m~4: Match): String {
+      replaced = "z";
+      return "W";
+    }): Replacer) else "none"): String;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("more arguments ", fromObject), " "), fromMap), " "), fromInterface), " "), fromStatic), " "), fromChain), " "), fromGenerator), " "), fromNested()), " "), fromCount.toString(omitted)), " "), fromListItem.toString~2()), " "), fromRegex));
     init t = ((list(3, 1, 2)): List<Int32>).toListBuilder();
-    t.sort((fn ~fn~41(a~3: Int32, z~3: Int32): Int32 {
+    t.sort((fn ~fn~49(a~3: Int32, z~3: Int32): Int32 {
       t.set(0, 99);
       return %Int32.sub(a~3, z~3);
     }): Comparator<Int32>);
     init u = ((list(3, 1, 2)): List<Int32>).toListBuilder();
-    u.sort((fn ~fn~42(a~4: Int32, z~4: Int32): Int32 {
+    u.sort((fn ~fn~50(a~4: Int32, z~4: Int32): Int32 {
       let last: Int32 = u.removeLast();
       u.add(%Int32.add(last, 10), omitted);
       return %Int32.sub(a~4, z~4);
     }): Comparator<Int32>);
     ~console.log(%String.cat(%String.cat(%String.cat("same length ", show((upcast(t)): Listed<Int32>)), " "), show((upcast(u)): Listed<Int32>)));
-    init s~10 = ((list(3, 1, 2)): List<Int32>).toListBuilder();
-    s~10.sort((fn ~fn~43(a~5: Int32, z~5: Int32): Int32 {
-      if (%Int32.lt(s~10.length~2(), 40)) {
-        s~10.add(0, omitted);
+    init s~12 = ((list(3, 1, 2)): List<Int32>).toListBuilder();
+    s~12.sort((fn ~fn~51(a~5: Int32, z~5: Int32): Int32 {
+      if (%Int32.lt(s~12.length~2(), 40)) {
+        s~12.add(0, omitted);
       }
       return %Int32.sub(a~5, z~5);
     }): Comparator<Int32>);
-    ~console.log(%String.cat("sorted ", s~10.length~2().toString(omitted)));
+    ~console.log(%String.cat("sorted ", s~12.length~2().toString(omitted)));
   }
 }

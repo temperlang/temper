@@ -321,9 +321,25 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 .read(Arc::new(move || {
                     *HOLDING.write().unwrap() = Some(Outer::new(Wrapped::new("y")));
                 }));
+            *HOOK.write().unwrap() = Some(
+                Arc::new(move || {}),
+            );
+            *HOOKED.write().unwrap() = Some(Arc::new("none".to_string()));
+            *HOOK.write().unwrap() = Some(hook_of(show_words(words(2))));
+            hook()();
+            HOLDER
+                .set(Holder::new(
+                    Arc::new(move || {}),
+                ))
+                .unwrap_or_else(|_| panic!());
+            *PRESSED.write().unwrap() = Some(Arc::new("none".to_string()));
+            *holder().0.on_press.write().unwrap() = press_of(show_words(words(2)));
+            holder().press();
             println!(
-                "receivers {from_receiver} {from_inner} {}",
-                from_local_receiver()
+                "receivers {from_receiver} {from_inner} {} {} {}",
+                from_local_receiver(),
+                hooked(),
+                pressed()
             );
             *WRAPPED_TOO.write().unwrap() = Some(Wrapped::new(show_words(words(2))));
             *MAPPED.write().unwrap() = Some(temper_core::Map::new(Arc::new(vec![(
@@ -418,8 +434,31 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     *COUNT.write().unwrap() = Some(2);
                 }),
             );
+            let going = true;
+            *LISTED.write().unwrap() = Some(show_words(words(2)));
+            *REPLACED.write().unwrap() = Some(show_words(words(2)));
+            let letter_w = temper_std::regex::RegexNodeTrait::compiled(
+                &temper_std::regex::CodePoints::new("w"),
+            );
+            let from_list_item = going && kept_length(
+                Arc::new(vec![listed()]),
+                Arc::new(move || {
+                    *LISTED.write().unwrap() = Some(Arc::new("z".to_string()));
+                }),
+            ) == 1;
+            let from_regex = if going {
+                letter_w.replace(
+                    replaced(),
+                    Arc::new(move |_m: temper_std::regex::Match| {
+                        *REPLACED.write().unwrap() = Some(Arc::new("z".to_string()));
+                        Arc::new("W".to_string())
+                    }),
+                )
+            } else {
+                Arc::new("none".to_string())
+            };
             println!(
-                "more arguments {from_object} {from_map} {from_interface} {from_static} {from_chain} {from_generator} {} {from_count}",
+                "more arguments {from_object} {from_map} {from_interface} {from_static} {from_chain} {from_generator} {} {from_count} {from_list_item} {from_regex}",
                 from_nested()
             );
             T.set(temper_core::ListedTrait::to_list_builder(
@@ -883,6 +922,79 @@ pub(crate) fn from_local_receiver() -> Arc<String> {
     })
 }
 
+static HOOK: RwLock<Option<Hook>> = RwLock::new(None);
+
+pub(crate) fn hook() -> Hook {
+    crate::support::initialized(|| HOOK.read().unwrap().clone())
+}
+
+static HOOKED: RwLock<Option<Arc<String>>> = RwLock::new(None);
+
+pub(crate) fn hooked() -> Arc<String> {
+    crate::support::initialized(|| HOOKED.read().unwrap().clone())
+}
+
+pub(crate) fn hook_of(s: impl ToArcString) -> Hook {
+    let s = s.to_arc_string();
+    {
+        let s = s.clone();
+        Arc::new(move || {
+            *HOOK.write().unwrap() = Some(
+                Arc::new(move || {}),
+            );
+            *HOOKED.write().unwrap() = Some(s.clone());
+        })
+    }
+}
+
+struct HolderStruct {
+    on_press: RwLock<Hook>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Holder(Arc<HolderStruct>);
+
+impl Holder {
+    pub fn new(on_press: Hook) -> Holder {
+        Holder(Arc::new(HolderStruct {
+            on_press: RwLock::new(on_press),
+        }))
+    }
+
+    pub fn press(&self) {
+        self.on_press()();
+    }
+
+    pub fn on_press(&self) -> Hook {
+        self.0.on_press.read().unwrap().clone()
+    }
+}
+
+temper_core::impl_any_value_trait!(Holder, []);
+
+static HOLDER: OnceLock<Holder> = OnceLock::new();
+
+pub(crate) fn holder() -> Holder {
+    crate::support::initialized(|| HOLDER.get()).clone()
+}
+
+static PRESSED: RwLock<Option<Arc<String>>> = RwLock::new(None);
+
+pub(crate) fn pressed() -> Arc<String> {
+    crate::support::initialized(|| PRESSED.read().unwrap().clone())
+}
+
+pub(crate) fn press_of(s: impl ToArcString) -> Hook {
+    let s = s.to_arc_string();
+    {
+        let s = s.clone();
+        Arc::new(move || {
+            *holder().0.on_press.write().unwrap() = Arc::new(move || {});
+            *PRESSED.write().unwrap() = Some(s.clone());
+        })
+    }
+}
+
 static WRAPPED_TOO: RwLock<Option<Wrapped>> = RwLock::new(None);
 
 pub(crate) fn wrapped_too() -> Wrapped {
@@ -933,6 +1045,18 @@ pub(crate) fn from_nested() -> Arc<String> {
         })
     };
     outer()
+}
+
+static LISTED: RwLock<Option<Arc<String>>> = RwLock::new(None);
+
+pub(crate) fn listed() -> Arc<String> {
+    crate::support::initialized(|| LISTED.read().unwrap().clone())
+}
+
+static REPLACED: RwLock<Option<Arc<String>>> = RwLock::new(None);
+
+pub(crate) fn replaced() -> Arc<String> {
+    crate::support::initialized(|| REPLACED.read().unwrap().clone())
 }
 
 static T: OnceLock<temper_core::ListBuilder<i32>> = OnceLock::new();
