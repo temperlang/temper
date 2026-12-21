@@ -290,11 +290,13 @@ impl Effects {
 
 /// The expressions that hold some of their own operands in temporaries,
 /// for C++'s order of evaluation, or may: two operands whose order shows,
-/// a nullable equality's operand that isn't a local, or a field, a
-/// cell, or a module `var` passed to a function of the program's, which
-/// could change while it runs. A superset, for `temper_tmpl::spill::spill_with`, which makes a choice's
-/// part or a loop's condition holding one statements, where temporaries
-/// can go. Choices run their parts in order, so aren't among them.
+/// a nullable equality's operand that isn't a local, or a `var` field,
+/// a cell, a module `var`, or a field of an object one holds, passed to
+/// a function of the program's, or as the receiver of a method of its,
+/// which could change while it runs. A superset, for
+/// `temper_tmpl::spill::spill_with`, which makes a choice's part or a
+/// loop's condition holding one statements, where temporaries can go.
+/// Choices run their parts in order, so aren't among them.
 pub fn needing_temporaries(p: &Program, effects: &Effects, names: &NameMap) -> HashSet<NodeId> {
     // Each operand's effect, kept: asked of every node's operands, a
     // walk of each would be quadratic in a deep tree's depth.
@@ -326,18 +328,21 @@ fn needs_temporaries(p: &Program, effects: &Effects, each: &Subtrees<Effect>, n:
         .filter(|&k| p.nodes.kind(k).family() == Family::Expr)
         .collect();
     // Storage a call could assign, which the translator copies first
-    // when it's passed by reference (its `unstable`): a field, a cell,
-    // or a module `var` that code writes.
+    // when it's passed by reference (its `unstable`): a `var` field, a
+    // cell, or a module `var` that code writes, or a field of an object
+    // one of those holds.
     let assignable = |k: &NodeId| {
         let mut at = *k;
-        while let Node::Upcast { value } = p.nodes.get(at) {
-            at = value;
-        }
-        match p.nodes.get(at) {
-            Node::GetField { .. } => true,
-            Node::Local { local } => effects.cells.contains(&local),
-            Node::GetModuleLet { target } => effects.mutable.contains(&target),
-            _ => false,
+        loop {
+            match p.nodes.get(at) {
+                Node::GetField { field, .. } if p.decls.get(field).facts.contains(Facts::VAR) => {
+                    return true;
+                }
+                Node::GetField { object: next, .. } | Node::Upcast { value: next } => at = next,
+                Node::Local { local } => return effects.cells.contains(&local),
+                Node::GetModuleLet { target } => return effects.mutable.contains(&target),
+                _ => return false,
+            }
         }
     };
     let named = match p.nodes.get(n) {
@@ -356,9 +361,9 @@ fn needs_temporaries(p: &Program, effects: &Effects, each: &Subtrees<Effect>, n:
         Node::CallFunction { callee: d, .. } | Node::New { ctor: d, .. } if !is_external(p, d) => {
             operands.iter().any(assignable)
         }
-        // Past the receiver.
+        // The receiver too, which a call could free.
         Node::CallMethod { method, .. } if !is_external(p, method) => {
-            operands.iter().skip(1).any(assignable)
+            operands.iter().any(assignable)
         }
         _ => false,
     };

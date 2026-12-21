@@ -199,14 +199,24 @@ the callee saw the new value, or the freed object a field was of):
     @fun interface Hook(): Void;
     let keptText(s: String, cb: Hook): String { cb(); s }
     let keptLength(ls: Listed<String>, cb: Hook): Int { cb(); ls.length }
-    class Keeper() {
+    let keptWrapped(w: Wrapped, cb: Hook): String { cb(); w.s }
+    let keptMapped(m: Map<String, String>, cb: Hook): String { cb(); m.getOr("a", "none") }
+    let keptCount(n: Int, cb: Hook): Int { cb(); n }
+    interface Keeps {
+      keep(s: String, cb: Hook): String;
+    }
+    class Keeper() extends Keeps {
       public keep(s: String, cb: Hook): String { cb(); s }
+      public static kept(s: String, cb: Hook): String { cb(); s }
     }
     class Kept {
       public s: String;
       public constructor(s: String, cb: Hook) { cb(); this.s = s; }
     }
-    class Wrapped(public s: String) {}
+    class Wrapped(public s: String) {
+      public read(cb: Hook): String { cb(); s }
+    }
+    class Outer(public inner: Wrapped) {}
     var spoken = showWords(words(3));
     var spokenList = words(3).toList();
     var wrapped = new Wrapped(showWords(words(2)));
@@ -221,6 +231,55 @@ the callee saw the new value, or the freed object a field was of):
       "${a} ${b} ${c.s} ${mine}"
     }
     console.log("arguments ${fromModule} ${fromModuleList} ${fromField} ${fromLocal()} ${spoken}");
+
+So is a method's receiver, the object it runs for, which the callback
+frees when it reassigns the only variable that holds it: a module `var`,
+a field of the object one holds, and a local `var` (C++ once ran the
+method for the freed object):
+
+    var held = new Wrapped(showWords(words(2)));
+    var holding = new Outer(new Wrapped(showWords(words(2))));
+    let fromReceiver = held.read { (): Void => held = new Wrapped("y"); };
+    let fromInner = holding.inner.read { (): Void => holding = new Outer(new Wrapped("y")); };
+    let fromLocalReceiver(): String {
+      var w = new Wrapped(showWords(words(2)));
+      w.read { (): Void => w = new Wrapped("y"); }
+    }
+    console.log("receivers ${fromReceiver} ${fromInner} ${fromLocalReceiver()}");
+
+And so are an object and a map, an argument of an interface's method
+and of a static one, a field of a field, a local `var` of a generator,
+and one that a function literal in a function literal assigns; and an
+`Int`, which every backend copies:
+
+    var wrappedToo = new Wrapped(showWords(words(2)));
+    var mapped = new Map<String, String>([new Pair("a", showWords(words(2)))]);
+    var told = showWords(words(2));
+    var toldStatic = showWords(words(2));
+    var chained = new Outer(new Wrapped(showWords(words(2))));
+    var count = 1;
+    let keeps: Keeps = new Keeper();
+    let fromObject = keptWrapped(wrappedToo) { (): Void => wrappedToo = new Wrapped("y"); };
+    let fromMap = keptMapped(mapped) { (): Void => mapped = new Map<String, String>([]); };
+    let fromInterface = keeps.keep(told) { (): Void => told = "z"; };
+    let fromStatic = Keeper.kept(toldStatic) { (): Void => toldStatic = "z"; };
+    let fromChain = keptText(chained.inner.s) { (): Void =>
+      chained = new Outer(new Wrapped("y"));
+    };
+    let fromGenerator = stepped(generated { (): GeneratorResult<String> extends GeneratorFn =>
+      var g = showWords(words(2));
+      let got = keptText(g) { (): Void => g = "z"; };
+      for (var i = 0; i < 1; i += 1) {
+        yield got;
+      }
+    });
+    let fromNested(): String {
+      var mine = showWords(words(2));
+      let outer = fn (): String { keptText(mine) { (): Void => mine = "z"; } };
+      outer()
+    }
+    let fromCount = keptCount(count) { (): Void => count = 2; };
+    console.log("more arguments ${fromObject} ${fromMap} ${fromInterface} ${fromStatic} ${fromChain} ${fromGenerator} ${fromNested()} ${fromCount}");
 
 A map has no walks while it's built: `forEach` and `toListWith` are a
 `Map`'s, which nothing changes, so a `MapBuilder` is walked as its
@@ -280,6 +339,8 @@ nested 121020100,121020100,121020100,121020100,121020100 1,2,10,20,100
 type parameters 6 3
 generator reassigning first done w0
 arguments w0,w1,w2 3 w0,w1 w0,w1 p q r x
+receivers w0,w1 w0,w1 w0,w1
+more arguments w0,w1 w0,w1 w0,w1 w0,w1 w0,w1 w0,w1 w0,w1 1
 ```
 
 ```log

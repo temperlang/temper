@@ -101,7 +101,8 @@ namespace temper {
             // (C++ finds no `begin` for a `shared_ptr` to a `std::vector` of
             // its own). It reads each item by index while the index is less
             // than the list's length then, as Temper's walks do, so a loop
-            // that changes a builder it walks stays in bounds.
+            // that changes a builder it walks stays in bounds. The list
+            // mustn't be null: check a nullable list's none first.
             template<class Elem>
             struct Items {
                 struct Iterator {

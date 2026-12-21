@@ -92,8 +92,9 @@
 //!   runtime's `value_of` of a temporary `Nullable` by reference, under
 //!   AddressSanitizer.
 //! - `host_walks`: `host/walks.cpp` walks a map builder that its
-//!   callback grows, and a string whose variable its callback
-//!   reassigns, under the sanitizers.
+//!   callback grows, a string whose variable its callback reassigns,
+//!   and lists through `List::items` that the loop changes, under the
+//!   sanitizers.
 
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
@@ -1551,15 +1552,21 @@ fn runs() {
         let objects = compile(&gxx, &PLAIN, &pch, &src, &bin, &sources);
         let (init_objects, rest) = objects.split_at(inits.len());
         let (main_objects, runner_object) = rest.split_at(mains.len());
-        let program = bin.join("program");
+        let main_exe = bin.join("program");
         let first = src.join(&cases[0].library);
         let first_objects = (inits.iter().zip(init_objects))
             .filter(|(source, _)| source.starts_with(&first))
             .map(|(_, object)| object.clone());
         let mut program_objects = vec![main_objects[0].clone()];
         program_objects.extend(first_objects);
-        link(&gxx, &PLAIN, &program_objects, &program);
-        run(&mut failures, "main.cpp", &program, &[], &cases[0].expected);
+        link(&gxx, &PLAIN, &program_objects, &main_exe);
+        run(
+            &mut failures,
+            "main.cpp",
+            &main_exe,
+            &[],
+            &cases[0].expected,
+        );
         let mut all = init_objects.to_vec();
         all.extend(runner_object.iter().cloned());
         let runner_exe = bin.join("runner");
@@ -1597,7 +1604,7 @@ fn runs() {
                 let exe = bin.join(key).join("test");
                 link(&gxx, &TESTS, &objects, &exe);
                 let dir = exe.parent().unwrap();
-                let run = Command::new(&exe).current_dir(dir).output().unwrap();
+                let run = program(&exe).current_dir(dir).output().unwrap();
                 let actual = kit::junit_file_failures(&dir.join("test-results.xml"))
                     .filter(|_| run.status.success());
                 kit::check_tests(&mut failures, case, actual, &run, kit::test_name_words);
@@ -2152,9 +2159,10 @@ fn list_builder_self() {
 }
 
 /// `tests/host/walks.cpp`: the runtime's map walks given a builder whose
-/// callback adds keys, and its string walk given a variable that the
-/// callback reassigns, which Temper code can't do but host code can,
-/// under AddressSanitizer and UndefinedBehaviorSanitizer.
+/// callback adds keys, its string walk given a variable that the
+/// callback reassigns, which Temper code can't do but host code can, and
+/// `List::items` in range-fors that change the list they walk, under
+/// AddressSanitizer and UndefinedBehaviorSanitizer.
 #[test]
 fn host_walks() {
     let Some((gxx, _)) = find_gxx() else {
@@ -2176,8 +2184,13 @@ fn host_walks() {
     check("g++, host/walks.cpp", command);
     let mut failures = Vec::new();
     // Keys 0 to 39 walked as added, their values' sum and the keys'
-    // lengths', then 80 keys; and all 100 of the string's code points.
-    let expected = vec!["map 1290 80 80".to_string(), "string 100 bb".to_string()];
+    // lengths', then 80 keys; all 100 of the string's code points; and
+    // the lists' items as they grew and shrank, and none of an empty one.
+    let expected = vec![
+        "map 1290 80 80".to_string(),
+        "string 100 bb".to_string(),
+        "items word 0,word 1,added; word 0,word 1; 0".to_string(),
+    ];
     run(
         &mut failures,
         "host walks (asan, ubsan)",

@@ -15,6 +15,7 @@ import {
   listedReduceFrom,
   listedReduceFromIndex,
   mapConstructor,
+  mappedGetOr,
   mappedToList,
   pairConstructor,
   type,
@@ -137,6 +138,36 @@ function keptLength(ls, cb) {
   return ls.length;
 }
 
+/**
+ * @param {Wrapped} w
+ * @param {Hook} cb
+ * @returns {string}
+ */
+function keptWrapped(w, cb) {
+  cb();
+  return w.s;
+}
+
+/**
+ * @param {Map<string, string>} m
+ * @param {Hook} cb
+ * @returns {string}
+ */
+function keptMapped(m, cb) {
+  cb();
+  return mappedGetOr(m, "a", "none");
+}
+
+/**
+ * @param {number} n
+ * @param {Hook} cb
+ * @returns {number}
+ */
+function keptCount(n, cb) {
+  cb();
+  return n;
+}
+
 /** @returns {string} */
 function fromLocal() {
   let mine = showWords(words(2));
@@ -155,17 +186,79 @@ function fromLocal() {
   return `${a} ${b} ${c.s} ${mine}`;
 }
 
+/** @returns {string} */
+function fromLocalReceiver() {
+  let w = new Wrapped(showWords(words(2)));
+  function fn() {
+    w = new Wrapped("y");
+  }
+  return w.read(fn);
+}
+
+/** @returns {string} */
+function fromNested() {
+  let mine = showWords(words(2));
+  /** @returns {string} */
+  function outer() {
+    function fn2() {
+      mine = "z";
+    }
+    return keptText(mine, fn2);
+  }
+  return outer();
+}
+
 /**
  * @callback Hook
  */
 
-class Keeper extends type() {
+class Wrapped extends type() {
+  /** @type {string} */
+  #s;
+
+  /** @param {string} s */
+  constructor(s) {
+    super();
+    this.#s = s;
+  }
+
+  /** @returns {string} */
+  get s() {
+    return this.#s;
+  }
+
+  /**
+   * @param {Hook} cb
+   * @returns {string}
+   */
+  read(cb) {
+    cb();
+    return this.#s;
+  }
+}
+
+class Keeps extends type() {
+  /** @type {(s: string, cb: Hook) => string} */
+  keep = /** @type {any} */ (undefined);
+}
+
+class Keeper extends type(Keeps) {
   /**
    * @param {string} s
    * @param {Hook} cb
    * @returns {string}
    */
   keep(s, cb) {
+    cb();
+    return s;
+  }
+
+  /**
+   * @param {string} s
+   * @param {Hook} cb
+   * @returns {string}
+   */
+  static kept(s, cb) {
     cb();
     return s;
   }
@@ -199,19 +292,19 @@ class Kept extends type() {
   }
 }
 
-class Wrapped extends type() {
-  /** @type {string} */
-  #s;
+class Outer extends type() {
+  /** @type {Wrapped} */
+  #inner;
 
-  /** @param {string} s */
-  constructor(s) {
+  /** @param {Wrapped} inner */
+  constructor(inner) {
     super();
-    this.#s = s;
+    this.#inner = inner;
   }
 
-  /** @returns {string} */
-  get s() {
-    return this.#s;
+  /** @returns {Wrapped} */
+  get inner() {
+    return this.#inner;
   }
 }
 
@@ -504,6 +597,87 @@ function fn18() {
 
 const fromField = keptText(wrapped.s, fn18);
 console.log(`arguments ${fromModule} ${fromModuleList} ${fromField} ${fromLocal()} ${spoken}`);
+let held = new Wrapped(showWords(words(2)));
+let holding = new Outer(new Wrapped(showWords(words(2))));
+
+function fn19() {
+  held = new Wrapped("y");
+}
+
+const fromReceiver = held.read(fn19);
+
+function fn20() {
+  holding = new Outer(new Wrapped("y"));
+}
+
+const fromInner = holding.inner.read(fn20);
+console.log(`receivers ${fromReceiver} ${fromInner} ${fromLocalReceiver()}`);
+let wrappedToo = new Wrapped(showWords(words(2)));
+/** @type {Map<string, string>} */
+let mapped = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("a", showWords(words(2)))])));
+let told = showWords(words(2));
+let toldStatic = showWords(words(2));
+let chained = new Outer(new Wrapped(showWords(words(2))));
+let count = 1;
+const keeps = new Keeper();
+
+function fn21() {
+  wrappedToo = new Wrapped("y");
+}
+
+const fromObject = keptWrapped(wrappedToo, fn21);
+
+function fn22() {
+  mapped = mapConstructor(/** @type {any} */ (Object.freeze([])));
+}
+
+const fromMap = keptMapped(mapped, fn22);
+
+function fn23() {
+  told = "z";
+}
+
+const fromInterface = keeps.keep(told, fn23);
+
+function fn24() {
+  toldStatic = "z";
+}
+
+const fromStatic = Keeper.kept(toldStatic, fn24);
+
+function fn25() {
+  chained = new Outer(new Wrapped("y"));
+}
+
+const fromChain = keptText(chained.inner.s, fn25);
+
+/**
+ * @param {(p: Promise<unknown>) => void} doAwait
+ * @returns {Generator<any>}
+ */
+function* fn26(doAwait) {
+  let g = showWords(words(2));
+  function fn27() {
+    g = "z";
+  }
+  const got = keptText(g, fn27);
+  {
+    let i = 0;
+    while (i < 1) {
+      yield got;
+      i = (i + 1) | 0;
+    }
+  }
+}
+
+const fromGenerator = stepped(generated(adaptAwaiter(fn26)));
+
+function fn27() {
+  count = 2;
+}
+
+const fromCount = keptCount(count, fn27);
+console.log(`more arguments ${fromObject} ${fromMap} ${fromInterface} ${fromStatic} ${fromChain} ${fromGenerator} ${fromNested()} ${fromCount}`);
 /** @type {number[]} */
 const t = Object.freeze([3, 1, 2]).slice();
 
@@ -512,12 +686,12 @@ const t = Object.freeze([3, 1, 2]).slice();
  * @param {number} z
  * @returns {number}
  */
-function fn19(a, z) {
+function fn28(a, z) {
   listBuilderSet(t, 0, 99);
   return (a - z) | 0;
 }
 
-listBuilderSort(t, fn19);
+listBuilderSort(t, fn28);
 /** @type {number[]} */
 const u = Object.freeze([3, 1, 2]).slice();
 
@@ -526,13 +700,13 @@ const u = Object.freeze([3, 1, 2]).slice();
  * @param {number} z
  * @returns {number}
  */
-function fn20(a, z) {
+function fn29(a, z) {
   const last = listBuilderRemoveLast(u);
   u.push((last + 10) | 0);
   return (a - z) | 0;
 }
 
-listBuilderSort(u, fn20);
+listBuilderSort(u, fn29);
 console.log(`same length ${show(t)} ${show(u)}`);
 /** @type {number[]} */
 const s = Object.freeze([3, 1, 2]).slice();
@@ -542,12 +716,12 @@ const s = Object.freeze([3, 1, 2]).slice();
  * @param {number} z
  * @returns {number}
  */
-function fn21(a, z) {
+function fn30(a, z) {
   if (s.length < 40) {
     s.push(0);
   }
   return (a - z) | 0;
 }
 
-listBuilderSort(s, fn21);
+listBuilderSort(s, fn30);
 console.log(`sorted ${s.length}`);

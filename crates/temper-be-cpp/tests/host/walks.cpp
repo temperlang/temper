@@ -2,8 +2,12 @@
 // `host_walks`, under AddressSanitizer: a `MapBuilder`, which is a
 // `Map`'s C++ type, walked by `forEach` and `toListWith` while the
 // callback adds keys, which once moved the keys out from under the walk,
-// and a string walked by `forEach` while the callback reassigns the
-// variable it was given, which once read past the new string's end.
+// a string walked by `forEach` while the callback reassigns the
+// variable it was given, which once read past the new string's end, and
+// a list's `items` walked by a range-for while the loop grows and
+// reassigns the variable it walks, or shrinks a builder.
+#include "temper-core/list.hpp"
+#include "temper-core/list_builder.hpp"
 #include "temper-core/map_builder.hpp"
 #include "temper-core/mapped.hpp"
 #include "temper-core/str.hpp"
@@ -43,5 +47,37 @@ int main() {
         walked += 1;
     });
     std::printf("string %d %s\n", walked, text.c_str());
+
+    // `items` keeps the list it was given for the loop, reading it by
+    // index while the index is less than its length: one grown as it's
+    // walked is walked to its new end, though the variable that held it
+    // holds another now, and one shrunk ends early.
+    auto words = [](int n) {
+        auto b = core::ListBuilder::make<core::Str>();
+        for (int i = 0; i < n; ++i) {
+            core::ListBuilder::add(b, core::Str("word " + std::to_string(i)));
+        }
+        return b;
+    };
+    auto held = words(2);
+    std::string grown;
+    for (core::Str s : core::List::items(held)) {
+        if (grown.empty()) {
+            core::ListBuilder::add(held, core::Str(std::string("added")));
+        }
+        grown += std::string(grown.empty() ? "" : ",") + s.c_str();
+        held = words(1);
+    }
+    auto shrinking = words(4);
+    std::string shrunk;
+    for (core::Str s : core::List::items(shrinking)) {
+        core::ListBuilder::removeLast(shrinking);
+        shrunk += std::string(shrunk.empty() ? "" : ",") + s.c_str();
+    }
+    int32_t none = 0;
+    for (core::Str s : core::List::items(core::List::make<core::Str>())) {
+        none += static_cast<int32_t>(s.size());
+    }
+    std::printf("items %s; %s; %d\n", grown.c_str(), shrunk.c_str(), none);
     return 0;
 }

@@ -2597,11 +2597,12 @@ impl<'a> Translator<'a> {
             }
             _ => receiver,
         };
+        // The receiver too, which C++'s `->` refers to in place: a
+        // callback that reassigns the storage holding it would free the
+        // object the method runs for.
         let mut ids = vec![receiver];
         ids.extend_from_slice(args);
-        let named: Vec<bool> = (ids.iter().enumerate())
-            .map(|(i, &a)| i > 0 && self.unstable(a))
-            .collect();
+        let named: Vec<bool> = ids.iter().map(|&a| self.unstable(a)).collect();
         let mut ops = self.operands_named(&ids, &named)?;
         let mut recv = ops.remove(0);
         // Called through an interface its value's interface extends, the
@@ -2645,11 +2646,12 @@ impl<'a> Translator<'a> {
         Ok(recv.arrow(name).call(ops))
     }
 
-    /// Whether an argument for a `const &` parameter could change while
-    /// the call runs: storage the call might assign, which C++ would
-    /// refer to, not copy: a `var` field, a module `var` read in place (not
-    /// through the lock's copy), or a cell, a local that a function
-    /// literal assigns; or a field of an object one of those holds.
+    /// Whether an argument for a `const &` parameter, or a method's
+    /// receiver, could change while the call runs: storage the call
+    /// might assign, which C++ would refer to, not copy: a `var` field, a
+    /// module `var` read in place (not through the lock's copy), or a
+    /// cell, a local that a function literal assigns; or a field of an
+    /// object one of those holds.
     /// Kotlin's passes it so (`this_->replace(this_->box->item)`), and the
     /// callee sees another object, or one freed, if it assigns the
     /// storage; this names such an argument first, which copies the

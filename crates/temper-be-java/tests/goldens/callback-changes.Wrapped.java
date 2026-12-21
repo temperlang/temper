@@ -7,6 +7,11 @@ final class Wrapped {
         this.s = s;
     }
 
+    public String read(Hook cb) {
+        cb.apply();
+        return this.s;
+    }
+
     public String getS() {
         return this.s;
     }

@@ -26,6 +26,14 @@ public static class CallbackChangesGlobal
     internal static string spoken;
     internal static IReadOnlyList<string> spokenList;
     internal static Wrapped wrapped;
+    internal static Wrapped held;
+    internal static Outer holding;
+    internal static Wrapped wrappedToo;
+    internal static IReadOnlyDictionary<string, string> mapped;
+    internal static string told;
+    internal static string toldStatic;
+    internal static Outer chained;
+    internal static int count;
     internal static readonly IList<int> t;
     internal static readonly IList<int> u;
     internal static readonly IList<int> s;
@@ -124,6 +132,27 @@ public static class CallbackChangesGlobal
         return ls.Count;
     }
 
+    /// <param name="cb"><c>void Hook()</c></param>
+    internal static string KeptWrapped(Wrapped w, Hook cb)
+    {
+        cb();
+        return w.S;
+    }
+
+    /// <param name="cb"><c>void Hook()</c></param>
+    internal static string KeptMapped(IReadOnlyDictionary<string, string> m, Hook cb)
+    {
+        cb();
+        return Mapped.GetOrDefault(m, "a", "none");
+    }
+
+    /// <param name="cb"><c>void Hook()</c></param>
+    internal static int KeptCount(int n, Hook cb)
+    {
+        cb();
+        return n;
+    }
+
     internal static string FromLocal()
     {
         string mine = ShowWords(Listed.AsReadOnly(Words(2)));
@@ -143,6 +172,31 @@ public static class CallbackChangesGlobal
         }
         Kept c = new Kept(mine, fn3);
         return a + " " + b + " " + c.S + " " + mine;
+    }
+
+    internal static string FromLocalReceiver()
+    {
+        Wrapped w = new Wrapped(ShowWords(Listed.AsReadOnly(Words(2))));
+        void fn()
+        {
+            w = new Wrapped("y");
+        }
+        return w.Read(fn);
+    }
+
+    internal static string FromNested()
+    {
+        string mine = ShowWords(Listed.AsReadOnly(Words(2)));
+        string fn()
+        {
+            void fn2()
+            {
+                mine = "z";
+            }
+            return KeptText(mine, fn2);
+        }
+        Func<string> outer = fn;
+        return outer();
     }
 
     static CallbackChangesGlobal()
@@ -346,24 +400,97 @@ public static class CallbackChangesGlobal
         }
         string fromField = KeptText(wrapped.S, fn18);
         console.Log("arguments " + fromModule + " " + fromModuleList.ToString(CultureInfo.InvariantCulture) + " " + fromField + " " + FromLocal() + " " + spoken);
+        held = new Wrapped(ShowWords(Listed.AsReadOnly(Words(2))));
+        holding = new Outer(new Wrapped(ShowWords(Listed.AsReadOnly(Words(2)))));
+        void fn19()
+        {
+            held = new Wrapped("y");
+        }
+        string fromReceiver = held.Read(fn19);
+        void fn20()
+        {
+            holding = new Outer(new Wrapped("y"));
+        }
+        string fromInner = holding.Inner.Read(fn20);
+        console.Log("receivers " + fromReceiver + " " + fromInner + " " + FromLocalReceiver());
+        wrappedToo = new Wrapped(ShowWords(Listed.AsReadOnly(Words(2))));
+        mapped = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, string>>(new KeyValuePair<string, string>("a", ShowWords(Listed.AsReadOnly(Words(2))))));
+        told = ShowWords(Listed.AsReadOnly(Words(2)));
+        toldStatic = ShowWords(Listed.AsReadOnly(Words(2)));
+        chained = new Outer(new Wrapped(ShowWords(Listed.AsReadOnly(Words(2)))));
+        count = 1;
+        IKeeps keeps = new Keeper();
+        void fn21()
+        {
+            wrappedToo = new Wrapped("y");
+        }
+        string fromObject = KeptWrapped(wrappedToo, fn21);
+        void fn22()
+        {
+            mapped = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, string>>());
+        }
+        string fromMap = KeptMapped(mapped, fn22);
+        void fn23()
+        {
+            told = "z";
+        }
+        string fromInterface = keeps.Keep(told, fn23);
+        void fn24()
+        {
+            toldStatic = "z";
+        }
+        string fromStatic = Keeper.Kept(toldStatic, fn24);
+        void fn25()
+        {
+            chained = new Outer(new Wrapped("y"));
+        }
+        string fromChain = KeptText(chained.Inner.S, fn25);
+        IEnumerable<string> fn26Steps1()
+        {
+            string g = ShowWords(Listed.AsReadOnly(Words(2)));
+            void fn27()
+            {
+                g = "z";
+            }
+            string got = KeptText(g, fn27);
+            {
+                int i = 0;
+                while (i < 1)
+                {
+                    yield return got;
+                    i = i + 1;
+                }
+            }
+        }
+        IGenerator<string> fn26()
+        {
+            return Core.AdaptGenerator<string>(fn26Steps1);
+        }
+        string fromGenerator = Stepped(Generated((Func<IEnumerable<string>>)fn26));
+        void fn27()
+        {
+            count = 2;
+        }
+        int fromCount = KeptCount(count, fn27);
+        console.Log("more arguments " + fromObject + " " + fromMap + " " + fromInterface + " " + fromStatic + " " + fromChain + " " + fromGenerator + " " + FromNested() + " " + fromCount.ToString(CultureInfo.InvariantCulture));
         t = new List<int>(Listed.CreateReadOnlyList<int>(3, 1, 2));
-        int fn19(int a, int z)
+        int fn28(int a, int z)
         {
             Listed.Set(t, 0, 99);
             return a - z;
         }
-        Listed.Sort(t, (Comparison<int>)fn19);
+        Listed.Sort(t, (Comparison<int>)fn28);
         u = new List<int>(Listed.CreateReadOnlyList<int>(3, 1, 2));
-        int fn20(int a, int z)
+        int fn29(int a, int z)
         {
             int last = Listed.RemoveLast(u);
             u.Add(last + 10);
             return a - z;
         }
-        Listed.Sort(u, (Comparison<int>)fn20);
+        Listed.Sort(u, (Comparison<int>)fn29);
         console.Log("same length " + Show(Listed.AsReadOnly(t)) + " " + Show(Listed.AsReadOnly(u)));
         s = new List<int>(Listed.CreateReadOnlyList<int>(3, 1, 2));
-        int fn21(int a, int z)
+        int fn30(int a, int z)
         {
             if (s.Count < 40)
             {
@@ -371,7 +498,7 @@ public static class CallbackChangesGlobal
             }
             return a - z;
         }
-        Listed.Sort(s, (Comparison<int>)fn21);
+        Listed.Sort(s, (Comparison<int>)fn30);
         console.Log("sorted " + s.Count.ToString(CultureInfo.InvariantCulture));
     }
 }

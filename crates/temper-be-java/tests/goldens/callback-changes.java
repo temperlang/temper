@@ -45,6 +45,14 @@ public final class CallbackChangesGlobal {
     static String spoken;
     static List<String> spokenList;
     static Wrapped wrapped;
+    static Wrapped held;
+    static Outer holding;
+    static Wrapped wrappedToo;
+    static Map<String, String> mapped;
+    static String told;
+    static String toldStatic;
+    static Outer chained;
+    static int count;
     static final List<Integer> t;
     static final List<Integer> u;
     static final List<Integer> s;
@@ -149,6 +157,21 @@ public final class CallbackChangesGlobal {
         return ls.size();
     }
 
+    static String keptWrapped(Wrapped w, Hook cb) {
+        cb.apply();
+        return w.s;
+    }
+
+    static String keptMapped(Map<String, String> m, Hook cb) {
+        cb.apply();
+        return m.getOrDefault("a", "none");
+    }
+
+    static int keptCount(int n, Hook cb) {
+        cb.apply();
+        return n;
+    }
+
     static String fromLocal() {
         class MineCell {
             @LateInit String value;
@@ -168,6 +191,34 @@ public final class CallbackChangesGlobal {
         };
         Kept c = new Kept(mine.value, fn3);
         return a + " " + b + " " + c.s + " " + mine.value;
+    }
+
+    static String fromLocalReceiver() {
+        class WCell {
+            @LateInit Wrapped value;
+        }
+        final WCell w = new WCell();
+        w.value = new Wrapped(showWords(words(2)));
+        Hook fn = () -> {
+            w.value = new Wrapped("y");
+        };
+        return w.value.read(fn);
+    }
+
+    static String fromNested() {
+        class MineCell {
+            @LateInit String value;
+        }
+        final MineCell mine = new MineCell();
+        mine.value = showWords(words(2));
+        Supplier<String> fn = () -> {
+            Hook fn2 = () -> {
+                mine.value = "z";
+            };
+            return keptText(mine.value, fn2);
+        };
+        Supplier<String> outer = fn;
+        return outer.get();
     }
 
     static {
@@ -373,28 +424,129 @@ public final class CallbackChangesGlobal {
         };
         String fromField = keptText(wrapped.s, fn18);
         console.log("arguments " + fromModule + " " + fromModuleList + " " + fromField + " " + fromLocal() + " " + spoken);
+        held = new Wrapped(showWords(words(2)));
+        holding = new Outer(new Wrapped(showWords(words(2))));
+        Hook fn19 = () -> {
+            held = new Wrapped("y");
+        };
+        String fromReceiver = held.read(fn19);
+        Hook fn20 = () -> {
+            holding = new Outer(new Wrapped("y"));
+        };
+        String fromInner = holding.inner.read(fn20);
+        console.log("receivers " + fromReceiver + " " + fromInner + " " + fromLocalReceiver());
+        wrappedToo = new Wrapped(showWords(words(2)));
+        mapped = Core.mapConstructor(List.<Entry<String, String>>of(new SimpleImmutableEntry<String, String>("a", showWords(words(2)))));
+        told = showWords(words(2));
+        toldStatic = showWords(words(2));
+        chained = new Outer(new Wrapped(showWords(words(2))));
+        count = 1;
+        Keeps keeps = new Keeper();
+        Hook fn21 = () -> {
+            wrappedToo = new Wrapped("y");
+        };
+        String fromObject = keptWrapped(wrappedToo, fn21);
+        Hook fn22 = () -> {
+            mapped = Core.mapConstructor(List.<Entry<String, String>>of());
+        };
+        String fromMap = keptMapped(mapped, fn22);
+        Hook fn23 = () -> {
+            told = "z";
+        };
+        String fromInterface = keeps.keep(told, fn23);
+        Hook fn24 = () -> {
+            toldStatic = "z";
+        };
+        String fromStatic = Keeper.kept(toldStatic, fn24);
+        Hook fn25 = () -> {
+            chained = new Outer(new Wrapped("y"));
+        };
+        String fromChain = keptText(chained.inner.s, fn25);
+        Supplier<Generator<String>> fn26 = () -> {
+            class CaseIndexCell {
+                int value;
+            }
+            final CaseIndexCell caseIndex = new CaseIndexCell();
+            caseIndex.value = 0;
+            class G2Cell {
+                @LateInit String value;
+            }
+            final G2Cell g2 = new G2Cell();
+            g2.value = "";
+            class GotCell {
+                @LateInit String value;
+            }
+            final GotCell got = new GotCell();
+            got.value = "";
+            class ICell {
+                int value;
+            }
+            final ICell i = new ICell();
+            i.value = 0;
+            Function<Generator<String>, Result<String>> convertedCoroutine = generator -> {
+                while (true) {
+                    int caseIndexLocal = caseIndex.value;
+                    caseIndex.value = -1;
+                    switch (caseIndexLocal) {
+                        case 0: {
+                            g2.value = showWords(words(2));
+                            Hook fn27 = () -> {
+                                g2.value = "z";
+                            };
+                            got.value = keptText(g2.value, fn27);
+                            i.value = 0;
+                            caseIndex.value = 1;
+                            break;
+                        }
+                        case 1:
+                            if (i.value < 1) {
+                                caseIndex.value = 2;
+                            } else {
+                                caseIndex.value = -1;
+                            }
+                            break;
+                        case 2:
+                            caseIndex.value = 3;
+                            return new ValueResult<>(got.value);
+                        case 3:
+                            i.value = i.value + 1;
+                            caseIndex.value = 1;
+                            break;
+                        default:
+                            return DoneResult.get();
+                    }
+                }
+            };
+            return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
+        };
+        String fromGenerator = stepped(generated(fn26));
+        Hook fn27 = () -> {
+            count = 2;
+        };
+        int fromCount = keptCount(count, fn27);
+        console.log("more arguments " + fromObject + " " + fromMap + " " + fromInterface + " " + fromStatic + " " + fromChain + " " + fromGenerator + " " + fromNested() + " " + fromCount);
         t = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        Comparator<Integer> fn19 = (a, z2) -> {
+        Comparator<Integer> fn28 = (a, z2) -> {
             Core.listSet(t, 0, 99);
             return a - z2;
         };
-        Core.listSortInt(t, fn19::compare);
+        Core.listSortInt(t, fn28::compare);
         u = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        Comparator<Integer> fn20 = (a, z2) -> {
+        Comparator<Integer> fn29 = (a, z2) -> {
             int last = Core.listRemoveLast(u);
             u.add(last + 10);
             return a - z2;
         };
-        Core.listSortInt(u, fn20::compare);
+        Core.listSortInt(u, fn29::compare);
         console.log("same length " + show(t) + " " + show(u));
         s = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        Comparator<Integer> fn21 = (a, z2) -> {
+        Comparator<Integer> fn30 = (a, z2) -> {
             if (s.size() < 40) {
                 s.add(0);
             }
             return a - z2;
         };
-        Core.listSortInt(s, fn21::compare);
+        Core.listSortInt(s, fn30::compare);
         console.log("sorted " + s.size());
     }
 }

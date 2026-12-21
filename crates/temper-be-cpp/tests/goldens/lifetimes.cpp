@@ -129,7 +129,8 @@ core::Str Holder::runItem() {
 
 core::Str Holder::drop() {
   std::shared_ptr<Holder> self = shared_from_this();
-  return self->box->item->leave(self);
+  std::shared_ptr<Item> value2 = self->box->item;
+  return value2->leave(self);
 }
 
 std::shared_ptr<Box> Holder::get_box() {

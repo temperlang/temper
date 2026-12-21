@@ -1,3 +1,5 @@
+using Hook = System.Action;
+
 namespace CallbackChanges;
 
 internal class Wrapped
@@ -15,5 +17,12 @@ internal class Wrapped
         {
             return this.s;
         }
+    }
+
+    /// <param name="cb"><c>void Hook()</c></param>
+    public string Read(Hook cb)
+    {
+        cb();
+        return this.s;
     }
 }

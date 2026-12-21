@@ -36,6 +36,22 @@ local spoken
 local spokenList
 ---@type callback-changes.Wrapped
 local wrapped
+---@type callback-changes.Wrapped
+local held
+---@type callback-changes.Outer
+local holding
+---@type callback-changes.Wrapped
+local wrappedToo
+---@type table<string, string>
+local mapped
+---@type string
+local told
+---@type string
+local toldStatic
+---@type callback-changes.Outer
+local chained
+---@type integer
+local count
 ---@type integer[]
 local t
 ---@type integer[]
@@ -137,12 +153,64 @@ local function keptLength(ls, cb)
   return temper.listed_length(ls)
 end
 
----@class callback-changes.Keeper
+---@class callback-changes.Wrapped
+---@field s string
+---@field read fun(self: callback-changes.Wrapped, cb: callback-changes.Hook): string
+
+---@class callback-changes.Wrapped.type: temper.Type
+---@operator call: callback-changes.Wrapped
+local Wrapped = temper.type("callback-changes.Wrapped")
+
+---@param this callback-changes.Wrapped
+---@param s string
+function Wrapped.constructor(this, s)
+  this.s = s
+end
+
+---@param this callback-changes.Wrapped
+---@param cb callback-changes.Hook
+---@return string
+function Wrapped.methods.read(this, cb)
+  cb()
+  return this.s
+end
+
+---@param w callback-changes.Wrapped
+---@param cb callback-changes.Hook
+---@return string
+local function keptWrapped(w, cb)
+  cb()
+  return w.s
+end
+
+---@param m table<string, string>
+---@param cb callback-changes.Hook
+---@return string
+local function keptMapped(m, cb)
+  cb()
+  return temper.mapped_getor(m, "a", "none")
+end
+
+---@param n integer
+---@param cb callback-changes.Hook
+---@return integer
+local function keptCount(n, cb)
+  cb()
+  return n
+end
+
+---@class callback-changes.Keeps
+---@field keep fun(self: callback-changes.Keeps, s: string, cb: callback-changes.Hook): string
+
+---@class callback-changes.Keeps.type: temper.Type
+local Keeps = temper.type("callback-changes.Keeps")
+
+---@class callback-changes.Keeper: callback-changes.Keeps
 ---@field keep fun(self: callback-changes.Keeper, s: string, cb: callback-changes.Hook): string
 
 ---@class callback-changes.Keeper.type: temper.Type
 ---@operator call: callback-changes.Keeper
-local Keeper = temper.type("callback-changes.Keeper")
+local Keeper = temper.type("callback-changes.Keeper", Keeps)
 
 ---@param this callback-changes.Keeper
 function Keeper.constructor(this)
@@ -153,6 +221,14 @@ end
 ---@param cb callback-changes.Hook
 ---@return string
 function Keeper.methods.keep(this, s, cb)
+  cb()
+  return s
+end
+
+---@param s string
+---@param cb callback-changes.Hook
+---@return string
+function Keeper.kept(s, cb)
   cb()
   return s
 end
@@ -172,17 +248,17 @@ function Kept.constructor(this, s, cb)
   this.s = s
 end
 
----@class callback-changes.Wrapped
----@field s string
+---@class callback-changes.Outer
+---@field inner callback-changes.Wrapped
 
----@class callback-changes.Wrapped.type: temper.Type
----@operator call: callback-changes.Wrapped
-local Wrapped = temper.type("callback-changes.Wrapped")
+---@class callback-changes.Outer.type: temper.Type
+---@operator call: callback-changes.Outer
+local Outer = temper.type("callback-changes.Outer")
 
----@param this callback-changes.Wrapped
----@param s string
-function Wrapped.constructor(this, s)
-  this.s = s
+---@param this callback-changes.Outer
+---@param inner callback-changes.Wrapped
+function Outer.constructor(this, inner)
+  this.inner = inner
 end
 
 ---@return string
@@ -201,6 +277,28 @@ local function fromLocal()
   end
   local c = Kept(mine, fn3)
   return a .. " " .. b .. " " .. c.s .. " " .. mine
+end
+
+---@return string
+local function fromLocalReceiver()
+  local w = Wrapped(showWords(words(2)))
+  local function fn()
+    w = Wrapped("y")
+  end
+  return w:read(fn)
+end
+
+---@return string
+local function fromNested()
+  local mine = showWords(words(2))
+  ---@return string
+  local function outer()
+    local function fn2()
+      mine = "z"
+    end
+    return keptText(mine, fn2)
+  end
+  return outer()
 end
 
 local b = temper.list_tolistbuilder({ 1, 2 })
@@ -431,43 +529,119 @@ end
 
 local fromField = keptText(wrapped.s, fn18)
 temper.log("arguments " .. fromModule .. " " .. fromModuleList .. " " .. fromField .. " " .. fromLocal() .. " " .. spoken)
+held = Wrapped(showWords(words(2)))
+holding = Outer(Wrapped(showWords(words(2))))
+
+local function fn19()
+  held = Wrapped("y")
+end
+
+local fromReceiver = held:read(fn19)
+
+local function fn20()
+  holding = Outer(Wrapped("y"))
+end
+
+local fromInner = holding.inner:read(fn20)
+temper.log("receivers " .. fromReceiver .. " " .. fromInner .. " " .. fromLocalReceiver())
+wrappedToo = Wrapped(showWords(words(2)))
+mapped = temper.map_constructor({ temper.pair_constructor("a", showWords(words(2))) })
+told = showWords(words(2))
+toldStatic = showWords(words(2))
+chained = Outer(Wrapped(showWords(words(2))))
+count = 1
+local keeps = Keeper()
+
+local function fn21()
+  wrappedToo = Wrapped("y")
+end
+
+local fromObject = keptWrapped(wrappedToo, fn21)
+
+local function fn22()
+  mapped = temper.map_constructor({})
+end
+
+local fromMap = keptMapped(mapped, fn22)
+
+local function fn23()
+  told = "z"
+end
+
+local fromInterface = keeps:keep(told, fn23)
+
+local function fn24()
+  toldStatic = "z"
+end
+
+local fromStatic = Keeper.kept(toldStatic, fn24)
+
+local function fn25()
+  chained = Outer(Wrapped("y"))
+end
+
+local fromChain = keptText(chained.inner.s, fn25)
+
+local function fn26()
+  local g = showWords(words(2))
+  local function fn27()
+    g = "z"
+  end
+  local got = keptText(g, fn27)
+  do
+    local i = 0
+    while i < 1 do
+      temper.yield(got)
+      i = temper.int32_add(i, 1)
+    end
+  end
+end
+
+local fromGenerator = stepped(generated(temper.adapt_generator_fn(fn26)))
+
+local function fn27()
+  count = 2
+end
+
+local fromCount = keptCount(count, fn27)
+temper.log("more arguments " .. fromObject .. " " .. fromMap .. " " .. fromInterface .. " " .. fromStatic .. " " .. fromChain .. " " .. fromGenerator .. " " .. fromNested() .. " " .. fromCount)
 t = temper.list_tolistbuilder({ 3, 1, 2 })
 
 ---@param a integer
 ---@param z integer
 ---@return integer
-local function fn19(a, z)
+local function fn28(a, z)
   temper.listbuilder_set(t, 0, 99)
   return temper.int32_sub(a, z)
 end
 
-temper.listbuilder_sort(t, fn19)
+temper.listbuilder_sort(t, fn28)
 u = temper.list_tolistbuilder({ 3, 1, 2 })
 
 ---@param a integer
 ---@param z integer
 ---@return integer
-local function fn20(a, z)
+local function fn29(a, z)
   local last = temper.listbuilder_removelast(u)
   temper.listbuilder_add(u, temper.int32_add(last, 10))
   return temper.int32_sub(a, z)
 end
 
-temper.listbuilder_sort(u, fn20)
+temper.listbuilder_sort(u, fn29)
 temper.log("same length " .. show(t) .. " " .. show(u))
 s = temper.list_tolistbuilder({ 3, 1, 2 })
 
 ---@param a integer
 ---@param z integer
 ---@return integer
-local function fn21(a, z)
+local function fn30(a, z)
   if temper.listbuilder_length(s) < 40 then
     temper.listbuilder_add(s, 0)
   end
   return temper.int32_sub(a, z)
 end
 
-temper.listbuilder_sort(s, fn21)
+temper.listbuilder_sort(s, fn30)
 temper.log("sorted " .. temper.listbuilder_length(s))
 
 return {}

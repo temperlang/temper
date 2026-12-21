@@ -310,6 +310,118 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 from_local(),
                 spoken()
             );
+            *HELD.write().unwrap() = Some(Wrapped::new(show_words(words(2))));
+            *HOLDING.write().unwrap() = Some(Outer::new(Wrapped::new(show_words(words(2)))));
+            let from_receiver = held().read(Arc::new(move || {
+                *HELD.write().unwrap() = Some(Wrapped::new("y"));
+            }));
+            let from_inner = holding()
+                .0
+                .inner
+                .read(Arc::new(move || {
+                    *HOLDING.write().unwrap() = Some(Outer::new(Wrapped::new("y")));
+                }));
+            println!(
+                "receivers {from_receiver} {from_inner} {}",
+                from_local_receiver()
+            );
+            *WRAPPED_TOO.write().unwrap() = Some(Wrapped::new(show_words(words(2))));
+            *MAPPED.write().unwrap() = Some(temper_core::Map::new(Arc::new(vec![(
+                Arc::new("a".to_string()),
+                show_words(words(2)),
+            )])));
+            *TOLD.write().unwrap() = Some(show_words(words(2)));
+            *TOLD_STATIC.write().unwrap() = Some(show_words(words(2)));
+            *CHAINED.write().unwrap() = Some(Outer::new(Wrapped::new(show_words(words(2)))));
+            *COUNT.write().unwrap() = Some(1);
+            let keeps = Keeps::new(Keeper::new());
+            let from_object = kept_wrapped(
+                wrapped_too(),
+                Arc::new(move || {
+                    *WRAPPED_TOO.write().unwrap() = Some(Wrapped::new("y"));
+                }),
+            );
+            let from_map = kept_mapped(
+                mapped(),
+                Arc::new(move || {
+                    *MAPPED.write().unwrap() = Some(temper_core::Map::new(Arc::new(vec![])));
+                }),
+            );
+            let from_interface = keeps.keep(
+                told(),
+                Arc::new(move || {
+                    *TOLD.write().unwrap() = Some(Arc::new("z".to_string()));
+                }),
+            );
+            let from_static = Keeper::kept(
+                told_static(),
+                Arc::new(move || {
+                    *TOLD_STATIC.write().unwrap() = Some(Arc::new("z".to_string()));
+                }),
+            );
+            let from_chain = kept_text(
+                chained().0.inner.0.s.clone(),
+                Arc::new(move || {
+                    *CHAINED.write().unwrap() = Some(Outer::new(Wrapped::new("y")));
+                }),
+            );
+            let from_generator = stepped(generated(Arc::new(move || {
+                let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let g: Arc<RwLock<Arc<String>>> = Arc::new(RwLock::new(Arc::new(String::new())));
+                let got: Arc<RwLock<Arc<String>>> = Arc::new(RwLock::new(Arc::new(String::new())));
+                let i: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                temper_core::SafeGenerator::from_fn({
+                    let g = g.clone();
+                    let got = got.clone();
+                    let i = i.clone();
+                    let case_index = case_index.clone();
+                    Arc::new(move |_generator: temper_core::SafeGenerator<Arc<String>>| loop {
+                        let case_index_local = temper_core::read_locked(&case_index);
+                        *case_index.write().unwrap() = -1;
+                        match case_index_local {
+                            0 => {
+                                *g.write().unwrap() = show_words(words(2));
+                                *got.write().unwrap() = kept_text(temper_core::read_locked(&g), {
+                                    let g = g.clone();
+                                    Arc::new(move || {
+                                        *g.write().unwrap() = Arc::new("z".to_string());
+                                    })
+                                });
+                                *i.write().unwrap() = 0;
+                                *case_index.write().unwrap() = 1;
+                            }
+                            1 => {
+                                if temper_core::read_locked(&i) < 1 {
+                                    *case_index.write().unwrap() = 2;
+                                } else {
+                                    *case_index.write().unwrap() = -1;
+                                }
+                            }
+                            2 => {
+                                *case_index.write().unwrap() = 3;
+                                return Some(temper_core::read_locked(&got));
+                            }
+                            3 => {
+                                *i.write().unwrap() = temper_core::read_locked(&i).wrapping_add(1);
+                                *case_index.write().unwrap() = 1;
+                            }
+                            _ => {
+                                return None;
+                            }
+                        }
+                    })
+                })
+            })));
+            let from_count = kept_count(
+                count(),
+                Arc::new(move || {
+                    *COUNT.write().unwrap() = Some(2);
+                }),
+            );
+            println!(
+                "more arguments {from_object} {from_map} {from_interface} {from_static} {from_chain} {from_generator} {} {from_count}",
+                from_nested()
+            );
             T.set(temper_core::ListedTrait::to_list_builder(
                 &Arc::new(vec![3, 1, 2]),
             ))
@@ -563,6 +675,80 @@ pub(crate) fn kept_length(ls: impl temper_core::ToListed<Arc<String>>, cb: Hook)
     temper_core::ListedTrait::len(&*ls)
 }
 
+struct WrappedStruct {
+    s: Arc<String>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Wrapped(Arc<WrappedStruct>);
+
+impl Wrapped {
+    pub fn new(s: impl ToArcString) -> Wrapped {
+        let s = s.to_arc_string();
+        Wrapped(Arc::new(WrappedStruct { s }))
+    }
+
+    pub fn read(&self, cb: Hook) -> Arc<String> {
+        cb();
+        self.0.s.clone()
+    }
+}
+
+temper_core::impl_any_value_trait!(Wrapped, []);
+
+pub(crate) fn kept_wrapped(w: Wrapped, cb: Hook) -> Arc<String> {
+    cb();
+    w.0.s.clone()
+}
+
+pub(crate) fn kept_mapped(m: temper_core::Map<Arc<String>, Arc<String>>, cb: Hook) -> Arc<String> {
+    cb();
+    temper_core::MappedTrait::get_or(&m, Arc::new("a".to_string()), Arc::new("none".to_string()))
+}
+
+pub(crate) fn kept_count(n: i32, cb: Hook) -> i32 {
+    cb();
+    n
+}
+
+pub(crate) trait KeepsTrait:
+    temper_core::AsAnyValue + temper_core::AnyValueTrait + Send + Sync
+{
+    #[allow(dead_code)]
+    fn clone_boxed(&self) -> Keeps;
+
+    fn keep(&self, s: Arc<String>, cb: Hook) -> Arc<String>;
+}
+
+#[derive(Clone)]
+pub(crate) struct Keeps(Arc<dyn KeepsTrait>);
+
+impl Keeps {
+    pub fn new(selfish: impl KeepsTrait + 'static) -> Keeps {
+        Keeps(Arc::new(selfish))
+    }
+}
+
+impl KeepsTrait for Keeps {
+    fn clone_boxed(&self) -> Keeps {
+        KeepsTrait::clone_boxed(&*self.0)
+    }
+
+    fn keep(&self, s: Arc<String>, cb: Hook) -> Arc<String> {
+        KeepsTrait::keep(&*self.0, s, cb)
+    }
+}
+
+temper_core::impl_any_value_trait_for_interface!(Keeps);
+
+impl std::ops::Deref for Keeps {
+    type Target = dyn KeepsTrait;
+
+    fn deref(&self) -> &Self::Target {
+        &*self.0
+    }
+}
+
 struct KeeperStruct {}
 
 #[derive(Clone)]
@@ -578,9 +764,25 @@ impl Keeper {
         cb();
         s.clone()
     }
+
+    pub fn kept(s: impl ToArcString, cb: Hook) -> Arc<String> {
+        let s = s.to_arc_string();
+        cb();
+        s.clone()
+    }
 }
 
-temper_core::impl_any_value_trait!(Keeper, []);
+impl KeepsTrait for Keeper {
+    fn clone_boxed(&self) -> Keeps {
+        Keeps::new(self.clone())
+    }
+
+    fn keep(&self, s: Arc<String>, cb: Hook) -> Arc<String> {
+        self.keep(s, cb)
+    }
+}
+
+temper_core::impl_any_value_trait!(Keeper, [Keeps]);
 
 struct KeptStruct {
     s: Arc<String>,
@@ -599,21 +801,20 @@ impl Kept {
 
 temper_core::impl_any_value_trait!(Kept, []);
 
-struct WrappedStruct {
-    s: Arc<String>,
+struct OuterStruct {
+    inner: Wrapped,
 }
 
 #[derive(Clone)]
-pub(crate) struct Wrapped(Arc<WrappedStruct>);
+pub(crate) struct Outer(Arc<OuterStruct>);
 
-impl Wrapped {
-    pub fn new(s: impl ToArcString) -> Wrapped {
-        let s = s.to_arc_string();
-        Wrapped(Arc::new(WrappedStruct { s }))
+impl Outer {
+    pub fn new(inner: Wrapped) -> Outer {
+        Outer(Arc::new(OuterStruct { inner }))
     }
 }
 
-temper_core::impl_any_value_trait!(Wrapped, []);
+temper_core::impl_any_value_trait!(Outer, []);
 
 static SPOKEN: RwLock<Option<Arc<String>>> = RwLock::new(None);
 
@@ -658,6 +859,80 @@ pub(crate) fn from_local() -> Arc<String> {
         c.0.s,
         temper_core::read_locked(&mine)
     ))
+}
+
+static HELD: RwLock<Option<Wrapped>> = RwLock::new(None);
+
+pub(crate) fn held() -> Wrapped {
+    crate::support::initialized(|| HELD.read().unwrap().clone())
+}
+
+static HOLDING: RwLock<Option<Outer>> = RwLock::new(None);
+
+pub(crate) fn holding() -> Outer {
+    crate::support::initialized(|| HOLDING.read().unwrap().clone())
+}
+
+pub(crate) fn from_local_receiver() -> Arc<String> {
+    let w: Arc<RwLock<Wrapped>> = Arc::new(RwLock::new(Wrapped::new(show_words(words(2)))));
+    temper_core::read_locked(&w).read({
+        let w = w.clone();
+        Arc::new(move || {
+            *w.write().unwrap() = Wrapped::new("y");
+        })
+    })
+}
+
+static WRAPPED_TOO: RwLock<Option<Wrapped>> = RwLock::new(None);
+
+pub(crate) fn wrapped_too() -> Wrapped {
+    crate::support::initialized(|| WRAPPED_TOO.read().unwrap().clone())
+}
+
+static MAPPED: RwLock<Option<temper_core::Map<Arc<String>, Arc<String>>>> = RwLock::new(None);
+
+pub(crate) fn mapped() -> temper_core::Map<Arc<String>, Arc<String>> {
+    crate::support::initialized(|| MAPPED.read().unwrap().clone())
+}
+
+static TOLD: RwLock<Option<Arc<String>>> = RwLock::new(None);
+
+pub(crate) fn told() -> Arc<String> {
+    crate::support::initialized(|| TOLD.read().unwrap().clone())
+}
+
+static TOLD_STATIC: RwLock<Option<Arc<String>>> = RwLock::new(None);
+
+pub(crate) fn told_static() -> Arc<String> {
+    crate::support::initialized(|| TOLD_STATIC.read().unwrap().clone())
+}
+
+static CHAINED: RwLock<Option<Outer>> = RwLock::new(None);
+
+pub(crate) fn chained() -> Outer {
+    crate::support::initialized(|| CHAINED.read().unwrap().clone())
+}
+
+static COUNT: RwLock<Option<i32>> = RwLock::new(None);
+
+pub(crate) fn count() -> i32 {
+    crate::support::initialized(|| *COUNT.read().unwrap())
+}
+
+pub(crate) fn from_nested() -> Arc<String> {
+    let mine: Arc<RwLock<Arc<String>>> = Arc::new(RwLock::new(show_words(words(2))));
+    let outer = {
+        let mine = mine.clone();
+        Arc::new(move || {
+            kept_text(temper_core::read_locked(&mine), {
+                let mine = mine.clone();
+                Arc::new(move || {
+                    *mine.write().unwrap() = Arc::new("z".to_string());
+                })
+            })
+        })
+    };
+    outer()
 }
 
 static T: OnceLock<temper_core::ListBuilder<i32>> = OnceLock::new();

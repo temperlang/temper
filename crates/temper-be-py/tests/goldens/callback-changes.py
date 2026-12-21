@@ -1,3 +1,4 @@
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
 from collections.abc import (
     Callable as _Callable,
     Mapping as _Mapping,
@@ -104,10 +105,54 @@ def _kept_length(ls: _Sequence[str], cb: _Hook, /) -> int:
     return len(ls)
 
 
-class _Keeper:
+class _Wrapped:
+    __slots__ = ('_s',)
+    _s: str
+
+    def __init__(self, /, s: str) -> None:
+        self._s = s
+
+    @property
+    def s(self, /) -> str:
+        return self._s
+
+    def read(self, cb: _Hook, /) -> str:
+        cb()
+        return self._s
+
+
+def _kept_wrapped(w: _Wrapped, cb: _Hook, /) -> str:
+    cb()
+    return w.s
+
+
+def _kept_mapped(m: _MappingProxyType[str, str], cb: _Hook, /) -> str:
+    cb()
+    return m.get('a', 'none')
+
+
+def _kept_count(n: int, cb: _Hook, /) -> int:
+    cb()
+    return n
+
+
+class _Keeps(metaclass=_ABCMeta):
+    __slots__ = ()
+
+    @_abstractmethod
+    def keep(self, s: str, cb: _Hook, /) -> str:
+        ...
+
+
+class _Keeper(_Keeps):
     __slots__ = ()
 
     def keep(self, s: str, cb: _Hook, /) -> str:
+        cb()
+        return s
+
+    @staticmethod
+    def kept(s: str, cb: _Hook, /) -> str:
         cb()
         return s
 
@@ -125,16 +170,16 @@ class _Kept:
         return self._s
 
 
-class _Wrapped:
-    __slots__ = ('_s',)
-    _s: str
+class _Outer:
+    __slots__ = ('_inner',)
+    _inner: _Wrapped
 
-    def __init__(self, /, s: str) -> None:
-        self._s = s
+    def __init__(self, /, inner: _Wrapped) -> None:
+        self._inner = inner
 
     @property
-    def s(self, /) -> str:
-        return self._s
+    def inner(self, /) -> _Wrapped:
+        return self._inner
 
 
 def _from_local() -> str:
@@ -153,6 +198,24 @@ def _from_local() -> str:
         mine = 'r'
     c = _Kept(mine, fn3)
     return f'{a} {b} {c.s} {mine}'
+
+
+def _from_local_receiver() -> str:
+    w = _Wrapped(_show_words(_words(2)))
+    def fn() -> None:
+        nonlocal w
+        w = _Wrapped('y')
+    return w.read(fn)
+
+
+def _from_nested() -> str:
+    mine = _show_words(_words(2))
+    def outer() -> str:
+        def fn2() -> None:
+            nonlocal mine
+            mine = 'z'
+        return _kept_text(mine, fn2)
+    return outer()
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
@@ -361,34 +424,127 @@ def _fn18() -> None:
 
 _from_field: str = _kept_text(_t_0, _fn18)
 _console.log(f'arguments {_from_module} {_from_module_list} {_from_field} {_from_local()} {_spoken}')
+_held: _Wrapped = _Wrapped(_show_words(_words(2)))
+_holding: _Outer = _Outer(_Wrapped(_show_words(_words(2))))
+
+
+def _fn19() -> None:
+    global _held
+    _held = _Wrapped('y')
+
+
+_from_receiver: str = _held.read(_fn19)
+_t_1 = _holding.inner
+
+
+def _fn20() -> None:
+    global _holding
+    _holding = _Outer(_Wrapped('y'))
+
+
+_from_inner: str = _t_1.read(_fn20)
+_console.log(f'receivers {_from_receiver} {_from_inner} {_from_local_receiver()}')
+_wrapped_too: _Wrapped = _Wrapped(_show_words(_words(2)))
+_mapped: _MappingProxyType[str, str] = _map_constructor((_Pair('a', _show_words(_words(2))),))
+_told: str = _show_words(_words(2))
+_told_static: str = _show_words(_words(2))
+_chained: _Outer = _Outer(_Wrapped(_show_words(_words(2))))
+_count: int = 1
+_keeps: _Keeps = _Keeper()
+
+
+def _fn21() -> None:
+    global _wrapped_too
+    _wrapped_too = _Wrapped('y')
+
+
+_from_object: str = _kept_wrapped(_wrapped_too, _fn21)
+
+
+def _fn22() -> None:
+    global _mapped
+    _mapped = _map_constructor(())
+
+
+_from_map: str = _kept_mapped(_mapped, _fn22)
+
+
+def _fn23() -> None:
+    global _told
+    _told = 'z'
+
+
+_from_interface: str = _keeps.keep(_told, _fn23)
+
+
+def _fn24() -> None:
+    global _told_static
+    _told_static = 'z'
+
+
+_from_static: str = _Keeper.kept(_told_static, _fn24)
+_t_2 = _chained.inner.s
+
+
+def _fn25() -> None:
+    global _chained
+    _chained = _Outer(_Wrapped('y'))
+
+
+_from_chain: str = _kept_text(_t_2, _fn25)
+
+
+@_adapt_generator_factory
+def _fn26(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+    g = _show_words(_words(2))
+    def fn27() -> None:
+        nonlocal g
+        g = 'z'
+    got = _kept_text(g, fn27)
+    i = 0
+    while i < 1:
+        yield got
+        i = _int_add(i, 1)
+
+
+_from_generator: str = _stepped(_generated(_fn26))
+
+
+def _fn27() -> None:
+    global _count
+    _count = 2
+
+
+_from_count: int = _kept_count(_count, _fn27)
+_console.log(f'more arguments {_from_object} {_from_map} {_from_interface} {_from_static} {_from_chain} {_from_generator} {_from_nested()} {_from_count}')
 _t: _MutableSequence[int] = list((3, 1, 2))
 
 
-def _fn19(a: int, z: int, /) -> int:
+def _fn28(a: int, z: int, /) -> int:
     _list_builder_set(_t, 0, 99)
     return _int_sub(a, z)
 
 
-_list_builder_sort(_cast('list[_Any]', _t), _fn19)
+_list_builder_sort(_cast('list[_Any]', _t), _fn28)
 _u: _MutableSequence[int] = list((3, 1, 2))
 
 
-def _fn20(a: int, z: int, /) -> int:
+def _fn29(a: int, z: int, /) -> int:
     last = _list_builder_remove_last(_u)
     _u.append(_int_add(last, 10))
     return _int_sub(a, z)
 
 
-_list_builder_sort(_cast('list[_Any]', _u), _fn20)
+_list_builder_sort(_cast('list[_Any]', _u), _fn29)
 _console.log(f'same length {_show(_t)} {_show(_u)}')
 _s: _MutableSequence[int] = list((3, 1, 2))
 
 
-def _fn21(a: int, z: int, /) -> int:
+def _fn30(a: int, z: int, /) -> int:
     if len(_s) < 40:
         _s.append(0)
     return _int_sub(a, z)
 
 
-_list_builder_sort(_cast('list[_Any]', _s), _fn21)
+_list_builder_sort(_cast('list[_Any]', _s), _fn30)
 _console.log(f'sorted {len(_s)}')
