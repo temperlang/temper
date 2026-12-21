@@ -2806,12 +2806,15 @@ impl<'a> Translator<'a> {
         vec![Stmt::Expr(fail), Stmt::Throw(unreachable)]
     }
 
-    /// A fresh local's name, for a value hoisted out of an expression.
+    /// A fresh local's name, for a value hoisted out of an expression;
+    /// one escaped as a keyword (`@string1`) is free only where its bare
+    /// name is, as the taken names are bare.
     pub(crate) fn temporary(&mut self, base: &str) -> String {
         let mut n = 1;
         loop {
             let name = format!("{base}{n}");
-            if !self.whole.taken.contains(&name) && self.taken.insert(name.clone()) {
+            let bare = name.trim_start_matches('@');
+            if !self.whole.taken.contains(bare) && self.taken.insert(bare.to_string()) {
                 return name;
             }
             n += 1;

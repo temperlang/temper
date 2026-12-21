@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using TemperLang.Core;
 using TemperLang.Std.Json;
+using TemperLang.Std.Temporal;
 
 namespace JsonAdapters;
 
@@ -44,6 +45,11 @@ public static class JsonAdaptersGlobal
         }
         string again = Encode(adapter, back);
         console.Log(again == text ? text : text + " became " + again);
+    }
+
+    internal static string CheckedDate(DateTime d)
+    {
+        return (false ? "true" : "false") + " " + d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
     static JsonAdaptersGlobal()
@@ -114,5 +120,16 @@ public static class JsonAdaptersGlobal
             t2 = "no such kind";
         }
         console.Log(t2);
+        DateTime t3;
+        try
+        {
+            t3 = TemporalSupport.FromIsoString("2026-12-21");
+        }
+        catch
+        {
+            Environment.FailFast("panic");
+            throw new InvalidOperationException();
+        }
+        console.Log(CheckedDate(t3));
     }
 }

@@ -2099,6 +2099,88 @@ pub fn diverges(stmts: &[Stmt]) -> bool {
     }
 }
 
+/// Labels each unlabeled `break` in `stmts` outside their loops and
+/// closures, which would leave a loop that `stmts` were the body of, to
+/// leave the labeled block `label` instead; whether there were any.
+pub fn label_breaks(stmts: &mut [Stmt], label: &str) -> bool {
+    let mut found = false;
+    for s in stmts {
+        found |= match s {
+            Stmt::Break(l @ None) => {
+                *l = Some(label.to_string());
+                true
+            }
+            Stmt::Let { value, .. } => value.as_mut().is_some_and(|v| expr_breaks(v, label)),
+            Stmt::Assign(a, b) => expr_breaks(a, label) | expr_breaks(b, label),
+            Stmt::Expr(e) | Stmt::Static { value: e, .. } => expr_breaks(e, label),
+            Stmt::Return(e) => e.as_mut().is_some_and(|e| expr_breaks(e, label)),
+            Stmt::If { cond, then, els } => {
+                expr_breaks(cond, label)
+                    | block_breaks(then, label)
+                    | els.as_mut().is_some_and(|b| block_breaks(b, label))
+            }
+            Stmt::Match { scrutinee, arms } => {
+                let mut f = expr_breaks(scrutinee, label);
+                for (_, b) in arms {
+                    f |= block_breaks(b, label);
+                }
+                f
+            }
+            Stmt::Labeled { body, .. } | Stmt::Block(body) | Stmt::TestsOnly(body) => {
+                block_breaks(body, label)
+            }
+            // A loop's `break`s are its own.
+            Stmt::While { .. } | Stmt::Loop { .. } => false,
+            Stmt::Break(Some(_)) | Stmt::Continue(_) | Stmt::Item(_) => false,
+        };
+    }
+    found
+}
+
+fn block_breaks(b: &mut Block, label: &str) -> bool {
+    label_breaks(&mut b.stmts, label) | b.tail.as_mut().is_some_and(|t| expr_breaks(t, label))
+}
+
+fn expr_breaks(e: &mut Expr, label: &str) -> bool {
+    match e {
+        Expr::If(c, t, f) => {
+            expr_breaks(c, label) | block_breaks(t, label) | block_breaks(f, label)
+        }
+        Expr::Block(b) => block_breaks(b, label),
+        Expr::Call(f, args) | Expr::Method(f, _, args) => {
+            let mut found = expr_breaks(f, label);
+            for a in args {
+                found |= expr_breaks(a, label);
+            }
+            found
+        }
+        Expr::Macro(_, args) => {
+            let mut found = false;
+            for a in args {
+                found |= expr_breaks(a, label);
+            }
+            found
+        }
+        Expr::Bin(_, a, b) => expr_breaks(a, label) | expr_breaks(b, label),
+        Expr::Unary(_, x)
+        | Expr::Cast(x, _)
+        | Expr::Field(x, _)
+        | Expr::Try(x)
+        | Expr::Let(_, x) => expr_breaks(x, label),
+        Expr::Return(x) => x.as_mut().is_some_and(|x| expr_breaks(x, label)),
+        Expr::Struct(_, fields) => {
+            let mut found = false;
+            for v in fields.iter_mut().filter_map(|(_, v)| v.as_mut()) {
+                found |= expr_breaks(v, label);
+            }
+            found
+        }
+        // A closure's `break`s are its own.
+        Expr::Closure(..) | Expr::Move(_) => false,
+        Expr::Path(_) | Expr::Lit(_) | Expr::Str(_) => false,
+    }
+}
+
 /// `if let Ok(v) = e { v } else { … }`: a `Result`'s value, or `els`,
 /// which jumps or bubbles; `None` if `e` doesn't fit on a line, which the
 /// `let` needs.

@@ -1,9 +1,12 @@
 from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
 from collections.abc import Sequence as _Sequence
+from datetime import date as _date
 from temper_core import (
     LoggingConsole as _LoggingConsole,
     boolean_to_string as _boolean_to_string,
     cast_by_type as _cast_by_type,
+    date_from_iso_string as _date_from_iso_string,
+    date_to_string as _date_to_string,
 )
 from temper_std.json import (
     InterchangeContext as _InterchangeContext,
@@ -504,6 +507,10 @@ def _round_trip(adapter: _JsonAdapter[_T], value: _T, /) -> None:
     _console.log(text if again == text else f'{text} became {again}')
 
 
+def _checked_date(d: _date, /) -> str:
+    return f'{_boolean_to_string(d is None)} {_date_to_string(d)}'  # pyright: ignore[reportUnnecessaryComparison]
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _round_trip(_Point.json_adapter(), _Point(1, -2))
 _round_trip(_Record.json_adapter(), _Record('Ada', True, 1.5, 123456789012, None, (_Point(3, 4),)))
@@ -544,3 +551,9 @@ try:
 except Exception:
     _t_1 = 'no such kind'
 _console.log(_t_1)
+_t_2: _date
+try:
+    _t_2 = _date_from_iso_string('2026-12-21')
+except Exception:
+    raise BaseException('panic')
+_console.log(_checked_date(_t_2))

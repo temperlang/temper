@@ -56,6 +56,14 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             println!("{}", branched(Named::new("b")));
             println!(
+                "{} {} {} {} {}",
+                Keep::new(1).has(),
+                Keep::new(1).or(2),
+                checked(1, 2),
+                checked(true, false),
+                checked(1.5, 2.5)
+            );
+            println!(
                 "{} {} {}",
                 held_name(Named::new("t")),
                 kept_name(Named::new("v"), "v"),
@@ -65,8 +73,8 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!(
                 "{} {} {}",
                 indexed("ab", 0usize),
-                reads(Named::new("r"), 1),
-                looped(1)
+                reads(Named::new("r"), 1, 2, 2.5, true),
+                looped(1, 1.5)
             );
             println!(
                 "{} {} {}",
@@ -225,6 +233,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let step3 = stepped(steps.next_safe());
             println!("{step1} {step2} {step3}");
             println!("{}", folded(Named::new("n")));
+            println!("{}", shown_loud(Named::new("s"), true));
             let maybes: temper_core::List<Option<Arc<String>>> =
                 list_of2::<Option<Arc<String>>>(None, Some(Arc::new("a".to_string())));
             println!(
@@ -344,14 +353,25 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 pair_with(Arc::new("d".to_string()), Some(Arc::new("e".to_string())));
             let df: temper_core::List<Arc<String>> =
                 pair_with::<Arc<String>>(Arc::new("f".to_string()), None);
+            let dg: temper_core::List<Arc<String>> =
+                pair_with(Arc::new("f".to_string()), no_string.clone());
             println!(
-                "{}{} {}{} {}{}",
+                "{}{} {}{} {}{} {}{} {}",
                 temper_core::ListedTrait::get(&dd, 0),
                 temper_core::ListedTrait::get(&dd, 1),
                 temper_core::ListedTrait::get(&de, 0),
                 temper_core::ListedTrait::get(&de, 1),
                 temper_core::ListedTrait::get(&df, 0),
-                temper_core::ListedTrait::get(&df, 1)
+                temper_core::ListedTrait::get(&df, 1),
+                temper_core::ListedTrait::get(&dg, 0),
+                temper_core::ListedTrait::get(&dg, 1),
+                {
+                    let subject23 =
+                        with_default(Some(Arc::new("v".to_string())), no_string.clone());
+                    subject23
+                        .clone()
+                        .unwrap_or_else(|| Arc::new("null".to_string()))
+                }
             );
             println!(
                 "{} {} {} {} {}",
@@ -363,8 +383,8 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             println!("{} {} {}", radixed(0), radixed(2), {
                 let int32 = {
-                    let subject23 = logged(Some(5), "receiver");
-                    subject23.unwrap_or(0)
+                    let subject24 = logged(Some(5), "receiver");
+                    subject24.unwrap_or(0)
                 };
                 let value = logged(None, "radix");
                 if let Some(value) = value {
@@ -374,6 +394,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 }
             });
             println!("{} {}", added(0), added(1));
+            println!(
+                "{} {} {} {}",
+                spliced(1, -1, 1),
+                spliced(-1, 1, 1),
+                spliced(1, 1, -1),
+                spliced(2, 0, 1)
+            );
             let cells: temper_core::List<Cell<i32>> =
                 Arc::new(vec![Cell::<i32>::new(None), Cell::new(Some(1))]);
             *temper_core::ListedTrait::get(&cells, 0)
@@ -388,17 +415,17 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 "{} {} {} {} {}",
                 old.unwrap_or(-1),
                 {
-                    let subject24 = temper_core::ListedTrait::get(&cells, 1).held();
-                    subject24.unwrap_or(-1)
+                    let subject25 = temper_core::ListedTrait::get(&cells, 1).held();
+                    subject25.unwrap_or(-1)
                 },
                 temper_core::ListedTrait::len(&held_now),
                 {
-                    let subject25 = either_int(None, Some(3));
-                    subject25.unwrap_or(-1)
+                    let subject26 = either_int(None, Some(3));
+                    subject26.unwrap_or(-1)
                 },
                 {
-                    let subject26 = last_of(list_of2::<Option<i32>>(Some(2), None));
-                    subject26.unwrap_or(-1)
+                    let subject27 = last_of(list_of2::<Option<i32>>(Some(2), None));
+                    subject27.unwrap_or(-1)
                 }
             );
             let by_key: temper_core::Map<Arc<String>, Option<Arc<String>>> =
@@ -468,30 +495,58 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 name_held(Holder::new(C5::new(Some(Named::new("w"))))),
                 name_held(Holder::new(C5::new(Some(Named::new("v")))))
             );
+            let fixed_none: Source<Named> = Source::new(Fixed::new(None));
+            let fixed_a: Source<Named> = Source::new(Fixed::new(Some(Named::new("a"))));
+            println!(
+                "{} {} {} {}",
+                source_name(fixed_none.clone()),
+                source_name(fixed_a.clone()),
+                fixed_none.put(None),
+                fixed_a.put(Some(Named::new("b")))
+            );
+            let picker = Picker::new();
+            println!(
+                "{} {} {} {}",
+                source_name(Source::new(Passing::<Named>::new(None))),
+                source_name(Source::new(Passing::new(Some(Named::new("c"))))),
+                {
+                    let subject28 = picker.pick::<i32>(None, Some(1));
+                    subject28.unwrap_or(-1)
+                },
+                {
+                    let part12 = picker.pick(
+                        Some(Arc::new("d".to_string())),
+                        Some(Arc::new("e".to_string())),
+                    );
+                    part12
+                        .clone()
+                        .unwrap_or_else(|| Arc::new("null".to_string()))
+                }
+            );
             let no_titled = up_titled::<Crate, Crate>(None);
             let titled = up_titled::<Crate, Crate>(Some(Crate::new()));
             println!(
                 "{} {} {} {} {} {}",
                 {
-                    let subject27 = up_formal::<i32, i32>(None);
-                    subject27.unwrap_or(-1)
-                },
-                {
-                    let subject28 = up_formal::<i32, i32>(Some(2));
-                    subject28.unwrap_or(-1)
-                },
-                {
-                    let subject29 = up_nullable_formal::<i32, i32>(None);
+                    let subject29 = up_formal::<i32, i32>(None);
                     subject29.unwrap_or(-1)
                 },
                 {
-                    let subject30 = up_nullable_formal::<i32, i32>(Some(3));
+                    let subject30 = up_formal::<i32, i32>(Some(2));
                     subject30.unwrap_or(-1)
+                },
+                {
+                    let subject31 = up_nullable_formal::<i32, i32>(None);
+                    subject31.unwrap_or(-1)
+                },
+                {
+                    let subject32 = up_nullable_formal::<i32, i32>(Some(3));
+                    subject32.unwrap_or(-1)
                 },
                 no_titled.is_none(),
                 {
-                    let subject31 = titled.as_ref().map(|titled| titled.title());
-                    subject31
+                    let subject33 = titled.as_ref().map(|titled| titled.title());
+                    subject33
                         .clone()
                         .unwrap_or_else(|| Arc::new("-".to_string()))
                 }
@@ -504,8 +559,8 @@ pub(crate) fn init() -> temper_core::Result<()> {
             };
             slot.set_value(next_int);
             let slotted = {
-                let subject32 = slot.value();
-                subject32.unwrap_or(-1)
+                let subject34 = slot.value();
+                subject34.unwrap_or(-1)
             };
             set_seven(slot.clone());
             let mut shout: Arc<dyn Fn(Arc<String>) -> Option<Arc<String>> + Send + Sync> =
@@ -526,18 +581,18 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!(
                 "{slotted} {} {} {}",
                 {
-                    let subject33 = slot.value();
-                    subject33.unwrap_or(-1)
+                    let subject35 = slot.value();
+                    subject35.unwrap_or(-1)
                 },
                 {
-                    let subject34 = shout(Arc::new("a".to_string()));
-                    subject34
+                    let subject36 = shout(Arc::new("a".to_string()));
+                    subject36
                         .clone()
                         .unwrap_or_else(|| Arc::new("null".to_string()))
                 },
                 {
-                    let subject35 = shout(Arc::new(String::new()));
-                    subject35
+                    let subject37 = shout(Arc::new(String::new()));
+                    subject37
                         .clone()
                         .unwrap_or_else(|| Arc::new("null".to_string()))
                 }
@@ -615,7 +670,39 @@ pub(crate) fn branched<U: Clone + Send + Sync + 'static + Into<Named>>(u: U) -> 
     {
         s = Arc::new(format!("{s}!"));
     }
-    s.clone()
+    Arc::new(format!("{s}~"))
+}
+
+struct KeepStruct<U: Clone + Send + Sync + 'static> {
+    u: U,
+}
+
+#[derive(Clone)]
+pub struct Keep<U: Clone + Send + Sync + 'static>(Arc<KeepStruct<U>>);
+
+impl<U: Clone + Send + Sync + 'static> Keep<U> {
+    pub fn new(u: U) -> Keep<U> {
+        Keep(Arc::new(KeepStruct { u }))
+    }
+
+    pub fn has(&self) -> bool {
+        true
+    }
+
+    pub fn or(&self, _o: U) -> U {
+        let subject = self.0.u.clone();
+        subject.clone()
+    }
+
+    pub fn u(&self) -> U {
+        self.0.u.clone()
+    }
+}
+
+temper_core::impl_any_value_trait!(Keep<U>, []);
+
+pub(crate) fn checked<U: Clone + Send + Sync + 'static>(_u: U, _o: U) -> Arc<String> {
+    Arc::new(format!("{} {} {}", true, false, false))
 }
 
 pub(crate) fn held_name<U: Clone + Send + Sync + 'static + Into<Named>>(u: U) -> Arc<String> {
@@ -681,11 +768,14 @@ pub(crate) fn indexed(s: impl ToArcString, si: usize) -> Arc<String> {
     ))
 }
 
-pub(crate) fn reads(_n: Named, _i: i32) -> Arc<String> {
-    Arc::new(format!("{} {} {} {} {}", false, false, true, false, true))
+pub(crate) fn reads(_n: Named, _i: i32, _l: i64, _f: f64, _b: bool) -> Arc<String> {
+    Arc::new(format!(
+        "{} {} {} {} {} {} {} {}",
+        false, false, true, false, true, false, true, false
+    ))
 }
 
-pub(crate) fn looped(_i: i32) -> i32 {
+pub(crate) fn looped(_i: i32, _f: f64) -> i32 {
     let mut n: i32 = 0;
     n = n.wrapping_add(2);
     counted();
@@ -1154,6 +1244,16 @@ pub(crate) fn folded<U: Clone + Send + Sync + 'static + Into<Named>>(u: U) -> Ar
     Arc::new(format!("{a} {b} {c}"))
 }
 
+pub(crate) fn shown_loud<U: Clone + Send + Sync + 'static + Into<Named>>(
+    u: U,
+    b: bool,
+) -> Arc<String> {
+    Arc::new(format!("{b} {}", {
+        let subject = loud(u.clone(), "shown");
+        Into::<Named>::into(subject.clone()).0.name.clone()
+    }))
+}
+
 pub(crate) fn list_of2<T: Clone + Send + Sync + 'static>(a: T, b: T) -> temper_core::List<T> {
     Arc::new(vec![a.clone(), b.clone()])
 }
@@ -1293,6 +1393,56 @@ pub(crate) fn added(n: i32) -> Arc<String> {
     )
 }
 
+pub(crate) fn spliced(at: i32, count: i32, adding: i32) -> Arc<String> {
+    let b: temper_core::ListBuilder<i32> = temper_core::listed::new_builder();
+    temper_core::listed::add(&b, 1, None);
+    temper_core::listed::add(&b, 2, None);
+    temper_core::listed::add(&b, 3, None);
+    let removed: temper_core::List<i32> = {
+        let int32 = maybe_int(at);
+        let value = maybe_int(count);
+        let listed: Option<temper_core::Listed<i32>> =
+            maybe_list(adding).map(temper_core::Listed::new);
+        if let Some(int32) = int32 {
+            if let Some(value) = value {
+                if let Some(listed) = &listed {
+                    temper_core::listed::splice(&b, Some(int32), Some(value), Some(listed.clone()))
+                } else {
+                    temper_core::listed::splice(
+                        &b,
+                        Some(int32),
+                        Some(value),
+                        None::<temper_core::Listed<_>>,
+                    )
+                }
+            } else if let Some(listed) = &listed {
+                temper_core::listed::splice(&b, Some(int32), None, Some(listed.clone()))
+            } else {
+                temper_core::listed::splice(&b, Some(int32), None, None::<temper_core::Listed<_>>)
+            }
+        } else if let Some(value) = value {
+            if let Some(listed) = &listed {
+                temper_core::listed::splice(&b, None, Some(value), Some(listed.clone()))
+            } else {
+                temper_core::listed::splice(&b, None, Some(value), None::<temper_core::Listed<_>>)
+            }
+        } else if let Some(listed) = &listed {
+            temper_core::listed::splice(&b, None, None, Some(listed.clone()))
+        } else {
+            temper_core::listed::splice(&b, None, None, None::<temper_core::Listed<_>>)
+        }
+    };
+    let joined = temper_core::listed::join(
+        &temper_core::ListedTrait::to_list(&b),
+        Arc::new(",".to_string()),
+        &(|i: i32| Arc::new(i.to_string())),
+    );
+    Arc::new(format!(
+        "{joined}/{}",
+        temper_core::ListedTrait::len(&removed)
+    ))
+}
+
 struct CellStruct<V: Clone + Send + Sync + 'static> {
     held: RwLock<Option<V>>,
 }
@@ -1420,6 +1570,148 @@ pub(crate) fn name_held<W: Clone + Send + Sync + 'static + Into<Named>>(
 ) -> Arc<String> {
     let subject = {
         let subject = h.get();
+        subject
+            .as_ref()
+            .map(|subject| Into::<Named>::into(subject.clone()).0.name.clone())
+    };
+    subject
+        .clone()
+        .unwrap_or_else(|| Arc::new("none".to_string()))
+}
+
+pub trait SourceTrait<V: Clone + Send + Sync + 'static + Into<Named>>:
+    temper_core::AsAnyValue + temper_core::AnyValueTrait + Send + Sync
+{
+    fn clone_boxed(&self) -> Source<V>;
+
+    fn get(&self) -> Option<V>;
+
+    fn put(&self, v: Option<V>) -> Arc<String> {
+        if let Some(v) = &v {
+            Into::<Named>::into(v.clone()).0.name.clone()
+        } else {
+            Arc::new("none".to_string())
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct Source<V: Clone + Send + Sync + 'static + Into<Named>>(Arc<dyn SourceTrait<V>>);
+
+impl<V: Clone + Send + Sync + 'static + Into<Named>> Source<V> {
+    pub fn new(selfish: impl SourceTrait<V> + 'static) -> Source<V> {
+        Source(Arc::new(selfish))
+    }
+}
+
+impl<V: Clone + Send + Sync + 'static + Into<Named>> SourceTrait<V> for Source<V> {
+    fn clone_boxed(&self) -> Source<V> {
+        SourceTrait::clone_boxed(&*self.0)
+    }
+
+    fn get(&self) -> Option<V> {
+        SourceTrait::get(&*self.0)
+    }
+
+    fn put(&self, v: Option<V>) -> Arc<String> {
+        SourceTrait::put(&*self.0, v)
+    }
+}
+
+temper_core::impl_any_value_trait_for_interface!(Source<V> where V: Into<Named>);
+
+impl<V: Clone + Send + Sync + 'static + Into<Named>> std::ops::Deref for Source<V> {
+    type Target = dyn SourceTrait<V>;
+
+    fn deref(&self) -> &Self::Target {
+        &*self.0
+    }
+}
+
+struct FixedStruct {
+    held: Option<Named>,
+}
+
+#[derive(Clone)]
+pub struct Fixed(Arc<FixedStruct>);
+
+impl Fixed {
+    pub fn new(held: Option<Named>) -> Fixed {
+        Fixed(Arc::new(FixedStruct { held }))
+    }
+
+    pub fn get(&self) -> Option<Named> {
+        self.0.held.clone()
+    }
+}
+
+impl SourceTrait<Named> for Fixed {
+    fn clone_boxed(&self) -> Source<Named> {
+        Source::new(self.clone())
+    }
+
+    fn get(&self) -> Option<Named> {
+        self.get()
+    }
+}
+
+temper_core::impl_any_value_trait!(Fixed, [Source<Named>]);
+
+struct PassingStruct<W: Clone + Send + Sync + 'static + Into<Named>> {
+    held: Option<W>,
+}
+
+#[derive(Clone)]
+pub struct Passing<W: Clone + Send + Sync + 'static + Into<Named>>(Arc<PassingStruct<W>>);
+
+impl<W: Clone + Send + Sync + 'static + Into<Named>> Passing<W> {
+    pub fn new(held: Option<W>) -> Passing<W> {
+        Passing(Arc::new(PassingStruct { held }))
+    }
+
+    pub fn get(&self) -> Option<W> {
+        self.0.held.clone()
+    }
+}
+
+impl<W: Clone + Send + Sync + 'static + Into<Named>> SourceTrait<W> for Passing<W> {
+    fn clone_boxed(&self) -> Source<W> {
+        Source::new(self.clone())
+    }
+
+    fn get(&self) -> Option<W> {
+        self.get()
+    }
+}
+
+temper_core::impl_any_value_trait!(Passing<W>, [Source<W>] where W: Into<Named>);
+
+struct PickerStruct {}
+
+#[derive(Clone)]
+pub(crate) struct Picker(Arc<PickerStruct>);
+
+impl Picker {
+    pub fn new() -> Picker {
+        Picker(Arc::new(PickerStruct {}))
+    }
+
+    pub fn pick<V: Clone + Send + Sync + 'static>(&self, a: Option<V>, b: Option<V>) -> Option<V> {
+        if a.is_some() {
+            a.clone()
+        } else {
+            b.clone()
+        }
+    }
+}
+
+temper_core::impl_any_value_trait!(Picker, []);
+
+pub(crate) fn source_name<V: Clone + Send + Sync + 'static + Into<Named>>(
+    s: Source<V>,
+) -> Arc<String> {
+    let subject = {
+        let subject = s.get();
         subject
             .as_ref()
             .map(|subject| Into::<Named>::into(subject.clone()).0.name.clone())

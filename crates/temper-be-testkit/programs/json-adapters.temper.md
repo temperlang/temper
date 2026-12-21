@@ -119,3 +119,16 @@ Bo false B 0
 no y
 no such kind
 ```
+
+A std `Date` from its ISO text is never null, as some hosts write it
+as a value type, C# as a `DateTime`, so a null check of one has its
+one outcome.
+
+    let { Date } = import("std/temporal");
+    let checkedDate(d: Date): String { "${d == null} ${d}" }
+
+    console.log(checkedDate(Date.fromIsoString("2026-12-21") orelse panic()));
+
+```log
+false 2026-12-21
+```

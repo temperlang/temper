@@ -51,6 +51,12 @@ uses std 0.0.0-alpha.0.0 {
       static let instance: NullInterchangeContext;
     }
   }
+  module temporal {
+    connected class Date {
+      connected method toString(): String;
+      connected static fromIsoString(isoString: String): Date throws Bubble;
+    }
+  }
 }
 
 uses `temper-core` 0.0.0-alpha.0.0 {
@@ -62,10 +68,10 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method log(message: String): Void;
   }
   class Int32 {
-    connected method toString(radix?: Int32): String;
+    connected method toString~2(radix?: Int32): String;
   }
   class Boolean {
-    connected method toString~2(): String;
+    connected method toString~3(): String;
   }
   connected fn getConsole(name?: String): Console;
 }
@@ -464,6 +470,10 @@ module `json-adapters` {
 
   let record: Record;
 
+  fn checkedDate(d: Date): String {
+    return %String.cat(%String.cat(isNull((asNullable(d)): Date?).toString~3(), " "), d.toString());
+  }
+
   init {
     init ~console = getConsole(omitted);
     roundTrip<Point>(jsonAdapter(), new constructor~4(1, %Int32.neg(2)));
@@ -479,14 +489,15 @@ module `json-adapters` {
     init shape = (orelse(decode<Shape>(jsonAdapter~6(), "{\"height\": 6, \"width\": 5}")^, (panic()): Shape)): Shape;
     {
       if (is(shape, Rect)) {
-        ~console.log(%String.cat(%String.cat(%String.cat("rect ", ((downcast(shape)): Rect).width.toString(omitted)), "x"), ((downcast(shape)): Rect).height.toString(omitted)));
+        ~console.log(%String.cat(%String.cat(%String.cat("rect ", ((downcast(shape)): Rect).width.toString~2(omitted)), "x"), ((downcast(shape)): Rect).height.toString~2(omitted)));
       } else {
         ~console.log("not a rect");
       }
     }
     init record = (orelse(decode<Record>(jsonAdapter~2(), "{\"name\": \"Bo\", \"is-active\": false, \"score\": 2, \"big\": 7, \"nickname\": \"B\", \"points\": []}")^, (panic()): Record)): Record;
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(record.name, " "), record.active.toString~2()), " "), (value { let subject~2: String? = record.nickname; (if (isNull(subject~2)) "none" else (nonNull(subject~2)): String): String }): String), " "), record.points.length().toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(record.name, " "), record.active.toString~3()), " "), (value { let subject~2: String? = record.nickname; (if (isNull(subject~2)) "none" else (nonNull(subject~2)): String): String }): String), " "), record.points.length().toString~2(omitted)));
     ~console.log((orelse((value { decode<Point>(jsonAdapter(), "{\"x\": 1}")^; "decoded" }): String, "no y")): String);
     ~console.log((orelse((value { decode<Message>(jsonAdapter~9(), "{\"kind\": \"what\", \"text\": \"?\"}")^; "decoded" }): String, "no such kind")): String);
+    ~console.log(checkedDate((orelse(fromIsoString("2026-12-21")^, (panic()): Date)): Date));
   }
 }

@@ -281,8 +281,7 @@ const KNOWN_NOT_YET: &[(&str, &[&str])] = &[
         &[
             "is and as checks, as Kotlin Temper reports them",
             "is and as checks with nullable targets, which null passes",
-            "null checks on non-nullable U are allowed, as on any non-nullable type",
-            "null checks on U? and nullable V are allowed",
+            "is Foo? on a U and on a U? is allowed, which null passes",
             "continue in a yielding loop, then done results",
         ],
     ),

@@ -36,6 +36,20 @@ module checks#0 {
     return n#5;
   }
 
+  fn chained#10(i#11: Int32): Int32 {
+    var n#12: Int32 = 0;
+    loop#13: while (%Boolean.not(isNull((asNullable(i#11)): Int32?)) && isNull((asNullable(i#11)): Int32?)) {
+      n#12 = 7;
+    }
+    if (isNull((asNullable(i#11)): Int32?) || isNull((asNullable(i#11)): Int32?)) {
+      n#12 = 8;
+    }
+    loop#14: while (%Int32.lt(n#12, 3) && %Boolean.not(isNull((asNullable(i#11)): Int32?))) {
+      n#12 = %Int32.add(n#12, 1);
+    }
+    return n#12;
+  }
+
   init {}
 }
 ";
@@ -50,20 +64,32 @@ fn folds_checks_and_reduces_what_they_decide() {
     assert!(problems.is_empty(), "{problems:#?}");
     let written = text::write(&folded);
     // The branches taken, `tick()` still run where it was checked, and
-    // the loop on `false` gone.
+    // the loop on `false` gone; in `chained`, `true && false` and `false
+    // || false` decide their loop and `if`, which Java rejects as
+    // unreachable where left as `while (false)`, and `b && true` is `b`.
     for want in [
         "n#5 = 2;",
         "tick#1();",
         "n#5 = %Int32.add(n#5, 3);",
         "n#5 = n#5;",
+        "while (%Int32.lt(n#12, 3))",
     ] {
         assert!(written.contains(want), "{want} in {written}");
     }
     for gone in [
-        "n#5 = 1;", "n#5 = 4;", "while", "Int32?", "true", "false", "!",
+        "n#5 = 1;",
+        "n#5 = 4;",
+        "n#12 = 7;",
+        "n#12 = 8;",
+        "Int32?",
+        "true",
+        "false",
+        "!",
+        "&&",
     ] {
         assert!(!written.contains(gone), "{gone} in {written}");
     }
+    assert_eq!(written.matches("while").count(), 1, "{written}");
     assert_eq!(written.matches("tick#1();").count(), 2, "{written}");
     // A `String` isn't picked, so `||` keeps its check.
     assert!(
@@ -172,41 +198,39 @@ fn folds_all_and_narrows_lets_folds_made_never_null() {
     assert!(!written.contains("nonNull(e#4)"), "{written}");
 }
 
-const CHAINED: &str = "tmpl 1 model 1 library chained 0.1.0
-
-module chained#0 {
-  fn chained#1(i#2: Int32): Int32 {
-    var n#3: Int32 = 0;
-    loop#4: while (%Boolean.not(isNull((asNullable(i#2)): Int32?)) && isNull((asNullable(i#2)): Int32?)) {
-      n#3 = 7;
-    }
-    if (isNull((asNullable(i#2)): Int32?) || isNull((asNullable(i#2)): Int32?)) {
-      n#3 = 8;
-    }
-    loop#5: while (%Int32.lt(n#3, 3) && %Boolean.not(isNull((asNullable(i#2)): Int32?))) {
-      n#3 = %Int32.add(n#3, 1);
-    }
-    return n#3;
-  }
-
-  init {}
-}
-";
-
+/// A chain of `let`s, each never null once the one before is narrowed:
+/// [`temper_tmpl::null_checks::fold_all`] folds rounds until nothing
+/// changes, however long the chain.
 #[test]
-fn reduces_conditions_that_chained_checks_decide() {
-    let program = text::read(CHAINED).unwrap();
-    assert!(validate(&program, &Profile::full()).is_empty());
-    let folded = temper_tmpl::null_checks::fold_where(&program, &|t| t == TypeId::INT32)
-        .expect("checks to fold");
+fn folds_all_to_a_fixed_point() {
+    let mut lets = String::new();
+    let mut last = "(asNullable(i#2)): Int32?".to_string();
+    for k in 0..8 {
+        let id = 10 + k;
+        lets += &format!(
+            "    let e#{id}: Int32? = (if (isNull({last})) (null): Int32? else {last}): Int32?;\n"
+        );
+        last = format!("e#{id}");
+    }
+    let text = format!(
+        "tmpl 1 model 1 library chain 0.1.0
+
+module chain#0 {{
+  fn chain#1(i#2: Int32): Int32 {{
+{lets}    return (if (isNull({last})) 0 else (nonNull({last})): Int32): Int32;
+  }}
+
+  init {{}}
+}}
+"
+    );
+    let program = text::read(&text).unwrap();
+    let problems = validate(&program, &Profile::full());
+    assert!(problems.is_empty(), "{problems:#?}");
+    let folded = temper_tmpl::null_checks::fold_all(&program).expect("checks to fold");
     let problems = validate(&folded, &Profile::full());
     assert!(problems.is_empty(), "{problems:#?}");
     let written = text::write(&folded);
-    // `true && false` and `false || false` decide their loop and `if`,
-    // which Java rejects as unreachable where left as `while (false)`,
-    // and `b && true` is `b`.
-    for gone in ["n#3 = 7;", "n#3 = 8;", "true", "false", "&&"] {
-        assert!(!written.contains(gone), "{gone} in {written}");
-    }
-    assert!(written.contains("while (%Int32.lt(n#3, 3))"), "{written}");
+    assert!(!written.contains("isNull"), "{written}");
+    assert!(!written.contains("Int32?"), "{written}");
 }

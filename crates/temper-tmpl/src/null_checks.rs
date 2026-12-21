@@ -43,8 +43,9 @@ pub fn fold_where(p: &Program, value_type: &dyn Fn(TypeId) -> bool) -> Option<Pr
 pub fn fold_all(p: &Program) -> Option<Program> {
     let mut out: Option<Program> = None;
     // Each round may narrow lets that its folds made never null, whose
-    // checks the next folds.
-    for _ in 0..4 {
+    // checks the next folds, until a round changes nothing; each that
+    // does folds a check, so there are fewer rounds than nodes.
+    for _ in 0..p.nodes.len() {
         let at = out.as_ref().unwrap_or(p);
         match lower_with(at, Some(&|_| true), &HashSet::new(), true) {
             Some(next) => out = Some(next),

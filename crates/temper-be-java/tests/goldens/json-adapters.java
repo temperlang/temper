@@ -1,5 +1,6 @@
 package json_adapters;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.logging.Logger;
 import temper.core.Core;
@@ -40,6 +41,10 @@ public final class JsonAdaptersGlobal {
         }
         String again = encode(adapter, back);
         console.log(again.equals(text) ? text : text + " became " + again);
+    }
+
+    static String checkedDate(LocalDate d) {
+        return (d == null) + " " + d.toString();
     }
 
     static {
@@ -90,5 +95,12 @@ public final class JsonAdaptersGlobal {
             t3 = "no such kind";
         }
         console.log(t3);
+        LocalDate t4;
+        try {
+            t4 = LocalDate.parse("2026-12-21");
+        } catch (RuntimeException ignored5) {
+            throw new AssertionError("panic");
+        }
+        console.log(checkedDate(t4));
     }
 }

@@ -8,6 +8,7 @@
 #include <memory>
 #include <vector>
 #include <std/json.hpp>
+#include <std/temporal.hpp>
 
 namespace json_adapters {
 
@@ -209,6 +210,7 @@ struct Celsius : public std::enable_shared_from_this<Celsius> {
 #include <temper-core/casting.hpp>
 #include <temper-core/boolean.hpp>
 #include <temper-core/console.hpp>
+#include <temper-core/date.hpp>
 #include <string>
 
 namespace json_adapters {
@@ -717,10 +719,15 @@ static void roundTrip(std::shared_ptr<temper_std::JsonAdapter<T>> const & adapte
   core::Console::log(temper_globals::console.value, again == text ? text : core::Str(text + " became " + again));
 }
 
+static core::Str checkedDate(std::shared_ptr<temper_std::Date> const & d) {
+  return core::Boolean::toString(d == nullptr) + " " + core::Date::toString(d);
+}
+
 void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
     temper_std::global_init_json();
+    temper_std::global_init_temporal();
     temper_globals::console.value = core::Console::get_console();
     json_adapters::roundTrip<std::shared_ptr<Point>>(Point::jsonAdapter(), Point::make(1, -2));
     json_adapters::roundTrip<std::shared_ptr<Record>>(Record::jsonAdapter(), Record::make(TEMPER_STR("Ada"), true, 1.5, int64_t{123456789012}, nullptr, core::List::make<std::shared_ptr<Point>>(Point::make(3, 4))));
@@ -770,6 +777,13 @@ void global_init_init() {
       value3 = TEMPER_STR("no such kind");
     }
     core::Console::log(temper_globals::console.value, value3);
+    std::shared_ptr<temper_std::Date> value4;
+    try {
+      value4 = core::Date::fromIso<temper_std::Date>(TEMPER_STR("2026-12-21"));
+    } catch (core::TemperBubble const &) {
+      core::panic();
+    }
+    core::Console::log(temper_globals::console.value, json_adapters::checkedDate(value4));
   });
 }
 

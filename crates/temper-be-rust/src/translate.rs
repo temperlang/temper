@@ -1887,6 +1887,35 @@ impl<'a> Translator<'a> {
                 let forever = matches!(p.nodes.get(cond), Node::BoolLit { value: true });
                 let cond = self.expr(cond, Want::Owned)?;
                 let body = self.loop_body(label, false, body)?;
+                // A forever loop whose body never ends and has no
+                // `continue` of its own never loops, as clippy's
+                // `never_loop` says, so it's its body alone, or a labeled
+                // block its `break`s leave; what follows it runs only
+                // after one.
+                if forever && crate::tree::diverges(&body.stmts) && !continues(p, id, label) {
+                    let mut body = body;
+                    // A last `break` is just the end.
+                    if body.stmts.last() == Some(&Stmt::Break(None)) {
+                        body.stmts.pop();
+                    }
+                    let planned = self.labels.get(&label).cloned();
+                    let name = planned.clone().unwrap_or_else(|| {
+                        let taken: HashSet<&String> = self.labels.values().collect();
+                        (1..)
+                            .map(|n| match n {
+                                1 => "'once".to_string(),
+                                n => format!("'once{n}"),
+                            })
+                            .find(|n| !taken.contains(n))
+                            .unwrap_or_default()
+                    });
+                    let labeled = crate::tree::label_breaks(&mut body.stmts, &name);
+                    out.push(match labeled || planned.is_some() {
+                        true => Stmt::Labeled { label: name, body },
+                        false => Stmt::Block(body),
+                    });
+                    return Ok(());
+                }
                 let label = self.labels.get(&label).cloned();
                 out.push(if forever {
                     Stmt::Loop { label, body }
@@ -2449,9 +2478,17 @@ impl<'a> Translator<'a> {
                 // A value after statements that never finish, as in `do {
                 // panic(); 1 }`, is left out, as rustc warns of it
                 // (`unreachable_code`); the block diverges, so it fits.
+                // Its value moves out of the block, which a borrow of a
+                // place can't, as a field of a local declared in it, so it's
+                // owned, except a literal, which may stay `&str`, as an
+                // `IfValue`'s branches.
+                let tail_want = match p.nodes.get(value) {
+                    Node::StringLit { .. } => want,
+                    _ => Want::Owned,
+                };
                 let tail = match crate::tree::diverges(&out) {
                     true => None,
-                    false => Some(self.expr(value, want)?),
+                    false => Some(self.expr(value, tail_want)?),
                 };
                 Expr::Block(Block::new(out, tail))
             }

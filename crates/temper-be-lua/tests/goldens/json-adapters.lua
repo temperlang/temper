@@ -15,6 +15,7 @@ local int32JsonAdapter = require("std/json").int32JsonAdapter
 local JsonTextProducer = require("std/json").JsonTextProducer
 local parseJson = require("std/json").parseJson
 local NullInterchangeContext = require("std/json").NullInterchangeContext
+local Date = require("std/temporal").Date
 
 local Point, Record, Gaps, Circle, Rect, ShapeJsonAdapter, Hello, Bye, MessageJsonAdapter, Celsius
 
@@ -741,6 +742,12 @@ local function roundTrip(adapter, value)
   temper.log(again == text and text or text .. " became " .. again)
 end
 
+---@param d std.temporal.Date
+---@return string
+local function checkedDate(d)
+  return tostring(temper.is_null(d)) .. " " .. temper.date_tostring(d)
+end
+
 roundTrip(Point.jsonAdapter(), Point(1, -2))
 roundTrip(Record.jsonAdapter(), Record("Ada", true, 1.5, int64_123456789012, temper.null, { Point(3, 4) }))
 local shapes = { Circle(2), Rect(3, 4) }
@@ -791,5 +798,13 @@ end) then
   t_2 = "no such kind"
 end
 temper.log(t_2)
+---@type std.temporal.Date
+local t_3
+if not temper.pcall(function()
+  t_3 = temper.date_fromisostring("2026-12-21")
+end) then
+  error("panic")
+end
+temper.log(checkedDate(t_3))
 
 return {}

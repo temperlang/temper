@@ -98,6 +98,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 })()
                 .unwrap_or_else(|_| Arc::new("no such kind".to_string()))
             );
+            println!(
+                "{}",
+                checked_date(
+                    temper_std::temporal::Date::from_iso_string("2026-12-21")
+                        .unwrap_or_else(|_| panic!()),
+                )
+            );
             Ok(())
         })
         .clone()
@@ -1191,4 +1198,8 @@ pub(crate) fn round_trip<T: Clone + Send + Sync + 'static>(
             Arc::new(format!("{text} became {again}"))
         }
     );
+}
+
+pub(crate) fn checked_date(d: temper_std::temporal::Date) -> Arc<String> {
+    Arc::new(format!("{} {}", false, d.to_string()))
 }

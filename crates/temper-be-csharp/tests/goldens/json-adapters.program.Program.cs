@@ -11,6 +11,7 @@ static class Program
         try
         {
             RuntimeHelpers.RunClassConstructor(typeof(TemperLang.Std.Json.JsonGlobal).TypeHandle);
+            RuntimeHelpers.RunClassConstructor(typeof(TemperLang.Std.Temporal.TemporalGlobal).TypeHandle);
             RuntimeHelpers.RunClassConstructor(typeof(JsonAdapters.JsonAdaptersGlobal).TypeHandle);
         }
         finally

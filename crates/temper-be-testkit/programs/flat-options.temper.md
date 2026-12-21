@@ -52,20 +52,38 @@ true false o q r
 ```
 
 So an `if` or a `while` on such a check is its branch alone, or
-nothing, as no host need see a condition that's always the same.
+nothing, as no host need see a condition that's always the same; a
+`while` whose body always returns runs it once, and what follows it
+not at all.
 
     let branched<U extends Named>(u: U): String {
       var s = u.name;
       if (u == null) { s = "null"; } else { s = "${s}."; }
       if (u != null) { s = "${s}!"; }
       while (u == null) { s = "never"; }
+      while (u != null) { return "${s}~"; }
       s
     }
 
     console.log(branched(new Named("b")));
 
 ```log
-b.!
+b.!~
+```
+
+So it is for a formal bound to a value type, as `Int`, `Boolean`, or
+`Float64`, which no host writes as nullable either.
+
+    export class Keep<U extends AnyValue>(public u: U) {
+      public has(): Boolean { u != null }
+      public or(o: U): U { u ?? o }
+    }
+    let checked<U extends AnyValue>(u: U, o: U): String { "${u != null} ${null == u} ${(u ?? o) == null}" }
+
+    console.log("${new Keep(1).has()} ${new Keep(1).or(2)} ${checked(1, 2)} ${checked(true, false)} ${checked(1.5, 2.5)}");
+
+```log
+true 1 true false false true false false true false false
 ```
 
 A `let` whose type is inferred holds the value it's given, so one given
@@ -122,10 +140,13 @@ first, and no parameter that only checks read needs another read.
       let sio: StringIndexOption = si;
       "${si == null} ${sio != null} ${s.countBetween(si, s.end)}"
     }
-    let reads(n: Named, i: Int): String { "${n.name == null} ${1.5 == null} ${"lit" != null} ${true == null} ${i != null}" }
-    let looped(i: Int): Int {
+    let reads(n: Named, i: Int, l: Int64, f: Float64, b: Boolean): String {
+      "${n.name == null} ${1.5 == null} ${"lit" != null} ${true == null} ${i != null} ${l == null} ${f != null} ${b == null}"
+    }
+    let looped(i: Int, f: Float64): Int {
       var n = 0;
       if (i == null) { n = 1; } else { n += 2; }
+      if (f == null) { n = 30; }
       if (counted() == null) { n = 10; }
       while (i == null) { n += 1; }
       while (counted() == null) { n += 1; }
@@ -134,12 +155,12 @@ first, and no parameter that only checks read needs another read.
       n
     }
 
-    console.log("${indexed("ab", String.begin)} ${reads(new Named("r"), 1)} ${looped(1)}");
+    console.log("${indexed("ab", String.begin)} ${reads(new Named("r"), 1, 2i64, 2.5, true)} ${looped(1, 1.5)}");
 
 ```log
 counted
 counted
-false true 2 false false true false true 2
+false true 2 false false true false true false true false 2
 ```
 
 ## Either or
@@ -305,7 +326,7 @@ a!,null,c! c 2 a!
 A generator of a nullable type yields null and values, and a never-null
 value's null check folds but still runs it (`bounded-values`): `loud`
 logs for `subject` and `chain`, but `never`, past a `??` whose left
-side is never null, doesn't run.
+side is never null, doesn't run; so too inside a string, as `shown`.
 
     let generated<T>(make: Supplier<SafeGenerator<T>>): SafeGenerator<T> { make() }
     let maybeWords(): SafeGenerator<String?> {
@@ -333,12 +354,16 @@ side is never null, doesn't run.
       "${a} ${b} ${c}"
     }
     console.log(folded(new Named("n")));
+    let shownLoud<U extends Named>(u: U, b: Boolean): String { "${b} ${loud(u, "shown")?.name ?? "none"}" }
+    console.log(shownLoud(new Named("s"), true));
 
 ```log
 null a done
 subject
 chain
 true n n
+shown
+true s
 ```
 
 ## Agnostic values
@@ -394,8 +419,9 @@ null r
 ## Defaults
 
 A parameter of a nullable or non-nullable formal's type may have a
-default, which a null passed takes too (`parameter-defaults`), and so
-may a `U?` one, here `null`, read or not.
+default, which a null passed takes too, computed or not
+(`parameter-defaults`), and so may a `U?` one, here `null`, read or
+not.
 
     let withDefault<V extends AnyValue?>(x: V, y: V = x): V { y }
     let pairWith<U extends AnyValue>(x: U, y: U = x): List<U> { [x, y] }
@@ -408,19 +434,20 @@ may a `U?` one, here `null`, read or not.
     let dd = pairWith("d");
     let de = pairWith("d", "e");
     let df = pairWith("f", null);
-    console.log("${dd[0]}${dd[1]} ${de[0]}${de[1]} ${df[0]}${df[1]}");
+    let dg = pairWith("f", noString);
+    console.log("${dd[0]}${dd[1]} ${de[0]}${de[1]} ${df[0]}${df[1]} ${dg[0]}${dg[1]} ${withDefault("v", noString) ?? "null"}");
     console.log("${maybeWith("g")} ${maybeWith("g", "h")} ${maybeWith(1, null)} ${ignoring("i")} ${ignoring(2, 3)}");
 
 ```log
 a b a
 1 c
-dd de ff
+dd de ff ff v
 g h 1 i 2
 ```
 
 A computed null takes the default of a host's member too, as
-`toString`'s radix, `add`'s index, and `splice`'s new values, and
-arguments still run once, in order.
+`toString`'s radix, `add`'s index, and `splice`'s index, count, and
+new values, alone or together, and arguments still run once, in order.
 
     let maybeInt(n: Int): Int? { if (n > 0) { n } else { null } }
     let logged(i: Int?, what: String): Int? { console.log(what); i }
@@ -435,9 +462,19 @@ arguments still run once, in order.
       b.splice(1, 0, maybeList(n));
       b.toList().join(",") { (i: Int): String => i.toString() }
     }
+    let spliced(at: Int, count: Int, adding: Int): String {
+      let b = new ListBuilder<Int>();
+      b.add(1);
+      b.add(2);
+      b.add(3);
+      let removed = b.splice(maybeInt(at), maybeInt(count), maybeList(adding));
+      let joined = b.toList().join(",") { (i: Int): String => i.toString() };
+      "${joined}/${removed.length}"
+    }
 
     console.log("${radixed(0)} ${radixed(2)} ${(logged(5, "receiver") ?? 0).toString(logged(null, "radix"))}");
     console.log("${added(0)} ${added(1)}");
+    console.log("${spliced(1, -1, 1)} ${spliced(-1, 1, 1)} ${spliced(1, 1, -1)} ${spliced(2, 0, 1)}");
 
 ```log
 receiver
@@ -448,6 +485,7 @@ at
 value
 at
 1,2,9,7 1,8,9,2,7
+1,8/2 8,2,3/1 1,3/1 1,2,8/1
 ```
 
 ## Nested
@@ -499,6 +537,36 @@ signature, and a class's interface, each given null and a value.
 ```log
 null x f y z null
 none w v
+```
+
+A nullable formal bounds an interface's own formal, which a class binds
+with a nullable type or with a nullable formal of its own, and a
+method's, each checked for null where it's read.
+
+    export interface Source<V extends Named?> {
+      public get(): V;
+      public put(v: V): String { if (v != null) { v.name } else { "none" } }
+    }
+    export class Fixed(private held: Named?) extends Source<Named?> {
+      public get(): Named? { held }
+    }
+    export class Passing<W extends Named?>(private held: W) extends Source<W> {
+      public get(): W { held }
+    }
+    class Picker {
+      public pick<V extends AnyValue?>(a: V, b: V): V { if (a != null) { a } else { b } }
+    }
+    let sourceName<V extends Named?>(s: Source<V>): String { s.get()?.name ?? "none" }
+
+    let fixedNone: Source<Named?> = new Fixed(null);
+    let fixedA: Source<Named?> = new Fixed(new Named("a"));
+    console.log("${sourceName(fixedNone)} ${sourceName(fixedA)} ${fixedNone.put(null)} ${fixedA.put(new Named("b"))}");
+    let picker = new Picker();
+    console.log("${sourceName(new Passing<Named?>(null))} ${sourceName(new Passing(new Named("c")))} ${picker.pick<Int?>(null, 1) ?? -1} ${picker.pick("d", "e")}");
+
+```log
+none a none b
+none c 1 d
 ```
 
 ## Upcasts

@@ -10,6 +10,7 @@ public final class JsonAdaptersMain {
         Core.beginTopLevel();
         try {
             Class.forName("temper.std.json.JsonGlobal");
+            Class.forName("temper.std.temporal.TemporalGlobal");
             Class.forName("json_adapters.JsonAdaptersGlobal");
         } finally {
             Core.endTopLevel();

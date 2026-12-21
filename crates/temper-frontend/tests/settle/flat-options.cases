@@ -89,13 +89,13 @@ error `Y?`#2: Y? isn't allowed, as Y may itself be nullable; declare <Y extends 
 
 === mixed nullable and non-nullable bounds: pick a lane
 // `pick-a-lane`: bounds of different kinds are an error, written as
-// types (`f`), as formals (`g`), or agnostic with non-nullable (`h`);
-// one nullable bound, or several non-nullable ones, are fine (`ok`).
+// types (`f`) or as formals (`g`), and agnostic with another kind
+// (below); one nullable bound, or several non-nullable ones, are fine
+// (`ok`).
 interface Foo {}
 interface Bar {}
 let f<T extends Foo & Bar?>(x: T): Void {}
 let g<V extends AnyValue?, U extends AnyValue, W extends U & V>(w: W): Void {}
-let h<T, W extends T & Foo>(w: W): Void {}
 let ok<N extends Foo?, M extends Foo & Bar>(n: N, m: M): Void {}
 --- settled
 (Block
@@ -112,14 +112,6 @@ let ok<N extends Foo?, M extends Foo & Bar>(n: N, m: M): Void {}
       Void
       (Block)))
   (Let
-    ^h
-    (Fn
-      (TypeParam ^T~2)
-      (TypeParam ^W~2 (Call & T~2 Foo))
-      (Let ^w~2 W~2)
-      Void
-      (Block)))
-  (Let
     ^ok
     (Fn
       (TypeParam ^N (Call ? Foo))
@@ -130,7 +122,6 @@ let ok<N extends Foo?, M extends Foo & Bar>(n: N, m: M): Void {}
       (Block))))
 error `T extends Foo & Bar?`: T mixes nullable and non-nullable bounds; pick a lane: make every bound nullable, as Foo? & Bar?, or none
 error `W extends U & V`: W mixes nullable and non-nullable bounds; pick a lane: make every bound nullable, as U? & V, or none
-error `W extends T & Foo`: W mixes agnostic and non-nullable bounds; pick a lane: declare <T extends AnyValue>
 
 === an agnostic bound with another kind: pick a lane by declaring it
 // `pick-a-lane`: an agnostic bound is a formal, so the fix declares it in
@@ -661,6 +652,7 @@ let f<T>(t: T, fallback: T): T {
   if (t != null) {}
   if (t == null) {}
   if (null != t) {}
+  if (null == t) {}
   let a = t ?? fallback;
   let b = t?.toString();
   let c = t is Foo?;
@@ -680,6 +672,7 @@ let f<T>(t: T, fallback: T): T {
         (If (Call != t null) (Block) (Block))
         (If (Call == t null) (Block) (Block))
         (If (Call != null t) (Block) (Block))
+        (If (Call == null t) (Block) (Block))
         (Let ^a (Block (If (Call == t #null) fallback t)))
         (Let
           ^b
@@ -689,6 +682,7 @@ let f<T>(t: T, fallback: T): T {
 error `t != null`: Can't check a value of type T for null, as T may or may not be nullable; declare <T extends AnyValue?> to check
 error `t == null`: Can't check a value of type T for null, as T may or may not be nullable; declare <T extends AnyValue?> to check
 error `null != t`: Can't check a value of type T for null, as T may or may not be nullable; declare <T extends AnyValue?> to check
+error `null == t`: Can't check a value of type T for null, as T may or may not be nullable; declare <T extends AnyValue?> to check
 error `t ?? fallback`: Can't check a value of type T for null, as T may or may not be nullable; declare <T extends AnyValue?> to check
 error `t?.toString()`: Can't check a value of type T for null, as T may or may not be nullable; declare <T extends AnyValue?> to check
 error `t is Foo?`: Can't check a value of type T for null, as T may or may not be nullable; declare <T extends AnyValue?> to check
@@ -702,7 +696,7 @@ class Foo extends Bar { public get name(): String { "foo" } }
 let f<U extends Bar>(u: U, fallback: U): String {
   let a = u ?? fallback;
   let b = u?.name;
-  "${u != null} ${null == u} ${a.name} ${b ?? "none"} ${u is Foo?}"
+  "${u != null} ${null == u} ${a.name} ${b ?? "none"}"
 }
 console.log(f(new Foo(), new Foo()));
 --- settled
@@ -727,12 +721,10 @@ console.log(f(new Foo(), new Foo()));
           " "
           (Call . a \name)
           " "
-          (Block (If (Call == b #null) "none" b))
-          " "
-          (Call is u (Call ? Foo))))))
+          (Block (If (Call == b #null) "none" b))))))
   (Call (Call . console \log) (Call f (Call new Foo) (Call new Foo)))
   #void)
-log true false foo foo true
+log true false foo foo
 
 === null checks on U? and nullable V are allowed
 // `bounded-values`: the same checks on a `U?` and on a `V` are fine.
@@ -742,9 +734,8 @@ let f<U extends Bar, V extends Bar?>(uq: U?, v: V, fallback: U): String {
   let a = if (uq != null && v != null) { "both" } else { "not both" };
   let b = uq ?? fallback;
   let c = v?.name ?? "none";
-  let d = uq is Foo?;
   let e = null == v;
-  "${a} ${b.name} ${c} ${d} ${e}"
+  "${a} ${b.name} ${c} ${e}"
 }
 console.log(f<Foo, Foo?>(null, null, new Foo()));
 console.log(f<Foo, Foo?>(new Foo(), new Foo(), new Foo()));
@@ -776,9 +767,8 @@ console.log(f<Foo, Foo?>(new Foo(), new Foo(), new Foo()));
               ^subject#1
               (Block (If (Call == v #null) #null (Call . v \name))))
             (If (Call == subject#1 #null) "none" subject#1)))
-        (Let ^d (Call is uq (Call ? Foo)))
         (Let ^e (Call == null v))
-        (Call cat a " " (Call . b \name) " " c " " d " " e))))
+        (Call cat a " " (Call . b \name) " " c " " e))))
   (Call
     (Call . console \log)
     (Call f \typeArg Foo \typeArg (Call ? Foo) null null (Call new Foo)))
@@ -794,8 +784,31 @@ console.log(f<Foo, Foo?>(new Foo(), new Foo(), new Foo()));
       (Call new Foo)
       (Call new Foo)))
   #void)
-log not both foo none true true
-log both foo foo true false
+log not both foo none true
+log both foo foo false
+
+=== is Foo? on a U and on a U? is allowed, which null passes
+// `bounded-values`: an `is` check with a nullable target on a `U`,
+// which is never null, and on a `U?`, which may be.
+interface Bar { get name(): String; }
+class Foo extends Bar { public get name(): String { "foo" } }
+let f<U extends Bar>(u: U, uq: U?): String { "${u is Foo?} ${uq is Foo?}" }
+console.log(f<Foo>(new Foo(), null));
+--- settled
+(Block
+  (Interface ^Bar (Get ^name (Signature String)))
+  (Class ^Foo Bar (Get ^name~2 (Fn String (Block "foo"))))
+  (Let
+    ^f
+    (Fn
+      (TypeParam ^U Bar)
+      (Let ^u U)
+      (Let ^uq (Call ? U))
+      String
+      (Block (Call cat (Call is u (Call ? Foo)) " " (Call is uq (Call ? Foo))))))
+  (Call (Call . console \log) (Call f \typeArg Foo (Call new Foo) null))
+  #void)
+log true true
 
 === a checked nullable V is its bound without ?, and still a V
 // `bounded-values`: where a `V` is known not null, it's a value of
@@ -1305,16 +1318,19 @@ error `names`#2: V is nullable, so it binds String?, and List<String> doesn't co
 error `names`#3: W extends T, which binds String?, so W binds String? too, and List<String> doesn't convert to List<String?>; pass a value of type List<String?>
 log 2 1 2
 
-=== null alone binds a nullable formal's bound
-// `no-implicit-bound`: a nullable formal that only nulls bind binds its
-// bound, `AnyValue?` for `<V extends AnyValue?>`.
+=== null alone or nothing binds a nullable formal's bound
+// `no-implicit-bound`: a nullable formal that only nulls bind, or
+// nothing at a call, binds its bound, `AnyValue?` for
+// `<V extends AnyValue?>`, so `nb()` is a `List<AnyValue?>`.
 class Bar {}
 let eitherOr<V extends AnyValue?>(a: V, b: V): V { if (a != null) { a } else { b } }
 let orBar<V extends Bar?>(a: V, b: V): V { a ?? b }
 let any = eitherOr(null, null);
 let bar = orBar(null, null);
+let nb<V extends AnyValue?>(): List<V> { [] }
 let wrong1: Int = any;
 let wrong2: Int = bar;
+let wrong3: Int = nb();
 console.log("${any == null} ${bar == null}");
 --- settled
 (Block
@@ -1337,29 +1353,23 @@ console.log("${any == null} ${bar == null}");
       (Block (Block (If (Call == a~2 #null) b~2 a~2)))))
   (Let ^any (Call eitherOr null null))
   (Let ^bar (Call orBar null null))
+  (Let
+    ^nb
+    (Fn
+      (TypeParam ^V~3 (Call ? AnyValue))
+      (Call <> List V~3)
+      (Block (Call list))))
   (Let ^wrong1 Int any)
   (Let ^wrong2 Int bar)
+  (Let ^wrong3 Int (Call nb))
   (Call
     (Call . console \log)
     (Call cat (Call == any null) " " (Call == bar null)))
   #void)
 error `any`#2: Cannot assign to Int32 from AnyValue?
 error `bar`#2: Cannot assign to Int32 from Bar?
-log true true
-
-=== nothing binds a nullable formal: its bound
-// `no-implicit-bound`: a nullable formal that nothing at a call binds
-// binds its bound, so `nb()` is a `List<AnyValue?>`.
-let nb<V extends AnyValue?>(): List<V> { [] }
-let wrong: Int = nb();
---- settled
-(Block
-  (Let
-    ^nb
-    (Fn (TypeParam ^V (Call ? AnyValue)) (Call <> List V) (Block (Call list))))
-  (Let ^wrong Int (Call nb))
-  #void)
 error `nb()`#2: Cannot assign to Int32 from List<AnyValue?>
+log true true
 
 === a U? parameter given null
 // `question-on-formals`: a `U?` takes null; given a type argument or a

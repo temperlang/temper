@@ -88,7 +88,20 @@ function branched(u) {
   {
     s = `${s}!`;
   }
+  while (true) {
+    return `${s}~`;
+  }
   return s;
+}
+
+/**
+ * @template U
+ * @param {U} u
+ * @param {U} o
+ * @returns {string}
+ */
+function checked(u, o) {
+  return `${true} ${false} ${false}`;
 }
 
 /**
@@ -170,22 +183,29 @@ function indexed(s, si) {
 /**
  * @param {Named} n
  * @param {number} i
+ * @param {bigint} l
+ * @param {number} f
+ * @param {boolean} b
  * @returns {string}
  */
-function reads(n, i) {
-  return `${n.name == null} ${false} ${true} ${false} ${i != null}`;
+function reads(n, i, l, f, b) {
+  return `${n.name == null} ${false} ${true} ${false} ${i != null} ${l == null} ${f != null} ${b == null}`;
 }
 
 /**
  * @param {number} i
+ * @param {number} f
  * @returns {number}
  */
-function looped(i) {
+function looped(i, f) {
   let n = 0;
   if (i == null) {
     n = 1;
   } else {
     n = (n + 2) | 0;
+  }
+  if (f == null) {
+    n = 30;
   }
   if (counted() == null) {
     n = 10;
@@ -491,6 +511,28 @@ function folded(u) {
 }
 
 /**
+ * @template {Named} U
+ * @param {U} u
+ * @param {boolean} b
+ * @returns {string}
+ */
+function shownLoud(u, b) {
+  /** @type {string} */
+  let t$4;
+  {
+    /** @type {string} */
+    let t$5;
+    {
+      const subject2 = loud(u, "shown");
+      t$5 = subject2.name;
+    }
+    const subject = t$5;
+    t$4 = subject == null ? "none" : subject;
+  }
+  return `${b} ${t$4}`;
+}
+
+/**
  * @template T
  * @param {T} a
  * @param {T} b
@@ -606,12 +648,12 @@ function logged(i, what) {
  */
 function radixed(n) {
   /** @type {string} */
-  let t$4;
+  let t$6;
   {
     const int32 = maybeInt(n);
-    t$4 = int32 == null ? (5).toString() : (5).toString(int32);
+    t$6 = int32 == null ? (5).toString() : (5).toString(int32);
   }
-  return t$4;
+  return t$6;
 }
 
 /**
@@ -665,6 +707,33 @@ function added(n) {
 }
 
 /**
+ * @param {number} at
+ * @param {number} count
+ * @param {number} adding
+ * @returns {string}
+ */
+function spliced(at, count, adding) {
+  /** @type {number[]} */
+  const b = [];
+  b.push(1);
+  b.push(2);
+  b.push(3);
+  /** @type {readonly number[]} */
+  let t$7;
+  {
+    const int32 = maybeInt(at);
+    const value = maybeInt(count);
+    /** @type {readonly number[] | null} */
+    const listed = /** @type {readonly number[] | null} */ (/** @type {unknown} */ (maybeList(adding)));
+    t$7 = int32 == null ? value == null ? listed == null ? listBuilderSplice(b, null, null, null) : listBuilderSplice(b, null, null, listed) : listed == null ? listBuilderSplice(b, null, value, null) : listBuilderSplice(b, null, value, listed) : value == null ? listed == null ? listBuilderSplice(b, int32, null, null) : listBuilderSplice(b, int32, null, listed) : listed == null ? listBuilderSplice(b, int32, value, null) : listBuilderSplice(b, int32, value, listed);
+  }
+  /** @type {readonly number[]} */
+  const removed = t$7;
+  const joined = listedJoin(/** @type {number[]} */ (listBuilderToList(b)), ",", (i) => i.toString());
+  return `${joined}/${removed.length}`;
+}
+
+/**
  * @param {number | null} a
  * @param {number | null} b
  * @returns {number | null}
@@ -709,12 +778,34 @@ function picked(p, a, b) {
 function nameHeld(h) {
   {
     /** @type {string | null} */
-    let t$5;
+    let t$8;
     {
       const subject2 = h.get();
-      t$5 = subject2 == null ? null : subject2.name;
+      t$8 = subject2 == null ? null : subject2.name;
     }
-    const subject = t$5;
+    const subject = t$8;
+    if (subject == null) {
+      return "none";
+    } else {
+      return subject;
+    }
+  }
+}
+
+/**
+ * @template {Named} V
+ * @param {Source<V>} s
+ * @returns {string}
+ */
+function sourceName(s) {
+  {
+    /** @type {string | null} */
+    let t$9;
+    {
+      const subject2 = s.get();
+      t$9 = subject2 == null ? null : subject2.name;
+    }
+    const subject = t$9;
     if (subject == null) {
       return "none";
     } else {
@@ -780,6 +871,39 @@ export class Named extends type() {
   /** @returns {string} */
   get name() {
     return this.#name;
+  }
+}
+
+/** @template U */
+export class Keep extends type() {
+  /** @type {U} */
+  #u;
+
+  /** @param {U} u */
+  constructor(u) {
+    super();
+    this.#u = u;
+  }
+
+  /** @returns {U} */
+  get u() {
+    return this.#u;
+  }
+
+  /** @returns {boolean} */
+  has() {
+    return true;
+  }
+
+  /**
+   * @param {U} o
+   * @returns {U}
+   */
+  or(o) {
+    {
+      const subject = this.#u;
+      return subject;
+    }
   }
 }
 
@@ -912,6 +1036,73 @@ class C5 extends type(Holder) {
   }
 }
 
+/** @template {Named} V */
+export class Source extends type() {
+  /** @type {() => V | null} */
+  get = /** @type {any} */ (undefined);
+
+  /**
+   * @param {V | null} v
+   * @returns {string}
+   */
+  put(v) {
+    if (v != null) {
+      return v.name;
+    } else {
+      return "none";
+    }
+  }
+}
+
+export class Fixed extends type(Source) {
+  /** @type {Named | null} */
+  #held;
+
+  /** @param {Named | null} held */
+  constructor(held) {
+    super();
+    this.#held = held;
+  }
+
+  /** @returns {Named | null} */
+  get() {
+    return this.#held;
+  }
+}
+
+/** @template {Named} W */
+export class Passing extends type(Source) {
+  /** @type {W | null} */
+  #held;
+
+  /** @param {W | null} held */
+  constructor(held) {
+    super();
+    this.#held = held;
+  }
+
+  /** @returns {W | null} */
+  get() {
+    return this.#held;
+  }
+}
+
+class Picker extends type() {
+  /**
+   * @template V
+   * @param {V | null} a
+   * @param {V | null} b
+   * @returns {V | null}
+   */
+  pick(a, b) {
+    if (a != null) {
+      return a;
+    } else {
+      return b;
+    }
+  }
+}
+
 /** @template T */
 class Slot extends type() {
   /** @type {T} */
@@ -944,17 +1135,18 @@ console.log(`${firstOrNull(Object.freeze([])) ?? "null"} ${firstOrNull(Object.fr
 const noNameds = Object.freeze([]);
 const oneNamed = firstOrNull(Object.freeze([new Named("n")]));
 /** @type {string | null} */
-let t$6;
+let t$10;
 {
   const subject2 = firstOrNull(noNameds);
-  t$6 = subject2 == null ? null : subject2.name;
+  t$10 = subject2 == null ? null : subject2.name;
 }
-console.log(`${t$6 ?? "none"} ${(oneNamed == null ? null : oneNamed.name) ?? "none"} ${firstOrNull(Object.freeze([3])) ?? -1}`);
+console.log(`${t$10 ?? "none"} ${(oneNamed == null ? null : oneNamed.name) ?? "none"} ${firstOrNull(Object.freeze([3])) ?? -1}`);
 console.log(`${notNull(new Named("n"))} ${nameOr(new Named("o"), new Named("p"))} ${nameOf(new Named("q")) ?? "none"} ${nameOrElse(new Named("r"), "s")}`);
 console.log(branched(new Named("b")));
+console.log(`${new Keep(1).has()} ${new Keep(1).or(2)} ${checked(1, 2)} ${checked(true, false)} ${checked(1.5, 2.5)}`);
 console.log(`${heldName(new Named("t"))} ${keptName(new Named("v"), "v")} ${keptName(new Named("w"), "x")}`);
 console.log(`${guarded("g")} ${sumOr(1, 2)} ${isCounted()}`);
-console.log(`${indexed("ab", 0)} ${reads(new Named("r"), 1)} ${looped(1)}`);
+console.log(`${indexed("ab", 0)} ${reads(new Named("r"), 1, 2n, 2.5, true)} ${looped(1, 1.5)}`);
 console.log(`${eitherOr(/** @type {string | null} */ (null), "b") ?? "null"} ${eitherOr("a", "b") ?? "null"} ${eitherOr(/** @type {number | null} */ (null), /** @type {number | null} */ (null)) ?? -1}`);
 console.log(`${isNull(/** @type {string | null} */ (null))} ${isNull("a")} ${isNull("a")}`);
 console.log(`${isNull(/** @type {number | null} */ (null))} ${isNull(1)} ${isNull(1)}`);
@@ -1022,6 +1214,7 @@ const step2 = stepped(steps.next());
 const step3 = stepped(steps.next());
 console.log(`${step1} ${step2} ${step3}`);
 console.log(folded(new Named("n")));
+console.log(shownLoud(new Named("s"), true));
 /** @type {readonly (string | null)[]} */
 const maybes = listOf2(/** @type {string | null} */ (null), "a");
 console.log(`${maybes.length} ${lastOf(maybes) ?? "null"} ${lastOf(listOf2(1, /** @type {number | null} */ (null))) ?? -1} ${lastOf(listOf2(2, 3))}`);
@@ -1049,17 +1242,20 @@ const dd = pairWith("d");
 const de = pairWith("d", "e");
 /** @type {readonly string[]} */
 const df = pairWith("f", /** @type {string | null} */ (null));
-console.log(`${listedGet(/** @type {string[]} */ (dd), 0)}${listedGet(/** @type {string[]} */ (dd), 1)} ${listedGet(/** @type {string[]} */ (de), 0)}${listedGet(/** @type {string[]} */ (de), 1)} ${listedGet(/** @type {string[]} */ (df), 0)}${listedGet(/** @type {string[]} */ (df), 1)}`);
+/** @type {readonly string[]} */
+const dg = pairWith("f", noString);
+console.log(`${listedGet(/** @type {string[]} */ (dd), 0)}${listedGet(/** @type {string[]} */ (dd), 1)} ${listedGet(/** @type {string[]} */ (de), 0)}${listedGet(/** @type {string[]} */ (de), 1)} ${listedGet(/** @type {string[]} */ (df), 0)}${listedGet(/** @type {string[]} */ (df), 1)} ${listedGet(/** @type {string[]} */ (dg), 0)}${listedGet(/** @type {string[]} */ (dg), 1)} ${withDefault("v", noString) ?? "null"}`);
 console.log(`${maybeWith("g")} ${maybeWith("g", "h")} ${maybeWith(1, /** @type {number | null} */ (null))} ${ignoring("i")} ${ignoring(2, 3)}`);
 /** @type {string} */
-let t$7;
+let t$11;
 {
   const int32 = logged(5, "receiver") ?? 0;
   const value = logged(null, "radix");
-  t$7 = value == null ? int32.toString() : int32.toString(value);
+  t$11 = value == null ? int32.toString() : int32.toString(value);
 }
-console.log(`${radixed(0)} ${radixed(2)} ${t$7}`);
+console.log(`${radixed(0)} ${radixed(2)} ${t$11}`);
 console.log(`${added(0)} ${added(1)}`);
+console.log(`${spliced(1, -1, 1)} ${spliced(-1, 1, 1)} ${spliced(1, 1, -1)} ${spliced(2, 0, 1)}`);
 /** @type {readonly Cell<number>[]} */
 const cells = Object.freeze([new Cell(/** @type {number | null} */ (null)), new Cell(1)]);
 listedGet(/** @type {Cell<number>[]} */ (cells), 0).held = null;
@@ -1095,6 +1291,13 @@ const picked2 = picked(firstOf, "z", /** @type {string | null} */ (null));
 const picked3 = picked(firstOf, /** @type {string | null} */ (null), /** @type {string | null} */ (null));
 console.log(`${fromA ?? "null"} ${fromB ?? "null"} ${fromC ?? "null"} ${picked1 ?? "null"} ${picked2 ?? "null"} ${picked3 ?? "null"}`);
 console.log(`${nameHeld(new C5(/** @type {Named | null} */ (null)))} ${nameHeld(new C5(new Named("w")))} ${nameHeld(new C5(new Named("v")))}`);
+/** @type {Source<Named>} */
+const fixedNone = /** @type {Source<Named>} */ (/** @type {unknown} */ (new Fixed(null)));
+/** @type {Source<Named>} */
+const fixedA = /** @type {Source<Named>} */ (/** @type {unknown} */ (new Fixed(new Named("a"))));
+console.log(`${sourceName(fixedNone)} ${sourceName(fixedA)} ${fixedNone.put(null)} ${fixedA.put(new Named("b"))}`);
+const picker = new Picker();
+console.log(`${sourceName(/** @type {Source<Named>} */ (/** @type {unknown} */ (new Passing(/** @type {Named | null} */ (null)))))} ${sourceName(/** @type {Source<Named>} */ (/** @type {unknown} */ (new Passing(new Named("c")))))} ${picker.pick(null, 1) ?? -1} ${picker.pick("d", "e") ?? "null"}`);
 const noTitled = upTitled(/** @type {Crate | null} */ (null));
 const titled = upTitled(new Crate());
 console.log(`${upFormal(/** @type {number | null} */ (null)) ?? -1} ${upFormal(2) ?? -1} ${upNullableFormal(/** @type {number | null} */ (null)) ?? -1} ${upNullableFormal(3) ?? -1} ${noTitled == null} ${(titled == null ? null : titled.title()) ?? "-"}`);

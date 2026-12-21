@@ -61,6 +61,14 @@ function roundTrip(adapter, value) {
   console.log(again === text ? text : `${text} became ${again}`);
 }
 
+/**
+ * @param {globalThis.Date} d
+ * @returns {string}
+ */
+function checkedDate(d) {
+  return `${d == null} ${d.toISOString().split("T")[0]}`;
+}
+
 class PointJsonAdapter extends type(JsonAdapter) {
   /**
    * @param {Point} x
@@ -837,3 +845,11 @@ try {
   t$1 = "no such kind";
 }
 console.log(t$1);
+/** @type {globalThis.Date} */
+let t$2;
+try {
+  t$2 = new (globalThis.Date)(globalThis.Date.parse("2026-12-21"));
+} catch {
+  t$2 = panic();
+}
+console.log(checkedDate(t$2));
