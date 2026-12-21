@@ -83,22 +83,14 @@ const ALLOWED_LINTS: [&str; 8] = [
 ];
 
 /// The tests that declare what they never use, on purpose: a default
-/// method that every class overrides (`call-override-from-subtype`'s),
-/// a field (`mutually-referencing-types`'), or parameters
-/// (`bubble`'s, `errors`' functions whose errors leave them unread, and
-/// `json-adapters`' decoders, which read their `ic` only to pass it to
-/// another adapter, as Kotlin's `@json` writes them), so rustc's
-/// `dead_code` and `unused_variables` are allowed in them. What nothing
-/// reaches isn't written (`temper_tmpl::reach`), and what only tests
-/// reach is `#[cfg(test)]`, so unused functions, classes, and module
-/// values are no reason to be here.
-const UNUSED: [&str; 5] = [
-    "call-override-from-subtype",
-    "mutually-referencing-types",
-    "bubble",
-    "errors",
-    "json-adapters",
-];
+/// method that every class overrides (`call-override-from-subtype`'s)
+/// or a field (`mutually-referencing-types`'), so rustc's `dead_code`
+/// and `unused_variables` are allowed in them. What nothing reaches
+/// isn't written (`temper_tmpl::reach`), what only tests reach is
+/// `#[cfg(test)]`, and a parameter nothing reads is named with a leading
+/// `_`, so unused functions, classes, module values, and parameters are
+/// no reason to be here.
+const UNUSED: [&str; 2] = ["call-override-from-subtype", "mutually-referencing-types"];
 
 /// Tests, by key, that store what they never read: `functions/connected`'s
 /// `Hider(@noProperty i: Int)`, which tempest's frontend makes a private

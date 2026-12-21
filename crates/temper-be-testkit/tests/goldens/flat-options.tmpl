@@ -68,6 +68,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class ListBuilder<T~11> extends Listed<T~11> {
     connected constructor constructor~3(): ListBuilder<T~11>;
     connected method add(newValue: T~11, at?: Int32): Void;
+    connected method splice(index?: Int32, removeCount?: Int32, newValues?: Listed<T~11>): List<T~11>;
     connected method toList(): List<T~11>;
   }
   class Pair<K~3, V~3> {
@@ -99,11 +100,11 @@ module `flat-options` {
   let oneNamed: Named?;
 
   fn notNull<U~2 extends Named>(u: U~2): String {
-    return %String.cat(%String.cat(%String.cat(%String.cat(true.toString~2(), " "), false.toString~2()), " "), ((upcast(u)): Named).name);
+    return %String.cat(%String.cat(true.toString~2(), " "), false.toString~2());
   }
 
   fn nameOr<U~3 extends Named>(u~2: U~3, fallback: U~3): String {
-    return %String.cat(%String.cat(((upcast(u~2)): Named).name, "/"), ((upcast(fallback)): Named).name);
+    return ((upcast(u~2)): Named).name;
   }
 
   fn nameOf<U~4 extends Named>(u~3: U~4): String? {
@@ -113,7 +114,7 @@ module `flat-options` {
   }
 
   fn nameOrElse<U~5 extends Named>(u~4: U~5, fallback~2: String): String {
-    return %String.cat(%String.cat((value { let subject: String = ((upcast(u~4)): Named).name; (if (isNull((asNullable(subject)): String?)) fallback~2 else subject): String }): String, "/"), fallback~2);
+    return (value { let subject: String = ((upcast(u~4)): Named).name; (if (isNull((asNullable(subject)): String?)) fallback~2 else subject): String }): String;
   }
 
   fn branched<U~6 extends Named>(u~5: U~6): String {
@@ -152,7 +153,13 @@ module `flat-options` {
   }
 
   fn sumOr(i: Int32, j: Int32): Int32 {
-    return %Int32.add((if (isNull((asNullable(i)): Int32?)) j else i): Int32, j);
+    {
+      if (isNull((asNullable(i)): Int32?)) {
+        return j;
+      } else {
+        return i;
+      }
+    }
   }
 
   fn counted(): Int32 {
@@ -170,7 +177,7 @@ module `flat-options` {
   }
 
   fn reads(n: Named, i~2: Int32): String {
-    return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(isNull((asNullable(n.name)): String?).toString~2(), " "), false.toString~2()), " "), true.toString~2()), " "), false.toString~2()), " "), %Boolean.not(isNull((asNullable(i~2)): Int32?)).toString~2()), " "), n.name), i~2.toString(omitted));
+    return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(isNull((asNullable(n.name)): String?).toString~2(), " "), false.toString~2()), " "), true.toString~2()), " "), false.toString~2()), " "), %Boolean.not(isNull((asNullable(i~2)): Int32?)).toString~2());
   }
 
   fn looped(i~3: Int32): Int32 {
@@ -189,7 +196,13 @@ module `flat-options` {
     ~loop~2: while (isNull((asNullable(counted())): Int32?)) {
       n~2 = %Int32.add(n~2, 1);
     }
-    return %Int32.add(n~2, i~3);
+    ~loop~3: while (%Boolean.not(isNull((asNullable(i~3)): Int32?)) && isNull((asNullable(i~3)): Int32?)) {
+      n~2 = %Int32.add(n~2, 1);
+    }
+    if (isNull((asNullable(i~3)): Int32?) || isNull((asNullable(i~3)): Int32?)) {
+      n~2 = 20;
+    }
+    return n~2;
   }
 
   fn eitherOr<V~4 extends AnyValue>(a: V~4?, b: V~4?): V~4? {
@@ -218,7 +231,7 @@ module `flat-options` {
     {
       let ~length: Int32 = ls~2.length();
       var ~i: Int32 = 0;
-      ~loop~3: while (%Int32.lt(~i, ~length)) {
+      ~loop~4: while (%Int32.lt(~i, ~length)) {
         let el: T~12? = ls~2.get(~i);
         ~i = %Int32.add(~i, 1);
         if (%Boolean.not(isNull(el))) {
@@ -360,7 +373,7 @@ module `flat-options` {
       let words~2: List<String?> = (list((null): String?, (asNullable("a")): String?)): List<String?>;
       {
         var i~4: Int32 = 0;
-        ~loop~4: while (%Int32.lt(i~4, words~2.length())) {
+        ~loop~5: while (%Int32.lt(i~4, words~2.length())) {
           yield words~2.get(i~4);
           i~4 = %Int32.add(i~4, 1);
         }
@@ -495,12 +508,21 @@ module `flat-options` {
     return 5.toString(maybeInt(n~4));
   }
 
-  fn added(n~5: Int32): String {
+  fn maybeList(n~5: Int32): List<Int32>? {
+    if (%Int32.gt(n~5, 0)) {
+      return (asNullable((list(8)): List<Int32>)): List<Int32>?;
+    } else {
+      return (null): List<Int32>?;
+    }
+  }
+
+  fn added(n~6: Int32): String {
     let b~5: ListBuilder<Int32> = new constructor~3<Int32>();
     b~5.add(1, omitted);
     b~5.add(2, omitted);
-    b~5.add(9, maybeInt(n~5));
+    b~5.add(9, maybeInt(n~6));
     b~5.add((value { let subject~5: Int32? = logged((asNullable(7)): Int32?, "value"); (if (isNull(subject~5)) 0 else (nonNull(subject~5)): Int32): Int32 }): Int32, logged((null): Int32?, "at"));
+    b~5.splice(1, 0, (upcast(maybeList(n~6))): Listed<Int32>?);
     return b~5.toList().join(",", (fn ~fn~2(i~6: Int32): String {
       return i~6.toString(omitted);
     }): Mapper<Int32, String>);
@@ -768,7 +790,7 @@ module `flat-options` {
     }): Mapper<String, String?>;
     {
       var i~7: Int32 = 0;
-      ~loop~5: while (%Int32.lt(i~7, 200000)) {
+      ~loop~6: while (%Int32.lt(i~7, 200000)) {
         shout = same<String>(shout);
         i~7 = %Int32.add(i~7, 1);
       }

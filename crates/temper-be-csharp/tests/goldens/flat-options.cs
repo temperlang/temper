@@ -24,13 +24,13 @@ public static class FlatOptionsGlobal
     internal static string NotNull<U>(U u)
         where U : Named
     {
-        return (true ? "true" : "false") + " " + (false ? "true" : "false") + " " + u.Name;
+        return (true ? "true" : "false") + " " + (false ? "true" : "false");
     }
 
     internal static string NameOr<U>(U u, U fallback)
         where U : Named
     {
-        return u.Name + "/" + fallback.Name;
+        return u.Name;
     }
 
     internal static string? NameOf<U>(U u)
@@ -44,8 +44,8 @@ public static class FlatOptionsGlobal
     internal static string NameOrElse<U>(U u, string fallback)
         where U : Named
     {
-        string subject1 = u.Name;
-        return (subject1 == null ? fallback : subject1) + "/" + fallback;
+        string subject = u.Name;
+        return subject == null ? fallback : subject;
     }
 
     internal static string Branched<U>(U u)
@@ -97,7 +97,9 @@ public static class FlatOptionsGlobal
 
     internal static int SumOr(int i, int j)
     {
-        return i + j;
+        {
+            return i;
+        }
     }
 
     internal static int Counted()
@@ -120,22 +122,16 @@ public static class FlatOptionsGlobal
 
     internal static string Reads(Named n, int i)
     {
-        return (n.Name == null ? "true" : "false") + " " + (false ? "true" : "false") + " " + (true ? "true" : "false") + " " + (false ? "true" : "false") + " " + (true ? "true" : "false") + " " + n.Name + i.ToString(CultureInfo.InvariantCulture);
+        return (n.Name == null ? "true" : "false") + " " + (false ? "true" : "false") + " " + (true ? "true" : "false") + " " + (false ? "true" : "false") + " " + (true ? "true" : "false");
     }
 
     internal static int Looped(int i)
     {
         int n = 0;
-        {
-            n = n + 2;
-        }
-        {
-            Counted();
-        }
-        {
-            Counted();
-        }
-        return n + i;
+        n = n + 2;
+        Counted();
+        Counted();
+        return n;
     }
 
     internal static Optional<V> EitherOr<V>(Optional<V> a, Optional<V> b)
@@ -439,6 +435,18 @@ public static class FlatOptionsGlobal
         return maybeInt == null ? 5.ToString(CultureInfo.InvariantCulture) : Core.ConvertToString(5, maybeInt.Value);
     }
 
+    internal static IReadOnlyList<int>? MaybeList(int n)
+    {
+        if (n > 0)
+        {
+            return Listed.CreateReadOnlyList<int>(8);
+        }
+        else
+        {
+            return null;
+        }
+    }
+
     internal static string Added(int n)
     {
         IList<int> b = new List<int>();
@@ -467,6 +475,17 @@ public static class FlatOptionsGlobal
             else
             {
                 Listed.Add(b, int32, logged.Value);
+            }
+        }
+        {
+            IReadOnlyList<int>? listed = MaybeList(n);
+            if (listed == null)
+            {
+                Listed.Splice(b, 1, 0);
+            }
+            else
+            {
+                Listed.Splice(b, 1, 0, listed);
             }
         }
         return Listed.Join(Listed.ToReadOnlyList(b), ",", (int i) => i.ToString(CultureInfo.InvariantCulture));
@@ -554,12 +573,12 @@ public static class FlatOptionsGlobal
         console.Log((part12 == null ? "null" : part12) + " " + (part2 == null ? "null" : part2));
         IReadOnlyList<Named> noNameds = Listed.CreateReadOnlyList<Named>();
         Named? oneNamed = Optional.OrNull<Named>(FirstOrNull(Listed.CreateReadOnlyList<Named>(new Named("n"))));
-        string? subject36;
+        string? subject1;
         Named? subject2 = Optional.OrNull<Named>(FirstOrNull(noNameds));
-        subject36 = subject2 == null ? null : subject2.Name;
+        subject1 = subject2 == null ? null : subject2.Name;
         string? subject3 = oneNamed == null ? null : oneNamed.Name;
         int? subject4 = Optional.ToNullable<int>(FirstOrNull(Listed.CreateReadOnlyList<int>(3)));
-        console.Log((subject36 == null ? "none" : subject36) + " " + (subject3 == null ? "none" : subject3) + " " + (subject4 == null ? -1 : subject4.Value).ToString(CultureInfo.InvariantCulture));
+        console.Log((subject1 == null ? "none" : subject1) + " " + (subject3 == null ? "none" : subject3) + " " + (subject4 == null ? -1 : subject4.Value).ToString(CultureInfo.InvariantCulture));
         string @string = NotNull(new Named("n")) + " " + NameOr(new Named("o"), new Named("p")) + " ";
         string? subject5 = NameOf(new Named("q"));
         console.Log(@string + (subject5 == null ? "none" : subject5) + " " + NameOrElse(new Named("r"), "s"));

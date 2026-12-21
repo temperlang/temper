@@ -35,19 +35,20 @@ none n 3
 
 A non-nullable formal's value is never null, so null checks on it each
 have one outcome (`bounded-values`), which translation folds, here
-leaving `fallback` read only by its own `.name`; so is a `?.` on it.
-A `??` on that `?.`'s `String` stays, as checks of values of other
-types do (below).
+leaving `u` unread in `notNull` and `fallback` in `nameOr`, which still
+translate cleanly; so is a `?.` on it. A `??` on that `?.`'s `String`
+stays, as checks of values of other types do (below), except where
+the host folds those too, as Rust does.
 
-    let notNull<U extends Named>(u: U): String { "${u != null} ${null == u} ${u.name}" }
-    let nameOr<U extends Named>(u: U, fallback: U): String { "${(u ?? fallback).name}/${fallback.name}" }
+    let notNull<U extends Named>(u: U): String { "${u != null} ${null == u}" }
+    let nameOr<U extends Named>(u: U, fallback: U): String { "${(u ?? fallback).name}" }
     let nameOf<U extends Named>(u: U): String? { u?.name }
-    let nameOrElse<U extends Named>(u: U, fallback: String): String { "${u?.name ?? fallback}/${fallback}" }
+    let nameOrElse<U extends Named>(u: U, fallback: String): String { "${u?.name ?? fallback}" }
 
     console.log("${notNull(new Named("n"))} ${nameOr(new Named("o"), new Named("p"))} ${nameOf(new Named("q")) ?? "none"} ${nameOrElse(new Named("r"), "s")}");
 
 ```log
-true false n o/p q r/s
+true false o q r
 ```
 
 So an `if` or a `while` on such a check is its branch alone, or
@@ -100,7 +101,7 @@ C++, it has its one outcome there, after the value, which still runs
 where it does more than read.
 
     let guarded(s: String): String { if (s == null) { "was null" } else { s } }
-    let sumOr(i: Int, j: Int): Int { (i ?? j) + j }
+    let sumOr(i: Int, j: Int): Int { i ?? j }
     let counted(): Int { console.log("counted"); 1 }
     let isCounted(): Boolean { counted() != null }
 
@@ -108,26 +109,29 @@ where it does more than read.
 
 ```log
 counted
-g 3 true
+g 1 true
 ```
 
 So it is for string indices, which some hosts write as `int`; for a
 literal, a field's read, or a local's, nothing else runs; and an `if`
-or a `while` on a check with one outcome is its branch alone, or
-nothing, the check's value still run first.
+or a `while` on a check with one outcome, alone or through `&&` and
+`||`, is its branch alone, or nothing, the check's value still run
+first, and no parameter that only checks read needs another read.
 
     let indexed(s: String, si: StringIndex): String {
       let sio: StringIndexOption = si;
       "${si == null} ${sio != null} ${s.countBetween(si, s.end)}"
     }
-    let reads(n: Named, i: Int): String { "${n.name == null} ${1.5 == null} ${"lit" != null} ${true == null} ${i != null} ${n.name}${i}" }
+    let reads(n: Named, i: Int): String { "${n.name == null} ${1.5 == null} ${"lit" != null} ${true == null} ${i != null}" }
     let looped(i: Int): Int {
       var n = 0;
       if (i == null) { n = 1; } else { n += 2; }
       if (counted() == null) { n = 10; }
       while (i == null) { n += 1; }
       while (counted() == null) { n += 1; }
-      n + i
+      while (i != null && i == null) { n += 1; }
+      if (i == null || i == null) { n = 20; }
+      n
     }
 
     console.log("${indexed("ab", String.begin)} ${reads(new Named("r"), 1)} ${looped(1)}");
@@ -135,7 +139,7 @@ nothing, the check's value still run first.
 ```log
 counted
 counted
-false true 2 false false true false true r1 3
+false true 2 false false true false true 2
 ```
 
 ## Either or
@@ -415,18 +419,20 @@ g h 1 i 2
 ```
 
 A computed null takes the default of a host's member too, as
-`toString`'s radix and `add`'s index, and arguments still run once,
-in order.
+`toString`'s radix, `add`'s index, and `splice`'s new values, and
+arguments still run once, in order.
 
     let maybeInt(n: Int): Int? { if (n > 0) { n } else { null } }
     let logged(i: Int?, what: String): Int? { console.log(what); i }
     let radixed(n: Int): String { 5.toString(maybeInt(n)) }
+    let maybeList(n: Int): List<Int>? { if (n > 0) { [8] } else { null } }
     let added(n: Int): String {
       let b = new ListBuilder<Int>();
       b.add(1);
       b.add(2);
       b.add(9, maybeInt(n));
       b.add(logged(7, "value") ?? 0, logged(null, "at"));
+      b.splice(1, 0, maybeList(n));
       b.toList().join(",") { (i: Int): String => i.toString() }
     }
 
@@ -441,7 +447,7 @@ value
 at
 value
 at
-1,2,9,7 1,9,2,7
+1,2,9,7 1,8,9,2,7
 ```
 
 ## Nested

@@ -14,6 +14,7 @@ from temper_core import (
     int_sub as _int_sub,
     int_to_string as _int_to_string,
     list_builder_add as _list_builder_add,
+    list_builder_splice as _list_builder_splice,
     list_filter as _list_filter,
     list_get as _list_get,
     list_join as _list_join,
@@ -64,11 +65,11 @@ def _first_or_null(ls: _Sequence[_U], /) -> _U | None:
 
 
 def _not_null(u: Named, /) -> str:
-    return f'{_boolean_to_string(True)} {_boolean_to_string(False)} {u.name}'
+    return f'{_boolean_to_string(True)} {_boolean_to_string(False)}'
 
 
 def _name_or(u: _U_2, fallback: _U_2, /) -> str:
-    return f'{u.name}/{fallback.name}'
+    return u.name
 
 
 def _name_of(u: Named, /) -> str | None:
@@ -77,7 +78,7 @@ def _name_of(u: Named, /) -> str | None:
 
 def _name_or_else(u: Named, fallback: str, /) -> str:
     subject = u.name
-    return f'{fallback if subject is None else subject}/{fallback}'  # pyright: ignore[reportUnnecessaryComparison]
+    return fallback if subject is None else subject  # pyright: ignore[reportUnnecessaryComparison]
 
 
 def _branched(u: Named, /) -> str:
@@ -110,7 +111,10 @@ def _guarded(s: str, /) -> str:
 
 
 def _sum_or(i: int, j: int, /) -> int:
-    return _int_add(j if i is None else i, j)  # pyright: ignore[reportUnnecessaryComparison]
+    if i is None:  # pyright: ignore[reportUnnecessaryComparison]
+        return j
+    else:
+        return i
 
 
 def _counted() -> int:
@@ -128,7 +132,7 @@ def _indexed(s: str, si: int, /) -> str:
 
 
 def _reads(n: Named, i: int, /) -> str:
-    return f'{_boolean_to_string(n.name is None)} {_boolean_to_string(False)} {_boolean_to_string(True)} {_boolean_to_string(False)} {_boolean_to_string(i is not None)} {n.name}{i}'  # pyright: ignore[reportUnnecessaryComparison]
+    return f'{_boolean_to_string(n.name is None)} {_boolean_to_string(False)} {_boolean_to_string(True)} {_boolean_to_string(False)} {_boolean_to_string(i is not None)}'  # pyright: ignore[reportUnnecessaryComparison]
 
 
 def _looped(i: int, /) -> int:
@@ -143,7 +147,11 @@ def _looped(i: int, /) -> int:
         n = _int_add(n, 1)
     while _counted() is None:  # pyright: ignore[reportUnnecessaryComparison]
         n = _int_add(n, 1)
-    return _int_add(n, i)
+    while i is not None and i is None:  # pyright: ignore[reportUnnecessaryComparison]
+        n = _int_add(n, 1)
+    if i is None or i is None:  # pyright: ignore[reportUnnecessaryComparison]
+        n = 20
+    return n
 
 
 def _either_or(a: _V | None, b: _V | None, /) -> _V | None:
@@ -392,6 +400,13 @@ def _radixed(n: int, /) -> str:
     return str(5) if (maybe_int := _maybe_int(n)) is None else _int_to_string(5, maybe_int)
 
 
+def _maybe_list(n: int, /) -> _Sequence[int] | None:
+    if n > 0:
+        return (8,)
+    else:
+        return None
+
+
 def _added(n: int, /) -> str:
     b: _MutableSequence[int] = []
     b.append(1)
@@ -407,6 +422,11 @@ def _added(n: int, /) -> str:
         b.append(int32)
     else:
         _list_builder_add(b, int32, logged)
+    listed: _Sequence[int] | None = _maybe_list(n)
+    if listed is None:
+        _list_builder_splice(b, 1, 0)
+    else:
+        _list_builder_splice(b, 1, 0, listed)
     return _list_join(tuple(b), ',', lambda i: str(i))
 
 

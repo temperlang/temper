@@ -113,10 +113,16 @@ pub struct Translator<'a> {
     /// Module `let`s kept in statics.
     statics: HashSet<DeclId>,
     /// The locals, parameters, and module `let`s that something reads;
-    /// the others, of locals, private module `let`s, and function
-    /// literals' parameters, are named with a leading `_`, as Rust's
-    /// `unused_variables` wants.
+    /// the others, of locals, private module `let`s, and parameters of
+    /// what has a body ([`Translator::bodied`]), are named with a
+    /// leading `_`, as Rust's `unused_variables` wants: one a folded
+    /// null check left unread too (`temper_tmpl::null_checks`).
     read: HashSet<DeclId>,
+    /// The parameters of functions, methods, and function literals,
+    /// which have bodies, unlike an interface's abstract method's or a
+    /// connected function's; not a test's `Test`, which what the backend
+    /// writes for the test reads.
+    bodied: HashSet<DeclId>,
     /// The module `let`s that the library's parts read, and those that
     /// the tests' parts read (`temper_tmpl::reach`): a static's getter is
     /// only for tests where only they read it, since it'd be dead code
@@ -215,6 +221,18 @@ impl<'a> Translator<'a> {
             read: (0..p.nodes.len())
                 .filter_map(|i| match p.nodes.get(NodeId(i as u32)) {
                     Node::Local { local } | Node::GetModuleLet { target: local } => Some(local),
+                    _ => None,
+                })
+                .collect(),
+            bodied: (0..p.nodes.len())
+                .flat_map(|i| match p.nodes.get(NodeId(i as u32)) {
+                    Node::Function { params, .. }
+                    | Node::Method { params, .. }
+                    | Node::FunctionLiteral { params, .. } => p.nodes.list(params).to_vec(),
+                    _ => Vec::new(),
+                })
+                .filter_map(|n| match p.nodes.get(n) {
+                    Node::Param { decl } => Some(decl),
                     _ => None,
                 })
                 .collect(),
@@ -329,8 +347,9 @@ impl<'a> Translator<'a> {
 
     fn name(&self, decl: DeclId) -> String {
         let name = self.names.get(decl);
-        // A local, or a function literal's parameter; a function's are
-        // read by what the backend writes for it, as forwarders.
+        // A local, or a parameter of what has a body; one that only what
+        // the backend writes for it reads, as a string's conversion,
+        // reads it by this name too.
         let d = self.p.decls.get(decl);
         // A module `let` nothing reads is a local of the init too
         // (`types/list/operations`' `typed`, read only by `ignore`).
@@ -338,9 +357,7 @@ impl<'a> Translator<'a> {
             || (d.kind == DeclKind::ModuleLet
                 && !d.facts.contains(Facts::EXPORTED)
                 && !temper_tmpl::qname::is_external(self.p, decl))
-            || (d.kind == DeclKind::Param
-                && !d.owner.is_none()
-                && self.p.decls.get(d.owner).kind == DeclKind::Lambda);
+            || (d.kind == DeclKind::Param && self.bodied.contains(&decl));
         if local && !self.read.contains(&decl) && !name.is_empty() && !name.starts_with('_') {
             // A raw identifier's text, which isn't a keyword after `_`
             // (`r#match` gives `_match`).
@@ -1266,6 +1283,9 @@ impl<'a> Translator<'a> {
             let name = self.name(d);
             let ty = p.decls.get(d).ty;
             let mutable = self.assigned(item, d) >= 1;
+            // A conversion only for a parameter something reads or sets.
+            let converts = mutable || self.read.contains(&d);
+            let held = stmts.len();
             if ty == TypeId::STRING && style != Params::Trait {
                 // As Kotlin's: callers may pass `&str` or `Arc<String>`.
                 self.uses.insert("temper_core::ToArcString");
@@ -1304,6 +1324,9 @@ impl<'a> Translator<'a> {
             } else {
                 let m = if mutable { "mut " } else { "" };
                 ps.push(format!("{m}{name}: {}", self.ty(ty)?));
+            }
+            if !converts {
+                stmts.truncate(held);
             }
         }
         Ok(())

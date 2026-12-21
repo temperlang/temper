@@ -214,13 +214,13 @@ static core::Nullable<U> firstOrNull(std::shared_ptr<std::vector<U>> const & ls)
 }
 
 template <class U>
-static core::Str notNull(U u) {
-  return core::Boolean::toString(true) + " " + core::Boolean::toString(false) + " " + u->name;
+static core::Str notNull(U) {
+  return core::Boolean::toString(true) + " " + core::Boolean::toString(false);
 }
 
 template <class U>
-static core::Str nameOr(U u, U fallback) {
-  return u->name + "/" + fallback->name;
+static core::Str nameOr(U u, U) {
+  return u->name;
 }
 
 template <class U>
@@ -231,8 +231,8 @@ static core::NullableParam<core::Str> nameOf(U u) {
 }
 
 template <class U>
-static core::Str nameOrElse(U u, core::Str const & fallback) {
-  return u->name + "/" + fallback;
+static core::Str nameOrElse(U u, core::Str const &) {
+  return u->name;
 }
 
 template <class U>
@@ -267,13 +267,13 @@ static core::Str keptName(U u, core::Str const & fallback) {
 }
 
 static core::Str guarded(core::Str const & s) {
-  {
-    return s;
-  }
+  return s;
 }
 
-static int32_t sumOr(int32_t i, int32_t j) {
-  return core::Int::add(i, j);
+static int32_t sumOr(int32_t i, int32_t) {
+  {
+    return i;
+  }
 }
 
 static int32_t counted() {
@@ -292,22 +292,16 @@ static core::Str indexed(core::Str const & s, int32_t si) {
   return core::Boolean::toString(false) + " " + core::Boolean::toString(true) + " " + std::to_string(core::String::countBetween(s, si, core::String::end(s)));
 }
 
-static core::Str reads(std::shared_ptr<Named> const & n, int32_t i) {
-  return core::Boolean::toString(false) + " " + core::Boolean::toString(false) + " " + core::Boolean::toString(true) + " " + core::Boolean::toString(false) + " " + core::Boolean::toString(true) + " " + n->name + std::to_string(i);
+static core::Str reads(std::shared_ptr<Named> const &, int32_t) {
+  return core::Boolean::toString(false) + " " + core::Boolean::toString(false) + " " + core::Boolean::toString(true) + " " + core::Boolean::toString(false) + " " + core::Boolean::toString(true);
 }
 
-static int32_t looped(int32_t i) {
+static int32_t looped(int32_t) {
   int32_t n = 0;
-  {
-    n = core::Int::add(n, 2);
-  }
-  {
-    counted();
-  }
-  {
-    counted();
-  }
-  return core::Int::add(n, i);
+  n = core::Int::add(n, 2);
+  counted();
+  counted();
+  return n;
 }
 
 template <class V>
@@ -615,6 +609,14 @@ static core::Str radixed(int32_t n) {
   return int32 == nullptr ? core::Str(std::to_string(5)) : core::Int::toString(5, int32.value);
 }
 
+static std::shared_ptr<std::vector<int32_t>> maybeList(int32_t n) {
+  if (n > 0) {
+    return core::List::make<int32_t>(8);
+  } else {
+    return nullptr;
+  }
+}
+
 static core::Str added(int32_t n) {
   std::shared_ptr<std::vector<int32_t>> b = core::ListBuilder::make<int32_t>();
   core::ListBuilder::add<int32_t>(b, 1);
@@ -635,6 +637,14 @@ static core::Str added(int32_t n) {
       core::ListBuilder::add<int32_t>(b, int32);
     } else {
       core::ListBuilder::add<int32_t>(b, int32, value.value);
+    }
+  }
+  {
+    std::shared_ptr<std::vector<int32_t>> listed = maybeList(n);
+    if (listed == nullptr) {
+      core::ListBuilder::splice<int32_t>(b, 1, 0);
+    } else {
+      core::ListBuilder::splice<int32_t>(b, 1, 0, listed);
     }
   }
   return core::List::join(core::List::toList<int32_t>(b), TEMPER_STR(","), [](int32_t i) -> core::Str { return std::to_string(i); });

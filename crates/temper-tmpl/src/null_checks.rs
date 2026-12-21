@@ -94,7 +94,7 @@ fn lower_with(
     let mut r = Reducer {
         b: &mut b,
         known: folded.clone(),
-        emptied: HashSet::new(),
+        inlined: HashSet::new(),
         reduced: HashSet::new(),
         pure: PureCore::default(),
         changed: false,
@@ -117,8 +117,10 @@ struct Reducer<'b> {
     b: &'b mut Builder,
     /// The literals that are a folded check's outcome.
     known: HashSet<NodeId>,
-    /// The statements reduced to nothing, which their blocks leave out.
-    emptied: HashSet<NodeId>,
+    /// The statements reduced to a block, whose statements their blocks
+    /// take in where it declares nothing, so `{ if (true) { s; } }` is
+    /// `{ s; }`.
+    inlined: HashSet<NodeId>,
     /// The values reduced to one of their parts.
     reduced: HashSet<NodeId>,
     pure: PureCore,
@@ -158,15 +160,16 @@ impl Reducer<'_> {
                 }
             }
             Node::And { left, right } | Node::Or { left, right } => {
-                // `false && b` is `false`, `true || b` `true`; else `b`.
+                // `false && b` is `false`, `true || b` `true`; else `b`;
+                // and `a && true` and `a || false` are `a`.
                 let and = nodes.kind(id) == Kind::And;
-                let Some((stmts, value)) = self.outcome(left) else {
-                    return;
-                };
-                if value != and {
-                    self.outcome_at(id, stmts, value);
-                } else {
-                    self.value_at(id, stmts, right);
+                match (self.outcome(left), self.outcome(right)) {
+                    (Some((stmts, value)), _) if value != and => self.outcome_at(id, stmts, value),
+                    (Some((stmts, _)), _) => self.value_at(id, stmts, right),
+                    (None, Some((stmts, value))) if stmts.is_empty() && value == and => {
+                        self.value_at(id, stmts, left)
+                    }
+                    _ => {}
                 }
             }
             Node::IfValue { cond, then, els } => {
@@ -182,6 +185,7 @@ impl Reducer<'_> {
                     match (stmts.is_empty(), branch) {
                         (true, Some(branch)) => {
                             self.b.replace_with(id, branch);
+                            self.inlined.insert(id);
                             self.changed = true;
                         }
                         _ => {
@@ -222,10 +226,20 @@ impl Reducer<'_> {
             }
             Node::Block { stmts } => {
                 let stmts = nodes.list(stmts);
-                if stmts.iter().any(|s| self.emptied.contains(s)) {
-                    let kept: Vec<NodeId> = (stmts.iter().copied())
-                        .filter(|s| !self.emptied.contains(s))
-                        .collect();
+                if stmts.iter().any(|s| self.inlined.contains(s)) {
+                    let mut kept = Vec::new();
+                    for &s in stmts {
+                        match nodes.get(s) {
+                            Node::Block { stmts: inner }
+                                if self.inlined.contains(&s)
+                                    && (nodes.list(inner).iter())
+                                        .all(|&i| nodes.kind(i) != Kind::Let) =>
+                            {
+                                kept.extend_from_slice(nodes.list(inner))
+                            }
+                            _ => kept.push(s),
+                        }
+                    }
                     let made = self.b.block(&kept);
                     self.b.replace_with(id, made);
                 }
@@ -273,12 +287,18 @@ impl Reducer<'_> {
         self.value_at(id, stmts, lit);
     }
 
-    /// Makes `id` the value `value`, after `stmts`.
+    /// Makes `id` the value `value`, after `stmts`, an outcome where
+    /// `value` is one, as `true && (u == null)` is `u == null`'s.
     fn value_at(&mut self, id: NodeId, stmts: Vec<NodeId>, value: NodeId) {
         let span = self.b.program().nodes.span(id);
         let ty = self.b.program().nodes.ty(id);
         let made = match stmts.is_empty() {
-            true => value,
+            true => {
+                if self.known.contains(&value) {
+                    self.known.insert(id);
+                }
+                value
+            }
             false => self.made(span, |b| b.block_value(ty, &stmts, value)),
         };
         self.b.replace_with(id, made);
@@ -288,9 +308,7 @@ impl Reducer<'_> {
 
     /// Makes the statement `id` a block of `stmts`.
     fn stmts_at(&mut self, id: NodeId, stmts: &[NodeId]) {
-        if stmts.is_empty() {
-            self.emptied.insert(id);
-        }
+        self.inlined.insert(id);
         let span = self.b.program().nodes.span(id);
         let made = self.made(span, |b| b.block(stmts));
         self.b.replace_with(id, made);

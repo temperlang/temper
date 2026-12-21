@@ -1985,6 +1985,21 @@ impl<'a> Translator<'a> {
         if from == to {
             return self.expr(value, Want::Owned);
         }
+        // A list or a map as a `Listed` or a `Mapped`, and an option of
+        // one as that's option, `v.map(temper_core::Listed::new)`.
+        let handle = match self.type_qname(p.types.non_null(to)).as_str() {
+            "core.type Listed" => Some("temper_core::Listed::new"),
+            "core.type Mapped" => Some("temper_core::Mapped::new"),
+            _ => None,
+        };
+        if let Some(new) = handle {
+            let v = self.expr(value, Want::Owned)?;
+            let new = Expr::path(new);
+            return Ok(match p.types.is_nullable(from) {
+                false => new.call(vec![v]),
+                true => v.method("map", vec![new]),
+            });
+        }
         match self.type_qname(to).as_str() {
             // A string index as an option, `Some(i)`; no index, `None`.
             "core.type StringIndexOption" => {
@@ -2000,16 +2015,8 @@ impl<'a> Translator<'a> {
                 let v = self.expr(value, Want::Owned)?;
                 return Ok(Expr::path("Some").call(vec![v]));
             }
-            "core.type Listed" => {
-                let v = self.expr(value, Want::Owned)?;
-                return Ok(Expr::path("temper_core::Listed::new").call(vec![v]));
-            }
             // `Some(…)` and `None` are `Option`s already.
             "core.type GeneratorResult" => return self.expr(value, Want::Owned),
-            "core.type Mapped" => {
-                let v = self.expr(value, Want::Owned)?;
-                return Ok(Expr::path("temper_core::Mapped::new").call(vec![v]));
-            }
             _ => {}
         }
         // Anything as an `AnyValue`, as Kotlin's: `v.as_any_value()`, or

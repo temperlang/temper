@@ -585,24 +585,15 @@ pub(crate) fn first_or_null<U: Clone + Send + Sync + 'static>(
     }
 }
 
-pub(crate) fn not_null<U: Clone + Send + Sync + 'static + Into<Named>>(u: U) -> Arc<String> {
-    Arc::new(format!(
-        "{} {} {}",
-        true,
-        false,
-        Into::<Named>::into(u.clone()).0.name
-    ))
+pub(crate) fn not_null<U: Clone + Send + Sync + 'static + Into<Named>>(_u: U) -> Arc<String> {
+    Arc::new(format!("{} {}", true, false))
 }
 
 pub(crate) fn name_or<U: Clone + Send + Sync + 'static + Into<Named>>(
     u: U,
-    fallback: U,
+    _fallback: U,
 ) -> Arc<String> {
-    Arc::new(format!(
-        "{}/{}",
-        Into::<Named>::into(u.clone()).0.name,
-        Into::<Named>::into(fallback.clone()).0.name
-    ))
+    Into::<Named>::into(u.clone()).0.name.clone()
 }
 
 pub(crate) fn name_of<U: Clone + Send + Sync + 'static + Into<Named>>(u: U) -> Option<Arc<String>> {
@@ -611,13 +602,9 @@ pub(crate) fn name_of<U: Clone + Send + Sync + 'static + Into<Named>>(u: U) -> O
 
 pub(crate) fn name_or_else<U: Clone + Send + Sync + 'static + Into<Named>>(
     u: U,
-    fallback: impl ToArcString,
+    _fallback: impl ToArcString,
 ) -> Arc<String> {
-    let fallback = fallback.to_arc_string();
-    Arc::new(format!(
-        "{}/{fallback}",
-        Into::<Named>::into(u.clone()).0.name
-    ))
+    Into::<Named>::into(u.clone()).0.name.clone()
 }
 
 pub(crate) fn branched<U: Clone + Send + Sync + 'static + Into<Named>>(u: U) -> Arc<String> {
@@ -667,8 +654,8 @@ pub(crate) fn guarded(s: impl ToArcString) -> Arc<String> {
     s.clone()
 }
 
-pub(crate) fn sum_or(i: i32, j: i32) -> i32 {
-    i.wrapping_add(j)
+pub(crate) fn sum_or(i: i32, _j: i32) -> i32 {
+    i
 }
 
 pub(crate) fn counted() -> i32 {
@@ -694,25 +681,16 @@ pub(crate) fn indexed(s: impl ToArcString, si: usize) -> Arc<String> {
     ))
 }
 
-pub(crate) fn reads(n: Named, i: i32) -> Arc<String> {
-    Arc::new(format!(
-        "{} {} {} {} {} {}{i}",
-        false, false, true, false, true, n.0.name
-    ))
+pub(crate) fn reads(_n: Named, _i: i32) -> Arc<String> {
+    Arc::new(format!("{} {} {} {} {}", false, false, true, false, true))
 }
 
-pub(crate) fn looped(i: i32) -> i32 {
+pub(crate) fn looped(_i: i32) -> i32 {
     let mut n: i32 = 0;
-    {
-        n = n.wrapping_add(2);
-    }
-    {
-        counted();
-    }
-    {
-        counted();
-    }
-    n.wrapping_add(i)
+    n = n.wrapping_add(2);
+    counted();
+    counted();
+    n
 }
 
 pub(crate) fn either_or<V: Clone + Send + Sync + 'static>(a: Option<V>, b: Option<V>) -> Option<V> {
@@ -1268,6 +1246,14 @@ pub(crate) fn radixed(n: i32) -> Arc<String> {
     }
 }
 
+pub(crate) fn maybe_list(n: i32) -> Option<temper_core::List<i32>> {
+    if n > 0 {
+        Some(Arc::new(vec![8]))
+    } else {
+        None
+    }
+}
+
 pub(crate) fn added(n: i32) -> Arc<String> {
     let b: temper_core::ListBuilder<i32> = temper_core::listed::new_builder();
     temper_core::listed::add(&b, 1, None);
@@ -1290,6 +1276,14 @@ pub(crate) fn added(n: i32) -> Arc<String> {
             temper_core::listed::add(&b, int32, Some(value));
         } else {
             temper_core::listed::add(&b, int32, None);
+        }
+    }
+    {
+        let listed: Option<temper_core::Listed<i32>> = maybe_list(n).map(temper_core::Listed::new);
+        if let Some(listed) = &listed {
+            temper_core::listed::splice(&b, Some(1), Some(0), Some(listed.clone()));
+        } else {
+            temper_core::listed::splice(&b, Some(1), Some(0), None::<temper_core::Listed<_>>);
         }
     }
     temper_core::listed::join(

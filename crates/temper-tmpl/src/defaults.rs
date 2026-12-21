@@ -16,8 +16,9 @@
 //! ```
 //!
 //! The receiver and arguments that may do anything are held in locals
-//! first, in order, so each runs once, where it did; a `Void` call that's
-//! a statement is an `if` statement.
+//! first, in order, so each runs once, where it did; a call that's a
+//! statement, whose value is dropped, is an `if` statement, as hosts
+//! write no conditional expression as a statement (Java, C#).
 
 use crate::analysis::{bindings, fun_signature, walk};
 use crate::decls::{DeclKind, Facts};
@@ -42,7 +43,7 @@ pub fn lower(p: &Program) -> Option<Program> {
     if found.is_empty() {
         return None;
     }
-    // A `Void` call's statement, to be an `if` statement instead.
+    // A call's statement, to be an `if` statement instead.
     let mut statements = HashMap::new();
     for m in &p.modules {
         for &root in (m.items.iter().chain(&m.test_items).chain(&m.tests))
@@ -60,10 +61,7 @@ pub fn lower(p: &Program) -> Option<Program> {
     // Innermost first, so an argument's own call is lowered before the
     // call it's in is taken apart.
     for (call, owner, defaulted) in found.into_iter().rev() {
-        let at = match b.program().nodes.ty(call) {
-            TypeId::VOID => statements.get(&call).copied(),
-            _ => None,
-        };
+        let at = statements.get(&call).copied();
         lower_call(&mut b, call, owner, &defaulted, at);
     }
     b.renumber();
@@ -155,8 +153,8 @@ fn defaulted_args(p: &Program, id: NodeId) -> Vec<usize> {
 }
 
 /// Makes `call` a choice on its `defaulted` arguments, holding its parts
-/// in locals of `owner`'s; or the statement `at`, where it's a `Void`
-/// call's, an `if` statement.
+/// in locals of `owner`'s; or the statement `at`, where it's the call's,
+/// an `if` statement.
 fn lower_call(
     b: &mut Builder,
     call: NodeId,

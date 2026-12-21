@@ -2,6 +2,7 @@ import {
   adaptAwaiter,
   empty,
   listBuilderAdd,
+  listBuilderSplice,
   listBuilderToList,
   listedFilter,
   listedGet,
@@ -34,7 +35,7 @@ function firstOrNull(ls) {
  * @returns {string}
  */
 function notNull(u) {
-  return `${true} ${false} ${u.name}`;
+  return `${true} ${false}`;
 }
 
 /**
@@ -44,7 +45,7 @@ function notNull(u) {
  * @returns {string}
  */
 function nameOr(u, fallback) {
-  return `${u.name}/${fallback.name}`;
+  return u.name;
 }
 
 /**
@@ -71,7 +72,7 @@ function nameOrElse(u, fallback) {
     const subject = u.name;
     t$0 = subject == null ? fallback : subject;
   }
-  return `${t$0}/${fallback}`;
+  return t$0;
 }
 
 /**
@@ -136,7 +137,13 @@ function guarded(s) {
  * @returns {number}
  */
 function sumOr(i, j) {
-  return ((i == null ? j : i) + j) | 0;
+  {
+    if (i == null) {
+      return j;
+    } else {
+      return i;
+    }
+  }
 }
 
 /** @returns {number} */
@@ -166,7 +173,7 @@ function indexed(s, si) {
  * @returns {string}
  */
 function reads(n, i) {
-  return `${n.name == null} ${false} ${true} ${false} ${i != null} ${n.name}${i}`;
+  return `${n.name == null} ${false} ${true} ${false} ${i != null}`;
 }
 
 /**
@@ -189,7 +196,13 @@ function looped(i) {
   while (counted() == null) {
     n = (n + 1) | 0;
   }
-  return (n + i) | 0;
+  while (i != null && i == null) {
+    n = (n + 1) | 0;
+  }
+  if (i == null || i == null) {
+    n = 20;
+  }
+  return n;
 }
 
 /**
@@ -603,6 +616,18 @@ function radixed(n) {
 
 /**
  * @param {number} n
+ * @returns {readonly number[] | null}
+ */
+function maybeList(n) {
+  if (n > 0) {
+    return Object.freeze([8]);
+  } else {
+    return null;
+  }
+}
+
+/**
+ * @param {number} n
  * @returns {string}
  */
 function added(n) {
@@ -625,6 +650,15 @@ function added(n) {
       b.push(int32);
     } else {
       listBuilderAdd(b, int32, value);
+    }
+  }
+  {
+    /** @type {readonly number[] | null} */
+    const listed = /** @type {readonly number[] | null} */ (/** @type {unknown} */ (maybeList(n)));
+    if (listed == null) {
+      listBuilderSplice(b, 1, 0, null);
+    } else {
+      listBuilderSplice(b, 1, 0, listed);
     }
   }
   return listedJoin(/** @type {number[]} */ (listBuilderToList(b)), ",", (i) => i.toString());

@@ -33,11 +33,11 @@ public final class FlatOptionsGlobal {
     }
 
     static <U extends Named> String notNull(U u) {
-        return true + " " + false + " " + u.name;
+        return true + " " + false;
     }
 
     static <U extends Named> String nameOr(U u, U fallback) {
-        return u.name + "/" + fallback.name;
+        return u.name;
     }
 
     static <U extends Named> @Nullable String nameOf(U u) {
@@ -46,7 +46,7 @@ public final class FlatOptionsGlobal {
 
     static <U extends Named> String nameOrElse(U u, String fallback) {
         String subject = u.name;
-        return (subject == null ? fallback : subject) + "/" + fallback;
+        return subject == null ? fallback : subject;
     }
 
     static <U extends Named> String branched(U u) {
@@ -83,7 +83,7 @@ public final class FlatOptionsGlobal {
     }
 
     static int sumOr(int i, int j) {
-        return i + j;
+        return i;
     }
 
     static int counted() {
@@ -102,7 +102,7 @@ public final class FlatOptionsGlobal {
     }
 
     static String reads(Named n, int i) {
-        return (n.name == null) + " " + false + " " + true + " " + false + " " + true + " " + n.name + i;
+        return (n.name == null) + " " + false + " " + true + " " + false + " " + true;
     }
 
     static int looped(int i) {
@@ -110,7 +110,7 @@ public final class FlatOptionsGlobal {
         n = n + 2;
         counted();
         counted();
-        return n + i;
+        return n;
     }
 
     static <V> @Nullable V eitherOr(@Nullable V a, @Nullable V b) {
@@ -367,6 +367,14 @@ public final class FlatOptionsGlobal {
         return int32 == null ? Integer.toString(5) : Integer.toString(5, int32);
     }
 
+    static @Nullable List<Integer> maybeList(int n) {
+        if (n > 0) {
+            return List.<Integer>of(8);
+        } else {
+            return null;
+        }
+    }
+
     static String added(int n) {
         List<Integer> b = new ArrayList<>();
         b.add(1);
@@ -387,6 +395,14 @@ public final class FlatOptionsGlobal {
                 b.add(int32);
             } else {
                 Core.listAdd(b, int32, value);
+            }
+        }
+        {
+            @Nullable List<Integer> listed = maybeList(n);
+            if (listed == null) {
+                Core.listSplice(b, 1, 0);
+            } else {
+                Core.listSplice(b, 1, 0, listed);
             }
         }
         return Core.listJoinInt(List.copyOf(b), ",", i -> Integer.toString(i));

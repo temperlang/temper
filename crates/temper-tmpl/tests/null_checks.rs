@@ -93,6 +93,7 @@ module defaults#0 {
   fn calls#8(m#9: Int32?): Int32 {
     put#6(maybe#4());
     put#6(omitted);
+    shown#1(2, m#9);
     return shown#1(tick#5(), m#9);
   }
 
@@ -120,14 +121,22 @@ fn chooses_calls_for_nullable_defaulted_args() {
         "{written}"
     );
     assert!(written.contains("(nonNull(m#9)): Int32)"), "{written}");
-    // The `Void` call a statement, an `if` on the held value, which runs
+    // The `Void` call's statement an `if` on the held value, which runs
     // once.
     assert_eq!(written.matches("= maybe#4();").count(), 1, "{written}");
     assert_eq!(written.matches("put#6(omitted);").count(), 2, "{written}");
     assert!(!written.contains("put#6(maybe"), "{written}");
+    // So is any call whose value a statement drops, as hosts write no
+    // conditional expression as a statement (Java, C#).
+    assert!(written.contains("shown#1(2, omitted);"), "{written}");
+    assert!(
+        written.contains("shown#1(2, (nonNull(m#9)): Int32);"),
+        "{written}"
+    );
     // Nothing nullable for a defaulted parameter, nothing new.
     let plain = DEFAULTS
         .replace("put#6(maybe#4());", "put#6(1);")
+        .replace("shown#1(2, m#9);", "shown#1(2, 3);")
         .replace("shown#1(tick#5(), m#9)", "shown#1(tick#5(), 2)");
     assert!(temper_tmpl::defaults::lower(&text::read(&plain).unwrap()).is_none());
 }
@@ -161,4 +170,43 @@ fn folds_all_and_narrows_lets_folds_made_never_null() {
     assert!(written.contains("isNull(g#5)"), "{written}");
     assert!(!written.contains("isNull(e#4)"), "{written}");
     assert!(!written.contains("nonNull(e#4)"), "{written}");
+}
+
+const CHAINED: &str = "tmpl 1 model 1 library chained 0.1.0
+
+module chained#0 {
+  fn chained#1(i#2: Int32): Int32 {
+    var n#3: Int32 = 0;
+    loop#4: while (%Boolean.not(isNull((asNullable(i#2)): Int32?)) && isNull((asNullable(i#2)): Int32?)) {
+      n#3 = 7;
+    }
+    if (isNull((asNullable(i#2)): Int32?) || isNull((asNullable(i#2)): Int32?)) {
+      n#3 = 8;
+    }
+    loop#5: while (%Int32.lt(n#3, 3) && %Boolean.not(isNull((asNullable(i#2)): Int32?))) {
+      n#3 = %Int32.add(n#3, 1);
+    }
+    return n#3;
+  }
+
+  init {}
+}
+";
+
+#[test]
+fn reduces_conditions_that_chained_checks_decide() {
+    let program = text::read(CHAINED).unwrap();
+    assert!(validate(&program, &Profile::full()).is_empty());
+    let folded = temper_tmpl::null_checks::fold_where(&program, &|t| t == TypeId::INT32)
+        .expect("checks to fold");
+    let problems = validate(&folded, &Profile::full());
+    assert!(problems.is_empty(), "{problems:#?}");
+    let written = text::write(&folded);
+    // `true && false` and `false || false` decide their loop and `if`,
+    // which Java rejects as unreachable where left as `while (false)`,
+    // and `b && true` is `b`.
+    for gone in ["n#3 = 7;", "n#3 = 8;", "true", "false", "&&"] {
+        assert!(!written.contains(gone), "{gone} in {written}");
+    }
+    assert!(written.contains("while (%Int32.lt(n#3, 3))"), "{written}");
 }

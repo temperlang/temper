@@ -49,7 +49,7 @@ end
 ---@param u U
 ---@return string
 local function notNull(u)
-  return tostring(true) .. " " .. tostring(false) .. " " .. u.name
+  return tostring(true) .. " " .. tostring(false)
 end
 
 ---@generic U: flat-options.Named
@@ -57,7 +57,7 @@ end
 ---@param fallback U
 ---@return string
 local function nameOr(u, fallback)
-  return u.name .. "/" .. fallback.name
+  return u.name
 end
 
 ---@generic U: flat-options.Named
@@ -73,7 +73,7 @@ end
 ---@return string
 local function nameOrElse(u, fallback)
   local subject = u.name
-  return (temper.is_null(subject) and fallback or subject) .. "/" .. fallback
+  return temper.is_null(subject) and fallback or subject
 end
 
 ---@generic U: flat-options.Named
@@ -125,7 +125,11 @@ end
 ---@param j integer
 ---@return integer
 local function sumOr(i, j)
-  return temper.int32_add(temper.is_null(i) and j or i, j)
+  if temper.is_null(i) then
+    return j
+  else
+    return i
+  end
 end
 
 ---@return integer
@@ -151,7 +155,7 @@ end
 ---@param i integer
 ---@return string
 local function reads(n, i)
-  return tostring(temper.is_null(n.name)) .. " " .. tostring(false) .. " " .. tostring(true) .. " " .. tostring(false) .. " " .. tostring(not temper.is_null(i)) .. " " .. n.name .. i
+  return tostring(temper.is_null(n.name)) .. " " .. tostring(false) .. " " .. tostring(true) .. " " .. tostring(false) .. " " .. tostring(not temper.is_null(i))
 end
 
 ---@param i integer
@@ -172,7 +176,13 @@ local function looped(i)
   while temper.is_null(counted()) do
     n = temper.int32_add(n, 1)
   end
-  return temper.int32_add(n, i)
+  while not temper.is_null(i) and temper.is_null(i) do
+    n = temper.int32_add(n, 1)
+  end
+  if temper.is_null(i) or temper.is_null(i) then
+    n = 20
+  end
+  return n
 end
 
 ---@generic V
@@ -589,6 +599,16 @@ local function radixed(n)
 end
 
 ---@param n integer
+---@return integer[]|temper.Null
+local function maybeList(n)
+  if n > 0 then
+    return { 8 }
+  else
+    return temper.null
+  end
+end
+
+---@param n integer
 ---@return string
 local function added(n)
   local b = temper.listbuilder_constructor()
@@ -610,6 +630,14 @@ local function added(n)
       temper.listbuilder_add(b, int32)
     else
       temper.listbuilder_add(b, int32, value --[[@as integer]])
+    end
+  end
+  do
+    local listed = maybeList(n)
+    if temper.is_null(listed) then
+      temper.listbuilder_splice(b, 1, 0)
+    else
+      temper.listbuilder_splice(b, 1, 0, listed --[=[@as integer[]]=])
     end
   end
   return temper.listed_join(temper.listbuilder_tolist(b), ",", function(i) return tostring(i) end)

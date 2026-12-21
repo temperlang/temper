@@ -170,7 +170,7 @@ impl Point {
 
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
-        ic: temper_std::json::InterchangeContext,
+        _ic: temper_std::json::InterchangeContext,
     ) -> temper_core::Result<Point> {
         let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
             .ok_or_else(temper_core::Error::new)?;
@@ -522,7 +522,7 @@ impl Circle {
 
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
-        ic: temper_std::json::InterchangeContext,
+        _ic: temper_std::json::InterchangeContext,
     ) -> temper_core::Result<Circle> {
         let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
             .ok_or_else(temper_core::Error::new)?;
@@ -618,7 +618,7 @@ impl Rect {
 
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
-        ic: temper_std::json::InterchangeContext,
+        _ic: temper_std::json::InterchangeContext,
     ) -> temper_core::Result<Rect> {
         let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
             .ok_or_else(temper_core::Error::new)?;
@@ -830,7 +830,7 @@ impl Hello {
 
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
-        ic: temper_std::json::InterchangeContext,
+        _ic: temper_std::json::InterchangeContext,
     ) -> temper_core::Result<Hello> {
         let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
             .ok_or_else(temper_core::Error::new)?;
@@ -925,7 +925,7 @@ impl Bye {
 
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
-        ic: temper_std::json::InterchangeContext,
+        _ic: temper_std::json::InterchangeContext,
     ) -> temper_core::Result<Bye> {
         let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
             .ok_or_else(temper_core::Error::new)?;
@@ -1133,7 +1133,7 @@ impl Celsius {
 
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
-        ic: temper_std::json::InterchangeContext,
+        _ic: temper_std::json::InterchangeContext,
     ) -> temper_core::Result<Celsius> {
         Ok(Celsius::new(temper_std::json::JsonNumericTrait::as_int32(
             &temper_core::cast::<temper_std::json::JsonNumeric>(t.clone())
