@@ -1,5 +1,6 @@
 # Unreleased
 
+- [🚨Breaking change: a module's top-level names are declared once](#breaking-change-a-modules-top-level-names-are-declared-once)
 - [🚨Breaking change: map walks are a `Map`'s; list walks see changes](#breaking-change-map-walks-are-a-maps-list-walks-see-changes)
 - [🚨Breaking change: Rest parameter syntax removed.](#breaking-change-rest-parameter-syntax-removed)
 - [Auto operator implementation](#auto-operator-implementation)
@@ -39,6 +40,41 @@
 - [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
 - [🆕 `temper fmt`](#-temper-fmt)
 - [🚨Breaking change: `\x` escapes are ASCII](#breaking-change-x-escapes-are-ascii)
+
+## 🚨Breaking change: a module's top-level names are declared once
+
+Declaring a name twice at a module's top level is now an error, "x is
+already declared in this module", where before the later declaration
+silently won, even for uses that came before it. A module's top-level
+declarations are reordered, and merged across all the module's
+`.temper` and `.temper.md` files, test files included, so there's no
+order a reader could follow to tell which declaration a use means.
+Declaring a name that the module also imports is the same error, and so
+is setting a config class, such as `export let java`, twice in
+`config.temper.md`. A module namespace, as `let rx =
+import("std/regex")`, counts as a top-level name too. Two files may
+still each import the same export under the same name, as `let { Kind }
+= import("../core")`, or the same module as the same namespace, so each
+file can say what it needs: both mean the same thing.
+
+Redeclaring a name is still fine in a block or function body, where the
+new name is visible after its initializer, so `let n = n.toInt32()`
+reads the earlier `n`, and in the REPL, where an input may mask an
+earlier input's declaration.
+
+Often a sequence of statements at the top level declares names that
+aren't exported and are used only while the module initializes. Those
+statements can usually move into a `do { ... }` block, whose locals
+can't clash with other top-level names:
+
+```temper
+export let letters = do {
+  let builder = new ListBuilder<String>();
+  builder.add("a");
+  builder.add("b");
+  builder.toList()
+};
+```
 
 ## 🚨Breaking change: map walks are a `Map`'s; list walks see changes
 

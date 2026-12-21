@@ -66,9 +66,9 @@ export let java: JavaConfig = {
 `{ class: JavaConfig, … }` or `new JavaConfig(…)` names the class too.
 Each setting is unset by default. A config is ordinary Temper, which
 `temper` type-checks and runs, so values may be computed; a setting the
-class doesn't have or a value of another type is an ordinary error,
-and a class set twice, or under another backend's name, is a config
-error. A config can't import anything yet, and it runs with a small
+class doesn't have, a value of another type, or a class set twice, as
+any name declared twice, is an ordinary error, and a class set under
+another backend's name is a config error. A config can't import anything yet, and it runs with a small
 budget of steps, where each byte it makes takes a step too, so a
 runaway config fails quickly; what's left when the budget runs out
 doesn't run, which is an error too. A build of `temper` without some
