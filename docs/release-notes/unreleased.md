@@ -803,12 +803,20 @@ longer satisfies a `T` bounded by it. A call whose type parameter only
 
 ## C#: private constructors aren't public
 
-A Temper private constructor is now C#'s `private`, so host code can't
-call it, and it may take a type the library doesn't export (C# rejected
-that with CS0051 while it was `public`). Where C# calls it from outside
-its class's file, from a static field's value or a class declared in
-one of the class's methods, it's `internal`, which other assemblies
-can't call either.
+This breaks C# hosts that call a Temper private constructor: such a
+constructor was `public`, and isn't any more, so Hrefine's
+`new UrlPolicy(…)`, Ordable's `new Casing("…")`, or `new` of Argmas's
+enum-like classes, such as `Shell`, no longer compiles. Use the class's
+static factories or fields instead (`UrlPolicy.any`, `Shell.bash`), as
+hosts of other backends should.
+
+A private constructor is now C#'s `private`, so it may take a type
+the library doesn't export (C# rejected that with CS0051 while it was
+`public`). Where C# calls it from outside its class's file, from a
+static field's value or a class declared in one of the class's
+methods, it's `internal`: other assemblies can't call it, but the
+library's own test project can, as it sees the library's internals
+(`InternalsVisibleTo`).
 
 ## Java: nullness that null checkers read
 

@@ -457,20 +457,37 @@ fn private_constructor_access() {
         new Helped(new Helper(n).twice())
       }
     }
+    export class Guarded {
+      public n: Int;
+      protected constructor(n: Int) { this.n = n; }
+      public static zero: Guarded = new Guarded(0);
+    }
+    export class Shielded {
+      public n: Int;
+      protected constructor(n: Int) { this.n = n; }
+      public static make(n: Int): Shielded { new Shielded(n) }
+    }
 ";
         let case = Case::inline("made", "made.temper.md", text, Vec::new());
         let files = generate(&case);
+        // The access of the one line that starts the class's constructor.
         let constructor = |class: &str| {
             let file = (files.iter())
                 .find(|f| f.path.ends_with(&format!("/{class}.cs")))
                 .unwrap_or_else(|| panic!("no {class}.cs"));
-            let access = ["public", "internal", "protected", "private"];
-            let found = (file.text.lines()).find_map(|l| {
-                let (word, rest) = l.trim().split_once(' ')?;
-                (access.contains(&word) && rest.starts_with(&format!("{class}(")))
-                    .then(|| word.to_string())
-            });
-            found.unwrap_or_else(|| panic!("no constructor in {}", file.text))
+            let found: Vec<&str> = ["public", "internal", "protected", "private"]
+                .into_iter()
+                .filter(|access| {
+                    let start = format!("{access} {class}(");
+                    file.text
+                        .lines()
+                        .any(|l| l.trim_start().starts_with(&start))
+                })
+                .collect();
+            match found[..] {
+                [access] => access,
+                _ => panic!("not one constructor in {}", file.text),
+            }
         };
         assert_eq!(constructor("Factory"), "private");
         assert_eq!(constructor("Field"), "internal");
@@ -483,6 +500,10 @@ fn private_constructor_access() {
         // it, or a local class that doesn't, leaves it `private`.
         assert_eq!(constructor("Counted"), "private");
         assert_eq!(constructor("Helped"), "private");
+        // Code may still declare a protected one, which is as a private
+        // one, never C#'s `protected`: no class extends a class.
+        assert_eq!(constructor("Guarded"), "internal");
+        assert_eq!(constructor("Shielded"), "private");
     });
 }
 

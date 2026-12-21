@@ -225,7 +225,7 @@ are part of a C# API, so they're never renamed.
 A private constructor is `private`, or `internal` where a static
 field's value or a class declared in one of its class's methods calls
 it, as those are written outside the class. Either way, host code
-can't call it.
+can't call it: it uses the class's static factories or fields.
 
 Temper's [logging `console`][CsConsole] translates to the
 [`Microsoft.Extensions.Logging` framework][CsMsLogging] on modern .NET.
