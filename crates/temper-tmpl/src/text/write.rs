@@ -379,6 +379,9 @@ impl Writer {
         if d.facts.contains(Facts::FUN) {
             self.out.push_str("fun ");
         }
+        if d.facts.contains(Facts::SEALED) {
+            self.out.push_str("sealed ");
+        }
         if d.facts.contains(Facts::OPERATOR_EQ) {
             self.out.push_str("operator(\"==\") ");
         }

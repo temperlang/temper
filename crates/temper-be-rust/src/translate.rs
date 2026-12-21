@@ -203,11 +203,15 @@ pub struct Translator<'a> {
     /// `#[allow(dead_code)]`.
     named_aliases: HashSet<DeclId>,
     named_aliases_in_tests: HashSet<DeclId>,
+    /// Each sealed interface's enum of its direct subtypes, which hosts
+    /// match on: its name, and those subtypes, in order
+    /// ([`classes::sealed_enums`]).
+    sealed: HashMap<DeclId, (String, Vec<DeclId>)>,
 }
 
 impl<'a> Translator<'a> {
     pub fn new(p: &'a Program, names: &'a NameMap) -> Translator<'a> {
-        Translator {
+        let mut t = Translator {
             p,
             names,
             qnames: QNames::derive(p),
@@ -254,7 +258,10 @@ impl<'a> Translator<'a> {
             group: None,
             named_aliases: HashSet::new(),
             named_aliases_in_tests: HashSet::new(),
-        }
+            sealed: HashMap::new(),
+        };
+        t.sealed = t.sealed_enums();
+        t
     }
 
     /// A module's path: the root's `crate::r#mod`, another's
@@ -286,7 +293,12 @@ impl<'a> Translator<'a> {
     /// How code here names a module-level declaration: by its name in its
     /// own module (`super::` it from the tests), else by its path.
     fn top_path(&self, decl: DeclId) -> R<String> {
-        let name = self.name(decl);
+        self.path_beside(decl, self.name(decl))
+    }
+
+    /// How code here names `name`, an item in `decl`'s module, as
+    /// [`Self::top_path`] names `decl`.
+    fn path_beside(&self, decl: DeclId, name: String) -> R<String> {
         let from = home(self.p, decl).unwrap_or(DeclId::NONE);
         if from == self.here {
             return Ok(if self.in_tests {

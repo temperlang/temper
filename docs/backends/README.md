@@ -435,3 +435,13 @@ parameters given types that meet their bounds, `impl Box<()>`, so host
 code calls `Box::wrap(14)` with no type arguments, which Rust couldn't
 infer (E0283); `Box::<i32>::wrap(14)` doesn't compile.
 
+An exported sealed interface whose direct subtypes are all exported
+also gets an enum of them, as Kotlin's Rust backend gives it: `pub enum
+ShapeEnum { Dot(Dot), Line(Line) }`, which `ShapeTrait::as_enum` gives,
+so Rust code can `match` on it with no wildcard. A subtype that's a
+sealed interface too is a variant of its handle, with an enum of its
+own, so a type below both has both traits' `as_enum`, which Rust code
+calls by trait (`LitTrait::as_enum(&lit)`). The enum is `Clone`, and
+takes a `_` where a class has its name (`ColorEnum_`). A sealed
+interface with a subtype the library doesn't export gets none.
+

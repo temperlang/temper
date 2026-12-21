@@ -57,9 +57,10 @@ pub const PRINTED: &[&str] = &[
 
 /// The methods the translator defines or calls on a class's or an
 /// interface's type, which a member of the same name would clash with:
-/// the rest of [`PRINTED`] names paths and locals, which a method or
-/// field never hides (`core`, `init`, `std`). Sorted.
-pub const MEMBER_PRINTED: &[&str] = &["clone", "clone_boxed", "new"];
+/// [`PRINTED`]'s `clone`, `clone_boxed`, and `new`, and a sealed
+/// interface's `as_enum` (the rest of `PRINTED` names paths and locals,
+/// which a method or field never hides: `core`, `init`, `std`). Sorted.
+pub const MEMBER_PRINTED: &[&str] = &["as_enum", "clone", "clone_boxed", "new"];
 
 fn case(kind: DeclKind, _exported: bool) -> Case {
     match kind {

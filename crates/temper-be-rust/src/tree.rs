@@ -420,6 +420,14 @@ pub enum Item {
         name: String,
         types: Vec<String>,
     },
+    /// An enum of tuple variants of one type each, after its attributes:
+    /// `pub enum ShapeEnum { Dot(Dot), … }`.
+    Enum {
+        attrs: Vec<String>,
+        vis: &'static str,
+        name: String,
+        variants: Vec<(String, String)>,
+    },
     /// `impl Head { … }`, its head as written: `Rect`, `ShapeTrait for Rect`.
     Impl {
         head: String,
@@ -676,6 +684,25 @@ fn item_at(item: &Item, indent: usize) -> String {
                 out.push_str(&format!("{pad}    {ty},\n"));
             }
             out.push_str(&format!("{pad});\n"));
+            out
+        }
+        Item::Enum {
+            attrs,
+            vis,
+            name,
+            variants,
+        } => {
+            let mut out = attrs_text(attrs, &pad);
+            // No variants, as a sealed interface nothing implements: `{}`.
+            if variants.is_empty() {
+                out.push_str(&format!("{pad}{}enum {name} {{}}\n", vis_text(vis)));
+                return out;
+            }
+            out.push_str(&format!("{pad}{}enum {name} {{\n", vis_text(vis)));
+            for (variant, ty) in variants {
+                out.push_str(&format!("{pad}    {variant}({ty}),\n"));
+            }
+            out.push_str(&format!("{pad}}}\n"));
             out
         }
         Item::Impl { head, items } => {

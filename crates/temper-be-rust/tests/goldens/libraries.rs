@@ -386,7 +386,15 @@ impl PartialEq for Casing {
 
 temper_core::impl_any_value_trait!(Casing, []);
 
+#[derive(Clone)]
+pub enum ShapeEnum {
+    Dot(Dot),
+    Line(Line),
+}
+
 pub trait ShapeTrait: temper_core::AsAnyValue + temper_core::AnyValueTrait + Send + Sync {
+    fn as_enum(&self) -> ShapeEnum;
+
     fn clone_boxed(&self) -> Shape;
 
     fn size(&self) -> i32;
@@ -402,6 +410,10 @@ impl Shape {
 }
 
 impl ShapeTrait for Shape {
+    fn as_enum(&self) -> ShapeEnum {
+        ShapeTrait::as_enum(&*self.0)
+    }
+
     fn clone_boxed(&self) -> Shape {
         ShapeTrait::clone_boxed(&*self.0)
     }
@@ -456,6 +468,10 @@ impl Dot {
 }
 
 impl ShapeTrait for Dot {
+    fn as_enum(&self) -> ShapeEnum {
+        ShapeEnum::Dot(self.clone())
+    }
+
     fn clone_boxed(&self) -> Shape {
         Shape::new(self.clone())
     }
@@ -485,6 +501,10 @@ impl Line {
 }
 
 impl ShapeTrait for Line {
+    fn as_enum(&self) -> ShapeEnum {
+        ShapeEnum::Line(self.clone())
+    }
+
     fn clone_boxed(&self) -> Shape {
         Shape::new(self.clone())
     }

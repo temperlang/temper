@@ -250,7 +250,7 @@ module `json-adapters` {
     }
   }
 
-  interface Shape {
+  sealed interface Shape {
     abstract method encodeToJson~12(p~10: JsonProducer): Void;
     static fn decodeFromJson~12(t~10: JsonSyntaxTree, ic~10: InterchangeContext): Shape throws Bubble {
       {
@@ -350,7 +350,7 @@ module `json-adapters` {
     }
   }
 
-  interface Message {
+  sealed interface Message {
     abstract method encodeToJson~18(p~16: JsonProducer): Void;
     static fn decodeFromJson~18(t~16: JsonSyntaxTree, ic~16: InterchangeContext): Message throws Bubble {
       {

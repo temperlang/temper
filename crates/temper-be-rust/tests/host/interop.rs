@@ -1,6 +1,7 @@
 //! Host code using the generated `async-turns` crate the standard way,
-//! and `class-edges`' builder for a generic class and a class's `var`
-//! updated from threads at once,
+//! `class-edges`' builder for a generic class and a class's `var`
+//! updated from threads at once, and `sealed-types`' enums of sealed
+//! interfaces' subtypes, matched with no wildcard,
 //! for `functional.rs`'s `runs_and_lints`: it prints a line per check,
 //! which the test compares with what it expects. Clippy lints it with the
 //! generated crates.
@@ -9,6 +10,10 @@ use std::future::Future;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Wake, Waker};
+use sealed_types::{
+    Add, ColorEnum_, ColorTrait, Expr, ExprEnum, ExprTrait, Fork, Leaf, LitEnum, LitTrait, Num,
+    Pin, Str, Tree, TreeEnum, TreeTrait,
+};
 use temper_core::{AsyncRunner, SafeGenerator};
 
 /// Runs a future to its end on this thread, with nothing but std, letting
@@ -144,4 +149,41 @@ fn main() {
     tally.copy_into(tally.clone());
     tally.clamp_add(1);
     println!("split {failed} {}", tally.count());
+
+    // A sealed interface's enum, matched with no wildcard, so a subtype
+    // the library adds breaks this match where it builds. `Lit` is under
+    // `Expr` and sealed too, so a `Lit` has both traits' `as_enum`,
+    // called by trait; a class two levels down is `Expr`'s `Lit`.
+    fn shown(e: &Expr) -> String {
+        match e.as_enum() {
+            ExprEnum::Lit(lit) => match LitTrait::as_enum(&lit) {
+                LitEnum::Num(n) => n.value().to_string(),
+                LitEnum::Str(s) => format!("'{}'", s.value()),
+            },
+            ExprEnum::Add(add) => format!("({} + {})", shown(&add.left()), shown(&add.right())),
+        }
+    }
+    let two = Add::new(Expr::new(Str::new("two")), Expr::new(Num::new(3)));
+    let sum = Expr::new(Add::new(Expr::new(Num::new(1)), Expr::new(two)));
+    let deep = matches!(ExprTrait::as_enum(&Num::new(4)), ExprEnum::Lit(_));
+    println!("sealed {} {deep}", shown(&sum));
+    // A generic one, whose `Pin` is a `Tree<i32>`.
+    fn leaves(tree: &Tree<i32>) -> i32 {
+        match tree.as_enum() {
+            TreeEnum::Leaf(leaf) => leaf.value(),
+            TreeEnum::Fork(fork) => leaves(&fork.left()) + leaves(&fork.right()),
+            TreeEnum::Pin(pin) => -pin.at(),
+        }
+    }
+    let pins = Fork::new(Tree::new(Pin::new(2)), Tree::new(Leaf::new(30)));
+    let tree = Tree::new(Fork::new(Tree::new(Leaf::new(10)), Tree::new(pins)));
+    println!("sealed tree {}", leaves(&tree));
+    // `Color`'s enum, as a class is already `ColorEnum`.
+    let names: Vec<String> = (sealed_types::colors().colors().iter())
+        .map(|c| match c.as_enum() {
+            ColorEnum_::Red(red) => red.name().to_string(),
+            ColorEnum_::Blue(blue) => blue.name().to_uppercase(),
+        })
+        .collect();
+    println!("sealed colors {}", names.join(" "));
 }

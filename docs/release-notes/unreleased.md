@@ -1,5 +1,6 @@
 # Unreleased
 
+- [Rust: enums of sealed interfaces' subtypes](#rust-enums-of-sealed-interfaces-subtypes)
 - [🚨Breaking change: a module's top-level names are declared once](#breaking-change-a-modules-top-level-names-are-declared-once)
 - [🚨Breaking change: map walks are a `Map`'s; list walks see changes](#breaking-change-map-walks-are-a-maps-list-walks-see-changes)
 - [🚨Breaking change: Rest parameter syntax removed.](#breaking-change-rest-parameter-syntax-removed)
@@ -40,6 +41,20 @@
 - [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
 - [🆕 `temper fmt`](#-temper-fmt)
 - [🚨Breaking change: `\x` escapes are ASCII](#breaking-change-x-escapes-are-ascii)
+
+## Rust: enums of sealed interfaces' subtypes
+
+As before, on the Rust backend, an exported sealed interface whose
+direct subtypes are all exported gets an enum of them: `sealed
+interface Shape` with `Dot` and `Line` is also `pub enum ShapeEnum {
+Dot(Dot), Line(Line) }`, which `ShapeTrait::as_enum` gives, so Rust
+code can `match` on a `Shape` with no wildcard and learn when it builds
+that the library added a subtype. Now it builds where a generic
+interface's subtype gives it a type argument (`Pin`, a `Tree<Int>`, is
+`Pin(Pin)`), and where a class already has the enum's name, which then
+takes a `_` (`ColorEnum_`), and it's `Clone`. A sealed interface with a
+subtype the library doesn't export gets none, where it used to get a
+crate-private enum nothing used.
 
 ## 🚨Breaking change: a module's top-level names are declared once
 

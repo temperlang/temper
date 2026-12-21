@@ -13,7 +13,10 @@
 //! interface `Shape` is a trait, `ShapeTrait`, with its default methods,
 //! and a handle on a trait object, `pub struct Shape(Arc<dyn ShapeTrait>)`,
 //! which also implements the trait and the traits above it; `Shape::new`
-//! makes one of a class's instance (an upcast). Each class implements the
+//! makes one of a class's instance (an upcast). An exported sealed
+//! interface also gets an enum of its direct subtypes, `pub enum
+//! ShapeEnum { Dot(Dot), Line(Line) }`, which its trait's `as_enum` gives,
+//! so host code can `match` on it ([`Translator::sealed_enums`]). Each class implements the
 //! traits of every interface above it, a method another interface
 //! overrides (a diamond's) forwarding to the override that Kotlin picks:
 //! the first found breadth-first. `temper_core`'s `impl_any_value_trait!`
@@ -32,7 +35,10 @@
 //! that does; the constructor builds its instance in one expression where
 //! it can; and what Kotlin always writes but a type that isn't exported
 //! may not use (`new`, `clone_boxed`) is `#[allow(dead_code)]`, where
-//! Kotlin's output allows every warning.
+//! Kotlin's output allows every warning; and a sealed interface gets no
+//! enum where hosts couldn't use it or Rust couldn't build it, as with a
+//! subtype the library doesn't export, and its enum takes a `_` where a
+//! class already has its name (`ColorEnum_`).
 
 use super::{Params, R, Translator, Want, not_yet};
 use crate::names::static_name;
@@ -809,7 +815,11 @@ impl<'a> Translator<'a> {
         let (iname, iargs, saved) = self.super_type(class, iface)?;
         let made = self.class_trait_items(class, iface, &name, &iname);
         self.subst = saved;
-        let items = made?;
+        let mut items = made?;
+        // `as_enum` first, as Kotlin's.
+        if let Some(as_enum) = self.as_enum_impl(class, iface, &iargs)? {
+            items.insert(0, as_enum);
+        }
         let path = self.top_path(iface)?;
         Ok(Item::Impl {
             head: format!("{gdecl} {path}Trait{iargs} for {name}")
@@ -996,6 +1006,132 @@ impl<'a> Translator<'a> {
         Ok(items)
     }
 
+    /// Each sealed interface's enum, as Kotlin's Rust backend writes it,
+    /// `ShapeEnum { Dot(Dot), Line(Line) }`, a variant per direct subtype,
+    /// which `as_enum` gives and host code matches on: its name, and those
+    /// subtypes (in its module, as Temper requires), in order. Only where
+    /// hosts can use it: an exported sealed interface of the library's
+    /// own whose direct subtypes are all exported classes and interfaces
+    /// (`@fun` ones aren't handles), whose type parameters are the
+    /// interface's arguments, as `Leaf<T>`'s are `Tree<T>`'s, bound no
+    /// further (`Pin`, a `Tree<Int>`, has none), and that use each of its
+    /// type parameters between them, as a Rust enum must. Kotlin's also
+    /// gave one with a subtype it doesn't export a `pub(crate)` enum
+    /// nothing used.
+    /// The name is the interface's with `Enum` (without an escaped
+    /// name's `_`, as [`struct_name`]), and a `_` after that while one of
+    /// its module's classes or interfaces has it (`ColorEnum_`).
+    pub(crate) fn sealed_enums(&self) -> HashMap<DeclId, (String, Vec<DeclId>)> {
+        let p = self.p;
+        let types: Vec<DeclId> = (p.decls.ids())
+            .filter(|&d| p.decls.contains(d) && self.own(d))
+            .filter(|&d| matches!(self.kind(d), DeclKind::Class | DeclKind::Interface))
+            .collect();
+        let mut subs: HashMap<DeclId, Vec<DeclId>> = HashMap::new();
+        for &d in &types {
+            if self.kind(d) == DeclKind::Interface && self.facts(d).contains(Facts::SEALED) {
+                subs.entry(d).or_default();
+            }
+        }
+        for &d in &types {
+            for &s in p.decls.supers(d) {
+                if let Some(list) = nominal_decl(p, s).and_then(|up| subs.get_mut(&up)) {
+                    list.push(d);
+                }
+            }
+        }
+        let mut out = HashMap::new();
+        for (iface, subs) in subs {
+            if !self.hosts_enum(iface, &subs) {
+                continue;
+            }
+            let from = home(p, iface);
+            let base = format!("{}Enum", self.name(iface).trim_end_matches('_'));
+            let mut name = base;
+            while (types.iter()).any(|&d| home(p, d) == from && self.name(d) == name) {
+                name.push('_');
+            }
+            out.insert(iface, (name, subs));
+        }
+        out
+    }
+
+    /// Whether a sealed interface with these direct subtypes gets an enum
+    /// ([`Self::sealed_enums`]).
+    fn hosts_enum(&self, iface: DeclId, subs: &[DeclId]) -> bool {
+        let p = self.p;
+        let fit = |d: DeclId| {
+            let facts = self.facts(d);
+            facts.contains(Facts::EXPORTED)
+                && !facts.contains(Facts::FUN)
+                && !facts.contains(Facts::CONNECTED)
+        };
+        if !fit(iface) || !subs.iter().all(|&d| fit(d)) {
+            return false;
+        }
+        let mut used = HashSet::new();
+        for &d in subs {
+            for (_, at) in self.sealed_args(iface, d) {
+                let Some(at) = at else {
+                    return false;
+                };
+                used.insert(at);
+            }
+        }
+        used.len() == p.decls.type_params(iface).len()
+    }
+
+    /// Each type parameter of `sub`, a direct subtype of sealed `iface`,
+    /// with the place of `iface`'s type parameter it's given as, if it's
+    /// one of `iface`'s arguments and bound no further.
+    fn sealed_args(&self, iface: DeclId, sub: DeclId) -> Vec<(DeclId, Option<usize>)> {
+        let p = self.p;
+        let args = temper_tmpl::analysis::as_super(p, p.decls.get(sub).ty, iface);
+        let params = p.decls.type_params(iface);
+        (p.decls.type_params(sub).iter())
+            .map(|&tp| {
+                let at = (args.iter().flatten())
+                    .position(|&a| a == p.decls.get(tp).ty)
+                    .filter(|&i| {
+                        let bounds = p.decls.supers(tp);
+                        bounds.is_empty() || bounds == p.decls.supers(params[i])
+                    });
+                (tp, at)
+            })
+            .collect()
+    }
+
+    /// The `as_enum` a type's `impl` of sealed `iface`'s trait gives,
+    /// `iargs` its arguments: `self`'s variant where it's one of the
+    /// direct subtypes, else, as an instance of the one it's below, that
+    /// one's handle's (`ExprEnum::Lit(Lit::new(self.clone()))`), the
+    /// first breadth-first, as Kotlin picks one; `None` for an interface
+    /// without an enum.
+    fn as_enum_impl(&self, class: DeclId, iface: DeclId, iargs: &str) -> R<Option<Member>> {
+        let Some((name, subs)) = self.sealed.get(&iface) else {
+            return Ok(None);
+        };
+        let path = self.path_beside(iface, name.clone())?;
+        let this = Expr::path("self").method("clone", Vec::new());
+        let (via, value) = if subs.contains(&class) {
+            (class, this)
+        } else {
+            let Some(&via) = (ancestors(self.p, class).iter()).find(|d| subs.contains(d)) else {
+                return not_yet("a type below a sealed interface but none of its subtypes");
+            };
+            let handle = Expr::path(format!("{}::new", self.top_path(via)?)).call(vec![this]);
+            (via, handle)
+        };
+        let variant = Expr::path(format!("{path}::{}", self.name(via))).call(vec![value]);
+        Ok(Some(Member::Fn {
+            vis: "",
+            name: "as_enum".into(),
+            params: vec!["&self".into()],
+            result: Some(format!("{path}{iargs}")),
+            body: Some(Block::of(variant)),
+        }))
+    }
+
     /// An interface: its trait, its handle, which implements the trait
     /// and those above it, and its statics.
     pub(crate) fn interface(&mut self, node: NodeId) -> R<Vec<Item>> {
@@ -1086,7 +1222,44 @@ impl<'a> Translator<'a> {
                 other => return not_yet(format!("a {} in an interface", other.kind().name())),
             }
         }
-        let mut items = vec![
+        let mut items = Vec::new();
+        // Its enum, before its trait, which gives it, as Kotlin's.
+        if let Some((enum_name, subs)) = self.sealed.get(&iface).cloned() {
+            let mut variants = Vec::new();
+            for sub in subs {
+                let mut args = Vec::new();
+                for (_, at) in self.sealed_args(iface, sub) {
+                    let Some(at) = at else {
+                        return not_yet("a sealed subtype's type parameter that isn't an argument");
+                    };
+                    let param = p.decls.type_params(iface)[at];
+                    args.push(self.ty(p.decls.get(param).ty)?);
+                }
+                let args = if args.is_empty() {
+                    String::new()
+                } else {
+                    format!("<{}>", args.join(", "))
+                };
+                variants.push((self.name(sub), format!("{}{args}", self.top_path(sub)?)));
+            }
+            items.push(Item::Enum {
+                attrs: vec!["#[derive(Clone)]".into()],
+                vis,
+                name: format!("{enum_name}{gdecl}"),
+                variants,
+            });
+            trait_items.insert(
+                0,
+                Member::Fn {
+                    vis: "",
+                    name: "as_enum".into(),
+                    params: vec!["&self".into()],
+                    result: Some(format!("{enum_name}{guse}")),
+                    body: None,
+                },
+            );
+        }
+        items.extend([
             Item::Trait {
                 vis,
                 name: format!("{bare}Trait{gdecl}"),
@@ -1099,7 +1272,7 @@ impl<'a> Translator<'a> {
                 name: format!("{bare}{gdecl}"),
                 types: vec![format!("Arc<dyn {bare}Trait{guse}>")],
             },
-        ];
+        ]);
         items.extend(statics);
         items.push(Item::Impl {
             head: format!("{gdecl} {name}").trim_start().to_string(),
@@ -1163,7 +1336,22 @@ impl<'a> Translator<'a> {
                 Expr::unary(Unary::Deref, Expr::path("self").field("0")),
             )
         };
-        let mut items = vec![Member::Fn {
+        let mut items = Vec::new();
+        if let Some((enum_name, _)) = self.sealed.get(&iface) {
+            items.push(Member::Fn {
+                vis: "",
+                name: "as_enum".into(),
+                params: vec!["&self".into()],
+                result: Some(format!(
+                    "{}{args}",
+                    self.path_beside(iface, enum_name.clone())?
+                )),
+                body: Some(Block::of(
+                    Expr::path(format!("{tpath}::as_enum")).call(vec![object()]),
+                )),
+            });
+        }
+        items.push(Member::Fn {
             vis: "",
             name: "clone_boxed".into(),
             params: vec!["&self".into()],
@@ -1171,7 +1359,7 @@ impl<'a> Translator<'a> {
             body: Some(Block::of(
                 Expr::path(format!("{tpath}::clone_boxed")).call(vec![object()]),
             )),
-        }];
+        });
         for &m in self.member_nodes(iface) {
             let (Node::Method { decl, .. } | Node::AbstractMethod { decl, .. }) =
                 self.p.nodes.get(m)

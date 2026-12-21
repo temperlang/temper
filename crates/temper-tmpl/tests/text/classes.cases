@@ -355,7 +355,7 @@ C2 @14: constructor#3 is private to #1
 tmpl 1 model 1 library conv 0.1.0
 
 module conv#0 {
-  interface I#1 {}
+  sealed interface I#1 {}
 
   class C#2 extends I#1 {
     let fixed#3: Int32;

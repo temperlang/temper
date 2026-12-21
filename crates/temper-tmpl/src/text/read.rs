@@ -421,8 +421,9 @@ enum Member {
 }
 
 /// What may precede a declaration: `qname "…"`, `keep`, `keepTest`,
-/// `connected`, maybe with backends, `export`, and a member's `private`,
-/// `protected`, `auto`, and `operator("…")`.
+/// `connected`, maybe with backends, `export`, a member's `private`,
+/// `protected`, `auto`, and `operator("…")`, and an interface's `fun` and
+/// `sealed`.
 #[derive(Default)]
 struct Marks {
     qname: Option<String>,
@@ -791,6 +792,7 @@ impl Reader {
             ("protected", Facts::PROTECTED),
             ("auto", Facts::AUTO),
             ("fun", Facts::FUN),
+            ("sealed", Facts::SEALED),
         ] {
             if self.eat_word(word) {
                 marks.member = marks.member | fact;
