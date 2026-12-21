@@ -20,12 +20,26 @@
 // headers may build as C++23, so both must see one type, or the build
 // links (return types aren't in mangled names) and then misreads results.
 // A value is held in place, so the success path allocates nothing.
+//
+// Where `std::expected` exists (`__cpp_lib_expected`, as in C++23), host
+// code can convert: `to_std(result)` gives a `std::expected<T, E>`, and
+// `from_std(result)` the other way, copying an lvalue and moving an
+// rvalue. They're free functions, not members or constructors, so the
+// class is the same at every standard; a C++14 library has none.
 
 #include <cstdlib>
 #include <exception>
 #include <new>
 #include <type_traits>
 #include <utility>
+#if defined(__has_include)
+#if __has_include(<version>)
+#include <version>
+#endif
+#endif
+#if defined(__cpp_lib_expected)
+#include <expected>
+#endif
 
 namespace temper {
     namespace core {
@@ -377,6 +391,78 @@ namespace temper {
         Unexpected<typename std::decay<E>::type> unexpected(E&& error) {
             return Unexpected<typename std::decay<E>::type>(std::forward<E>(error));
         }
+
+#if defined(__cpp_lib_expected)
+
+        // `result` as a `std::expected`, copied.
+        template<class T, class E>
+        std::expected<T, E> to_std(const Expected<T, E>& result) {
+            if (result.has_value()) {
+                return std::expected<T, E>(std::in_place, *result);
+            }
+            return std::expected<T, E>(std::unexpect, result.error());
+        }
+
+        // `result` as a `std::expected`, its value or error moved.
+        template<class T, class E>
+        std::expected<T, E> to_std(Expected<T, E>&& result) {
+            if (result.has_value()) {
+                return std::expected<T, E>(std::in_place, std::move(*result));
+            }
+            return std::expected<T, E>(std::unexpect, std::move(result.error()));
+        }
+
+        template<class E>
+        std::expected<void, E> to_std(const Expected<void, E>& result) {
+            if (result.has_value()) {
+                return std::expected<void, E>();
+            }
+            return std::expected<void, E>(std::unexpect, result.error());
+        }
+
+        template<class E>
+        std::expected<void, E> to_std(Expected<void, E>&& result) {
+            if (result.has_value()) {
+                return std::expected<void, E>();
+            }
+            return std::expected<void, E>(std::unexpect, std::move(result.error()));
+        }
+
+        // A `std::expected` as this file's `Expected`, copied.
+        template<class T, class E>
+        Expected<T, E> from_std(const std::expected<T, E>& result) {
+            if (result.has_value()) {
+                return Expected<T, E>(*result);
+            }
+            return Expected<T, E>(Unexpected<E>(result.error()));
+        }
+
+        // A `std::expected` as this file's `Expected`, its value or error moved.
+        template<class T, class E>
+        Expected<T, E> from_std(std::expected<T, E>&& result) {
+            if (result.has_value()) {
+                return Expected<T, E>(std::move(*result));
+            }
+            return Expected<T, E>(Unexpected<E>(std::move(result.error())));
+        }
+
+        template<class E>
+        Expected<void, E> from_std(const std::expected<void, E>& result) {
+            if (result.has_value()) {
+                return Expected<void, E>();
+            }
+            return Expected<void, E>(Unexpected<E>(result.error()));
+        }
+
+        template<class E>
+        Expected<void, E> from_std(std::expected<void, E>&& result) {
+            if (result.has_value()) {
+                return Expected<void, E>();
+            }
+            return Expected<void, E>(Unexpected<E>(std::move(result.error())));
+        }
+
+#endif
 
     }
 }

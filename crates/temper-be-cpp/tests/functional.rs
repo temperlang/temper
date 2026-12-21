@@ -92,7 +92,8 @@
 //!   `Failure`, built as C++14 and as C++23, strictly and under the
 //!   sanitizers, each printing the lines `std::expected` would.
 //! - `expected_mixed`: `expected_mixed/`, a C++14 library and a C++23
-//!   host agreeing on `Expected`.
+//!   host agreeing on `Expected`, and the host converting results to
+//!   `std::expected` and back, which the library can't.
 //! - `errors_interop`: `host/errors.cpp`, host code using the
 //!   testkit's `errors-interop` program's declared errors, built with
 //!   its generated library as C++14 and as C++23, under the sanitizers.
@@ -2466,6 +2467,20 @@ fn newest_standard(gxx: &str, out: &Path) -> &'static str {
         .unwrap_or("c++14")
 }
 
+/// Whether `g++` at `std` has `std::expected` (`__cpp_lib_expected`), for
+/// the runtime's conversions to it, which exist only there.
+fn has_std_expected(gxx: &str, std: &str, out: &Path) -> bool {
+    let probe = out.join("std-expected-probe.cpp");
+    let text = "#include <version>\n#ifndef __cpp_lib_expected\n#error\n#endif\n";
+    fs::write(&probe, text).unwrap();
+    let mut command = Command::new(gxx);
+    command
+        .arg(format!("-std={std}"))
+        .arg("-fsyntax-only")
+        .arg(&probe);
+    command.output().is_ok_and(|o| o.status.success())
+}
+
 /// `tests/expected.cpp`, the runtime's `Expected` and `Failure` on their
 /// own: strictly and under the sanitizers, at each of
 /// [`expected_standards`], each printing [`EXPECTED_LINES`], so
@@ -2552,13 +2567,35 @@ fn expected_mixed() {
         &format!("g++ ({host_std}), expected_mixed/host.cpp"),
         command,
     );
-    let expected = [
+    let mut expected: Vec<String> = [
         "half 4",
         "positive 1 3 0 -4",
         "named named unnamed",
         "same type 1",
     ]
-    .map(String::from);
+    .map(String::from)
+    .into();
+    // The host's conversions to `std::expected` and back, where it has one.
+    let has_std = has_std_expected(&gxx, host_std, &out);
+    if has_std {
+        expected.extend(
+            [
+                "to_std 3 -4 -4",
+                "from_std -4 8 -4",
+                "copied unnamed 2",
+                "moved unnamed 1 2",
+                "moved back unnamed 1 2",
+                "moved value 5 1 1 1",
+                "void 1 7 1 7",
+                "never 4 4 1 1",
+            ]
+            .map(String::from),
+        );
+    } else if host_std == "c++23" {
+        kit::missing("std::expected at c++23, for conversions to it");
+    } else {
+        eprintln!("skipped: conversions to std::expected (none at {host_std})");
+    }
     let mut failures = Vec::new();
     let label = format!("expected mixed (c++14 library, {host_std} host)");
     run(&mut failures, &label, &exe, &[], &expected);

@@ -204,6 +204,7 @@ patches that made them (other docs cite these numbers):
 | C++ | 0035 | A generator's step fails with the `BrokenGenerator` its body throws, which `next` gives as it is, where it wrapped any failure (2026-12-01) |
 | C++ | 0036 | A list builder's `splice` of its own values copies them first, where inserting a vector into itself was undefined |
 | C++ | 0037 | Each plain callback form (`map`, `filter`, `join`, `reduce*`, `Mapped::forEach` and `toListWith`) is its `try` form given a callback that can't fail (`List::CantFail`); `Mapped`'s `try` forms walk a copy of the entries, as the plain forms did (2026-12-02) |
+| C++ | 0043 | `to_std` and `from_std` convert an `Expected` to and from C++23's `std::expected` where the host has it (`__cpp_lib_expected`); free functions, so `Expected` is the same type at every standard (2026-12-21) |
 | C# | 0009 | Run async steps one at a time on one thread, and hold top-level code in a turn |
 | C# | 0014 | Let host code swap the runner, block on a promise only where that can't deadlock, and resume after an await outside any turn |
 | C# | 0026 | A distinct bubble, `TemperLang.Core.Bubble`, which `Core.Bubble()`, `Core.Cast<T>` (`as`), and `CastToNonNull` throw; builtins that threw host exceptions bubble (number parses and conversions, code points, string index casts, `Mapped.Get` and `RemoveGet` for a missing key, `Date` and `FromIsoString`, a regex that finds nothing), and `GetPromiseResult` turns a broken promise's exception into one |

@@ -2,13 +2,18 @@
 // as a generated library's CMakeLists.txt builds it, and linked into
 // `host.cpp`, built at a later standard. Both must see the same
 // `Expected`, or results cross between them in the wrong layout or
-// calling convention.
+// calling convention. At C++14 there's no `std::expected`, so no
+// conversions to it either.
 
 #include "mixed.hpp"
 
 #include <typeinfo>
 
 namespace mixed {
+
+    static_assert(
+        !HasToStd<core::Expected<int32_t, int32_t>>::value,
+        "no to_std without std::expected");
 
     core::Expected<int32_t, core::Never> half(int32_t n) {
         return n / 2;
@@ -26,6 +31,17 @@ namespace mixed {
             return std::string("named");
         }
         return core::unexpected(std::make_shared<std::string>("unnamed"));
+    }
+
+    core::Expected<void, int32_t> checked(bool ok) {
+        if (ok) {
+            return {};
+        }
+        return core::unexpected(7);
+    }
+
+    core::Expected<void, core::Never> done() {
+        return {};
     }
 
     const char* libraryExpected() {

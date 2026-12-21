@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <type_traits>
+#include <utility>
 
 namespace mixed {
 
@@ -18,8 +20,22 @@ namespace mixed {
 
     core::Expected<std::string, std::shared_ptr<std::string>> named(bool ok);
 
+    core::Expected<void, int32_t> checked(bool ok);
+
+    core::Expected<void, core::Never> done();
+
     // The run-time type name of `Expected<int32_t, int32_t>` as the
     // library sees it.
     const char* libraryExpected();
+
+    // Whether `core::to_std` takes an `X`, which it does only where
+    // `std::expected` exists: found by argument-dependent lookup, so it
+    // needs no declaration where there's none.
+    template<class X, class = void>
+    struct HasToStd : std::false_type {};
+
+    template<class X>
+    struct HasToStd<X, decltype(static_cast<void>(to_std(std::declval<X>())))>
+        : std::true_type {};
 
 }

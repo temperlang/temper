@@ -144,7 +144,15 @@ C++20 code can `co_await` a Temper promise. A function that may fail
 returns `temper::core::Expected<T, std::shared_ptr<F>>` (C++23's
 `std::expected` in C++14, the same type at every standard, so a C++14
 library and a C++23 host agree), its error a `temper::core::Failure`, a
-`std::exception`; errors are values, never thrown.
+`std::exception`; errors are values, never thrown. Where the host has
+`std::expected` (`__cpp_lib_expected`, C++23), `to_std` and `from_std`
+convert, copying an lvalue and moving an rvalue:
+
+```cpp
+std::expected<int32_t, std::shared_ptr<NotFound>> found =
+    temper::core::to_std(lookup(key));
+auto back = temper::core::from_std(std::move(found)); // core::Expected
+```
 
 When a program built by `temper run -b cpp` panics or lets an error
 reach its top level, it prints a stack trace of the generated

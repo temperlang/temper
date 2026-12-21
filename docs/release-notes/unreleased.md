@@ -934,7 +934,8 @@ interface, the roots among them, an `enum` of the types under it, which
 `?` converts any of them into, and a library's one root its crate's
 `Error` too; a panic stays a panic. In C++, a function that fails returns
 `temper::core::Expected<T, std::shared_ptr<F>>` (the runtime's C++14
-form of `std::expected`, at every standard), and each error class is a
+form of `std::expected`, at every standard; C++23 host code converts
+with `temper::core::to_std` and `from_std`), and each error class is a
 struct below a root, as `WherewithError`, which is the
 runtime's `temper::core::Failure`, a `std::exception` whose `what()` is
 the message, with `get_cause()`; errors are values, never thrown. In
