@@ -12,6 +12,7 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
+import temper.core.LateInit;
 import temper.core.Nullable;
 
 public final class SpreadsGlobal {
@@ -81,7 +82,7 @@ public final class SpreadsGlobal {
         return t.w;
     }
 
-    static <T> Two<T> swapped(Two<T> t) {
+    static <T extends @Nullable Object> Two<T> swapped(Two<T> t) {
         {
             Two<T> spread = t;
             return new Two<T>(t.second, t.first);
@@ -300,10 +301,9 @@ public final class SpreadsGlobal {
             final CaseIndexCell caseIndex = new CaseIndexCell();
             caseIndex.value = 0;
             class LaterCell {
-                @Nullable Box value;
+                @LateInit Box value;
             }
             final LaterCell later = new LaterCell();
-            later.value = null;
             class ArgCell {
                 int value;
             }
@@ -315,10 +315,9 @@ public final class SpreadsGlobal {
             final Arg2Cell arg2 = new Arg2Cell();
             arg2.value = 0;
             class AwaitedCell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final AwaitedCell awaited = new AwaitedCell();
-            awaited.value = null;
             Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;

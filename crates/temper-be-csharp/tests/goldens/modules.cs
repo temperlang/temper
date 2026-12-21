@@ -5,6 +5,7 @@ using Modules.Machine;
 using Modules.State;
 using System.Globalization;
 using TemperLang.Core;
+using Rule = System.Func<int, int>;
 
 namespace Modules;
 
@@ -15,6 +16,12 @@ public static class ModulesGlobal
     public static int Sum(int n)
     {
         return HelpersGlobal.Twice(n) + HelpersGlobal.Base + @base;
+    }
+
+    public static int Ruled(int n)
+    {
+        Rule rule = (int x) => x + 3;
+        return HelpersGlobal.Applied(rule, n);
     }
 
     static ModulesGlobal()
@@ -30,6 +37,7 @@ public static class ModulesGlobal
         HelpersGlobal.Bump();
         console.Log("calls " + calls.ToString(CultureInfo.InvariantCulture));
         console.Log("calls now " + HelpersGlobal.Bump().ToString(CultureInfo.InvariantCulture));
+        console.Log("ruled " + Ruled(4).ToString(CultureInfo.InvariantCulture));
         Ratio half = new Ratio(1, 2);
         string @string = (half.Eq(new Ratio(2, 4)) ? "true" : "false") + " ";
         Ratio? left = CoreGlobal.RatioOf(3, 6);

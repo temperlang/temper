@@ -1,5 +1,7 @@
 package classes;
 
+import temper.core.Nullable;
+
 final class Tally {
     public int count;
     public final String name;
@@ -35,7 +37,7 @@ final class Tally {
             return this;
         }
 
-        String name;
+        @Nullable String name;
 
         public Builder name(String name) {
             this.name = name;

@@ -94,6 +94,9 @@ pub enum Message {
     OfDeclarationInitializer,
     /// A name declared after a statement's macro name resolved past it.
     DeclaredAfterUse(String),
+    /// A second declaration of a name at a module's top level, outside the
+    /// REPL, where it would be unclear which one a use means.
+    Redeclared(String),
     /// In a `when` block, something that's not a case.
     InvalidBlockContent,
     /// A `when` case without `->` and a value.
@@ -108,6 +111,9 @@ pub enum Message {
     WildcardWithoutImport,
     /// `import` of a module that isn't there, or isn't supported yet.
     ImportFailed(String),
+    /// `import` of a module through a symbolic link, which the compiler
+    /// doesn't follow.
+    ImportThroughLink(String),
     /// Importing a name the module doesn't export: the module, the name,
     /// and an export of a similar name, if there's one.
     NotExported(String, String, Option<String>),
@@ -230,9 +236,13 @@ pub enum Message {
     /// A value of the wrong type stored: the target's type, the value's.
     /// Kotlin's `IllegalAssignment`.
     CannotAssign(String, String),
-    /// A value of the wrong type passed, or null where it can't be: the
-    /// expected type, the value's.
+    /// A value of the wrong type passed: the expected type, the value's.
     ExpectedSubType(String, String),
+    /// Ours: null where a non-null type is wanted, or a name whose value
+    /// is null there, as Kotlin Temper works it out ("Expected subtype of
+    /// Int32, but got Int32?" in Kotlin): the name, if it's one, and the
+    /// type wanted.
+    NullHere(Option<String>, String),
     /// A condition that isn't a `Boolean`: the expected type, the value's.
     ExpectedValueOfType(String, String),
     /// A `Void` value stored or passed. Kotlin's `ExpectedNonVoid`.
@@ -244,11 +254,23 @@ pub enum Message {
     /// rejects only where it's used, with odd messages ("Cannot translate
     /// Never").
     BareNever,
+    /// Ours: Temper 0.6.0's variance marker on a type parameter, `@out` or
+    /// `@in`: which one. Type parameters are invariant now.
+    VarianceGone(String),
     /// A call with too few or too many arguments: how many parameters.
     ArityMismatch(usize),
+    /// A generic type or call with too few or too many type arguments, or
+    /// a generic type named without them: the type's or function's name,
+    /// its type parameters' names, and, where the checked type of `is` or
+    /// `as` says, what they are, as `Pair<Int32, String>`. Kotlin Temper
+    /// reports nothing.
+    TypeArityMismatch(String, Vec<String>, Option<String>),
     /// `object.key` where `object`'s type has no member `key`: the key
     /// and the type. Kotlin's `BecauseNoSuchMember`.
     NoMember(String, String),
+    /// A walk, as `forEach`, of a `MapBuilder` or a `Mapped`: a member and
+    /// the type shown.
+    MapWalkOfBuilder(String, String),
     /// A private member used outside its class: the member and the class.
     /// Kotlin's `MemberNotPubliclyAccessible`.
     NotPubliclyAccessible(String, String),
@@ -269,6 +291,18 @@ pub enum Message {
     /// picks: the variant, the types it wants, and the arguments'. Kotlin's
     /// `SignatureInputMismatch`.
     SignatureMismatch(String, String, String),
+    /// Ours: an operator no variant of which takes its operands' types,
+    /// none of them a class's, as `x * 2` for `x: AnyValue`, `1 + f` for
+    /// a function `f`, or `s++` for a `String`: the operator as written,
+    /// and the types. Kotlin Temper reports "Actual arguments do not
+    /// match signature" against `Int32`'s variant.
+    NoOperatorFor(String, Vec<String>),
+    /// Ours: an expression whose type typing couldn't work out, or a call
+    /// it couldn't resolve, in a library with no other error, where
+    /// translation would fail without saying why: what it is, as "this
+    /// `*`" or "the call of `f`", and whether only what it calls is
+    /// unknown, not its type.
+    NotWorkedOut(String, bool),
     /// An operator with no meaning for its first operand's class or
     /// interface, which has no method marked `@operator` for it: the
     /// type, the operator as written, and the one to mark, `==` or
@@ -276,6 +310,10 @@ pub enum Message {
     /// signature" against `Int32`'s variant; this is the wording of
     /// temperlang/temper#515.
     NoSuchOperator(String, String, &'static str),
+    /// `===` or `!==`, reference identity, which no type supports yet: the
+    /// first operand's type, if typing knows it, the operator as written,
+    /// and the value comparison to use instead, `==` or `!=`.
+    NoReferenceIdentity(Option<String>, &'static str, &'static str),
     /// A method a class inherits from more than one supertype, none
     /// overriding the others: the inputs, `this` first, and each one's
     /// signature. Kotlin's `NoCalleeMatching`.
@@ -283,6 +321,15 @@ pub enum Message {
     /// A generic call's type parameter, written with its bound, solved to
     /// a type that doesn't fit the bound.
     TypeFormalBound(String, String, String),
+    /// A generic call whose arguments bind a type parameter two ways that
+    /// joining would blur, one of a type marked `@mayDowncastTo(false)`:
+    /// the type parameter and the two types. Kotlin Temper accepts it.
+    JoinedApart(String, String, String),
+    /// A generic call with a type parameter nothing binds and that can't
+    /// take its bound, which names it: the signature, the arguments'
+    /// types, and the type wanted, or "unknown". Kotlin's
+    /// `TypeActualsUnavailable`.
+    CouldNotInfer(String, String, String),
     /// What may bubble, in a function whose return type doesn't say it
     /// may. Kotlin's `ExpectedNoBubble`.
     ExpectedNoBubble,
@@ -295,14 +342,42 @@ pub enum Message {
     /// Information: `x is T` or `x as T` where `x` is a `T` already: `T`,
     /// and `x`'s type. Kotlin's `UnnecessaryRttiCheck`.
     UnnecessaryRttiCheck(String, String),
-    /// Ours: a `@fun` interface's value where another `@fun` interface is
-    /// wanted, whose function type it would fit, as named function types
-    /// are nominal: its type, the type wanted, and a function literal
-    /// that adapts it.
+    /// Ours: a `@fun` interface's value where another `@fun` interface,
+    /// or the same one with other type arguments, is wanted, whose
+    /// function type it would fit, as named function types are nominal
+    /// and invariant: its type, the type wanted, and the call of the
+    /// wanted interface's name that converts it, as `Check(p)`.
     FunNotOther(String, String, String),
-    /// Ours: a function literal that initializes a `let` without a
-    /// declared type, so nothing gives it its interface: the `let`'s name.
-    UntypedFunLiteral(String),
+    /// Ours: `new` of a `@fun` interface, which converts nothing: Kotlin's
+    /// "Cannot instantiate abstract type", with the call of its name that
+    /// converts the arguments instead, as `Check(p)`.
+    FunNew(String, String),
+    /// Ours: a class or interface that extends a `@fun` interface, which
+    /// hosts' function types can't express: `Class` or `Interface`, its
+    /// name, and the `@fun` interface's.
+    FunSupertype(&'static str, String, String),
+    /// Ours: a function literal, or a reference to a declared function or
+    /// method, that initializes a `let` without a declared type, so
+    /// nothing gives it its interface: the `let`'s name, and `literal` or
+    /// `reference`.
+    UntypedFunLiteral(String, &'static str),
+    /// Ours: a function literal or reference where no `@fun` interface is
+    /// wanted (F5 `target-typed-values`): "A function literal" or the
+    /// reference as written, and the type wanted instead, if one is.
+    FunUnwanted(String, Option<String>),
+    /// Ours: a generic function literal, `fn<T>(…) { … }`, anywhere but
+    /// as an untyped `let`'s value, where it declares a generic function
+    /// (F6 `literals-in-lets`): no function value is generic.
+    FunGenericLiteral,
+    /// Ours: a reference to a generic function as a value whose type
+    /// parameter the `@fun` interface wanted doesn't solve (F5
+    /// `target-typed-values`): the interface, the reference as written,
+    /// and the type parameter.
+    FunRefUnsolved(String, String, String),
+    /// Ours: a bare function type, as `fn (Int): Boolean`, which isn't a
+    /// type, as function types are named (`@fun` interfaces): the type as
+    /// written.
+    BareFnType(String),
     /// Ours: a `@fun` interface that breaks Kotlin Temper's documented
     /// rules for one: the interface, and how.
     FunInterfaceRule(String, FunRule),
@@ -312,6 +387,17 @@ pub enum Message {
     /// Ours: a `@data` declaration that breaks a rule of `@data`'s: its
     /// name, and the rule.
     DataRule(String, DataRule),
+    /// Ours: a member of a `@fun` interface's value other than `apply`,
+    /// which hosts' functions don't share (F2 `only-apply`): the type
+    /// and the member.
+    FunMember(String, String),
+    /// Ours: `p.apply` not called, which is `p` itself (F2
+    /// `only-apply`): `p` as written.
+    FunApplyUncalled(String),
+    /// Ours: an operator on a `@fun` interface's value, which hosts'
+    /// functions don't share (F2 `only-apply`): the type and the
+    /// operator.
+    FunOperator(String, String),
     /// A user's `@connected` class's method with a default argument,
     /// which host code can't share: the method's name.
     ConnectedMethodDefaults(String),
@@ -377,6 +463,18 @@ pub enum FunRule {
     NoApply,
     /// `@json`, which adds members.
     Json,
+    /// `@fun` on a class, not an interface.
+    NotInterface,
+    /// Ours: an optional parameter of `apply`, which hosts' function
+    /// types can't have: its name.
+    Optional(String),
+    /// Ours: a body on `apply`, which is abstract, as a host's function
+    /// type has no default.
+    Body,
+    /// Ours: `apply`'s signature names the interface itself, which hosts'
+    /// type aliases can't: the other `@fun` interface it does so through,
+    /// if one.
+    Recursive(Option<String>),
 }
 
 /// A rule of `@data`'s that a declaration breaks ([`Message::DataRule`]).
@@ -419,8 +517,10 @@ impl Message {
             Message::CannotAssign(..)
                 | Message::BareNever
                 | Message::VoidTypeNotValue
+                | Message::BareFnType(..)
                 | Message::ExportNeedsNonExported(..)
                 | Message::ExpectedSubType(..)
+                | Message::NullHere(..)
                 | Message::ExpectedValueOfType(..)
                 | Message::IncompatibleSignature(..)
                 | Message::IncompatibleVisibility(..)
@@ -449,6 +549,7 @@ impl Message {
             Message::OfDeclarationInitializer => {
                 "Initializer not allowed on `of` declaration".into()
             }
+            Message::Redeclared(n) => format!("{n} is already declared in this module"),
             Message::DeclaredAfterUse(n) => {
                 format!("{n} is declared after a use that it would shadow")
             }
@@ -459,6 +560,11 @@ impl Message {
             Message::MultipleRenames => "Extra rename not allowed".into(),
             Message::WildcardWithoutImport => "Wildcard destructure allowed only for import".into(),
             Message::ImportFailed(path) => format!("Import of {path} failed"),
+            Message::ImportThroughLink(path) => format!(
+                "Import of {path} failed: it goes through a symbolic link, which Temper \
+                 doesn't follow; put the library in the work root as a directory, such as \
+                 a Git submodule"
+            ),
             Message::NotExported(module, name, similar) => match similar {
                 Some(similar) => {
                     format!("{module} does not export symbol {name}; did you mean {similar}?")
@@ -605,18 +711,45 @@ impl Message {
             Message::ExpectedSubType(expected, got) => {
                 format!("Expected subtype of {expected}, but got {got}")
             }
+            Message::NullHere(name, wanted) => {
+                let wanted = with_article(wanted);
+                match name {
+                    Some(name) => format!("{name} is null here, but {wanted} is wanted"),
+                    None => format!("null where {wanted} is wanted"),
+                }
+            }
             Message::ExpectedValueOfType(expected, got) => {
                 format!("Expected value of type {expected} not {got}")
             }
             Message::VoidAsValue => "Void expressions cannot be used as values".into(),
             Message::VoidTypeNotValue => "Void is only what a function returns, \
-                 as f(): Void or fn (): Void; it is never a value's type"
+                 as f(): Void; it is never a value's type"
                 .into(),
             Message::BareNever => {
                 "Never needs the type it stands for, as Never<Int> or Never<Void>".into()
             }
+            Message::VarianceGone(marker) => {
+                format!("Type parameter variance is gone; remove @{marker}")
+            }
             Message::ArityMismatch(n) => format!("Wrong number of arguments.  Expected {n}"),
+            Message::TypeArityMismatch(name, params, here) => {
+                let takes = match params.len() {
+                    0 => format!("{name} takes no type arguments"),
+                    1 => format!("{name} takes 1 type argument, as {name}<{}>", params[0]),
+                    n => format!(
+                        "{name} takes {n} type arguments, as {name}<{}>",
+                        params.join(", ")
+                    ),
+                };
+                match here {
+                    Some(here) => format!("{takes}; here, {here}"),
+                    None => takes,
+                }
+            }
             Message::NoMember(key, t) => format!("No member {key} in {t}"),
+            Message::MapWalkOfBuilder(key, t) => {
+                format!("No member {key} in {t}; walk `toList()` or `toMap()` instead")
+            }
             Message::NotPubliclyAccessible(key, class) => {
                 format!("Member {key} defined in {class} not publicly accessible")
             }
@@ -631,12 +764,37 @@ impl Message {
             Message::SignatureMismatch(sig, expected, got) => format!(
                 "Actual arguments do not match signature: {sig} expected {expected}, but got {got}"
             ),
+            Message::NoOperatorFor(op, types) => {
+                format!(
+                    "Operator `{op}` cannot be applied to {}",
+                    types.join(" and ")
+                )
+            }
+            Message::NotWorkedOut(what, false) => {
+                format!("Temper couldn't work out the type of {what}")
+            }
+            Message::NotWorkedOut(what, true) => {
+                format!("Temper couldn't work out what to call for {what}")
+            }
             Message::NoSuchOperator(ty, op, method) => format!(
                 "{ty} does not support infix `{op}`; give it a method marked `@operator(\"{method}\")`"
+            ),
+            Message::NoReferenceIdentity(Some(ty), op, instead) => format!(
+                "{ty} does not support `{op}`, which compares references; \
+                 use `{instead}` to compare values"
+            ),
+            Message::NoReferenceIdentity(None, op, instead) => format!(
+                "Temper has no `{op}` for comparing references; use `{instead}` to compare values"
             ),
             Message::TypeFormalBound(formal, actual, bound) => format!(
                 "Type formal <{formal}> cannot bind to {actual} which does not fit upper bounds [{bound}]"
             ),
+            Message::JoinedApart(formal, a, b) => format!(
+                "{formal} is bound to both {a} and {b}, which can't be told apart once joined; give {formal} explicitly"
+            ),
+            Message::CouldNotInfer(sig, given, context) => {
+                format!("Could not infer type actuals for {sig} given {given} in context {context}")
+            }
             Message::NoCalleeMatches(inputs, among) => {
                 format!("No callee matches inputs [{inputs}] among [{among}]")
             }
@@ -671,14 +829,14 @@ impl Message {
             Message::UnnecessaryRttiCheck(to, from) => format!(
                 "Unnecessary type check to {to} from expression with type {from} which is a subtype"
             ),
-            Message::FunNotOther(from, to, adapter) => format!(
-                "{} {from} isn't {} {to}; to adapt it, wrap it: `{adapter}`",
+            Message::FunNotOther(from, to, conversion) => format!(
+                "{} {from} isn't {} {to}; to convert it, write `{conversion}`",
                 article(from, true),
                 article(to, false)
             ),
-            Message::UntypedFunLiteral(name) => format!(
-                "{name} needs a declared type, such as a @fun interface, since a function \
-                 literal takes its type from the type wanted"
+            Message::FunNew(name, conversion) => format!(
+                "Cannot instantiate abstract type {name}; to convert a function to it, write \
+                 `{conversion}`"
             ),
             Message::DataNotClass => "@data applies only to classes".into(),
             Message::DataRule(name, rule) => match rule {
@@ -707,6 +865,31 @@ impl Message {
                      and statics, not {m}"
                 ),
             },
+            Message::FunSupertype(kind, name, fun) => {
+                format!("{kind} {name} may not extend @fun interface {fun}, a function type")
+            }
+            Message::UntypedFunLiteral(name, what) => format!(
+                "{name} needs a declared @fun interface type, since a function {what} has no \
+                 type of its own"
+            ),
+            Message::FunGenericLiteral => {
+                "A generic function literal can't be a value; give apply's types instead"
+                    .to_string()
+            }
+            Message::FunUnwanted(what, wanted) => match wanted {
+                Some(wanted) => format!("{what} needs a @fun interface type here, not {wanted}"),
+                None => format!(
+                    "{what} needs a @fun interface type here: give it one, as in `let p: \
+                     Predicate<Int> = …`"
+                ),
+            },
+            Message::FunRefUnsolved(wanted, name, param) => format!(
+                "{wanted} doesn't determine {name}'s type parameter {param}; give its type \
+                 arguments, as `{name}<…>`"
+            ),
+            Message::BareFnType(written) => {
+                format!("`{written}` isn't a type; use a @fun interface")
+            }
             Message::FunInterfaceRule(name, rule) => match rule {
                 FunRule::Supertype(t) => {
                     format!("@fun interface {name} may extend only AnyValue, not {t}")
@@ -718,7 +901,35 @@ impl Message {
                 FunRule::Json => {
                     format!("@fun interface {name} may not be @json, which adds members")
                 }
+                FunRule::NotInterface => {
+                    format!("@fun may mark only an interface, not class {name}")
+                }
+                FunRule::Optional(param) => {
+                    format!(
+                        "@fun interface {name}'s apply may not have an optional parameter, {param}"
+                    )
+                }
+                FunRule::Body => {
+                    format!("@fun interface {name}'s apply is abstract, so it can't have a body")
+                }
+                FunRule::Recursive(via) => {
+                    let through = via
+                        .as_ref()
+                        .map_or(String::new(), |v| format!(" through {v}"));
+                    format!("@fun interface {name}'s signature may not name {name} itself{through}")
+                }
             },
+            Message::FunMember(t, member) => {
+                format!("{t} is a @fun interface, whose only member is apply, not {member}")
+            }
+            Message::FunApplyUncalled(p) => {
+                format!(
+                    "{p}.apply is only called, as {p}.apply(…); for the function itself, use `{p}`"
+                )
+            }
+            Message::FunOperator(t, op) => {
+                format!("{t} is a @fun interface, whose values don't support infix `{op}`")
+            }
             Message::ConnectedMethodDefaults(name) => format!(
                 "Method {name} of a connected class can't have default arguments, since host \
                  code implements it directly"
@@ -753,6 +964,16 @@ fn article(name: &str, capital: bool) -> &'static str {
         (true, false) => "an",
         (false, true) => "A",
         (false, false) => "a",
+    }
+}
+
+/// A type's name after "a" or "an" ([`article`]), unless it reads with
+/// its own already, as a function type does: "a function of Int32
+/// returning Boolean".
+fn with_article(name: &str) -> String {
+    match name.starts_with("a ") || name.starts_with("an ") {
+        true => name.to_string(),
+        false => format!("{} {name}", article(name, false)),
     }
 }
 
@@ -795,6 +1016,10 @@ pub struct Library {
     /// Temper checkout's `lib/std` or a copy of the built-in std
     /// ([`crate::project::load_library`]): [`Library::std_root`].
     pub std_dir: Option<String>,
+    /// Directories that imports name but that weren't loaded because
+    /// they're reached through a symbolic link
+    /// ([`crate::project::load_imports`]).
+    pub linked_imports: Vec<String>,
     /// A module, by its directory, whose relative imports resolve from
     /// another directory: the REPL's inputs', from the current one.
     pub relative_from: Option<(String, String)>,
@@ -818,6 +1043,72 @@ pub struct Library {
     pub doc_comments: std::collections::HashMap<NodeId, Vec<crate::docs::Rem>>,
     next_base: u32,
     next_origin: u32,
+    /// Each file, by its path, and each module, by its directory, as
+    /// [`Library::add_file`] adds them, so finding one doesn't scan.
+    file_ids: std::collections::HashMap<String, FileId>,
+    module_ids: std::collections::HashMap<String, ModuleId>,
+}
+
+/// A source file parsed, ready for [`Library::add_parsed`], so a caller
+/// can look at what it imports ([`ParsedFile::imports`]) before choosing
+/// the library to add it to.
+pub struct ParsedFile {
+    parsed: Parsed,
+    /// Its syntax tree, unless [`ParsedFile::free_tree`] freed it.
+    ast: Option<ast::Ast>,
+}
+
+impl ParsedFile {
+    pub fn parse(source: &str, kind: SourceKind) -> ParsedFile {
+        let parsed = parse(source, kind);
+        let ast = Some(build_module(&parsed, Genre::Library));
+        ParsedFile { parsed, ast }
+    }
+
+    /// The paths its `import("…")` calls name, as written, as
+    /// [`Library::import_dirs`] finds them once it's added; none once its
+    /// tree is freed.
+    pub fn imports(&self) -> Vec<&str> {
+        let Some(ast) = &self.ast else {
+            return Vec::new();
+        };
+        let tree = ast.tree();
+        let named = |n: NodeId| ast.name(n).map(|n| ast.names().get(n));
+        (0..tree.len() as u32)
+            .map(NodeId)
+            .filter(|&n| tree.kind(n) == NodeKind::Call)
+            .filter_map(|n| import_path(tree.children(n), named, |v| ast.value(v)))
+            .collect()
+    }
+
+    /// Frees its syntax tree, which [`Library::add_parsed`] then builds
+    /// again, to hold it in less memory while others are parsed.
+    pub fn free_tree(&mut self) {
+        self.ast = None;
+    }
+}
+
+/// The path an `import("…")` call names, given its children.
+fn import_path<'a>(
+    children: &[NodeId],
+    named: impl Fn(NodeId) -> Option<&'a str>,
+    value: impl Fn(NodeId) -> Option<&'a Value>,
+) -> Option<&'a str> {
+    match *children {
+        [callee, arg] if named(callee) == Some("import") => match value(arg) {
+            Some(Value::String(path)) => Some(path),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// The directory of a module that holds a file, by the file's path.
+pub fn module_dir(path: &str) -> String {
+    normalize(
+        path.rsplit_once('/')
+            .map_or(".", |(dir, _)| if dir.is_empty() { "/" } else { dir }),
+    )
 }
 
 impl Library {
@@ -827,25 +1118,29 @@ impl Library {
 
     /// Parses a file and appends its tree, in the module for its directory.
     pub fn add_file(&mut self, path: &str, source: &str, kind: SourceKind) -> FileId {
-        let dir = normalize(
-            path.rsplit_once('/')
-                .map_or(".", |(dir, _)| if dir.is_empty() { "/" } else { dir }),
-        );
-        let module = match self.modules.iter().position(|m| m.dir == dir) {
-            Some(i) => ModuleId(i as u32),
+        self.add_parsed(path, ParsedFile::parse(source, kind))
+    }
+
+    /// Appends a file's tree, parsed already ([`Library::add_file`]).
+    pub fn add_parsed(&mut self, path: &str, file: ParsedFile) -> FileId {
+        let ParsedFile { parsed, ast } = file;
+        let ast = ast.unwrap_or_else(|| build_module(&parsed, Genre::Library));
+        let dir = module_dir(path);
+        let module = match self.module_ids.get(&dir) {
+            Some(&id) => id,
             None => {
+                let id = ModuleId(self.modules.len() as u32);
+                self.module_ids.insert(dir.clone(), id);
                 self.modules.push(Module {
                     dir,
                     files: Vec::new(),
                 });
-                ModuleId(self.modules.len() as u32 - 1)
+                id
             }
         };
         self.modules[module.0 as usize]
             .files
             .push(FileId(self.files.len() as u32));
-        let parsed = parse(source, kind);
-        let ast = build_module(&parsed, Genre::Library);
         let base = self.next_base;
         let origin_base = self.next_origin;
         // Library-wide names for the file's.
@@ -923,9 +1218,11 @@ impl Library {
             root = self.add(NodeKind::Block, self.tree.span(root), 0, &[root], root);
         }
         // One past the end, so an empty span at a file's end is still its.
-        self.next_base = base + source.len() as u32 + 1;
+        self.next_base = base + parsed.source().len() as u32 + 1;
         self.next_origin = origin_base + parsed.tree().len() as u32;
         let core = self.is_core_file(path, parsed.source());
+        let id = FileId(self.files.len() as u32);
+        self.file_ids.entry(path.to_string()).or_insert(id);
         self.files.push(File {
             path: path.to_string(),
             module,
@@ -935,7 +1232,7 @@ impl Library {
             root,
             core,
         });
-        FileId(self.files.len() as u32 - 1)
+        id
     }
 
     /// Parses Temper source that the compiler generated, as `@json`'s
@@ -975,6 +1272,16 @@ impl Library {
     /// of [`Library::libraries`], as `other-lib/sub` or `other-lib`, under
     /// its root. `None` for others.
     pub fn import_dir(&self, from: ModuleId, path: &str) -> Option<String> {
+        let dir = &self.modules[from.0 as usize].dir;
+        let dir = match &self.relative_from {
+            Some((module, base)) if module == dir => base,
+            _ => dir,
+        };
+        self.import_dir_in(dir, path)
+    }
+
+    /// [`Library::import_dir`] from a module's directory, `dir`.
+    pub fn import_dir_in(&self, dir: &str, path: &str) -> Option<String> {
         if let Some(rest) = path.strip_prefix("std/") {
             return Some(normalize(&format!("{}/{rest}", self.std_root())));
         }
@@ -985,11 +1292,6 @@ impl Library {
             let (_, root) = self.libraries.iter().find(|(name, _)| name == first)?;
             return Some(normalize(&format!("{root}/{rest}")));
         }
-        let dir = &self.modules[from.0 as usize].dir;
-        let dir = match &self.relative_from {
-            Some((module, base)) if module == dir => base,
-            _ => dir,
-        };
         Some(normalize(&format!("{dir}/{path}")))
     }
 
@@ -1089,67 +1391,60 @@ impl Library {
 
     /// The module for a directory, if it's loaded.
     pub fn module_at(&self, dir: &str) -> Option<ModuleId> {
-        self.modules
-            .iter()
-            .position(|m| m.dir == dir)
-            .map(|i| ModuleId(i as u32))
+        self.module_ids.get(dir).copied()
+    }
+
+    /// The file with a path, if it's loaded: the first, if added twice.
+    pub fn file_at(&self, path: &str) -> Option<FileId> {
+        self.file_ids.get(path).copied()
     }
 
     /// The directories that `import("…")` calls name ([`Library::import_dir`])
     /// and that aren't loaded yet, for a driver to load before settling.
-    /// A file with a `test(name, body)` call imports `std/testing`, one
-    /// with a regex literal, `std/regex`, and one with `@json`,
-    /// `std/json`, as Kotlin's.
     pub fn missing_imports(&self) -> Vec<String> {
         let mut missing = Vec::new();
-        for i in 0..self.tree.len() as u32 {
+        for (_, dir) in self.import_dirs(0..self.tree.len() as u32) {
+            if self.module_at(&dir).is_none() && !missing.contains(&dir) {
+                missing.push(dir);
+            }
+        }
+        missing
+    }
+
+    /// The directories that the `import("…")` calls among `nodes` name,
+    /// each with the file it's in, in the order of the nodes, before
+    /// they settle. A file with a `test(name, body)` call imports
+    /// `std/testing`, one with a regex literal, `std/regex`, and one with
+    /// `@json`, `std/json`, as Kotlin's.
+    pub fn import_dirs(&self, nodes: std::ops::Range<u32>) -> Vec<(FileId, String)> {
+        let mut dirs = Vec::new();
+        for i in nodes {
             let node = NodeId(i);
             if self.tree.kind(node) != NodeKind::Call {
                 continue;
             }
-            let path = match *self.tree.children(node) {
-                [callee, arg]
-                    if self
-                        .name(callee)
-                        .is_some_and(|n| self.names.get(n) == "import") =>
-                {
-                    match self.value(arg) {
-                        Some(Value::String(path)) => path,
-                        _ => continue,
+            let named = |n: NodeId| self.name(n).map(|n| self.names.get(n));
+            let children = self.tree.children(node);
+            let path = match import_path(children, named, |v| self.value(v)) {
+                Some(path) => path,
+                None => match *children {
+                    [callee, _, _] if named(callee) == Some("test") => "std/testing",
+                    [callee, _, _] if named(callee) == Some("rgx") => "std/regex",
+                    [callee, decorator, _]
+                        if named(callee) == Some("@") && named(decorator) == Some("json") =>
+                    {
+                        "std/json"
                     }
-                }
-                [callee, _, _]
-                    if self
-                        .name(callee)
-                        .is_some_and(|n| self.names.get(n) == "test") =>
-                {
-                    "std/testing"
-                }
-                [callee, _, _]
-                    if self
-                        .name(callee)
-                        .is_some_and(|n| self.names.get(n) == "rgx") =>
-                {
-                    "std/regex"
-                }
-                [callee, decorator, _]
-                    if self.name(callee).is_some_and(|n| self.names.get(n) == "@")
-                        && self
-                            .name(decorator)
-                            .is_some_and(|n| self.names.get(n) == "json") =>
-                {
-                    "std/json"
-                }
-                _ => continue,
+                    _ => continue,
+                },
             };
-            let module = self.files[self.locate(self.tree.span(node).start).0.0 as usize].module;
+            let file = self.locate(self.tree.span(node).start).0;
+            let module = self.files[file.0 as usize].module;
             if let Some(dir) = self.import_dir(module, path) {
-                if self.module_at(&dir).is_none() && !missing.contains(&dir) {
-                    missing.push(dir);
-                }
+                dirs.push((file, dir));
             }
         }
-        missing
+        dirs
     }
 
     /// The source text a span covers.

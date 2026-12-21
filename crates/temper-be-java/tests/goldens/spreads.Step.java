@@ -1,5 +1,7 @@
 package spreads;
 
+import temper.core.Nullable;
+
 final class Step {
     public final int n;
     public final String tag;
@@ -35,7 +37,7 @@ final class Step {
             return this;
         }
 
-        String tag;
+        @Nullable String tag;
 
         public Builder tag(String tag) {
             this.tag = tag;

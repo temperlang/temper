@@ -256,11 +256,11 @@ impl Settle {
         }
         args.extend(given.flatten());
         self.set_children(call, &args);
-        if decl.is_none() {
-            if let Some(b) = self.scopes.resolved(old) {
-                for &used in &uses {
-                    self.scopes.resolve(used, b);
-                }
+        if decl.is_none()
+            && let Some(b) = self.scopes.resolved(old)
+        {
+            for &used in &uses {
+                self.scopes.resolve(used, b);
             }
         }
         let temporaries = match (self.place_literal(call, class_name, class), decl) {
@@ -347,10 +347,11 @@ impl Settle {
         // here by name.
         let symbol = (found.iter().find(|&&(_, c)| c == decl).map(|&(b, _)| b))
             .or_else(|| self.scopes.resolved(class_parts(&self.lib.tree, decl).0));
-        if !is_interface && self.takes_names(decl, names) {
-            if let Some(symbol) = symbol {
-                return Ok((symbol, decl));
-            }
+        if !is_interface
+            && self.takes_names(decl, names)
+            && let Some(symbol) = symbol
+        {
+            return Ok((symbol, decl));
         }
         let fits: Vec<(SymbolId, NodeId)> = match is_interface {
             true => (found.iter().copied())

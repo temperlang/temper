@@ -164,7 +164,6 @@ use Spacing::{After, AsWritten, Spaced, Tight};
 operators! {
     Root = op(i32::MIN, "", Prefix).arity(0, MANY),
     SemiSemiSemi = op(-6, ";;;", Separator).right(),
-    SemiSemi = op(-5, ";;", Separator).right(),
     Arrow = op(-5, "=>", Separator).right().spacing(Spaced),
     Semi = op(-4, ";", Separator).right().spacing(After),
     // Only for markers like `mixin("name"):` between statements.
@@ -592,7 +591,7 @@ mod tests {
                 .starts_with(|c: char| c.is_ascii_alphabetic())
         };
         let template = |op: Operator| match op {
-            O::SemiSemiSemi | O::SemiSemi => "x«OP»{ a: 1 }\nf();\n",
+            O::SemiSemiSemi => "x«OP»{ a: 1 }\nf();\n",
             O::Arrow => "f { x«OP»x };\n",
             O::Semi => "a«OP»b;\n",
             O::SelectivePostColon => "mixin(\"a\")«OP\ng();\n",

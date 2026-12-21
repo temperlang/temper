@@ -3,6 +3,7 @@ package copies;
 import modules.state.Both;
 import modules.state.Spot;
 import modules.state.Tag;
+import temper.core.Nullable;
 
 /**
  * Host code using the generated {@code modules} package's {@code @data}
@@ -11,7 +12,7 @@ import modules.state.Tag;
  * form (provisional, till host-facing names settle), which leave the
  * originals as they were. A nullable property copies its null, a
  * defaulted one its value, and a generic class's builder infers its type
- * argument, whose properties may hold null too. Its member {@code with}
+ * argument, here nullable, so its properties may hold null too. Its member {@code with}
  * is {@code with_}: {@code with} is restricted only in
  * {@code module-info.java}, but the escape is harmless.
  */
@@ -40,8 +41,8 @@ public final class Copies {
                 + renamed.getName() + " " + renamed.getSize() + " "
                 + fresh.getName() + " " + fresh.getSize() + " " + unnamed.with_(1));
 
-        Both<String> both = new Both<>(null, "b");
-        Both<String> changed = Both.Builder.from(both).second("c").build();
+        Both<@Nullable String> both = new Both<@Nullable String>(null, "b");
+        Both<@Nullable String> changed = Both.Builder.from(both).second("c").build();
         System.out.println("both " + changed.getFirst() + " " + changed.getSecond());
     }
 }

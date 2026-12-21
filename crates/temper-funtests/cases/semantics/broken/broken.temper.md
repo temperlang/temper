@@ -8,12 +8,8 @@ backends, anyway.
 
 ```text
 @meta:arg allowedErrors = setOf(
-@meta:arg     "BecauseNameUndeclared",
-@meta:arg     "BecauseTypeInfoMissing",
-@meta:arg     MessageTemplate.ExpectedFunctionType.name,
-@meta:arg     MessageTemplate.IllegalAssignment.name,
-@meta:arg     MessageTemplate.SignatureInputMismatch.name,
-@meta:arg     MessageTemplate.CannotTranslate.name,
+@meta:arg     "CannotAssign",
+@meta:arg     "UndeclaredName",
 @meta:arg ),
 @meta:arg expectRunFailure = true,
 ```

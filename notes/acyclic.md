@@ -1,5 +1,9 @@
 # No reference cycles
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [rewrite plan](README.md). A design sketch, not yet agreed
 with the Temper team; Kotlin Temper has always planned this but hasn't
 worked it out or built it.

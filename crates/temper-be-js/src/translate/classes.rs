@@ -49,8 +49,12 @@ impl Translator<'_> {
         let (Node::Class { decl, .. } | Node::Interface { decl, .. }) = p.nodes.get(item) else {
             return Ok(());
         };
-        // A `@fun` interface is only its function type.
+        // A `@fun` interface is a JSDoc `@callback`: its values are plain
+        // functions.
         if p.decls.get(decl).facts.contains(temper_tmpl::Facts::FUN) {
+            if done.insert(decl) {
+                body.push(self.callback(decl)?);
+            }
             return Ok(());
         }
         if !done.insert(decl) {
@@ -63,10 +67,10 @@ impl Translator<'_> {
         }
         for &t in p.decls.supers(decl) {
             let up = nominal_decl(p, t).and_then(|up| self.class_nodes.get(&up).copied());
-            if let Some(node) = up {
-                if self.home_is_here(node) {
-                    self.class_after_supers(node, done, body)?;
-                }
+            if let Some(node) = up
+                && self.home_is_here(node)
+            {
+                self.class_after_supers(node, done, body)?;
             }
         }
         if temper_tmpl::host::uses_host(p, decl, super::NAMES) {
@@ -77,6 +81,33 @@ impl Translator<'_> {
             body.push(class?);
         }
         Ok(())
+    }
+
+    /// A `@fun` interface's `@callback`, named and typed as its `apply`
+    /// has its parameters, with its type parameters.
+    fn callback(&mut self, decl: DeclId) -> R<Stmt> {
+        let p = self.p;
+        let Some(apply) = temper_tmpl::analysis::fun_apply(p, decl) else {
+            return not_yet("a @fun interface without its apply");
+        };
+        let Some(s) = p.signature(apply) else {
+            return not_yet("a @fun interface's apply without a signature");
+        };
+        let names = temper_tmpl::analysis::param_names(p, apply);
+        let mut params = Vec::new();
+        for (name, &t) in names.into_iter().zip(s.params) {
+            params.push((name, self.ty(t)?));
+        }
+        let result = match s.result == temper_tmpl::TypeId::VOID {
+            true => None,
+            false => Some(self.ty(s.result)?),
+        };
+        Ok(Stmt::Callback {
+            name: self.name(decl),
+            templates: self.templates(decl)?,
+            params,
+            result,
+        })
     }
 
     fn home_is_here(&self, node: NodeId) -> bool {
@@ -325,12 +356,12 @@ impl Translator<'_> {
     fn forwarded(&self, class: DeclId) -> Vec<DeclId> {
         let p = self.p;
         let mut own: HashSet<String> = HashSet::new();
-        if let Some(&node) = self.class_nodes.get(&class) {
-            if let Node::Class { members, .. } = p.nodes.get(node) {
-                for &m in p.nodes.list(members) {
-                    if let Node::Field { decl } | Node::Method { decl, .. } = p.nodes.get(m) {
-                        own.insert(self.name(decl));
-                    }
+        if let Some(&node) = self.class_nodes.get(&class)
+            && let Node::Class { members, .. } = p.nodes.get(node)
+        {
+            for &m in p.nodes.list(members) {
+                if let Node::Field { decl } | Node::Method { decl, .. } = p.nodes.get(m) {
+                    own.insert(self.name(decl));
                 }
             }
         }
@@ -545,6 +576,9 @@ impl Translator<'_> {
                         span,
                         is_static: false,
                         name: storage.clone(),
+                        // Its getter maps its name.
+                        name_span: Span::UNKNOWN,
+                        source_name: String::new(),
                         ty: ty.clone(),
                         value: None,
                     });
@@ -637,10 +671,19 @@ impl Translator<'_> {
                     // A value TypeScript takes as any type, which nothing
                     // stores, since nothing makes an interface's instance.
                     let nothing = Expr::Cast("any".into(), Box::new(Expr::Undefined));
+                    // An inherited copy maps nothing, as its span; its
+                    // name maps where it's declared.
+                    let name_span = if inherited {
+                        Span::UNKNOWN
+                    } else {
+                        p.decls.get(decl).name_span
+                    };
                     fields.push(Member::Field {
                         span,
                         is_static: false,
                         name,
+                        name_span,
+                        source_name: p.name(decl).to_string(),
                         ty,
                         value: Some(nothing),
                     });

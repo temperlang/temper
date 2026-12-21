@@ -40,6 +40,7 @@ public static class MyersDiffGlobal
         return formatted;
     }
 
+    /// <param name="eq"><c>bool Equivalence&lt;T&gt;(T a, T b)</c></param>
     public static Patch<T> Diff<T>(IReadOnlyList<T> left, IReadOnlyList<T> right, Func<T, T, bool> eq)
     {
         int leftLength = left.Count;

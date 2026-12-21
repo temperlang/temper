@@ -14,7 +14,9 @@ the language server for:
 - errors, warnings, and hints (faded, such as an unnecessary type
   check) as you type, for the whole library around a file, unsaved
   edits included;
-- hover, with a name's type or signature and its doc comment;
+- hover, with a name's type or signature and its doc comment, and for
+  a `@fun` interface or a value of one, its shape, as `Predicate<Int32> =
+  (item: Int32): Boolean`;
 - go to definition, into the standard library too;
 - completion of names, members, and object literals' properties;
 - find references, rename, the outline, and signature help;

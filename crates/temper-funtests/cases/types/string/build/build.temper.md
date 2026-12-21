@@ -117,3 +117,54 @@ works.
 ```log
 Hi from inside.
 ```
+
+## Appending while computing what to append
+
+What a call appends is computed before it appends, so where computing it
+appends to the same builder, that comes first and isn't lost. A dynamic
+language backend that reads the built string before computing the
+argument, as JS's `b[0] += s` does, loses it.
+
+    let spaced(b: StringBuilder, s: String): String {
+      b.append(" ");
+      s
+    }
+
+    builder.clear();
+    builder.append("a");
+    builder.append(spaced(builder, "b"));
+    let cd = "cd";
+    builder.appendBetween(spaced(builder, cd), String.begin, cd.end);
+    console.log("[${builder.toString()}]");
+
+```log
+[a b cd]
+```
+
+The same through a property, as a class that joins what it's given.
+
+    class Joiner(public parts: StringBuilder) {
+      private var count: Int = 0;
+
+      private separated(s: String): String {
+        if (this.count > 0) {
+          this.parts.append(", ");
+        }
+        this.count = this.count + 1;
+        s
+      }
+
+      public add(s: String): Void {
+        this.parts.append(this.separated(s));
+      }
+    }
+
+    let joiner = new Joiner(new StringBuilder());
+    joiner.add("x");
+    joiner.add("y");
+    joiner.add("z");
+    console.log("[${joiner.parts.toString()}]");
+
+```log
+[x, y, z]
+```

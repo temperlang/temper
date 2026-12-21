@@ -5,6 +5,12 @@ namespace Build;
 
 public static class BuildGlobal
 {
+    internal static string Spaced(StringBuilder b, string s)
+    {
+        b.Append(' ');
+        return s;
+    }
+
     static BuildGlobal()
     {
         ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("Build");
@@ -68,5 +74,16 @@ public static class BuildGlobal
         StringBuilderOwner owner = new StringBuilderOwner(new StringBuilder());
         owner.Builder.Append("Hi from inside.");
         console.Log(owner.Builder.ToString());
+        builder.Clear();
+        builder.Append('a');
+        builder.Append(Spaced(builder, "b"));
+        string cd = "cd";
+        StringUtil.AppendBetween(builder, Spaced(builder, cd), 0, cd.Length);
+        console.Log("[" + builder.ToString() + "]");
+        Joiner joiner = new Joiner(new StringBuilder());
+        joiner.Add("x");
+        joiner.Add("y");
+        joiner.Add("z");
+        console.Log("[" + joiner.Parts.ToString() + "]");
     }
 }

@@ -6,6 +6,8 @@ explore Temper. Its commands and flags keep the names and short forms
 of Temper's earlier releases, so scripts written for those still work;
 what isn't available yet says so.
 
+<a id="command-table"></a>
+
 | Command | What it does |
 |---|---|
 | [`build`](#build) | Brings the libraries under the work root up to date, in every target language, under `temper.out/` (or elsewhere, with `-o DIR`) |
@@ -20,10 +22,12 @@ what isn't available yet says so.
 | [`watch`](#not-available-yet) | Like `build`, but keeps running, rebuilding (and testing, with `-t`) as files change; not available yet |
 | [`doc`](#not-available-yet) | Generates documentation for the libraries; not available yet |
 
+<!-- docs:end command-table -->
+
 > **Note:** what isn't available yet is listed in
 > [inconsistencies](../inconsistencies.md#i9-the-command-line).
 
-## Options
+## <a id="option-table"></a>Options
 
 Options have a long form and often a short one: `--workroot DIR` or
 `-w DIR`, and `--workroot=DIR` too. Every command takes `--help` (`-h`). These mean
@@ -41,6 +45,7 @@ the same wherever they're taken:
 | `--library NAME` | `test`, `run` | A library, by its dashed name (`foo-bar`) |
 | `--std DIR` | `build`, `test`, `run`, `repl`, `serve` | Read Temper's std library from DIR instead of the copy built in |
 | `--timeout S\|none` | `test`, `run` | Seconds each command a backend's tools start may take ([below](#what-tools-start)) |
+| `--timings` | `build`, `test`, `run` | At the end, print [how long each phase took](#timings) |
 
 Backends of Temper's earlier releases that aren't available yet
 (`cppv`, `data`, `java8`, and `mypyc`) [say so](#not-available-yet).
@@ -59,6 +64,21 @@ searching up from the current directory for:
 That's what Temper's earlier releases do too. (Their `--help` says
 "farthest" and "closest" the other way around, but their code searches
 as above.)
+
+### Symbolic links not followed
+
+`temper` doesn't follow symbolic links under a work root, whether to
+directories or to files. A symlink isn't scanned for libraries or
+sources, and an `import` whose path goes through one fails, saying so.
+
+This is an intentional choice: Temper tools operate on a work root, so
+users might reasonably assume that if they download a file-tree
+containing Temper code, that running `temper` isn't going to leak
+information about other files on their system, but symlinks can point
+to ancestor directories like `/etc/`.
+
+Git submodules are a fine way to allow co-building multiple libraries
+that live in different revision control repositories.
 
 ### Ignore files
 
@@ -81,7 +101,7 @@ holding a copy of a library.
 ## `build`
 
     temper build [-w DIR] [-ign FILE] [-b BACKEND]... [--no-connected] [-v] [--logformat text|json]
-    temper build [same] [-o DIR] [--std DIR]
+    temper build [same] [-o DIR] [--std DIR] [--timings]
 
 Writes `temper.out/BACKEND/LIBRARY/` for each library and backend,
 with each backend's runtime beside them as `temper-core`. Without `-b`,
@@ -110,7 +130,7 @@ written, failing where it runs, and the exit status is 1.
 ## `test`
 
     temper test -b BACKEND... [-w DIR] [-ign FILE] [--library NAME] [--no-connected] [--clean] [-v] [--logformat text|json]
-    temper test [-b BACKEND|interp]... [-w DIR | DIR] [same] [--fuel N|none] [--timeout S|none] [--std DIR]
+    temper test [-b BACKEND|interp]... [-w DIR | DIR] [same] [--fuel N|none] [--timeout S|none] [--std DIR] [--timings]
 
 Builds the libraries and runs their tests with each backend's own tools
 (Mocha, JUnit, `dotnet test`, `cargo test`, and so on), or on the
@@ -154,8 +174,9 @@ interpreter with `-b interp`. It prints the tests that failed, or with
   it uses, the packages configs list, or how it's compiled changes. A
   change of compiler or its settings (`CXX`, `CXXFLAGS`,
   `CMAKE_GENERATOR` and other CMake
-  variables, `DEVELOPER_DIR`, `JAVA_HOME`, ccache,
-  `TEMPER_STRICT_WARNINGS`) builds afresh. **`--clean`** builds everything afresh: it removes the
+  variables, `DEVELOPER_DIR`, `JAVA_HOME`, ccache, and the
+  [development switches](../contributing/README.md#development-switches)
+  for compilers' warnings and Java's null checks) builds afresh. **`--clean`** builds everything afresh: it removes the
   backend's build directories before writing any code (C++'s `.build` and
   `LIBRARY/build`, Rust's `target`, Java's `.build` and
   `LIBRARY/target/temper`, C#'s `bin` and `obj`), not generated files
@@ -166,7 +187,7 @@ interpreter with `-b interp`. It prints the tests that failed, or with
 ## `run`
 
     temper run --library NAME -b BACKEND [-w DIR] [--no-connected] [--clean] [-v] [--logformat text|json]
-    temper run [same] [-ign FILE] [-o DIR] [--timeout S|none] [--std DIR]
+    temper run [same] [-ign FILE] [-o DIR] [--timeout S|none] [--std DIR] [--timings]
 
 Builds the work root for the backend, then runs the library's top
 level with that language: Python imports its package, Node imports its
@@ -215,6 +236,12 @@ What `test -b` and `run -b` start (`lua`, `python3`, Node and Mocha,
 
 Python runs in UTF-8 mode (`PYTHONUTF8=1`), so what it logs reads the
 same on every system.
+
+`TEMPER_TIMEOUT`, `TEMPER_MEMORY_LIMIT`, and `TEMPER_CXX_JOBS` are
+the settings meant for users; the
+[development switches](../contributing/README.md#development-switches)
+are only for testing Temper itself, and may change or go away without
+notice.
 
 On Windows, a command that runs over is killed, but not what it
 started, and nothing dies with `temper` yet. A program run in its own
@@ -319,7 +346,8 @@ so a script can tell them from a failure:
 ## Diagnostics
 
 Each problem is reported as `path:line:column: level: message`, at one
-of three levels:
+of three levels (paths, here and in `fmt`'s lists and the build's
+messages, have `/` between their parts, on Windows too):
 
 - **error**: the code is wrong. The library doesn't build, its tests
   count as failed, and the command exits with 1.
@@ -353,7 +381,47 @@ text is kept; their `template` names are new (`UndeclaredName` where
 earlier releases say `BecauseNameUndeclared`). The tests' records are
 unchanged.
 
-## Exit codes
+## Timings
+
+With `--timings`, `build`, `test`, and `run` end by printing, to
+standard error, how long each phase of the compiler took, per library,
+in milliseconds. A library's phases are listed together, in the order
+they first ran, then its total; a phase that ran more than once is
+summed, saying how many runs. The settle loop's rounds, `expand` and
+`type`, also give their steps and the items they forced (a forced item
+waited on something that never came, as in a cycle). Times vary by
+machine and load. For a small library that imports std, its rows, among
+`configs` and `std`'s, on one machine:
+
+```text
+timings, in milliseconds:
+  a        load                  21.1
+  a        set up                 0.1
+  a        expand                 4.8  5302 steps, 0 forced
+  a        between rounds         1.4
+  a        type                  17.7  127 steps, 0 forced
+  a        check                 26.0
+  a        later checks           2.2
+  a        record types           1.6
+  a        assert messages        0.0
+  a        order                  0.3
+  a        autoescape             0.0
+  a        tmpl                   0.2
+  a        validate               0.1
+  a        interface js           0.1
+  a        translate js           0.4
+  a        total                 76.0
+```
+
+`configs` are the libraries' config files, settled and run together;
+`std` is std's own build, which libraries that import it share. Each
+module settles once, timed under the first library that loads it, so
+a library's rows include what it imports that no library before it
+did. The phases are the frontend's
+([internals](../internals/02-settle-loop.md)). It's for finding what's
+slow; the table's shape may change.
+
+## <a id="exit-code-table"></a>Exit codes
 
 | Code | Meaning |
 |---|---|

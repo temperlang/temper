@@ -13,11 +13,11 @@ modules' classes of functions are `RegexGlobal`. This module's own
 
 Imports name functions, a `let`, and a `var`, which an import copies
 when it runs, as the interpreter and Kotlin's backends read it, so
-later writes don't show here; an alias; a module's own declaration
-with an imported one's name; and an instance extension, which
-`n.doubled()` calls.
+later writes don't show here; an alias, which lets a module declare
+its own name as another module exports; and an instance extension,
+which `n.doubled()` calls.
 
-    let { twice as double, base, bump, calls, intDoubled } = import("./helpers");
+    let { twice as double, bump, calls, intDoubled } = import("./helpers");
     let { greet } = import("./helpers/deep");
     let { share } = import("./core");
     let { describe } = import("./machine");
@@ -55,6 +55,22 @@ calls 0
 
 ```log
 calls now 3
+```
+
+`helpers`' `@fun` interface `Rule` types a local here and its
+`applied`'s parameter there.
+
+    let { Rule, applied } = import("./helpers");
+
+    export let ruled(n: Int): Int {
+      let rule: Rule = fn (x: Int): Int { x + 3 };
+      applied(rule, n)
+    }
+
+    console.log("ruled ${ruled(4).toString()}");
+
+```log
+ruled 7
 ```
 
 `core`'s `Ratio` has an `@operator("==")` method, which `==` calls

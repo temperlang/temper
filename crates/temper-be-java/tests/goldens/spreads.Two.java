@@ -1,6 +1,8 @@
 package spreads;
 
-final class Two<T> {
+import temper.core.Nullable;
+
+final class Two<T extends @Nullable Object> {
     public final T first;
     public final T second;
 
@@ -17,12 +19,12 @@ final class Two<T> {
         return this.second;
     }
 
-    public static final class Builder<T> {
-        public static <T> Builder<T> from(Two<T> old) {
+    public static final class Builder<T extends @Nullable Object> {
+        public static <T extends @Nullable Object> Builder<T> from(Two<T> old) {
             return new Builder<T>().first(old.first).second(old.second);
         }
 
-        T first;
+        @Nullable T first;
         boolean first__set;
 
         public Builder<T> first(T first) {
@@ -31,7 +33,7 @@ final class Two<T> {
             return this;
         }
 
-        T second;
+        @Nullable T second;
         boolean second__set;
 
         public Builder<T> second(T second) {
@@ -40,6 +42,7 @@ final class Two<T> {
             return this;
         }
 
+        @SuppressWarnings("NullAway")
         public Two<T> build() {
             if (!first__set || !second__set) {
                 StringBuilder _message = new StringBuilder("Missing required fields:");
@@ -51,7 +54,7 @@ final class Two<T> {
                 }
                 throw new IllegalStateException(_message.toString());
             }
-            return new Two<>(first, second);
+            return new Two<T>(first, second);
         }
     }
 }

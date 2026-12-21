@@ -60,14 +60,14 @@ final class Theme {
             return new Builder().fg(old.fg).bg(old.bg).size(old.size).bold(old.bold).note(old.note);
         }
 
-        String fg;
+        @Nullable String fg;
 
         public Builder fg(String fg) {
             this.fg = fg;
             return this;
         }
 
-        String bg;
+        @Nullable String bg;
 
         public Builder bg(String bg) {
             this.bg = bg;

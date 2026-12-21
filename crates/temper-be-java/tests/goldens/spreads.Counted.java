@@ -1,5 +1,7 @@
 package spreads;
 
+import temper.core.Nullable;
+
 final class Counted {
     public final int n;
     public final String tag;
@@ -37,7 +39,7 @@ final class Counted {
             return this;
         }
 
-        String tag;
+        @Nullable String tag;
 
         public Builder tag(String tag) {
             this.tag = tag;

@@ -1,6 +1,8 @@
 package classes;
 
-final class Boxed<T> {
+import temper.core.Nullable;
+
+final class Boxed<T extends @Nullable Object> {
     public final T value;
     public final int tag;
 
@@ -29,8 +31,8 @@ final class Boxed<T> {
         return this.tag;
     }
 
-    public static final class Builder<T> {
-        T value;
+    public static final class Builder<T extends @Nullable Object> {
+        @Nullable T value;
         boolean value__set;
 
         public Builder<T> value(T value) {
@@ -48,6 +50,7 @@ final class Boxed<T> {
             return this;
         }
 
+        @SuppressWarnings("NullAway")
         public Boxed<T> build() {
             if (!value__set || !tag__set) {
                 StringBuilder _message = new StringBuilder("Missing required fields:");
@@ -59,7 +62,7 @@ final class Boxed<T> {
                 }
                 throw new IllegalStateException(_message.toString());
             }
-            return new Boxed<>(value, tag);
+            return new Boxed<T>(value, tag);
         }
     }
 }

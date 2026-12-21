@@ -129,10 +129,10 @@ impl Settle {
                 for statement in statements {
                     let lowered = self.lower_member(statement, 0, false);
                     // A member's docs, by the `Let` it becomes.
-                    if let Some(m) = lowered.filter(|&m| m != statement) {
-                        if let Some(rems) = self.lib.doc_comments.remove(&statement) {
-                            self.lib.doc_comments.insert(m, rems);
-                        }
+                    if let Some(m) = lowered.filter(|&m| m != statement)
+                        && let Some(rems) = self.lib.doc_comments.remove(&statement)
+                    {
+                        self.lib.doc_comments.insert(m, rems);
                     }
                     if let Some(m) = lowered.filter(|&m| self.is_static_accessor(m)) {
                         // Nothing reads `C.p` with a static `get p`, in
@@ -187,7 +187,15 @@ impl Settle {
                 children.push(eq);
             }
         }
-        let is_fun = self.fun_interfaces.remove(&call) && interface;
+        let is_fun = self.fun_interfaces.remove(&call);
+        if is_fun && !interface {
+            // A function type is a `@fun interface`, not a class.
+            let class = (self.lib.name(*name)).map_or("", |n| self.lib.names.get(n));
+            let message = Message::FunInterfaceRule(class.to_string(), FunRule::NotInterface);
+            self.lib
+                .report(Level::Error, message, self.lib.tree.span(*name));
+        }
+        let is_fun = is_fun && interface;
         let sealed = self.sealed.remove(&call) && interface;
         let json = self.json_decorated.remove(&call);
         let in_std = self.lib.in_std(self.lib.tree.span(call).start);
@@ -1066,10 +1074,10 @@ impl Settle {
             };
             self.resolve_name(name, outer, forced)?;
             let decl = self.scopes.resolved(name).and_then(|b| self.type_decl(b));
-            if let Some(decl) = decl.filter(|_| !forced) {
-                if !self.is_published(Fact::ClassScope(decl)) {
-                    return Err(Fact::ClassScope(decl));
-                }
+            if let Some(decl) = decl.filter(|_| !forced)
+                && !self.is_published(Fact::ClassScope(decl))
+            {
+                return Err(Fact::ClassScope(decl));
             }
         }
         if let Some(eq) = self.inherited_auto_eq(class) {
@@ -1192,6 +1200,18 @@ impl Settle {
                 if !is_interface(decl) {
                     let text = self.member_text(decl).to_string();
                     problems.push((Message::CannotExtendConcrete(text), tree.span(sup)));
+                } else if tree.data(decl) & CLASS_FUN != 0 && tree.data(class) & CLASS_FUN == 0 {
+                    // Hosts' function types have no subtypes; a `@fun`
+                    // interface's own supertypes are checked with its
+                    // rules (`Settle::check_fun_interface`).
+                    let kind = if is_interface(class) {
+                        "Interface"
+                    } else {
+                        "Class"
+                    };
+                    let (sub, fun) = (self.member_text(class), self.member_text(decl));
+                    let message = Message::FunSupertype(kind, sub.to_string(), fun.to_string());
+                    problems.push((message, tree.span(sup)));
                 }
                 // A sealed interface is extended only in its own module,
                 // as Kotlin's `checkSealedExtension` checks.
@@ -1706,7 +1726,9 @@ impl Settle {
     }
 
     /// `new I()` can't make an instance of an interface: its name becomes
-    /// an error.
+    /// an error. For a `@fun` interface's, `new Check(p)`, the error
+    /// suggests the call of its name that converts a function value to it,
+    /// `Check(p)` ([`Settle::fun_conversion_call`]), which it still does.
     pub(crate) fn check_new(
         &mut self,
         call: NodeId,
@@ -1741,13 +1763,112 @@ impl Settle {
                 return Ok(());
             }
         }
-        self.resolve_name(target, scope, forced)?;
-        let decl = self.scopes.resolved(target).and_then(|b| self.type_decl(b));
-        if let Some(decl) = decl.filter(|&d| self.lib.tree.data(d) & CLASS_INTERFACE != 0) {
-            let name = self.member_text(decl).to_string();
-            self.error(target, Message::CannotInstantiateAbstractType(name));
+        self.resolve_name(class, scope, forced)?;
+        // Core's `@fun` interfaces, as `Mapper`, are builtin types.
+        if let Some(name) = self.builtin_fun_interface(class) {
+            let message = self.fun_new_message(call, name.to_string());
+            self.error(target, message);
+            return Ok(());
         }
+        let decl = self.scopes.resolved(class).and_then(|b| self.type_decl(b));
+        let Some(decl) = decl.filter(|&d| self.lib.tree.data(d) & CLASS_INTERFACE != 0) else {
+            return Ok(());
+        };
+        let name = self.member_text(decl).to_string();
+        let message = match self.lib.tree.data(decl) & CLASS_FUN != 0 {
+            true => self.fun_new_message(call, name),
+            false => Message::CannotInstantiateAbstractType(name),
+        };
+        self.error(target, message);
         Ok(())
+    }
+
+    /// The error for `new Check(p)`, a `@fun` interface `name`'s, which
+    /// suggests its conversion, `Check(p)`.
+    fn fun_new_message(&self, call: NodeId, name: String) -> Message {
+        let tree = &self.lib.tree;
+        let text = |n: NodeId| self.lib.source_text(tree.span(n));
+        let args: Vec<&str> = tree.children(call)[2..].iter().map(|&a| text(a)).collect();
+        let conversion = format!("{}({})", text(tree.children(call)[1]), args.join(", "));
+        Message::FunNew(name, conversion)
+    }
+
+    /// The name of core's `@fun` interface that `name`, a resolved name,
+    /// names, as `Mapper`, if it names one
+    /// ([`crate::typing::is_core_fun_interface`]).
+    pub(crate) fn builtin_fun_interface(&self, name: NodeId) -> Option<&'static str> {
+        let i = self.scopes.type_builtin(&self.lib.tree, name)?;
+        let name = crate::builtins::TYPES[i as usize];
+        crate::typing::is_core_fun_interface(i).then_some(name)
+    }
+
+    /// `Check(p)`, a call of a `@fun` interface's name, maybe given type
+    /// arguments, as `Mapper<Int, Boolean>(f)`, a namespace's, or core's,
+    /// as `Predicate(p)`, converts `p` to it: the call becomes `new
+    /// Check(p)`, which typing, the
+    /// interpreter, and tmpl take as that conversion, as Go converts with
+    /// `T(x)` and Kotlin a lambda with `Check { … }`. `new` written out is
+    /// an error ([`Settle::check_new`]). Whether it was one.
+    pub(crate) fn fun_conversion_call(
+        &mut self,
+        call: NodeId,
+        scope: ScopeId,
+        forced: bool,
+    ) -> Result<bool, Fact> {
+        let callee = self.lib.tree.children(call)[0];
+        self.namespace_member(callee, scope, forced)?;
+        let tree = &self.lib.tree;
+        let head = match *tree.children(callee) {
+            _ if tree.kind(callee) == NodeKind::RightName => callee,
+            [angle, head, ..]
+                if tree.kind(callee) == NodeKind::Call
+                    && self.lib.value(angle) == Some(&Value::Builtin(SyntaxBuiltin::Angle)) =>
+            {
+                self.namespace_member(head, scope, forced)?;
+                head
+            }
+            _ => return Ok(false),
+        };
+        if self.lib.tree.kind(head) != NodeKind::RightName || self.is_temporary(head) {
+            return Ok(false);
+        }
+        self.resolve_name(head, scope, forced)?;
+        let decl = self.scopes.resolved(head).and_then(|b| self.type_decl(b));
+        let fun = CLASS_INTERFACE | CLASS_FUN;
+        let declared = decl.is_some_and(|d| self.lib.tree.data(d) & fun == fun);
+        if !declared && self.builtin_fun_interface(head).is_none() {
+            return Ok(false);
+        }
+        let start = self.lib.tree.span(call).start;
+        let new = self.scopes.hidden(Builtin::Function(Function::New));
+        let new = self.builtin_name(new, Span { start, end: start }, call);
+        // `Mapper<A, B>(f)` is parsed as a call with type arguments, which
+        // `new` takes on its type, `new Mapper<A, B>(f)`.
+        let (mut types, mut args) = (Vec::new(), Vec::new());
+        let mut rest = self.lib.tree.children(call)[1..].iter().copied();
+        while let Some(arg) = rest.next() {
+            match self.lib.symbol(arg) {
+                Some(key) if self.lib.names.get(key) == "typeArg" => types.extend(rest.next()),
+                _ => args.push(arg),
+            }
+        }
+        let target = match types.is_empty() {
+            true => callee,
+            false => {
+                let span = Span {
+                    start: self.lib.tree.span(callee).start,
+                    end: self.lib.tree.span(*types.last().unwrap()).end,
+                };
+                let angle = Value::Builtin(SyntaxBuiltin::Angle);
+                let angle = self.lib.add_value(angle, Span { start, end: start }, call);
+                let children: Vec<NodeId> = [angle, callee].into_iter().chain(types).collect();
+                self.lib.add(NodeKind::Call, span, 0, &children, call)
+            }
+        };
+        let children: Vec<NodeId> = [new, target].into_iter().chain(args).collect();
+        let data = self.lib.tree.data(call);
+        self.rewrite(call, NodeKind::Call, data, &children);
+        Ok(true)
     }
 
     /// The classes visible from `scope` whose constructors take every

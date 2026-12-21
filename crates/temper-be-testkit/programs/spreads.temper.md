@@ -106,7 +106,7 @@ cast by `when`; an `if`'s value; and a function literal's body:
     }
     console.log("${size(doubled(new Circle(3)))} ${size(doubled(new Square(5)))}");
     let picked(c: Boolean): Box { if (c) { { ...a, w: 9 } } else { a } }
-    let applied(f: fn (Int): Box): Box { f(4) }
+    let applied(f: Mapper<Int, Box>): Box { f(4) }
     let made = applied { (n: Int): Box => ({ ...a, h: n }) };
     console.log("${picked(true)} ${picked(false)} ${made}");
 

@@ -24,7 +24,7 @@ public final class Held<T extends Shown> {
     }
 
     public static final class Builder<T extends Shown> {
-        T item;
+        @Nullable T item;
         boolean item__set;
 
         public Builder<T> item(T item) {
@@ -42,6 +42,7 @@ public final class Held<T extends Shown> {
             return this;
         }
 
+        @SuppressWarnings("NullAway")
         public Held<T> build() {
             if (!item__set || !next__set) {
                 StringBuilder _message = new StringBuilder("Missing required fields:");
@@ -53,7 +54,7 @@ public final class Held<T extends Shown> {
                 }
                 throw new IllegalStateException(_message.toString());
             }
-            return new Held<>(item, next);
+            return new Held<T>(item, next);
         }
     }
 }

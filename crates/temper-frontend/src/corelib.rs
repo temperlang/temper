@@ -48,6 +48,7 @@ macro_rules! core_sources {
 core_sources!(
     "any.temper.md",
     "console.temper.md",
+    "functions.temper.md",
     "generators.temper.md",
     "language.temper.md",
     "lists.temper.md",

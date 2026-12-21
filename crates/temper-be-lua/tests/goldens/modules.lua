@@ -4,6 +4,7 @@ local greet = require("modules/helpers/deep").greet
 local twice = require("modules/helpers").twice
 local intDoubled = require("modules/helpers").intDoubled
 local base = require("modules/helpers").base
+local applied = require("modules/helpers").applied
 local bump = require("modules/helpers").bump
 local Ratio = require("modules/core").Ratio
 local share = require("modules/core").share
@@ -35,6 +36,17 @@ local function sum(n)
   return temper.int32_add(temper.int32_add(twice(n), base), base2)
 end
 
+---@param n integer
+---@return integer
+local function ruled(n)
+  ---@param x integer
+  ---@return integer
+  local function rule(x)
+    return temper.int32_add(x, 3)
+  end
+  return applied(rule, n)
+end
+
 local calls2 = require("modules/helpers").calls
 base2 = 1
 temper.log(greet("modules"))
@@ -45,6 +57,7 @@ bump()
 bump()
 temper.log("calls " .. calls2)
 temper.log("calls now " .. bump())
+temper.log("ruled " .. ruled(4))
 local half = Ratio(1, 2)
 local string_ = tostring(half:eq(Ratio(2, 4))) .. " "
 local left = ratioOf(3, 6)
@@ -63,4 +76,4 @@ local subject3 = both.second
 local names = (temper.is_null(subject) and "-" or (subject --[[@as string]])) .. " " .. (temper.is_null(subject2) and "-" or (subject2 --[[@as string]])) .. " " .. (temper.is_null(subject3) and "-" or (subject3 --[[@as string]]))
 temper.log("spot " .. moved.x .. " " .. moved.y .. " " .. names .. " " .. tag:with(1))
 
-return { sum = sum }
+return { sum = sum, ruled = ruled }

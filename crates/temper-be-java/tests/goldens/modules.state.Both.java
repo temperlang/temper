@@ -1,6 +1,8 @@
 package modules.state;
 
-public final class Both<T> {
+import temper.core.Nullable;
+
+public final class Both<T extends @Nullable Object> {
     public final T first;
     public final T second;
 
@@ -17,12 +19,12 @@ public final class Both<T> {
         return this.second;
     }
 
-    public static final class Builder<T> {
-        public static <T> Builder<T> from(Both<T> old) {
+    public static final class Builder<T extends @Nullable Object> {
+        public static <T extends @Nullable Object> Builder<T> from(Both<T> old) {
             return new Builder<T>().first(old.first).second(old.second);
         }
 
-        T first;
+        @Nullable T first;
         boolean first__set;
 
         public Builder<T> first(T first) {
@@ -31,7 +33,7 @@ public final class Both<T> {
             return this;
         }
 
-        T second;
+        @Nullable T second;
         boolean second__set;
 
         public Builder<T> second(T second) {
@@ -40,6 +42,7 @@ public final class Both<T> {
             return this;
         }
 
+        @SuppressWarnings("NullAway")
         public Both<T> build() {
             if (!first__set || !second__set) {
                 StringBuilder _message = new StringBuilder("Missing required fields:");
@@ -51,7 +54,7 @@ public final class Both<T> {
                 }
                 throw new IllegalStateException(_message.toString());
             }
-            return new Both<>(first, second);
+            return new Both<T>(first, second);
         }
     }
 }

@@ -7,6 +7,7 @@
 #include <temper-core/base_types.hpp>
 #include <temper-core/module_init.hpp>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -38,6 +39,8 @@ struct Failing;
 struct IntFailing;
 template <class T>
 struct AnyFailing;
+
+using LooseEq = std::function<bool(std::shared_ptr<Loose> a, std::shared_ptr<Loose> b)>;
 
 struct Shape : public virtual temper::core::AnyValueBase {
   virtual int32_t get_area() const = 0;
@@ -263,7 +266,6 @@ T AnyFailing<T>::fail() const {
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
 #include <temper-core/list_builder.hpp>
-#include <functional>
 #include <string>
 #include <typeindex>
 
@@ -594,7 +596,7 @@ static core::Str renamed(std::shared_ptr<Tally> const & t, core::Str const & nam
   return name;
 }
 
-static core::Str compared(std::function<bool(std::shared_ptr<Loose>, std::shared_ptr<Loose>)> const & eq) {
+static core::Str compared(LooseEq const & eq) {
   std::shared_ptr<std::vector<int32_t>> ns = core::List::make<int32_t>(0, 1, -1, 2);
   std::shared_ptr<std::vector<core::Str>> out = core::ListBuilder::make<core::Str>();
   {

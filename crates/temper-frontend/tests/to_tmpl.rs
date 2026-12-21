@@ -6,8 +6,9 @@
 //!   defaults, core's other types, and std's classes' members that
 //!   subset B's steps cover,
 //!   translates, the validator finds no problems, the text round trips
-//!   (with its spans), and its canonical text, without spans, matches the
-//!   golden in `tests/to_tmpl/`, named for the test's path
+//!   (with its spans), and its text, viewed without ids or spans
+//!   (`temper_tmpl::text::view`), matches the golden in
+//!   `tests/to_tmpl/`, named for the test's path
 //!   (`algos-fibonacci.tmpl`), with Temper's version as the sentinel
 //!   `0.0.0-alpha.0.0` (`temper_tmpl::version::sentinel`;
 //!   `std_library`'s `std.tmpl` names it as it is).
@@ -15,7 +16,9 @@
 //!   review the diff.
 //! - `every_functional_test_translates_or_says_why`: no functional test
 //!   panics the translation or gives tmpl the validator rejects; the rest
-//!   say what isn't covered yet. Each that translates, and std, is
+//!   say what isn't covered yet. None has errors its `allowedErrors`
+//!   don't name, or names it doesn't need ([`unexpected_errors`]), as
+//!   translation goes on past them. Each that translates, and std, is
 //!   partitioned by reach, validly, so each part keeps what it uses
 //!   ([`check_partition`]).
 //! - `reach_as_kotlins_*`: Kotlin Temper's own reachability tests, nearly
@@ -24,7 +27,8 @@
 //!   class of bodiless methods, taken from host code everywhere.
 
 use std::{env, fs, path::PathBuf};
-use temper_frontend::library::Library;
+use temper_frontend::library::{Level, Library};
+use temper_frontend::log::template;
 use temper_frontend::project::load_imports;
 use temper_frontend::settle::{Settled, settle};
 use temper_frontend::sources::Sources;
@@ -207,7 +211,29 @@ const SYNCED: [&str; 5] = [
 
 /// A functional test, settled as `check_functional.py` builds it: its
 /// directory's own files, the main one first, and std's that it imports.
+/// Panics if it has errors its `allowedErrors` don't name.
 fn settled(test: &str) -> Settled {
+    let settled = settled_anyway(test);
+    let unexpected = unexpected_errors(test, &settled);
+    assert!(unexpected.is_empty(), "{}", unexpected.join("\n"));
+    settled
+}
+
+/// A functional test's errors that its `allowedErrors` don't name, each
+/// on a line with the test's path, its template, and its text.
+fn unexpected_errors(test: &str, settled: &Settled) -> Vec<String> {
+    let allowed = temper_funtests::test(test).unwrap().allowed_errors();
+    let library = &settled.library;
+    let errors = (library.diagnostics.iter())
+        .filter(|d| d.level == Level::Error)
+        .map(|d| (template(&d.message), d.message.text()));
+    (temper_funtests::unexpected_errors(&allowed, errors).into_iter())
+        .map(|e| format!("{test}: {e}"))
+        .collect()
+}
+
+/// [`settled`], errors or not.
+fn settled_anyway(test: &str) -> Settled {
     let test = temper_funtests::test(test).unwrap_or_else(|| panic!("no test {test}"));
     let mut library = Library::new();
     for source in test.sources() {
@@ -282,7 +308,7 @@ fn subset_a_goldens() {
 
             let mut plain = program.clone();
             plain.has_spans = false;
-            let mut outputs = vec![(String::new(), text::write(&plain))];
+            let mut outputs = vec![(String::new(), text::view(&plain))];
             // Generators as state machines, as Rust, C++, and Java write
             // them: valid, and as the golden `….state-machine.tmpl` has it.
             if ASYNC.contains(test) {
@@ -296,21 +322,21 @@ fn subset_a_goldens() {
                 assert_eq!(difference(&lowered, &back), None, "{test}");
                 let mut plain = lowered;
                 plain.has_spans = false;
-                outputs.push((".state-machine".into(), text::write(&plain)));
+                outputs.push((".state-machine".into(), text::view(&plain)));
             }
-            for (suffix, canonical) in outputs {
+            for (suffix, shown) in outputs {
                 // Temper's version as the sentinel, so a release changes
                 // only `std.tmpl` of these (`std_library`).
-                let canonical = current_as_sentinel(&canonical);
+                let shown = current_as_sentinel(&shown);
                 let name = format!("{}{suffix}.tmpl", test.replace('/', "-"));
                 let path = goldens.join(name);
                 let expected = fs::read_to_string(&path).unwrap_or_default();
-                if canonical != expected {
+                if shown != expected {
                     if update {
                         fs::create_dir_all(&goldens).unwrap();
-                        fs::write(&path, &canonical).unwrap();
+                        fs::write(&path, &shown).unwrap();
                     } else {
-                        differ.push(format!("{}:\n{canonical}", path.display()));
+                        differ.push(format!("{}:\n{shown}", path.display()));
                     }
                 }
             }
@@ -332,8 +358,12 @@ fn every_functional_test_translates_or_says_why() {
             .collect();
         assert!(tests.len() >= 69, "{} functional tests", tests.len());
         let mut ok = Vec::new();
+        let mut unexpected = Vec::new();
         for test in &tests {
-            match translate(test) {
+            let settled = settled_anyway(test);
+            unexpected.extend(unexpected_errors(test, &settled));
+            let name = test.rsplit('/').next().unwrap();
+            match to_tmpl(&settled, name) {
                 Ok(program) => {
                     let problems = validate(&program, &Profile::full());
                     assert!(problems.is_empty(), "{test}: {problems:#?}");
@@ -367,6 +397,11 @@ fn every_functional_test_translates_or_says_why() {
         .copied()
         .collect();
         covered.sort();
+        assert!(
+            unexpected.is_empty(),
+            "errors their `allowedErrors` don't name:\n{}",
+            unexpected.join("\n")
+        );
         assert_eq!(ok, covered, "the functional tests that translate");
     });
 }
@@ -390,18 +425,37 @@ fn std_library() {
         assert_eq!(difference(&program, &back), None, "std");
         let mut plain = program.clone();
         plain.has_spans = false;
-        let canonical = text::write(&plain);
+        let shown = text::view(&plain);
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/to_tmpl/std.tmpl");
         if env::var_os("UPDATE_SNAPSHOTS").is_some() {
-            fs::write(&path, &canonical).unwrap();
+            fs::write(&path, &shown).unwrap();
         } else {
             let expected = fs::read_to_string(&path).unwrap_or_default();
             assert!(
-                canonical == expected,
-                "{} differs (UPDATE_SNAPSHOTS=1 accepts new output):\n{canonical}",
+                shown == expected,
+                "{} differs (UPDATE_SNAPSHOTS=1 accepts new output):\n{shown}",
                 path.display()
             );
         }
+    });
+}
+
+/// std, with core, settles without errors, as type parameters are
+/// invariant: nothing in it relies on a `List<Sub>` being a
+/// `List<Super>`.
+#[test]
+fn std_settles_without_errors() {
+    with_stack(|| {
+        // A cache of its own holds only core and std, so every
+        // diagnostic in it is theirs.
+        let mut cache = temper_frontend::library_cache::LibraryCache::new();
+        let errors = cache.with_std(&Sources::standard(), &[], |settled| {
+            (settled.library.diagnostics.iter())
+                .filter(|d| d.level == temper_frontend::library::Level::Error)
+                .map(|d| format!("{:?}: {}", d.span, d.message.text()))
+                .collect::<Vec<String>>()
+        });
+        assert_eq!(errors, Ok(vec![]));
     });
 }
 
@@ -409,8 +463,8 @@ fn std_library() {
 /// before anything else runs, so a step that fails stays failed: stepped
 /// again, it reads `-1` and says it's done, rather than running again.
 /// No Temper program can show it, since a generator's body can't bubble
-/// (rule F4) and `panic()` ends the program on every backend; host code
-/// stepping it again could.
+/// (tmpl's rule F4) and `panic()` ends the program on every backend;
+/// host code stepping it again could.
 #[test]
 fn failed_steps_are_done() {
     with_stack(|| {
@@ -479,7 +533,7 @@ fn reassigned_loop_captures_fail_clearly() {
     with_stack(|| {
         let source = "
     @fun interface Counter(): Int;
-    let drive(body: fn (): SafeGenerator<Empty>): Void { body().nextSafe(); }
+    let drive(body: Supplier<SafeGenerator<Empty>>): Void { body().nextSafe(); }
     drive { (): GeneratorResult<Empty> extends GeneratorFn =>
       let fs = new ListBuilder<Counter>();
       for (var i = 0; i < 2; i += 1) {
@@ -555,12 +609,23 @@ fn constant_divisors_fold_as_typing_does() {
 #[test]
 fn gaps_lists_every_gap() {
     with_stack(|| {
-        // Two locals whose types typing leaves unknown, in two functions,
+        // Two calls of a local function declared after a statement
+        // between them, which tmpl has no form for yet, in two functions,
         // and a function between them that translates.
         let source = "
-    export let a(): Void { let x = [].get(0) orelse panic(); }
+    export let a(): Int {
+      let p(n: Int): Int { q(n) }
+      console.log(\"x\");
+      let q(n: Int): Int { n }
+      p(1)
+    }
     export let b(): Int { 1 }
-    export let c(): Void { let y = [].get(0) orelse panic(); }
+    export let c(): Int {
+      let p(n: Int): Int { q(n) }
+      console.log(\"x\");
+      let q(n: Int): Int { n }
+      p(1)
+    }
 ";
         let mut library = Library::new();
         library.add_file("gaps.temper.md", source, SourceKind::Markdown);
@@ -573,7 +638,7 @@ fn gaps_lists_every_gap() {
         assert!(
             found
                 .iter()
-                .any(|g| g.at.as_deref().is_some_and(|at| at.contains(":4:"))),
+                .any(|g| g.at.as_deref().is_some_and(|at| at.contains(":10:"))),
             "{found:?}"
         );
         let mut library = Library::new();
@@ -600,7 +665,12 @@ fn gaps_go_past_a_class_not_declared() {
       @connected public f(): Int;
     }
     export let a(): Int { new C(1).x }
-    export let c(): Void { let y = [].get(0) orelse panic(); }
+    export let c(): Int {
+      let p(n: Int): Int { q(n) }
+      console.log(\"x\");
+      let q(n: Int): Int { n }
+      p(1)
+    }
 ";
         let mut library = Library::new();
         library.add_file("half.temper.md", source, SourceKind::Markdown);
@@ -611,7 +681,32 @@ fn gaps_go_past_a_class_not_declared() {
         let found = gaps(&settled, "half");
         assert_eq!(found[0], first);
         let lines: Vec<&str> = (found.iter()).filter_map(|g| g.at.as_deref()).collect();
-        assert!(lines.iter().any(|at| at.contains(":8:")), "{found:?}");
+        assert!(lines.iter().any(|at| at.contains(":9:")), "{found:?}");
+    });
+}
+
+/// Local functions that call each other with a statement between them,
+/// which tmpl doesn't group, say so, not that a member is called.
+#[test]
+fn local_functions_apart_say_so() {
+    with_stack(|| {
+        let source = "
+    export let f(k: Int): Int {
+      let a(n: Int): Int { if (n <= 0) { 0 } else { b(n - 1) + 1 } }
+      console.log(\"between\");
+      let b(n: Int): Int { a(n) }
+      a(k)
+    }
+";
+        let mut library = Library::new();
+        library.add_file("apart.temper.md", source, SourceKind::Markdown);
+        load_imports(&Sources::standard(), &mut library);
+        let settled = settle(library);
+        let error = to_tmpl(&settled, "apart").unwrap_err();
+        assert_eq!(
+            error.what, "a call of a local function declared after a statement between them",
+            "{error}"
+        );
     });
 }
 
@@ -676,15 +771,255 @@ fn joins_and_sealed_whens() {
     }
 ";
         let program = translate_source("joins", source);
-        let written = text::write(&program);
+        let written = text::view(&program);
         // The `when`'s missing `else` panics; `s` is a `String`, `xs` a list.
         assert!(written.contains("panic"), "{written}");
-        assert!(written.contains("let s#25: String"), "{written}");
-        assert!(written.contains("let xs#29: List#16<Int32>"), "{written}");
+        assert!(written.contains("let s: String"), "{written}");
+        assert!(written.contains("let xs: List<Int32>"), "{written}");
         // `x` is an `E`.
-        assert!(written.contains(": E#"), "{written}");
+        assert!(written.contains(": E"), "{written}");
         // `next` held first, then called.
-        assert!(written.contains("let subject#"), "{written}");
+        assert!(written.contains("let subject: "), "{written}");
+    });
+}
+
+/// `@fun export interface` and `export @fun interface` mean the same, in
+/// the short form and the long, as Kotlin Temper takes decorators and
+/// `export` in either order: each an exported `@fun` interface whose
+/// `apply` takes an `Int32` named `x`.
+#[test]
+fn fun_interface_export_either_order() {
+    with_stack(|| {
+        let source = "
+    @fun export interface A(x: Int): Int;
+    export @fun interface B(x: Int): Int;
+    @fun export interface C {
+      apply(x: Int): Int;
+    }
+    export @fun interface D {
+      apply(x: Int): Int;
+    }
+";
+        let program = translate_source("order", source);
+        let written = text::write(&program);
+        for name in ["A", "B", "C", "D"] {
+            let head = format!("  export fun interface {name}#");
+            let at = written
+                .find(&head)
+                .unwrap_or_else(|| panic!("{name}: {written}"));
+            let body = &written[at..];
+            let line = body.lines().nth(1).unwrap_or_default();
+            assert!(
+                line.starts_with("    abstract method apply#"),
+                "{name}: {line}"
+            );
+            assert!(
+                line.contains("(x#") && line.ends_with(": Int32): Int32;"),
+                "{name}: {line}"
+            );
+        }
+    });
+}
+
+/// Generic calls typing reports errors for still translate to tmpl the
+/// validator accepts, as backends run what they can: null alone where a
+/// bare `T` is wanted, which binds `T` to its bound, made nullable (but
+/// for a bound other than `AnyValue`, which a nullable type doesn't fit); a
+/// type parameter bound two ways inside a function type or a `List`,
+/// which isn't joined; and list literals whose elements can't be told
+/// apart once joined, or that are only null, which are `List<AnyValue>`
+/// and `List<AnyValue?>`. And `[]` with nothing wanted is a
+/// `List<AnyValue>`, with no error. Calls that bind a type parameter two
+/// ways that can't be told apart, that have too many type arguments, or
+/// whose type parameter can't be inferred fail where they run, in
+/// functions that are still declared.
+#[test]
+fn generic_call_errors_still_translate() {
+    with_stack(|| {
+        let source = "
+    export interface Animal {}
+    export class Dog extends Animal {}
+    export class Cat extends Animal {}
+    export class Box<T>(public item: T) {}
+    export let id<T>(x: T): T { x }
+    export let fnj<T>(a: Supplier<T>, b: Supplier<T>): T { a() }
+    export let lst<T>(a: List<T>, b: List<T>): T { a[0] }
+    export let fd(): Dog { new Dog() }
+    export let fc(): Cat { new Cat() }
+    export let f(dogs: List<Dog>, cats: List<Cat>): Void {
+      id(null);
+      let a = id(null);
+      let c: Int? = id(null);
+      let d = new Box(null);
+      fnj(fd, fc);
+      lst(dogs, cats);
+      let e = [1, \"s\"];
+      let g = new Box([\"a\", 3]);
+      let h = [null];
+      let i = [];
+      let j: List = [];
+    }
+    export class Two<T>(public a: T, public b: T) {}
+    export let pick<T>(a: T, b: T): T { a }
+    export let none<T extends MapKey<T>>(): List<T> { [] }
+    export let g1(i: Int, s: String): Int { let t = new Two(i, s); 1 }
+    export let g2(i: Int, s: String): Int { let t = pick(i, s); 2 }
+    export let g3(i: Int): Int { let t = id<Int, Int>(i); 3 }
+    export let g4(i: Int): Int { let t = new Two<Int, Int>(i, i); 4 }
+    export let g5(): Int { let t = none(); 5 }
+    export let g6(): Int { let t = fnj(fn { 1 }, fn { \"s\" }); 6 }
+";
+        let (program, errors) = translate_with_errors("generic_errors", source);
+        let expected = [
+            "null where an AnyValue is wanted",
+            "null where an AnyValue is wanted",
+            "null where an Int32 is wanted",
+            "null where an AnyValue is wanted",
+            "Actual arguments do not match signature: <T extends AnyValue>(Supplier<T>, Supplier<T>) -> T expected [Supplier<Dog>, Supplier<Dog>], but got [Supplier<Dog>, () -> Cat]",
+            "Actual arguments do not match signature: <T extends AnyValue>(List<T>, List<T>) -> T expected [List<Dog>, List<Dog>], but got [List<Dog>, List<Cat>]",
+            "listT is bound to both Int32 and String, which can't be told apart once joined; give listT explicitly",
+            "T is bound to both List<String> and List<Int32>, which can't be told apart once joined; give T explicitly",
+            "null where an AnyValue is wanted",
+            "T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly",
+            "T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly",
+            "id takes 1 type argument, as id<T>",
+            "Two takes 1 type argument, as Two<T>",
+            "Could not infer type actuals for <T extends MapKey<T>>() -> List<T> given [] in context unknown",
+            "T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly",
+        ];
+        assert_eq!(errors, expected);
+        // Each function with a call error is declared, failing at it.
+        let written = text::write(&program);
+        for g in ["g1", "g2", "g3", "g4", "g5", "g6"] {
+            assert!(written.contains(&format!("{g}#")), "{g}: {written}");
+        }
+    });
+}
+
+/// `Check(f)` converts a function value to the `@fun` interface
+/// `Check`: a value of another interface with the same signature through
+/// `fromFun` and `toFun`, a reference or literal by taking `Check` as its
+/// type, and a generic interface's with its type arguments solved, core's
+/// too, as `Predicate`. A literal wider than `apply` takes `apply`'s
+/// types, and a reference or value whose signature only fits gets an
+/// adapter literal.
+#[test]
+fn fun_interface_conversions() {
+    with_stack(|| {
+        let source = "
+    @fun export interface Pred(x: Int): Boolean;
+    @fun export interface Check(y: Int): Boolean;
+    @fun export interface Mapper<A, B>(a: A): B;
+    export let isPos(x: Int): Boolean { x > 0 }
+    export let p: Pred = isPos;
+    export let c1: Check = Check(p);
+    export let c2: Check = Check(isPos);
+    export let c3: Check = Check(fn (y) { y > 1 });
+    export let m1: Mapper<Int, Boolean> = Mapper(p);
+    export let m2 = Mapper<Int, Boolean>(c1);
+    export let q1: Predicate<Int> = Predicate(p);
+    export let q2 = Predicate(c1);
+";
+        let program = translate_source("conversions", source);
+        let written = text::write(&program);
+        assert!(written.contains("(toFun((fromFun(p#"), "{written}");
+        assert!(!written.contains("new"), "{written}");
+        assert_eq!(written.matches("toFun").count(), 5, "{written}");
+        // A literal whose parameter is wider than `apply`'s takes
+        // `apply`'s, so its body widens what it reads, with no adapter.
+        let source = "
+    @fun export interface Str1(x: String): Boolean;
+    export let anyS(a: AnyValue): Boolean { true }
+    export let take(s: Str1): Boolean { s(\"a\") }
+    export let t = take(fn (a: AnyValue): Boolean { anyS(a) });
+";
+        let program = translate_source("wide_literal", source);
+        let written = text::write(&program);
+        assert!(written.contains("fn#"), "{written}");
+        assert!(written.contains("(a#"), "{written}");
+        assert!(written.contains(": String)"), "{written}");
+        // A reference or another value whose signature only fits gets an
+        // adapter: a literal of the wanted signature that calls the
+        // function, or the value, kept in a local first, widening what it
+        // passes (`Int32` to `Int32?`) and what it gives back.
+        let source = "
+    @fun export interface Pred(x: Int): Boolean;
+    @fun export interface Wide(x: Int): AnyValue;
+    @fun export interface Loose(x: Int?): Int;
+    export let isPos(x: Int): Boolean { x > 0 }
+    export let orZero(x: Int?): Int { x ?? 0 }
+    export let p: Pred = isPos;
+    export let w: Wide = Wide(p);
+    export let r: Wide = isPos;
+    export let o: Pred = isPos;
+    export let l: Mapper<Int, Int> = orZero;
+";
+        let program = translate_source("adapters", source);
+        let written = text::write(&program);
+        // `w`: the value in a local, then a literal calling it.
+        assert!(written.contains("init w#"), "{written}");
+        let w = &written[written.find("init w#").unwrap()..];
+        let w = &w[..w.find("init r#").unwrap()];
+        assert!(
+            w.contains("let ~f#") && w.contains("fn ~fn#") && w.contains("(~f#"),
+            "{w}"
+        );
+        assert!(w.contains("upcast"), "{w}");
+        // `r`: a literal calling `isPos` itself, no local.
+        let r = &written[written.find("init r#").unwrap()..];
+        let r = &r[..r.find("init o#").unwrap()];
+        assert!(
+            r.contains("fn ~fn#") && r.contains("isPos#") && !r.contains("let ~f#"),
+            "{r}"
+        );
+        // `l`: its argument as an `Int32?`.
+        let l = &written[written.find("init l#").unwrap()..];
+        assert!(l.contains("orZero#") && l.contains("asNullable"), "{l}");
+        assert!(!written.contains("toFun"), "{written}");
+    });
+}
+
+/// A function literal where no function is wanted, typed or not, alone
+/// or as a branch joined with a `@fun` interface's value, is a mismatch
+/// error, and the build still translates and validates: no bare function
+/// type reaches tmpl as a value of another type.
+#[test]
+fn function_literals_where_no_function_is_wanted() {
+    with_stack(|| {
+        let source = "
+    export let f(v: Mapper<Int, Int>?, c: Boolean, g: Mapper<Int, Int>): Void {
+      let u1: Int = v ?? fn (x) { x };
+      let u2: Int = if (c) { g } else { fn (x) { x } };
+      let u3: Int = fn (x) { x };
+      let t1: Int = v ?? fn (x: Int): Int { x };
+      let t2: Int = if (c) { g } else { fn (x: Int): Int { x } };
+    }
+";
+        let (_, errors) = translate_with_errors("unwanted_literals", source);
+        let fun = "a function of AnyValue returning AnyValue";
+        let typed = "a function of Int32 returning Int32";
+        let expected = [
+            format!("Cannot assign to Int32 from {fun}"),
+            "Cannot assign to Int32 from Mapper<Int32, Int32>".to_string(),
+            "Cannot assign to Int32 from Mapper<Int32, Int32>".to_string(),
+            format!("Cannot assign to Int32 from {fun}"),
+            format!("Cannot assign to Int32 from {fun}"),
+            format!("Cannot assign to Int32 from {typed}"),
+            "Cannot assign to Int32 from Mapper<Int32, Int32>".to_string(),
+            "Cannot assign to Int32 from Mapper<Int32, Int32>".to_string(),
+            format!("Cannot assign to Int32 from {typed}"),
+        ];
+        assert_eq!(errors, expected);
+        // With no type wanted, the literal is asked for an interface.
+        let source = "
+    export let h(c: Boolean, g: Mapper<Int, Int>): Void {
+      let w = if (c) { g } else { fn (x) { x } };
+    }
+";
+        let (_, errors) = translate_with_errors("unwanted_literal_join", source);
+        let wanted = "A function literal needs a @fun interface type here: give it one, \
+                      as in `let p: Predicate<Int> = …`";
+        assert_eq!(errors, [wanted]);
     });
 }
 

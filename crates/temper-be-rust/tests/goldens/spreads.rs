@@ -523,7 +523,8 @@ pub(crate) fn doubled(x: Shape) -> Shape {
             let _spread = temper_core::cast::<Circle>(x.clone()).unwrap();
             Shape::new(Circle::new(
                 temper_core::cast::<Circle>(x.clone())
-                    .unwrap().0
+                    .unwrap()
+                    .0
                     .r
                     .wrapping_mul(2),
             ))
@@ -534,7 +535,8 @@ pub(crate) fn doubled(x: Shape) -> Shape {
                 let _spread = temper_core::cast::<Square>(x.clone()).unwrap();
                 Square::new(
                     temper_core::cast::<Square>(x.clone())
-                        .unwrap().0
+                        .unwrap()
+                        .0
                         .side
                         .wrapping_mul(2),
                 )
@@ -710,23 +712,21 @@ pub(crate) fn sized(b: Box, n: i32) -> temper_core::Result<Box> {
 }
 
 pub(crate) fn jumped(c: bool, b: Box) -> i32 {
-    let x: Box;
-    if c {
-        x = b.clone();
+    let x = if c {
+        b.clone()
     } else {
         return 0;
-    }
+    };
     let y = Box(Arc::new(BoxStruct {
         w: 5,
         ..(*x.0).clone()
     }));
     let z = {
-        let spread: Box;
-        if c {
-            spread = b.clone();
+        let spread = if c {
+            b.clone()
         } else {
             return 1;
-        }
+        };
         Box(Arc::new(BoxStruct {
             h: 6,
             ..(*spread.0).clone()
@@ -740,19 +740,17 @@ pub(crate) fn looped(n: i32) -> i32 {
     {
         let mut i: i32 = 0;
         while i < n {
-            let x: Box;
-            if i < 2 {
-                x = a();
+            let x = if i < 2 {
+                a()
             } else {
                 break;
-            }
+            };
             let y = {
-                let spread: Box;
-                if i < 2 {
-                    spread = a();
+                let spread = if i < 2 {
+                    a()
                 } else {
                     break;
-                }
+                };
                 Box(Arc::new(BoxStruct {
                     h: i,
                     ..(*spread.0).clone()

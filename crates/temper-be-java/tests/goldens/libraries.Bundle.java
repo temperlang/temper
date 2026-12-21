@@ -1,8 +1,9 @@
 package libraries;
 
 import java.util.List;
+import temper.core.Nullable;
 
-public final class Bundle<T> {
+public final class Bundle<T extends @Nullable Object> {
     public final List<Effect<T>> effects;
     public final T first;
 
@@ -19,15 +20,15 @@ public final class Bundle<T> {
         return this.first;
     }
 
-    public static final class Builder<T> {
-        List<Effect<T>> effects;
+    public static final class Builder<T extends @Nullable Object> {
+        @Nullable List<Effect<T>> effects;
 
         public Builder<T> effects(List<Effect<T>> effects) {
             this.effects = effects;
             return this;
         }
 
-        T first;
+        @Nullable T first;
         boolean first__set;
 
         public Builder<T> first(T first) {
@@ -36,6 +37,7 @@ public final class Bundle<T> {
             return this;
         }
 
+        @SuppressWarnings("NullAway")
         public Bundle<T> build() {
             if (effects == null || !first__set) {
                 StringBuilder _message = new StringBuilder("Missing required fields:");
@@ -47,7 +49,7 @@ public final class Bundle<T> {
                 }
                 throw new IllegalStateException(_message.toString());
             }
-            return new Bundle<>(effects, first);
+            return new Bundle<T>(effects, first);
         }
     }
 }

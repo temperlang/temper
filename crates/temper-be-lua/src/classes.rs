@@ -37,6 +37,11 @@
 //!   (`---@class lib.Rect: lib.Shape`), with its fields, properties, and
 //!   methods as `---@field`s, and its table another (`lib.Rect.type`),
 //!   with its static fields and its call's result.
+//! - **A `@fun` interface** has no table: its values are plain functions,
+//!   so it's a LuaCATS alias of its `apply`'s function type
+//!   (`---@alias lib.Pred fun(x: integer): boolean`), not exported, which
+//!   the module's own parameters and fields name where it isn't generic.
+//!   Kotlin's declares it as a class and a `temper.type`.
 
 use crate::NotYet;
 use crate::ops;
@@ -247,7 +252,7 @@ impl Translator<'_> {
 
     /// A field's key in its instances.
     pub(crate) fn field_key(&self, field: DeclId) -> String {
-        match self.types.field_keys.get(&field) {
+        match self.whole.types.field_keys.get(&field) {
             Some(key) => key.clone(),
             None => self.name(field),
         }
@@ -256,13 +261,15 @@ impl Translator<'_> {
     /// Whether a type is one this module defines, whose LuaCATS class it
     /// declares.
     pub(crate) fn is_program_type(&self, ty: DeclId) -> bool {
-        self.types.nodes.contains_key(&ty)
+        self.whole.types.nodes.contains_key(&ty)
     }
 
-    /// A method's LuaCATS type, as a field of its type's class.
-    fn fun_type(&self, decl: DeclId, params: &[NodeId], this: &str) -> R<String> {
+    /// A method's LuaCATS type, as a field of its type's class, or
+    /// without `self` if `this` is `None`, as a `@fun` interface's
+    /// `apply` is its alias.
+    fn fun_type(&self, decl: DeclId, params: &[NodeId], this: Option<&str>) -> R<String> {
         let p = self.p;
-        let mut ps = vec![format!("self: {this}")];
+        let mut ps: Vec<String> = this.map(|t| format!("self: {t}")).into_iter().collect();
         for &param in params {
             if let Node::Param { decl } = p.nodes.get(param) {
                 let optional = if p.decls.get(decl).facts.contains(Facts::OPTIONAL) {
@@ -301,6 +308,23 @@ impl Translator<'_> {
             }
         };
         let q = self.lua_type(decl);
+        // A `@fun` interface's values are plain functions, so it's an
+        // alias of its `apply`'s function type, with no table.
+        if p.decls.get(decl).facts.contains(Facts::FUN) {
+            for m in member_nodes(p, item) {
+                if let Node::AbstractMethod { decl: d, params } = p.nodes.get(m) {
+                    let f = self.fun_type(d, p.nodes.list(params), None)?;
+                    let names: Vec<&str> = (p.decls.type_params(decl).iter())
+                        .map(|&t| p.name(t))
+                        .collect();
+                    let q = match names.is_empty() {
+                        true => q,
+                        false => format!("{q}<{}>", names.join(", ")),
+                    };
+                    return Ok(vec![Stmt::Doc(vec![format!("@alias {q} {f}")])]);
+                }
+            }
+        }
         let table = crate::tree::expr(&self.type_ref(decl), 0);
         // A std member this backend connects, as all of std's on Lua,
         // isn't declared, as Kotlin's.
@@ -331,7 +355,7 @@ impl Translator<'_> {
             match p.nodes.get(m) {
                 Node::Field { decl: f } => {
                     let ty = self.ty(p.decls.get(f).ty)?;
-                    if self.types.accessed.contains(&f) {
+                    if self.whole.types.accessed.contains(&f) {
                         properties.insert(self.name(f));
                         doc.push(format!("@field {} {ty}", self.name(f)));
                     }
@@ -359,7 +383,7 @@ impl Translator<'_> {
                             }
                         }
                         DeclKind::Method => {
-                            let f = self.fun_type(d, params, &q)?;
+                            let f = self.fun_type(d, params, Some(&q))?;
                             doc.push(format!("@field {} {f}", self.name(d)));
                         }
                         _ => {}
@@ -455,7 +479,7 @@ impl Translator<'_> {
             let Node::Field { decl: f } = p.nodes.get(m) else {
                 continue;
             };
-            if !self.types.accessed.contains(&f) {
+            if !self.whole.types.accessed.contains(&f) {
                 continue;
             }
             let (name, key) = (self.name(f), self.field_key(f));
@@ -520,13 +544,13 @@ impl Translator<'_> {
     /// holds its own after these.
     fn misplaced_defaults(&self, ty: DeclId) -> Vec<(Table, String, DeclId)> {
         let p = self.p;
-        let own: HashSet<(Table, String)> = defined(p, &self.types, ty)
+        let own: HashSet<(Table, String)> = defined(p, &self.whole.types, ty)
             .into_iter()
             .map(|(t, d)| (t, self.name(d)))
             .collect();
         let mut names: Vec<(Table, String)> = Vec::new();
         for up in ancestors(p, ty) {
-            for (t, d) in defined(p, &self.types, up) {
+            for (t, d) in defined(p, &self.whole.types, up) {
                 let key = (t, self.name(d));
                 if !own.contains(&key) && !names.contains(&key) {
                     names.push(key);
@@ -552,7 +576,7 @@ impl Translator<'_> {
     fn chosen(&self, ty: DeclId, table: Table, name: &str) -> Option<DeclId> {
         let p = self.p;
         std::iter::once(ty).chain(ancestors(p, ty)).find(|&t| {
-            (defined(p, &self.types, t).into_iter())
+            (defined(p, &self.whole.types, t).into_iter())
                 .any(|(k, d)| k == table && self.name(d) == name)
         })
     }
@@ -671,6 +695,15 @@ impl Translator<'_> {
             let value = self.expr(value)?;
             self.uses_temper = true;
             return Ok(ops::temper().method(helper, vec![value]));
+        }
+        // `x as T` for `x: T?` and a type parameter `T`: not null.
+        if matches!(
+            self.p.types.get(ty),
+            temper_tmpl::TypeData::TypeParam { .. }
+        ) {
+            let value = self.expr(value)?;
+            self.uses_temper = true;
+            return Ok(ops::temper().method("cast_to_not_null", vec![value]));
         }
         let Some(decl) = nominal_decl(self.p, ty) else {
             return Err(NotYet {

@@ -1,6 +1,7 @@
 from temper_core import (
     LoggingConsole as _LoggingConsole,
     boolean_to_string as _boolean_to_string,
+    int_add as _int_add,
     string_from_code_point as _string_from_code_point,
     string_step as _string_step,
 )
@@ -18,6 +19,34 @@ class _StringBuilderOwner:
     @property
     def builder(self, /) -> list[str]:
         return self._builder
+
+
+def _spaced(b: list[str], s: str, /) -> str:
+    b.append(' ')
+    return s
+
+
+class _Joiner:
+    __slots__ = ('_parts', '_count')
+    _parts: list[str]
+    _count: int
+
+    def __init__(self, /, parts: list[str]) -> None:
+        self._parts = parts
+        self._count = 0
+
+    @property
+    def parts(self, /) -> list[str]:
+        return self._parts
+
+    def _separated(self, s: str, /) -> str:
+        if self._count > 0:
+            self._parts.append(', ')
+        self._count = _int_add(self._count, 1)
+        return s
+
+    def add(self, s: str, /) -> None:
+        self._parts.append(self._separated(s))
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
@@ -65,3 +94,14 @@ _console.log('Digits after escapes: ' + _boolean_to_string(''.join(_builder) == 
 _owner: _StringBuilderOwner = _StringBuilderOwner([''])
 _owner.builder.append('Hi from inside.')
 _console.log(''.join(_owner.builder))
+_builder.clear()
+_builder.append('a')
+_builder.append(_spaced(_builder, 'b'))
+_cd: str = 'cd'
+_builder.append(_spaced(_builder, _cd)[0 : len(_cd)])
+_console.log(f"[{''.join(_builder)}]")
+_joiner: _Joiner = _Joiner([''])
+_joiner.add('x')
+_joiner.add('y')
+_joiner.add('z')
+_console.log(f"[{''.join(_joiner.parts)}]")

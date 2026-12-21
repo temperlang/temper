@@ -41,7 +41,7 @@ public final class Person implements Stringable {
     }
 
     public static final class Builder {
-        String name;
+        @Nullable String name;
 
         public Builder name(String name) {
             this.name = name;

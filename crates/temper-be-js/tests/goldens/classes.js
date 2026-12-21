@@ -57,7 +57,7 @@ function renamed(t, name) {
 }
 
 /**
- * @param {(arg0: Loose | null, arg1: Loose | null) => boolean} eq
+ * @param {LooseEq} eq
  * @returns {string}
  */
 function compared(eq) {
@@ -704,6 +704,13 @@ class Tally extends type() {
     return this.#name;
   }
 }
+
+/**
+ * @callback LooseEq
+ * @param {Loose | null} a
+ * @param {Loose | null} b
+ * @returns {boolean}
+ */
 
 class Sql extends type() {
   /** @type {string[]} */

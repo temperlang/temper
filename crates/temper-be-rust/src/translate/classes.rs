@@ -5,7 +5,9 @@
 //! (`area()`), and setters (`set_doubled(…)`) as methods, a getter for each
 //! public field of an exported class (`w()`, and `set_count(…)` for a
 //! `var`), its statics as getters (`Rect::unit()`) over `OnceLock`s
-//! (`RECT__UNIT`), and its static functions as associated functions. An
+//! (`RECT__UNIT`), and its static functions as associated functions, a
+//! generic type's in an `impl` of their own (`impl Box<()>`), where Rust
+//! needn't infer type arguments they can't use. An
 //! exported class whose public constructor takes two or more arguments
 //! also gets a builder, `builders::RectBuilder { w, h }.build()`. An
 //! interface `Shape` is a trait, `ShapeTrait`, with its default methods,
@@ -59,6 +61,9 @@ pub(crate) enum This {
     Trait(DeclId),
     /// A constructor after its instance is made: a local of that name.
     Local(String),
+    /// A method of a group of local functions (`groups`): `self.this`,
+    /// its struct's field holding the instance.
+    Group,
 }
 
 /// Every class and interface node of the program, by declaration.
@@ -206,6 +211,46 @@ impl<'a> Translator<'a> {
         )
     }
 
+    /// The head of the `impl` that holds a generic type's statics, as
+    /// `Box<()>`, its type parameters given types that meet their
+    /// bounds ([`Self::bound_witness`]): statics can't use them, so
+    /// `impl<T> Box<T>` would leave `Box::wrap(14)` with no type for `T`
+    /// (E0283), where Rust picks the one `impl` that has `wrap`. None for
+    /// a type that isn't generic, or one whose parameters' bounds no
+    /// type here is known to meet, whose statics stay with its methods.
+    fn statics_head(&mut self, decl: DeclId) -> R<Option<String>> {
+        let params = self.p.decls.type_params(decl).to_vec();
+        if params.is_empty() {
+            return Ok(None);
+        }
+        let mut types = Vec::new();
+        for t in params {
+            let Some(ty) = self.bound_witness(t)? else {
+                return Ok(None);
+            };
+            types.push(ty);
+        }
+        Ok(Some(format!("{}<{}>", self.name(decl), types.join(", "))))
+    }
+
+    /// A type that meets a type parameter's bounds ([`Self::type_params`]):
+    /// `()` for none, an interface's handle for its trait, a class for
+    /// `Into` it, `i32` for `MapKey`'s `Eq + Hash`. None for several
+    /// bounds, or one that names a type parameter, as `Comparable<T>`.
+    fn bound_witness(&mut self, param: DeclId) -> R<Option<String>> {
+        let p = self.p;
+        match *p.decls.supers(param) {
+            [] => Ok(Some("()".into())),
+            [b] if self.mentions_type_param(b) => Ok(None),
+            [b] => match nominal_decl(p, b) {
+                Some(bd) if self.qname(bd) == "core.type MapKey" => Ok(Some("i32".into())),
+                Some(_) => self.ty(b).map(Some),
+                None => Ok(None),
+            },
+            _ => Ok(None),
+        }
+    }
+
     /// Plans which fields' getters and setters a module needs: those of
     /// the public fields of an exported class, or of any class where the
     /// library has host code, which may call them (`hidden.i()`), and a `var`'s getter
@@ -242,15 +287,14 @@ impl<'a> Translator<'a> {
                     object,
                     value,
                 } = p.nodes.get(id)
+                    && self.updated_under_lock(field, object, value)
                 {
-                    if self.updated_under_lock(field, object, value) {
-                        walk(p, value, &mut |read| {
-                            if matches!(p.nodes.get(read), Node::GetField { field: f, .. } if f == field)
-                            {
-                                under_lock.insert(read);
-                            }
-                        });
-                    }
+                    walk(p, value, &mut |read| {
+                        if matches!(p.nodes.get(read), Node::GetField { field: f, .. } if f == field)
+                        {
+                            under_lock.insert(read);
+                        }
+                    });
                 }
             });
         }
@@ -325,13 +369,13 @@ impl<'a> Translator<'a> {
                     let Some((d, _)) = self.member_decl(m) else {
                         continue;
                     };
-                    if let Some(f) = self.provider(class, d) {
-                        if self.kind(f) == DeclKind::Field {
-                            match self.kind(d) {
-                                DeclKind::Getter => self.getters.insert(f),
-                                _ => self.setters.insert(f),
-                            };
-                        }
+                    if let Some(f) = self.provider(class, d)
+                        && self.kind(f) == DeclKind::Field
+                    {
+                        match self.kind(d) {
+                            DeclKind::Getter => self.getters.insert(f),
+                            _ => self.setters.insert(f),
+                        };
                     }
                 }
             }
@@ -519,10 +563,13 @@ impl<'a> Translator<'a> {
         let (gdecl, guse) = self.type_params(class)?;
         let where_ = self.extra_bounds(class)?;
         let phantoms = self.phantoms(class)?;
+        let statics_head = self.statics_head(class)?;
         self.uses.insert("std::sync::Arc");
         let mut fields = Vec::new();
         let mut statics = Vec::new();
         let mut members = Vec::new();
+        // Static getters and functions, where the class is generic.
+        let mut own_statics = Vec::new();
         let mut accessors = Vec::new();
         let mut eq_hook = None;
         let mut display = false;
@@ -606,7 +653,10 @@ impl<'a> Translator<'a> {
                 Node::StaticField { decl } => {
                     let (stat, getter) = self.static_field(decl)?;
                     statics.push(stat);
-                    members.push(getter);
+                    match statics_head {
+                        Some(_) => own_statics.push(getter),
+                        None => members.push(getter),
+                    }
                 }
                 Node::Method { decl, .. } if self.kind(decl) == DeclKind::Constructor => {
                     members.push(self.constructor(class, m)?);
@@ -633,7 +683,11 @@ impl<'a> Translator<'a> {
                     members.push(member);
                 }
                 Node::Function { .. } => {
-                    members.push(self.method_member(m, This::None, Params::Free)?);
+                    let member = self.method_member(m, This::None, Params::Free)?;
+                    match statics_head {
+                        Some(_) => own_statics.push(member),
+                        None => members.push(member),
+                    }
                 }
                 other => return not_yet(format!("a {} in a class", other.kind().name())),
             }
@@ -661,6 +715,12 @@ impl<'a> Translator<'a> {
             head: format!("{gdecl} {name}{guse}").trim_start().to_string(),
             items: members,
         });
+        if let Some(head) = statics_head.filter(|_| !own_statics.is_empty()) {
+            items.push(Item::Impl {
+                head,
+                items: own_statics,
+            });
+        }
         if display {
             items.push(Item::Impl {
                 head: format!("{gdecl} std::fmt::Display for {name}{guse}")
@@ -962,6 +1022,7 @@ impl<'a> Translator<'a> {
         let (gdecl, guse) = self.type_params(iface)?;
         let where_ = self.extra_bounds(iface)?;
         let name = format!("{bare}{guse}");
+        let statics_head = self.statics_head(iface)?;
         self.uses.insert("std::sync::Arc");
         let mut bounds: Vec<String> = [
             "temper_core::AsAnyValue",
@@ -991,6 +1052,8 @@ impl<'a> Translator<'a> {
             body: None,
         }];
         let mut statics = Vec::new();
+        // Static getters and functions, where the interface is generic.
+        let mut own_statics = Vec::new();
         let mut own = vec![Member::Fn {
             vis: if exported || self.wrapped.contains(&iface) {
                 "pub"
@@ -1022,10 +1085,17 @@ impl<'a> Translator<'a> {
                 Node::StaticField { decl } => {
                     let (stat, getter) = self.static_field(decl)?;
                     statics.push(stat);
-                    own.push(getter);
+                    match statics_head {
+                        Some(_) => own_statics.push(getter),
+                        None => own.push(getter),
+                    }
                 }
                 Node::Function { .. } => {
-                    own.push(self.method_member(m, This::None, Params::Free)?);
+                    let member = self.method_member(m, This::None, Params::Free)?;
+                    match statics_head {
+                        Some(_) => own_statics.push(member),
+                        None => own.push(member),
+                    }
                 }
                 other => return not_yet(format!("a {} in an interface", other.kind().name())),
             }
@@ -1049,6 +1119,12 @@ impl<'a> Translator<'a> {
             head: format!("{gdecl} {name}").trim_start().to_string(),
             items: own,
         });
+        if let Some(head) = statics_head.filter(|_| !own_statics.is_empty()) {
+            items.push(Item::Impl {
+                head,
+                items: own_statics,
+            });
+        }
         let mut traits = vec![iface];
         traits.extend(ancestors(p, iface));
         for t in traits {
@@ -1618,6 +1694,8 @@ impl<'a> Translator<'a> {
             This::Trait(_) => Expr::path("self"),
             This::Local(name) if owned => Expr::path(name).method("clone", Vec::new()),
             This::Local(name) => Expr::path(name),
+            This::Group if owned => Expr::path("self.this").method("clone", Vec::new()),
+            This::Group => Expr::path("self.this"),
         })
     }
 
@@ -1649,15 +1727,15 @@ impl<'a> Translator<'a> {
                 e
             });
         }
-        if matches!(p.nodes.get(object), Node::This {}) {
-            if let Some(local) = self.ctor_fields.get(&field) {
-                let e = Expr::path(local.clone());
-                return Ok(if owned && !copy {
-                    e.method("clone", Vec::new())
-                } else {
-                    e
-                });
-            }
+        if matches!(p.nodes.get(object), Node::This {})
+            && let Some(local) = self.ctor_fields.get(&field)
+        {
+            let e = Expr::path(local.clone());
+            return Ok(if owned && !copy {
+                e.method("clone", Vec::new())
+            } else {
+                e
+            });
         }
         // The field's guard, in an update under its lock.
         if let Some((_, guard)) = self.guard.as_ref().filter(|(g, _)| *g == field) {
@@ -1753,11 +1831,11 @@ impl<'a> Translator<'a> {
         let p = self.p;
         // A constructor's field set in a branch, its local
         // (`constructor_in_branches`).
-        if matches!(p.nodes.get(object), Node::This {}) {
-            if let Some(local) = self.ctor_fields.get(&field).cloned() {
-                let value = self.expr(value, Want::Owned)?;
-                return Ok(Stmt::Assign(Expr::path(local), value));
-            }
+        if matches!(p.nodes.get(object), Node::This {})
+            && let Some(local) = self.ctor_fields.get(&field).cloned()
+        {
+            let value = self.expr(value, Want::Owned)?;
+            return Ok(Stmt::Assign(Expr::path(local), value));
         }
         if self.updated_under_lock(field, object, value) {
             return self.update_field(field, object, value);
@@ -1895,12 +1973,14 @@ impl<'a> Translator<'a> {
             // the method, as Kotlin's.
             let reference =
                 |n: NodeId| matches!(p.nodes.get(n), Node::NonNull { .. } | Node::This {});
-            if let [other] = args {
-                if self.eq_hook(method) && !reference(receiver) && !reference(*other) {
-                    let a = self.expr(receiver, Want::Borrowed)?;
-                    let b = self.expr(*other, Want::Borrowed)?;
-                    return Ok(Expr::bin(Bin::Eq, a, b));
-                }
+            if let [other] = args
+                && self.eq_hook(method)
+                && !reference(receiver)
+                && !reference(*other)
+            {
+                let a = self.expr(receiver, Want::Borrowed)?;
+                let b = self.expr(*other, Want::Borrowed)?;
+                return Ok(Expr::bin(Bin::Eq, a, b));
             }
             let recv = self.expr(receiver, Want::Borrowed)?;
             let args = self.args(call, method, args)?;
@@ -1936,8 +2016,8 @@ impl<'a> Translator<'a> {
         }
         // A narrowed local bound by reference (`if let Some(x) = &x`).
         let by_ref = match p.nodes.get(recv_node) {
-            Node::NonNull { value } => matches!(p.nodes.get(value),
-                Node::Local { local } if self.narrowed.get(&local) == Some(&false)),
+            Node::NonNull { value } => (self.plain_local(value))
+                .is_some_and(|local| self.narrowed.get(&local) == Some(&false)),
             _ => false,
         };
         let recv = match recv {
@@ -2012,6 +2092,16 @@ impl<'a> Translator<'a> {
         }
         // Anything as an `AnyValue`, as Kotlin's: `v.as_any_value()`, or
         // for an option, `v.map(|it| it.as_any_value())`.
+        // A function value, by the runtime's `fun_any_value`.
+        let fun = temper_tmpl::analysis::fun_signature(p, p.types.non_null(from)).is_some();
+        if p.types.non_null(to) == TypeId::ANY_VALUE && fun {
+            let v = self.expr(value, Want::Owned)?;
+            let wrap = Expr::path("temper_core::fun_any_value");
+            return Ok(match p.types.is_nullable(from) {
+                false => wrap.call(vec![v]),
+                true => v.method("map", vec![wrap]),
+            });
+        }
         if p.types.non_null(to) == TypeId::ANY_VALUE {
             self.uses.insert("temper_core::AsAnyValue");
             let v = self.expr(value, Want::Owned)?;

@@ -31,7 +31,7 @@ let s = """
       "("
       ")"))
   ;)
-comment Line 59..92
+comment Line `// a comment line doesn't end it\n`
 
 === incidental space: trailing spaces go, holes keep what's before them
 let s = """

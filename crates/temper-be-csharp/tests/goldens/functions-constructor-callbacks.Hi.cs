@@ -6,11 +6,13 @@ public class Hi<T>
 {
     private readonly Func<T, T> ha;
 
+    /// <param name="ha"><c>T Mapper&lt;T, T&gt;(T item)</c></param>
     public Hi(Func<T, T> ha)
     {
         this.ha = ha;
     }
 
+    /// <value><c>T Mapper&lt;T, T&gt;(T item)</c></value>
     public Func<T, T> Ha
     {
         get

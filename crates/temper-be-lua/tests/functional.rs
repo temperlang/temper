@@ -1268,8 +1268,10 @@ fn host_net(
 /// `tests/host/interop.lua`, host code that uses `async-turns` the
 /// standard way, copied into `dir`, beside it: a block of its own awaits a
 /// generated promise, an `await` outside any block fails clearly, and
-/// `for … in` loops over a generated generator, which a failed step
-/// leaves done.
+/// `for … in` loops over a generated generator, with a callback typed
+/// as the library's fun interface, which a failed step leaves done; a
+/// Lua function is a core role's value; and `orelse` catches a host
+/// callback's error.
 fn host_interop(lua: &str, dir: &Path, logged: &[String], failures: &mut Vec<String>) {
     let script = dir.join("interop.lua");
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/interop.lua");
@@ -1287,6 +1289,8 @@ fn host_interop(lua: &str, dir: &Path, logged: &[String], failures: &mut Vec<Str
                 "settled outside true",
                 "outside a block: true",
                 "for in 0,1,2",
+                "passing 2,3",
+                "guarded 6 -1",
                 "failed step true",
                 "then done true",
                 "fibonacci 0,1,1,2,3,5,8,13",

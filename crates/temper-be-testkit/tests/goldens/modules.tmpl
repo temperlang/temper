@@ -1,227 +1,249 @@
 tmpl 1 model 1 library modules 0.0.0
 
-uses `temper-core`#48 0.0.0-alpha.0.0 {
-  interface Console#49 {
-    connected method log#50(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#52(name?: String): Console#49;
-  class Int32#88 {
-    connected method toString#89(radix?: Int32): String;
+  connected fn getConsole(name?: String): Console;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  class Boolean#101 {
-    connected method toString#102(): String;
+  class Boolean {
+    connected method toString~2(): String;
   }
 }
 
-uses std#79 0.0.0-alpha.0.0 {
-  module regex#80 {
-    class Repeat#81 extends RegexNode#82 {
-      let min#83: Int32;
+uses std 0.0.0-alpha.0.0 {
+  module regex {
+    class Repeat extends RegexNode {
+      let min: Int32;
     }
-    interface RegexNode#82 {}
-    fn oneOrMore#84(item: RegexNode#82, reluctant?: Boolean?): Repeat#81;
-    interface Special#85 extends RegexNode#82 {}
-    let Dot#86: Special#85;
+    interface RegexNode {}
+    fn oneOrMore(item: RegexNode, reluctant?: Boolean?): Repeat;
+    interface Special extends RegexNode {}
+    let Dot: Special;
   }
 }
 
-module `helpers/deep`#0 in "helpers/deep" {
-  export fn greet#39(who#40: String): String {
-    return %String.cat(%String.cat("hello, ", who#40), " from deep");
+module `helpers/deep` in "helpers/deep" {
+  export fn greet(who: String): String {
+    return %String.cat(%String.cat("hello, ", who), " from deep");
   }
 
   init {}
 }
 
-module helpers#1 in "helpers" {
-  let ~console#51: Console#49;
+module helpers in "helpers" {
+  let ~console: Console;
 
-  export fn twice#41(x#46: Int32): Int32 {
-    return %Int32.mul(x#46, 2);
+  export fn twice(x: Int32): Int32 {
+    return %Int32.mul(x, 2);
   }
 
-  export fn intDoubled#42(x#47: Int32): Int32 {
-    return twice#41(x#47);
+  export fn intDoubled(x~2: Int32): Int32 {
+    return twice(x~2);
   }
 
-  export let base#43: Int32;
+  export let base: Int32;
 
-  export var calls#44: Int32;
+  export fun interface Rule {
+    abstract method apply(x~3: Int32): Int32;
+  }
 
-  export fn bump#45(): Int32 {
-    calls#44 = %Int32.add(calls#44, 1);
-    return calls#44;
+  export fn applied(rule: Rule, x~4: Int32): Int32 {
+    return rule(x~4);
+  }
+
+  export fn ruleOf(k: Int32): Rule {
+    return (fn ~fn(x~5: Int32): Int32 [k] {
+      return %Int32.add(x~5, k);
+    }): Rule;
+  }
+
+  export var calls: Int32;
+
+  export fn bump(): Int32 {
+    calls = %Int32.add(calls, 1);
+    return calls;
   }
 
   init {
-    init ~console#51 = getConsole#52(omitted);
-    init base#43 = 10;
-    init calls#44 = 0;
-    ~console#51.log#50(greet#39("helpers"));
+    init ~console = getConsole(omitted);
+    init base = 10;
+    init calls = 0;
+    ~console.log(greet("helpers"));
   }
 }
 
-module core#2 in "core" {
-  export fn share#53(n#55: Int32, d#56: Int32): Int32 {
-    return (orelse(%Int32.div(n#55, d#56)^, 0)): Int32;
+module core in "core" {
+  export fn share(n: Int32, d: Int32): Int32 {
+    return (orelse(%Int32.div(n, d)^, 0)): Int32;
   }
 
-  export class Ratio#8 {
-    let n#17: Int32;
-    let d#18: Int32;
-    constructor constructor#20(n#58: Int32, d#59: Int32): Ratio#8 {
-      this.n#17 = n#58;
-      this.d#18 = d#59;
+  export class Ratio {
+    let n~2: Int32;
+    let d~2: Int32;
+    constructor constructor(n~3: Int32, d~3: Int32): Ratio {
+      this.n~2 = n~3;
+      this.d~2 = d~3;
     }
-    operator("==") method eq#19(other#57: Ratio#8): Boolean {
-      return %Int32.eq(%Int32.mul(this.n#17, other#57.d#18), %Int32.mul(other#57.n#17, this.d#18));
+    operator("==") method eq(other: Ratio): Boolean {
+      return %Int32.eq(%Int32.mul(this.n~2, other.d~2), %Int32.mul(other.n~2, this.d~2));
     }
   }
 
-  export fn ratioOf#54(n#60: Int32, d#61: Int32): Ratio#8? {
-    if (%Int32.eq(d#61, 0)) {
-      return (null): Ratio#8?;
+  export fn ratioOf(n~4: Int32, d~4: Int32): Ratio? {
+    if (%Int32.eq(d~4, 0)) {
+      return (null): Ratio?;
     } else {
-      return (asNullable(new constructor#20(n#60, d#61))): Ratio#8?;
+      return (asNullable(new constructor(n~4, d~4))): Ratio?;
     }
   }
 
   init {}
 }
 
-module state#3 in "state" {
-  export class State#9 {
-    let id#21: Int32;
-    constructor constructor#22(id#63: Int32): State#9 {
-      this.id#21 = id#63;
+module state in "state" {
+  export class State {
+    let id: Int32;
+    constructor constructor~2(id~2: Int32): State {
+      this.id = id~2;
     }
   }
 
-  export class Engine#10 {
-    let n#23: Int32;
-    constructor constructor#24(n#64: Int32): Engine#10 {
-      this.n#23 = n#64;
+  export class Engine {
+    let n~5: Int32;
+    constructor constructor~3(n~6: Int32): Engine {
+      this.n~5 = n~6;
     }
   }
 
-  export class Parts#11 {
-    let count#25: Int32;
-    constructor constructor#26(count#65: Int32): Parts#11 {
-      this.count#25 = count#65;
+  export class Parts {
+    let count: Int32;
+    constructor constructor~4(count~2: Int32): Parts {
+      this.count = count~2;
     }
   }
 
-  export let firstId#62: Int32;
+  export let firstId: Int32;
 
-  export data class Spot#12 {
-    let x#27: Int32;
-    let y#28: Int32;
-    constructor constructor#29(x#66: Int32, y#67: Int32): Spot#12 {
-      this.x#27 = x#66;
-      this.y#28 = y#67;
+  export data class Spot {
+    let x~6: Int32;
+    let y: Int32;
+    constructor constructor~5(x~7: Int32, y~2: Int32): Spot {
+      this.x~6 = x~7;
+      this.y = y~2;
     }
   }
 
-  export data class Tag#13 {
-    let name#30: String?;
-    let size#31: Int32;
-    constructor constructor#33(name#69: String?, size#70?: Int32?): Tag#13 {
-      let size#71: Int32 = (coalesce(size#70, 1)): Int32;
-      this.name#30 = name#69;
-      this.size#31 = size#71;
+  export data class Tag {
+    let name: String?;
+    let size: Int32;
+    constructor constructor~6(name~2: String?, size~2?: Int32?): Tag {
+      let size~3: Int32 = (coalesce(size~2, 1)): Int32;
+      this.name = name~2;
+      this.size = size~3;
     }
-    method with#32(n#68: Int32): Int32 {
-      return %Int32.add(this.size#31, n#68);
+    method with(n~7: Int32): Int32 {
+      return %Int32.add(this.size, n~7);
     }
   }
 
-  export data class Both#14<T#15> {
-    let first#34: T#15;
-    let second#35: T#15;
-    constructor constructor#36(first#72: T#15, second#73: T#15): Both#14<T#15> {
-      this.first#34 = first#72;
-      this.second#35 = second#73;
+  export data class Both<T> {
+    let first: T;
+    let second: T;
+    constructor constructor~7(first~2: T, second~2: T): Both<T> {
+      this.first = first~2;
+      this.second = second~2;
     }
   }
 
   init {
-    init firstId#62 = 1;
+    init firstId = 1;
   }
 }
 
-module `parts/regex`#4 in "parts/regex" {
-  export fn wheels#74(): Int32 {
+module `parts/regex` in "parts/regex" {
+  export fn wheels(): Int32 {
     return 4;
   }
 
   init {}
 }
 
-module machine#5 in "machine" {
-  export fn describe#75(): String {
-    let state#76: State#9 = new constructor#22(firstId#62);
-    let engine#77: Engine#10 = new constructor#24(wheels#74());
-    let least#78: Int32 = oneOrMore#84((upcast(Dot#86)): RegexNode#82, omitted).min#83;
-    let parts#87: Parts#11 = new constructor#26(%Int32.add(engine#77.n#23, least#78));
-    return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat("state ", state#76.id#21.toString#89(omitted)), " engine "), engine#77.n#23.toString#89(omitted)), " parts "), parts#87.count#25.toString#89(omitted));
+module machine in "machine" {
+  export fn describe(): String {
+    let state~2: State = new constructor~2(firstId);
+    let engine: Engine = new constructor~3(wheels());
+    let least: Int32 = oneOrMore((upcast(Dot)): RegexNode, omitted).min;
+    let parts: Parts = new constructor~4(%Int32.add(engine.n~5, least));
+    return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat("state ", state~2.id.toString(omitted)), " engine "), engine.n~5.toString(omitted)), " parts "), parts.count.toString(omitted));
   }
 
   init {}
 }
 
-module modules#6 {
-  let ~console#100: Console#49;
+module modules {
+  let ~console~2: Console;
 
-  let calls#90: Int32;
+  let calls~2: Int32;
 
-  class Engine#16 {
-    let name#37: String;
-    constructor constructor#38(name#98: String): Engine#16 {
-      this.name#37 = name#98;
+  class Engine~2 {
+    let name~3: String;
+    constructor constructor~8(name~4: String): Engine~2 {
+      this.name~3 = name~4;
     }
   }
 
-  let base#91: Int32;
+  let base~2: Int32;
 
-  export fn sum#92(n#99: Int32): Int32 {
-    return %Int32.add(%Int32.add(twice#41(n#99), base#43), base#91);
+  export fn sum(n~8: Int32): Int32 {
+    return %Int32.add(%Int32.add(twice(n~8), base), base~2);
   }
 
-  let half#93: Ratio#8;
+  export fn ruled(n~9: Int32): Int32 {
+    let rule~2: Rule = (fn ~fn~2(x~8: Int32): Int32 {
+      return %Int32.add(x~8, 3);
+    }): Rule;
+    return applied(rule~2, n~9);
+  }
 
-  let moved#94: Spot#12;
+  let half: Ratio;
 
-  let tag#95: Tag#13;
+  let moved: Spot;
 
-  let both#96: Both#14<String?>;
+  let tag: Tag;
 
-  let names#97: String;
+  let both: Both<String?>;
+
+  let names: String;
 
   init {
-    init ~console#100 = getConsole#52(omitted);
-    init calls#90 = calls#44;
-    init base#91 = 1;
-    ~console#100.log#50(greet#39("modules"));
-    ~console#100.log#50(%String.cat("sum ", sum#92(3).toString#89(omitted)));
-    ~console#100.log#50(%String.cat(%String.cat(%String.cat("share ", share#53(7, 2).toString#89(omitted)), " "), intDoubled#42(21).toString#89(omitted)));
-    ~console#100.log#50(%String.cat(%String.cat(new constructor#38("own").name#37, ", "), describe#75()));
-    bump#45();
-    bump#45();
-    ~console#100.log#50(%String.cat("calls ", calls#90.toString#89(omitted)));
-    ~console#100.log#50(%String.cat("calls now ", bump#45().toString#89(omitted)));
-    init half#93 = new constructor#20(1, 2);
-    ~console#100.log#50(%String.cat(%String.cat(%String.cat(%String.cat(half#93.eq#19(new constructor#20(2, 4)).toString#102(), " "), ((value { let ~left#103: Ratio#8? = ratioOf#54(3, 6); (if (isNull(~left#103)) false else ((nonNull(~left#103)): Ratio#8).eq#19(half#93)): Boolean }): Boolean).toString#102()), " "), %Boolean.not((value { let ~left#104: Ratio#8 = half#93; let ~right#105: Ratio#8? = ratioOf#54(1, 0); (if (isNull(~right#105)) false else ~left#104.eq#19((nonNull(~right#105)): Ratio#8)): Boolean }): Boolean).toString#102()));
-    init moved#94 = (value { let spread#106: Spot#12 = new constructor#29(1, 2); new constructor#29(copy(spread#106.x#27), 5) }): Spot#12;
-    init tag#95 = (value { let spread#107: Tag#13 = new constructor#33((asNullable("t")): String?, omitted); new constructor#33(copy(spread#107.name#30), (asNullable(3)): Int32?) }): Tag#13;
-    init both#96 = (value { let spread#108: Both#14<String?> = new constructor#36<String?>((null): String?, (asNullable("b")): String?); new constructor#36<String?>(copy(spread#108.first#34), (asNullable("c")): String?) }): Both#14<String?>;
-    init names#97 = %String.cat(%String.cat(%String.cat(%String.cat((value { let subject#109: String? = tag#95.name#30; (if (isNull(subject#109)) "-" else (nonNull(subject#109)): String): String }): String, " "), (value { let subject#110: String? = both#96.first#34; (if (isNull(subject#110)) "-" else (nonNull(subject#110)): String): String }): String), " "), (value { let subject#111: String? = both#96.second#35; (if (isNull(subject#111)) "-" else (nonNull(subject#111)): String): String }): String);
-    ~console#100.log#50(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("spot ", moved#94.x#27.toString#89(omitted)), " "), moved#94.y#28.toString#89(omitted)), " "), names#97), " "), tag#95.with#32(1).toString#89(omitted)));
+    init ~console~2 = getConsole(omitted);
+    init calls~2 = calls;
+    init base~2 = 1;
+    ~console~2.log(greet("modules"));
+    ~console~2.log(%String.cat("sum ", sum(3).toString(omitted)));
+    ~console~2.log(%String.cat(%String.cat(%String.cat("share ", share(7, 2).toString(omitted)), " "), intDoubled(21).toString(omitted)));
+    ~console~2.log(%String.cat(%String.cat(new constructor~8("own").name~3, ", "), describe()));
+    bump();
+    bump();
+    ~console~2.log(%String.cat("calls ", calls~2.toString(omitted)));
+    ~console~2.log(%String.cat("calls now ", bump().toString(omitted)));
+    ~console~2.log(%String.cat("ruled ", ruled(4).toString(omitted)));
+    init half = new constructor(1, 2);
+    ~console~2.log(%String.cat(%String.cat(%String.cat(%String.cat(half.eq(new constructor(2, 4)).toString~2(), " "), ((value { let ~left: Ratio? = ratioOf(3, 6); (if (isNull(~left)) false else ((nonNull(~left)): Ratio).eq(half)): Boolean }): Boolean).toString~2()), " "), %Boolean.not((value { let ~left~2: Ratio = half; let ~right: Ratio? = ratioOf(1, 0); (if (isNull(~right)) false else ~left~2.eq((nonNull(~right)): Ratio)): Boolean }): Boolean).toString~2()));
+    init moved = (value { let spread: Spot = new constructor~5(1, 2); new constructor~5(copy(spread.x~6), 5) }): Spot;
+    init tag = (value { let spread~2: Tag = new constructor~6((asNullable("t")): String?, omitted); new constructor~6(copy(spread~2.name), (asNullable(3)): Int32?) }): Tag;
+    init both = (value { let spread~3: Both<String?> = new constructor~7<String?>((null): String?, (asNullable("b")): String?); new constructor~7<String?>(copy(spread~3.first), (asNullable("c")): String?) }): Both<String?>;
+    init names = %String.cat(%String.cat(%String.cat(%String.cat((value { let subject: String? = tag.name; (if (isNull(subject)) "-" else (nonNull(subject)): String): String }): String, " "), (value { let subject~2: String? = both.first; (if (isNull(subject~2)) "-" else (nonNull(subject~2)): String): String }): String), " "), (value { let subject~3: String? = both.second; (if (isNull(subject~3)) "-" else (nonNull(subject~3)): String): String }): String);
+    ~console~2.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("spot ", moved.x~6.toString(omitted)), " "), moved.y.toString(omitted)), " "), names), " "), tag.with(1).toString(omitted)));
   }
 }
 
-module client#7 in "client" {
-  export fn sumTwice#112(n#113: Int32): Int32 {
-    return %Int32.mul(sum#92(n#113), 2);
+module client in "client" {
+  export fn sumTwice(n~10: Int32): Int32 {
+    return %Int32.mul(sum(n~10), 2);
   }
 
   init {}

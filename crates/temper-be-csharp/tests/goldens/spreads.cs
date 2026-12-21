@@ -152,6 +152,7 @@ public static class SpreadsGlobal
         }
     }
 
+    /// <param name="f"><c>Box Mapper&lt;int, Box&gt;(int item)</c></param>
     internal static Box Applied(Func<int, Box> f)
     {
         return f(4);

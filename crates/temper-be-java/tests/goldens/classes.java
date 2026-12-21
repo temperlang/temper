@@ -2,7 +2,6 @@ package classes;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.BiPredicate;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -40,7 +39,7 @@ public final class ClassesGlobal {
         return name;
     }
 
-    static String compared(BiPredicate<@Nullable Loose, @Nullable Loose> eq) {
+    static String compared(LooseEq eq) {
         List<Integer> ns = List.<Integer>of(0, 1, -1, 2);
         List<String> out = new ArrayList<>();
         {
@@ -55,7 +54,7 @@ public final class ClassesGlobal {
                     while (i2 < length2) {
                         int b = Core.listGet(ns, i2);
                         i2 = i2 + 1;
-                        out.add(eq.test(maybeLoose(a), maybeLoose(b)) ? "T" : "f");
+                        out.add(eq.apply(maybeLoose(a), maybeLoose(b)) ? "T" : "f");
                     }
                 }
             }
@@ -83,7 +82,7 @@ public final class ClassesGlobal {
         return t;
     }
 
-    static <T> T orFail(boolean ok, T x, Failing<T> f) {
+    static <T extends @Nullable Object> T orFail(boolean ok, T x, Failing<T> f) {
         if (ok) {
             return x;
         } else {
@@ -163,7 +162,7 @@ public final class ClassesGlobal {
         console.log(compared((a, b) -> a == null ? b == null : b == null ? false : a.eq(b)));
         console.log(compared((a, b) -> !(a == null ? b == null : b == null ? false : a.eq(b))));
         console.log(compared((a, b) -> b == null ? a == null : a == null ? false : b.eq(a)));
-        BiPredicate<@Nullable Loose, @Nullable Loose> fn4 = (a, b) -> {
+        LooseEq fn4 = (a, b) -> {
             if (a == null) {
                 return false;
             }
