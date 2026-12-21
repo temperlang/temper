@@ -36,6 +36,34 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 first_code(Part::new(Code::new("a"))).unwrap_or(-1),
                 first_code(Part::new(NoCode::new())).unwrap_or(-1)
             );
+            let maybe: Option<temper_core::List<i32>> = if label.shown().as_str() == "hi" {
+                Some(Arc::new(vec![4, 5, 6]))
+            } else {
+                None
+            };
+            println!(
+                "counted {} {} {} {}",
+                counted(
+                    Some(Arc::new(vec![1, 2])),
+                    Some(temper_core::Listed::new(Arc::new(vec![Arc::new(
+                        "a".to_string(),
+                    )]))),
+                ),
+                counted(maybe.clone(), None::<temper_core::Listed<_>>),
+                counted(None::<temper_core::List<_>>, None::<temper_core::Listed<_>>),
+                counter(Arc::new(
+                    move |ints: Option<temper_core::List<i32>>,
+                          names: Option<temper_core::Listed<Arc<String>>>| {
+                        counted(ints.clone(), names.clone())
+                    },
+                ))
+            );
+            println!(
+                "picks {} {} {}",
+                Picks::new(Some(Arc::new(vec![7]))).count(),
+                Picks::new(None::<temper_core::List<_>>).count(),
+                Picks::new(maybe.clone()).count()
+            );
             Ok(())
         })
         .clone()
@@ -197,4 +225,66 @@ pub(crate) fn first_code(attempt: Part) -> temper_core::Result<i32> {
             return Err(temper_core::Error::new());
         }
     })
+}
+
+pub fn counted(
+    ints: Option<impl temper_core::ToList<i32>>,
+    names: Option<impl temper_core::ToListed<Arc<String>>>,
+) -> i32 {
+    let ints = ints.map(|x| x.to_list());
+    let names = names.map(|x| x.to_listed());
+    let mut n: i32 = 0;
+    if let Some(ints) = &ints {
+        n = n.wrapping_add(temper_core::ListedTrait::len(ints));
+    }
+    if let Some(names) = &names {
+        n = n.wrapping_add(temper_core::ListedTrait::len(&**names).wrapping_mul(10));
+    }
+    n
+}
+
+struct PicksStruct {
+    picks: Option<temper_core::List<i32>>,
+}
+
+#[derive(Clone)]
+pub struct Picks(Arc<PicksStruct>);
+
+impl Picks {
+    pub fn new(picks: Option<impl temper_core::ToList<i32>>) -> Picks {
+        let picks = picks.map(|x| x.to_list());
+        Picks(Arc::new(PicksStruct { picks }))
+    }
+
+    pub fn count(&self) -> i32 {
+        let p: Option<temper_core::List<i32>> = self.0.picks.clone();
+        if let Some(p) = &p {
+            temper_core::ListedTrait::len(p)
+        } else {
+            -1
+        }
+    }
+
+    pub fn picks(&self) -> Option<temper_core::List<i32>> {
+        self.0.picks.clone()
+    }
+}
+
+temper_core::impl_any_value_trait!(Picks, []);
+
+/// Parameters: `ints`, `names`.
+pub(crate) type Counter = Arc<
+    dyn Fn(Option<temper_core::List<i32>>, Option<temper_core::Listed<Arc<String>>>) -> i32
+        + Send
+        + Sync,
+>;
+
+pub(crate) fn counter(c: Counter) -> i32 {
+    c(
+        None,
+        Some(temper_core::Listed::new(Arc::new(vec![
+            Arc::new("b".to_string()),
+            Arc::new("c".to_string()),
+        ]))),
+    )
 }

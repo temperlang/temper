@@ -5,7 +5,11 @@ What's particular to Rust's `Option`s: a nullable string field that's
 nullable value; an `orelse` whose body has statements, also as a
 function's last value; an `orelse` whose fallback bubbles and whose
 body takes lines, held in a local that a parameter's name mustn't
-clash with; and a nullable class value narrowed and called.
+clash with; a nullable class value narrowed and called; and nullable
+list parameters, which take `Option<impl ToList<T>>` and `Option<impl
+ToListed<T>>`, as Kotlin's did, so hosts pass `Some(vec![…])`
+(`tests/host/interop.rs`): given a list, a nullable list, null, and
+nothing, as a constructor's and as a function value's.
 The log is what the interpreter gives.
 
     export class Label(public var text: String?) {
@@ -47,6 +51,22 @@ The log is what the interpreter gives.
       }
     }
 
+    export let counted(ints: List<Int>?, names: Listed<String>? = null): Int {
+      var n = 0;
+      if (ints != null) { n = n + ints.length; }
+      if (names != null) { n = n + names.length * 10; }
+      n
+    }
+
+    export class Picks(public picks: List<Int>?) {
+      public get count(): Int {
+        let p = picks;
+        if (p != null) { p.length } else { -1 }
+      }
+    }
+
+    @fun interface Counter(ints: List<Int>?, names: Listed<String>?): Int;
+
     let label = new Label(null);
     console.log(label.shown());
     label.text = "hi";
@@ -57,6 +77,10 @@ The log is what the interpreter gives.
     console.log(must("ok") orelse "bad");
     console.log("${tried("7")} ${tried("x")}");
     console.log("${firstCode(new Code("a")) orelse -1} ${firstCode(new NoCode()) orelse -1}");
+    let maybe: List<Int>? = if (label.shown() == "hi") { [4, 5, 6] } else { null };
+    let counter(c: Counter): Int { c(null, ["b", "c"]) }
+    console.log("counted ${counted([1, 2], ["a"])} ${counted(maybe, null)} ${counted(null)} ${counter(counted)}");
+    console.log("picks ${new Picks([7]).count} ${new Picks(null).count} ${new Picks(maybe).count}");
 
 ```log
 (none)
@@ -70,4 +94,6 @@ trying x
 7 -1
 no code
 97 -1
+counted 12 3 0 20
+picks 1 -1 3
 ```

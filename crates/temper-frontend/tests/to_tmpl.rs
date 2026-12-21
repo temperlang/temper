@@ -782,6 +782,26 @@ fn joins_and_sealed_whens() {
     });
 }
 
+/// An interface's type parameter keeps its bound where nothing names the
+/// parameter, as in an empty sealed interface, whose subtypes repeat it.
+#[test]
+fn unnamed_type_params_keep_bounds() {
+    with_stack(|| {
+        let source = "
+    export interface Named { public get name(): String; }
+    export sealed interface Bx<T extends Named> {}
+    export class Same<T extends Named>(public t: T) extends Bx<T> {}
+    export let same<T extends Named>(t: T): Bx<T> { new Same<T>(t) }
+";
+        let program = translate_source("bounds", source);
+        let written = text::view(&program);
+        assert!(
+            written.contains("interface Bx<T extends Named>"),
+            "{written}"
+        );
+    });
+}
+
 /// `@fun export interface` and `export @fun interface` mean the same, in
 /// the short form and the long, as Kotlin Temper takes decorators and
 /// `export` in either order: each an exported `@fun` interface whose

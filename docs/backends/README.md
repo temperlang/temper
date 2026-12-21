@@ -430,6 +430,13 @@ closure in an `Arc`; its doc comment names its parameters. One with a
 type parameter its signature doesn't name, which a Rust alias can't
 have, and core's role names are the function type itself.
 
+A function's or constructor's `String` parameter takes `impl
+ToArcString`, so Rust code passes `"a"` or an `Arc<String>`, and a
+`List` or `Listed` one takes `impl ToList<T>` or `impl ToListed<T>`,
+so it passes a `Vec` or an array too; a nullable one takes an `Option`
+of those, as Kotlin's Rust backend did: `Some(vec![1, 2])`, and `None`
+with a type for Rust to infer, `None::<Vec<i32>>`.
+
 A generic class's statics are in an `impl` of their own, its type
 parameters given types that meet their bounds, `impl Box<()>`, so host
 code calls `Box::wrap(14)` with no type arguments, which Rust couldn't
@@ -441,7 +448,11 @@ ShapeEnum { Dot(Dot), Line(Line) }`, which `ShapeTrait::as_enum` gives,
 so Rust code can `match` on it with no wildcard. A subtype that's a
 sealed interface too is a variant of its handle, with an enum of its
 own, so a type below both has both traits' `as_enum`, which Rust code
-calls by trait (`LitTrait::as_enum(&lit)`). The enum is `Clone`, and
-takes a `_` where a class has its name (`ColorEnum_`). A sealed
-interface with a subtype the library doesn't export gets none.
+calls by trait (`LitTrait::as_enum(&lit)`). The enum is `Clone`, has
+the interface's type parameters and their bounds, and takes a `_` where
+a class or an enum declared before it has its name (`ColorEnum_`). A
+method named `asEnum` is `as_enum_`. A sealed interface gets no enum
+where a subtype isn't exported, where no subtype passes on one of its
+type parameters (`U<T>` with only a `U<Int>` and a `U<String>`), or
+where a subtype bounds one further than the interface does.
 

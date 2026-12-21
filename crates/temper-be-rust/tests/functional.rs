@@ -129,7 +129,12 @@ const LAYOUT_GAPS: [&str; 7] = [
 
 /// This crate's own programs, in `tests/programs/`, which test what's
 /// particular to Rust.
-const OWN: [&str; 3] = ["class-edges", "local-edges", "nullable-edges"];
+const OWN: [&str; 4] = [
+    "class-edges",
+    "local-edges",
+    "nullable-edges",
+    "sealed-edges",
+];
 
 fn cases() -> Vec<Case> {
     let tests = [
@@ -526,7 +531,8 @@ values = { path = \"../values\" }
 ";
 
 /// The crate of `tests/host/interop.rs`, host code that uses
-/// `async-turns`, `class-edges`, and `sealed-types`.
+/// `async-turns`, `class-edges`, `nullable-edges`, `sealed-edges`, and
+/// std.
 const HOST_INTEROP: &str = "[package]
 name = \"host-interop\"
 version = \"0.0.0\"
@@ -535,8 +541,10 @@ edition = \"2021\"
 [dependencies]
 async-turns = { path = \"../async-turns\" }
 class-edges = { path = \"../class-edges\" }
-sealed-types = { path = \"../sealed-types\" }
+nullable-edges = { path = \"../nullable-edges\" }
+sealed-edges = { path = \"../sealed-edges\" }
 temper-core = { path = \"../temper-core\" }
+temper-std = { path = \"../std\" }
 ";
 
 const FIRST_USE_MAIN: &str = "fn main() {
@@ -757,7 +765,8 @@ fn runs_and_lints() {
         // leaves done; then it builds a generic class with its builder,
         // updates a class's `var` from four threads at once, and fails an
         // update under the lock, and reads one through another reference;
-        // then it matches on sealed interfaces' enums.
+        // then it matches on sealed interfaces' enums, `sealed-edges'` and
+        // std's json and regex ones, and passes nullable lists.
         if let Some(case) = cases.iter().find(|c| c.key == "async-turns") {
             let expected: Vec<String> = (case.expected.iter().cloned())
                 .chain(
@@ -776,7 +785,12 @@ fn runs_and_lints() {
                         "split true 6",
                         "sealed (1 + ('two' + 3)) true",
                         "sealed tree 38",
-                        "sealed colors red BLUE",
+                        "sealed swap 1 a keep b 2 2 c",
+                        "sealed Al left both side inner open",
+                        "sealed colors red BLUE green me 1",
+                        "json [i32 1 f64 2.5 'x' true null object1 i64 12345678901]",
+                        "regex capture part set or repeat sequence special",
+                        "nullable lists [12, 3, 0, 1, -1]",
                     ]
                     .map(String::from),
                 )

@@ -1,6 +1,7 @@
 # Unreleased
 
 - [Rust: enums of sealed interfaces' subtypes](#rust-enums-of-sealed-interfaces-subtypes)
+- [Rust: nullable list parameters take `Some(vec![…])`](#rust-nullable-list-parameters-take-somevec)
 - [🚨Breaking change: a module's top-level names are declared once](#breaking-change-a-modules-top-level-names-are-declared-once)
 - [🚨Breaking change: map walks are a `Map`'s; list walks see changes](#breaking-change-map-walks-are-a-maps-list-walks-see-changes)
 - [🚨Breaking change: Rest parameter syntax removed.](#breaking-change-rest-parameter-syntax-removed)
@@ -42,6 +43,15 @@
 - [🆕 `temper fmt`](#-temper-fmt)
 - [🚨Breaking change: `\x` escapes are ASCII](#breaking-change-x-escapes-are-ascii)
 
+## Rust: nullable list parameters take `Some(vec![…])`
+
+As before, on the Rust backend, a function's or constructor's nullable
+`List` or `Listed` parameter takes `Option<impl ToList<T>>` or
+`Option<impl ToListed<T>>`, as a nullable `String` takes `Option<impl
+ToArcString>`, so Rust code passes `Some(vec![1, 2])` where it had to
+build a `temper_core::List`. `None` needs a type for Rust to infer, as
+it did: `None::<Vec<i32>>`.
+
 ## Rust: enums of sealed interfaces' subtypes
 
 As before, on the Rust backend, an exported sealed interface whose
@@ -52,9 +62,11 @@ code can `match` on a `Shape` with no wildcard and learn when it builds
 that the library added a subtype. Now it builds where a generic
 interface's subtype gives it a type argument (`Pin`, a `Tree<Int>`, is
 `Pin(Pin)`), and where a class already has the enum's name, which then
-takes a `_` (`ColorEnum_`), and it's `Clone`. A sealed interface with a
-subtype the library doesn't export gets none, where it used to get a
-crate-private enum nothing used.
+takes a `_` (`ColorEnum_`), as it does after another enum of that name,
+and it's `Clone`. A sealed interface with a subtype the library doesn't
+export gets none, where it used to get a crate-private enum nothing
+used, and so does one with a type parameter no subtype passes on, or
+that a subtype bounds further.
 
 ## 🚨Breaking change: a module's top-level names are declared once
 

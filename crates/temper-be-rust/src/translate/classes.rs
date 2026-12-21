@@ -1020,19 +1020,22 @@ impl<'a> Translator<'a> {
     /// nothing used.
     /// The name is the interface's with `Enum` (without an escaped
     /// name's `_`, as [`struct_name`]), and a `_` after that while one of
-    /// its module's classes or interfaces has it (`ColorEnum_`).
+    /// its module's classes or interfaces has it (`ColorEnum_`), or an
+    /// enum of a sealed interface declared before it (`Color_`'s
+    /// `ColorEnum__`, after `Color`'s).
     pub(crate) fn sealed_enums(&self) -> HashMap<DeclId, (String, Vec<DeclId>)> {
         let p = self.p;
+        // In declaration order, so names are given in it.
         let types: Vec<DeclId> = (p.decls.ids())
             .filter(|&d| p.decls.contains(d) && self.own(d))
             .filter(|&d| matches!(self.kind(d), DeclKind::Class | DeclKind::Interface))
             .collect();
-        let mut subs: HashMap<DeclId, Vec<DeclId>> = HashMap::new();
-        for &d in &types {
-            if self.kind(d) == DeclKind::Interface && self.facts(d).contains(Facts::SEALED) {
-                subs.entry(d).or_default();
-            }
-        }
+        let sealed: Vec<DeclId> = (types.iter().copied())
+            .filter(|&d| self.kind(d) == DeclKind::Interface)
+            .filter(|&d| self.facts(d).contains(Facts::SEALED))
+            .collect();
+        let mut subs: HashMap<DeclId, Vec<DeclId>> =
+            sealed.iter().map(|&d| (d, Vec::new())).collect();
         for &d in &types {
             for &s in p.decls.supers(d) {
                 if let Some(list) = nominal_decl(p, s).and_then(|up| subs.get_mut(&up)) {
@@ -1040,17 +1043,21 @@ impl<'a> Translator<'a> {
                 }
             }
         }
+        // Each module's names of types, and of enums as they're given.
+        let mut taken: HashSet<(Option<DeclId>, String)> =
+            types.iter().map(|&d| (home(p, d), self.name(d))).collect();
         let mut out = HashMap::new();
-        for (iface, subs) in subs {
+        for iface in sealed {
+            let subs = subs.remove(&iface).unwrap_or_default();
             if !self.hosts_enum(iface, &subs) {
                 continue;
             }
             let from = home(p, iface);
-            let base = format!("{}Enum", self.name(iface).trim_end_matches('_'));
-            let mut name = base;
-            while (types.iter()).any(|&d| home(p, d) == from && self.name(d) == name) {
+            let mut name = format!("{}Enum", self.name(iface).trim_end_matches('_'));
+            while taken.contains(&(from, name.clone())) {
                 name.push('_');
             }
+            taken.insert((from, name.clone()));
             out.insert(iface, (name, subs));
         }
         out
@@ -1259,8 +1266,15 @@ impl<'a> Translator<'a> {
                 },
             );
         }
+        // A name ending in `_`, as `Color_` or an escaped `Self_`, makes
+        // a trait's name that isn't camel case, `Color_Trait`.
+        let attrs = match bare.ends_with('_') {
+            true => vec!["#[allow(non_camel_case_types)]".into()],
+            false => Vec::new(),
+        };
         items.extend([
             Item::Trait {
+                attrs,
                 vis,
                 name: format!("{bare}Trait{gdecl}"),
                 bounds,

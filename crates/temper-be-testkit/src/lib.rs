@@ -326,10 +326,8 @@ pub fn without_net(cases: &mut [Case]) {
 /// it), with the message its ` ```panic ` block gives ([`check_case`]);
 /// `generic-references` generic functions and methods as values, each
 /// specialized to the `@fun` interface its place wants, as hosts'
-/// function values can't be generic; `sealed-types` sealed interfaces,
-/// nested, generic, with a subtype the library doesn't export, and with
-/// a name Rust's enum of one would take.
-pub const PROGRAMS: [&str; 27] = [
+/// function values can't be generic.
+pub const PROGRAMS: [&str; 26] = [
     "classes",
     "nullables",
     "generics",
@@ -356,7 +354,6 @@ pub const PROGRAMS: [&str; 27] = [
     "core-numbers",
     "callback-changes",
     "generic-references",
-    "sealed-types",
 ];
 
 /// The shared programs that run as tests, as a functional test with

@@ -115,13 +115,13 @@ impl Translator<'_> {
 
     /// An `Omitted` argument for an optional parameter of the program's
     /// own, typed `T?`, as Kotlin's: `None`, typed for an `Option<impl
-    /// ToArcString>`, whose type Rust can't infer.
+    /// ToArcString>` and the like, whose type Rust can't infer
+    /// ([`Self::typed_none`]).
     pub(crate) fn omitted(&mut self, param: Option<TypeId>) -> R<Expr> {
+        if let Some(none) = param.and_then(|t| self.typed_none(t)) {
+            return Ok(none);
+        }
         match param {
-            Some(t) if self.is_nullable_string(t) => {
-                self.uses.insert("std::sync::Arc");
-                Ok(Expr::path("None::<Arc<String>>"))
-            }
             Some(t) if self.p.types.is_nullable(t) => Ok(Expr::path("None")),
             _ => not_yet("an argument left out of a parameter that isn't nullable"),
         }

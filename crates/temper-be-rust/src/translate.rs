@@ -1256,6 +1256,23 @@ impl<'a> Translator<'a> {
                     ty: None,
                     value: Some(Expr::path(&name).method(method, Vec::new())),
                 });
+            } else if let (Some(conv), false) =
+                (self.nullable_list_param(ty), style == Params::Trait)
+            {
+                // As Kotlin's: `Option<impl temper_core::ToList<T>>`, mapped.
+                let elem = self.ty(self.p.types.args(self.p.types.non_null(ty))[0])?;
+                let (to, method) = conv;
+                ps.push(format!("{name}: Option<impl temper_core::{to}<{elem}>>"));
+                let convert = Expr::Closure(
+                    vec!["x".into()],
+                    Block::of(Expr::path("x").method(method, Vec::new())),
+                );
+                stmts.push(Stmt::Let {
+                    name: name.clone(),
+                    mutable,
+                    ty: None,
+                    value: Some(Expr::path(&name).method("map", vec![convert])),
+                });
             } else {
                 let m = if mutable { "mut " } else { "" };
                 ps.push(format!("{m}{name}: {}", self.ty(ty)?));
@@ -1272,6 +1289,26 @@ impl<'a> Translator<'a> {
             "core.type Listed" => Some(("ToListed", "to_listed")),
             _ => None,
         }
+    }
+
+    /// [`Self::list_param`]'s for a nullable list's parameter, which takes
+    /// an `Option` of the trait, as Kotlin's.
+    pub(crate) fn nullable_list_param(&self, ty: TypeId) -> Option<(&'static str, &'static str)> {
+        let types = &self.p.types;
+        if !types.is_nullable(ty) {
+            return None;
+        }
+        self.list_param(types.non_null(ty))
+    }
+
+    /// Whether a parameter of this type takes something other than the
+    /// type itself, which a closure must give concrete types: `impl
+    /// ToArcString` and the like, as Kotlin's.
+    pub(crate) fn takes_flexibly(&self, ty: TypeId) -> bool {
+        ty == TypeId::STRING
+            || self.is_nullable_string(ty)
+            || self.list_param(ty).is_some()
+            || self.nullable_list_param(ty).is_some()
     }
 
     /// A body's statements as a function's block, ending in its value
@@ -1952,6 +1989,12 @@ impl<'a> Translator<'a> {
                 out.push(self.nested_arg(call, params.get(i).copied(), a, e));
                 continue;
             }
+            if let (Some(&t), Node::Null {}) = (params.get(i), self.p.nodes.get(a))
+                && let Some(none) = self.typed_none(t)
+            {
+                out.push(none);
+                continue;
+            }
             if params.get(i).is_some_and(|&t| self.is_nullable_string(t)) {
                 out.push(self.nullable_string_arg(a)?);
                 continue;
@@ -1979,14 +2022,30 @@ impl<'a> Translator<'a> {
         self.p.types.is_nullable(ty) && self.p.types.non_null(ty) == TypeId::STRING
     }
 
-    /// An argument for an `Option<impl ToArcString>` parameter: `None`
-    /// needs its type there, and a literal may stay `&str`.
+    /// `None` for a parameter that takes an `Option<impl …>`, typed, as
+    /// Rust can't infer which type it is: `None::<Arc<String>>` for an
+    /// `Option<impl ToArcString>`, and `None::<temper_core::List<_>>` for
+    /// an `Option<impl ToList<T>>`, whose `T` it infers.
+    pub(crate) fn typed_none(&mut self, param: TypeId) -> Option<Expr> {
+        if !self.p.types.is_nullable(param) {
+            return None;
+        }
+        if self.is_nullable_string(param) {
+            self.uses.insert("std::sync::Arc");
+            return Some(Expr::path("None::<Arc<String>>"));
+        }
+        let list = match self.type_qname(self.p.types.non_null(param)).as_str() {
+            "core.type List" => "List",
+            "core.type Listed" => "Listed",
+            _ => return None,
+        };
+        Some(Expr::path(format!("None::<temper_core::{list}<_>>")))
+    }
+
+    /// An argument for an `Option<impl ToArcString>` parameter, but
+    /// `null` ([`Self::typed_none`]): a literal may stay `&str`.
     pub(crate) fn nullable_string_arg(&mut self, a: NodeId) -> R<Expr> {
         Ok(match self.p.nodes.get(a) {
-            Node::Null {} => {
-                self.uses.insert("std::sync::Arc");
-                Expr::path("None::<Arc<String>>")
-            }
             Node::AsNullable { value } => {
                 Expr::path("Some").call(vec![self.expr(value, Want::IntoArc)?])
             }

@@ -433,8 +433,9 @@ pub enum Item {
         head: String,
         items: Vec<Member>,
     },
-    /// A trait with its supertraits and members.
+    /// A trait with its supertraits and members, after its attributes.
     Trait {
+        attrs: Vec<String>,
         vis: &'static str,
         name: String,
         bounds: Vec<String>,
@@ -725,11 +726,13 @@ fn item_at(item: &Item, indent: usize) -> String {
             }
         }
         Item::Trait {
+            attrs,
             vis,
             name,
             bounds,
             items,
         } => {
+            let attrs = attrs_text(attrs, &pad);
             let head = format!("{pad}{}trait {name}", vis_text(vis));
             let joined = bounds.join(" + ");
             let open = if bounds.is_empty() {
@@ -747,9 +750,9 @@ fn item_at(item: &Item, indent: usize) -> String {
                 open
             };
             if items.is_empty() {
-                format!("{open}}}\n")
+                format!("{attrs}{open}}}\n")
             } else {
-                format!("{open}\n{}{pad}}}\n", members(items, indent + 4))
+                format!("{attrs}{open}\n{}{pad}}}\n", members(items, indent + 4))
             }
         }
         Item::Macro(e) => format!("{pad}{};\n", layout_t(e, indent, indent, 1)),

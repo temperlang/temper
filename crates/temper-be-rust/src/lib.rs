@@ -28,7 +28,8 @@
 //! the class (where Kotlin names a trait that doesn't exist), and core's
 //! lists and maps as `temper_core`'s types, called through their traits
 //! (`temper_core::ListedTrait::get(&ns, 0)`), with `List` and `Listed`
-//! parameters taking `impl ToList` and `impl ToListed`, and a `Pair` a
+//! parameters taking `impl ToList` and `impl ToListed` (in an `Option`
+//! where they're nullable), and a `Pair` a
 //! tuple; anything else is [`NotYet`].
 //!
 //! A library's own connected functions and classes take host code from

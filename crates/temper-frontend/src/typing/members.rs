@@ -88,6 +88,12 @@ impl Settle {
             fun_sig: None,
         };
         self.typing.types.set_class(symbol, info.clone());
+        // Each type parameter's bound, which is otherwise worked out
+        // where the parameter is named, so one that nothing names would
+        // lose it (`T` in `sealed interface Bx<T extends Named> {}`).
+        for &f in &info.formals {
+            self.type_param_type(f);
+        }
         // Once the rest is known, as `apply`'s signature may name the
         // interface.
         let fun_sig = self.fun_interface_sig(class);

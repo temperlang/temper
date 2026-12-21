@@ -248,9 +248,7 @@ impl Translator<'_> {
             return not_yet("a function without a signature");
         };
         let params = sig.params.to_vec();
-        let concrete = params.iter().all(|&t| {
-            t != TypeId::STRING && !self.is_nullable_string(t) && self.list_param(t).is_none()
-        });
+        let concrete = !params.iter().any(|&t| self.takes_flexibly(t));
         if concrete {
             return Ok(Expr::path(path));
         }

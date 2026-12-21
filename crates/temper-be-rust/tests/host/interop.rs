@@ -1,7 +1,8 @@
 //! Host code using the generated `async-turns` crate the standard way,
 //! `class-edges`' builder for a generic class and a class's `var`
-//! updated from threads at once, and `sealed-types`' enums of sealed
-//! interfaces' subtypes, matched with no wildcard,
+//! updated from threads at once, `sealed-edges`' and std's enums of
+//! sealed interfaces' subtypes, matched with no wildcard, and
+//! `nullable-edges`' nullable list parameters, given `Some(vec![…])`,
 //! for `functional.rs`'s `runs_and_lints`: it prints a line per check,
 //! which the test compares with what it expects. Clippy lints it with the
 //! generated crates.
@@ -10,11 +11,22 @@ use std::future::Future;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Wake, Waker};
-use sealed_types::{
-    Add, ColorEnum_, ColorTrait, Expr, ExprEnum, ExprTrait, Fork, Leaf, LitEnum, LitTrait, Num,
-    Pin, Str, Tree, TreeEnum, TreeTrait,
+use sealed_edges::{
+    Add, Both, BoundedEnum, BoundedTrait, ColorEnum_, ColorEnum__, ColorTrait, Color_Trait, Expr,
+    ExprEnum, ExprTrait, Fork, HolderEnum, HolderTrait, HoldsEnum, HoldsTrait, Leaf, LitEnum,
+    LitTrait, Nick, Num, Opened, OuterEnum, OuterTrait, PairEnum, PairTrait, PickedEnum,
+    PickedTrait, Pin, RightEnum, RightTrait, SelfEnum, Self_Trait, Side, Str, TopEnum, TopTrait,
+    Tree, TreeEnum, TreeTrait, Uses, Vacant, VacantTrait,
 };
-use temper_core::{AsyncRunner, SafeGenerator};
+use temper_core::{AsyncRunner, MappedTrait, SafeGenerator};
+use temper_std::json::{
+    parse_json, JsonNumericEnum, JsonNumericTrait, JsonSyntaxTree, JsonSyntaxTreeEnum,
+    JsonSyntaxTreeTrait,
+};
+use temper_std::regex::{
+    begin, Capture, CodePoints, CodeRange, CodeSet, CodePart, Or, RegexNode, RegexNodeEnum,
+    RegexNodeTrait, Repeat, Sequence,
+};
 
 /// Runs a future to its end on this thread, with nothing but std, letting
 /// the Temper runner take its turns while the future waits: one way to
@@ -165,7 +177,10 @@ fn main() {
     }
     let two = Add::new(Expr::new(Str::new("two")), Expr::new(Num::new(3)));
     let sum = Expr::new(Add::new(Expr::new(Num::new(1)), Expr::new(two)));
-    let deep = matches!(ExprTrait::as_enum(&Num::new(4)), ExprEnum::Lit(_));
+    // The enum is `Clone`.
+    let first = ExprTrait::as_enum(&Num::new(4));
+    let copied = first.clone();
+    let deep = matches!(first, ExprEnum::Lit(_)) && matches!(copied, ExprEnum::Lit(_));
     println!("sealed {} {deep}", shown(&sum));
     // A generic one, whose `Pin` is a `Tree<i32>`.
     fn leaves(tree: &Tree<i32>) -> i32 {
@@ -178,12 +193,140 @@ fn main() {
     let pins = Fork::new(Tree::new(Pin::new(2)), Tree::new(Leaf::new(30)));
     let tree = Tree::new(Fork::new(Tree::new(Leaf::new(10)), Tree::new(pins)));
     println!("sealed tree {}", leaves(&tree));
-    // `Color`'s enum, as a class is already `ColorEnum`.
-    let names: Vec<String> = (sealed_types::colors().colors().iter())
+    // Type arguments swapped (a `Swap<i32, String>` is a `Pair<String,
+    // i32>`), and fixed as a list (`Ints`, a `Holds<List<i32>>`).
+    let pairs: Vec<String> = [sealed_edges::swapped(), sealed_edges::kept()]
+        .iter()
+        .map(|pair| match pair.as_enum() {
+            PairEnum::Swap(swap) => format!("swap {} {}", swap.x(), swap.y()),
+            PairEnum::Keep(keep) => format!("keep {} {}", keep.a(), keep.b()),
+        })
+        .collect();
+    let ints = match sealed_edges::ints().as_enum() {
+        HoldsEnum::Ints(ints) => ints.ints().len(),
+        HoldsEnum::Held(held) => held.held().len(),
+    };
+    let held = match sealed_edges::held().as_enum() {
+        HoldsEnum::Ints(ints) => ints.ints().len().to_string(),
+        HoldsEnum::Held(held) => held.held().to_string(),
+    };
+    println!("sealed {} {ints} {held}", pairs.join(" "));
+    // A bounded one, whose enum has its bound.
+    let same = match sealed_edges::same(Nick::new("Al")).as_enum() {
+        BoundedEnum::Same(same) => same.t().name(),
+    };
+    // A diamond: `Both` is `Top`'s `Left`, the first breadth-first, and
+    // `Right`'s `Both`; `Side` is `Top`'s own.
+    let tops = [
+        match TopTrait::as_enum(&Both::new()) {
+            TopEnum::Left(_) => "left",
+            TopEnum::Right(_) => "right",
+            TopEnum::Side(_) => "side",
+        },
+        match RightTrait::as_enum(&Both::new()) {
+            RightEnum::Both(_) => "both",
+            RightEnum::Side(_) => "side",
+        },
+        match TopTrait::as_enum(&Side::new()) {
+            TopEnum::Left(_) | TopEnum::Right(_) => "other",
+            TopEnum::Side(_) => "side",
+        },
+    ];
+    // `Hidden`, which the library doesn't export, is `Outer`'s `Inner`;
+    // `Opened` is `Holder`'s `Open`, a plain interface.
+    let outer = match sealed_edges::hidden().as_enum() {
+        OuterEnum::Inner(_) => "inner",
+        OuterEnum::Beside(_) => "beside",
+    };
+    let holder = match HolderTrait::as_enum(&Opened::new()) {
+        HolderEnum::Open(_) => "open",
+        HolderEnum::Closed(_) => "closed",
+    };
+    // An enum of no variants, for an interface nothing implements, which
+    // a match with no arms covers.
+    fn absurd(vacant: &Vacant) -> ! {
+        match vacant.as_enum() {}
+    }
+    if let Some(vacant) = Uses::new(None, None).e() {
+        absurd(&vacant)
+    }
+    println!("sealed {same} {} {outer} {holder}", tops.join(" "));
+    // `Color`'s enum, as a class is already `ColorEnum`, and `Color_`'s
+    // after it; `Self`'s; and `Picked`'s, whose `asEnum` is `as_enum_`.
+    let mut names: Vec<String> = (sealed_edges::colors().colors().iter())
         .map(|c| match c.as_enum() {
             ColorEnum_::Red(red) => red.name().to_string(),
             ColorEnum_::Blue(blue) => blue.name().to_uppercase(),
         })
         .collect();
-    println!("sealed colors {}", names.join(" "));
+    names.push(match sealed_edges::green().as_enum() {
+        ColorEnum__::Green(green) => green.name().to_string(),
+    });
+    let me = match sealed_edges::me().as_enum() {
+        SelfEnum::Me(_) => "me",
+    };
+    let first = sealed_edges::First::new();
+    let picked = match PickedTrait::as_enum(&first) {
+        PickedEnum::First(first) => first.as_enum_(),
+        PickedEnum::Second(second) => second.as_enum_(),
+    };
+    println!("sealed colors {} {me} {picked}", names.join(" "));
+
+    // std's sealed interfaces, matched the same way.
+    fn json(tree: &JsonSyntaxTree) -> String {
+        match tree.as_enum() {
+            JsonSyntaxTreeEnum::JsonObject(object) => format!("object{}", object.properties().len()),
+            JsonSyntaxTreeEnum::JsonArray(array) => {
+                let items: Vec<String> = array.elements().iter().map(json).collect();
+                format!("[{}]", items.join(" "))
+            }
+            JsonSyntaxTreeEnum::JsonBoolean(b) => b.content().to_string(),
+            JsonSyntaxTreeEnum::JsonNull(_) => "null".into(),
+            JsonSyntaxTreeEnum::JsonString(s) => format!("'{}'", s.content()),
+            JsonSyntaxTreeEnum::JsonNumeric(n) => match JsonNumericTrait::as_enum(&n) {
+                JsonNumericEnum::JsonInt32(i) => format!("i32 {}", i.content()),
+                JsonNumericEnum::JsonInt64(i) => format!("i64 {}", i.content()),
+                JsonNumericEnum::JsonFloat64(f) => format!("f64 {}", f.content()),
+                JsonNumericEnum::JsonNumericToken(t) => format!("token {}", t.content()),
+            },
+        }
+    }
+    let Ok(tree) = parse_json(r#"[1, 2.5, "x", true, null, {"a": 1}, 12345678901]"#) else {
+        panic!("parse_json");
+    };
+    println!("json {}", json(&tree));
+    let nodes = [
+        RegexNode::new(Capture::new("c", RegexNode::new(begin()))),
+        RegexNode::new(CodePoints::new("ab")),
+        RegexNode::new(CodeSet::new(vec![CodePart::new(CodeRange::new(97, 122))], None)),
+        RegexNode::new(Or::new(vec![RegexNode::new(begin())])),
+        RegexNode::new(Repeat::new(RegexNode::new(begin()), 0, None, None)),
+        RegexNode::new(Sequence::new(Vec::<RegexNode>::new())),
+        RegexNode::new(begin()),
+    ];
+    let kinds: Vec<&str> = (nodes.iter())
+        .map(|node| match node.as_enum() {
+            RegexNodeEnum::Capture(_) => "capture",
+            RegexNodeEnum::CodePart(_) => "part",
+            RegexNodeEnum::CodeSet(_) => "set",
+            RegexNodeEnum::Or(_) => "or",
+            RegexNodeEnum::Repeat(_) => "repeat",
+            RegexNodeEnum::Sequence(_) => "sequence",
+            RegexNodeEnum::Special(_) => "special",
+        })
+        .collect();
+    println!("regex {}", kinds.join(" "));
+
+    // Nullable list parameters take `Option<impl ToList<T>>` and
+    // `Option<impl ToListed<T>>`, as Kotlin's did: a `Vec` or an array
+    // in `Some`, and `None` with a type for Rust to infer.
+    let names = Some(vec![Arc::new("a".to_string())]);
+    let counted = [
+        nullable_edges::counted(Some(vec![1, 2]), names),
+        nullable_edges::counted(Some([1, 2, 3]), None::<Vec<Arc<String>>>),
+        nullable_edges::counted(None::<Vec<i32>>, Some(Vec::<Arc<String>>::new())),
+        nullable_edges::Picks::new(Some(vec![4])).count(),
+        nullable_edges::Picks::new(None::<Vec<i32>>).count(),
+    ];
+    println!("nullable lists {counted:?}");
 }
