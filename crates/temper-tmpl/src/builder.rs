@@ -78,11 +78,11 @@ impl Builder {
         while next < self.p.types.len() {
             let ty = TypeId(next as u32);
             next += 1;
-            if let crate::TypeData::Nominal { decl, .. } = self.p.types.get(ty) {
-                if self.p.decls.contains(decl) && self.p.decls.get(decl).facts.contains(Facts::FUN)
-                {
-                    self.fun_signature(ty);
-                }
+            if let crate::TypeData::Nominal { decl, .. } = self.p.types.get(ty)
+                && self.p.decls.contains(decl)
+                && self.p.decls.get(decl).facts.contains(Facts::FUN)
+            {
+                self.fun_signature(ty);
             }
         }
         self.p

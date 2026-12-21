@@ -2051,10 +2051,10 @@ impl Settle {
         let Some(body) = self.block_of(body) else {
             return false;
         };
-        if let [of] = *pairs {
-            if let Some([decl, group]) = self.of_parts(of) {
-                return self.expand_for_of(call, decl, group, body);
-            }
+        if let [of] = *pairs
+            && let Some([decl, group]) = self.of_parts(of)
+        {
+            return self.expand_for_of(call, decl, group, body);
         }
         let (mut init, mut condition, mut next) = (None, None, None);
         for pair in pairs.chunks(2) {

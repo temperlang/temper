@@ -521,32 +521,32 @@ impl Translator<'_> {
     /// type's, or a core internal one's, by its kinds ([`Self::shape_sam`]).
     pub(crate) fn sam(&mut self, ty: TypeId) -> R<Sam> {
         let p = self.p;
-        if let TypeData::Nominal { decl, args } = p.types.get(ty) {
-            if p.decls.get(decl).facts.contains(Facts::FUN) {
-                let args = p.types.list(args).to_vec();
-                let qname = self.qname(decl);
-                if let Some(role) = ROLES.iter().find(|r| r.0 == qname) {
-                    let kinds: Vec<char> = args.iter().map(|&t| self.prim(t)).collect();
-                    return self.role_sam(role, &args, &kinds);
+        if let TypeData::Nominal { decl, args } = p.types.get(ty)
+            && p.decls.get(decl).facts.contains(Facts::FUN)
+        {
+            let args = p.types.list(args).to_vec();
+            let qname = self.qname(decl);
+            if let Some(role) = ROLES.iter().find(|r| r.0 == qname) {
+                let kinds: Vec<char> = args.iter().map(|&t| self.prim(t)).collect();
+                return self.role_sam(role, &args, &kinds);
+            }
+            if !temper_tmpl::qname::is_external(p, decl)
+                || temper_tmpl::qname::library_of(p, decl) != "core"
+            {
+                let name = self.class_name(decl);
+                let mut texts = Vec::new();
+                for t in args {
+                    texts.push(self.type_arg(t)?);
                 }
-                if !temper_tmpl::qname::is_external(p, decl)
-                    || temper_tmpl::qname::library_of(p, decl) != "core"
-                {
-                    let name = self.class_name(decl);
-                    let mut texts = Vec::new();
-                    for t in args {
-                        texts.push(self.type_arg(t)?);
-                    }
-                    let ty = match texts.is_empty() {
-                        true => name,
-                        false => format!("{name}<{}>", texts.join(", ")),
-                    };
-                    return Ok(Sam {
-                        ty,
-                        class: p.name(decl).to_string(),
-                        method: "apply",
-                    });
-                }
+                let ty = match texts.is_empty() {
+                    true => name,
+                    false => format!("{name}<{}>", texts.join(", ")),
+                };
+                return Ok(Sam {
+                    ty,
+                    class: p.name(decl).to_string(),
+                    method: "apply",
+                });
             }
         }
         self.shape_sam(ty)
@@ -856,15 +856,15 @@ impl Translator<'_> {
     /// A call of a function value: its interface's method.
     pub(crate) fn call_value(&mut self, callee: NodeId, args: Kids) -> R<Expr> {
         let p = self.p;
-        if let Node::Local { local } = p.nodes.get(callee) {
-            if self.group_of(local).is_some() {
-                // A group's function, called as its method.
-                let mut out = Vec::new();
-                for &a in p.nodes.list(args) {
-                    out.push(self.expr(a)?);
-                }
-                return Ok(Expr::name(self.name(local)).call(out));
+        if let Node::Local { local } = p.nodes.get(callee)
+            && self.group_of(local).is_some()
+        {
+            // A group's function, called as its method.
+            let mut out = Vec::new();
+            for &a in p.nodes.list(args) {
+                out.push(self.expr(a)?);
             }
+            return Ok(Expr::name(self.name(local)).call(out));
         }
         let (sam, f) = match self.declared_sam(callee)? {
             Some(sam) if !self.spilled.contains_key(&callee) => (sam, self.declared_expr(callee)?),

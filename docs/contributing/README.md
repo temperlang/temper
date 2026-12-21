@@ -66,7 +66,7 @@ language's runtime in `runtime/`.
 
 ## Building
 
-You need [Rust](https://rustup.rs/) 1.85.0 or later (the workspace's
+You need [Rust](https://rustup.rs/) 1.100.0 or later (the workspace's
 `rust-version`, which CI uses) and, for the scripts,
 [uv](https://docs.astral.sh/uv/), which runs them on Python 3.11 or
 later.
@@ -106,7 +106,7 @@ For the docs:
 CI runs formatting, clippy, the link check, every crate's tests with
 each language's toolchain (`temper test -b` on small fixture libraries
 for every backend among them), the wasm build, and the functional
-tests, all on Rust 1.85.0. A nightly job tests C++ on more compilers
+tests, all on Rust 1.100.0. A nightly job tests C++ on more compilers
 and under sanitizers, and runs real libraries' tests on every backend,
 with Java's null checks, and type-checks their generated Python against
 a ratchet of allowed errors

@@ -662,13 +662,13 @@ fn cases_of(backend: &str, programs: &[&str]) -> Vec<Case> {
 /// validated.
 pub fn program(case: &Case) -> Program {
     let key = &case.key;
-    if let [(path, text)] = &case.sources[..] {
-        if path.ends_with(".tmpl") {
-            let program = text::read(text).unwrap_or_else(|e| panic!("{key}: {e}"));
-            let problems = validate(&program, &Profile::full());
-            assert!(problems.is_empty(), "{key}: {problems:#?}");
-            return program;
-        }
+    if let [(path, text)] = &case.sources[..]
+        && path.ends_with(".tmpl")
+    {
+        let program = text::read(text).unwrap_or_else(|e| panic!("{key}: {e}"));
+        let problems = validate(&program, &Profile::full());
+        assert!(problems.is_empty(), "{key}: {problems:#?}");
+        return program;
     }
     let settled = settled(case);
     // Shown only if the test fails: what the frontend loaded and said,

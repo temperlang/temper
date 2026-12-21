@@ -110,12 +110,12 @@ impl Settle {
         let children = tree.children(node);
         match tree.kind(node) {
             NodeKind::RightName => {
-                if let (Some(facts), Some(decl)) = (&env, self.narrowable(node)) {
-                    if let Some(known) = facts.iter().find(|k| k.decl == decl) {
-                        walk.non_null.insert(node);
-                        if let Some(ty) = known.is {
-                            walk.is_type.insert(node, ty);
-                        }
+                if let (Some(facts), Some(decl)) = (&env, self.narrowable(node))
+                    && let Some(known) = facts.iter().find(|k| k.decl == decl)
+                {
+                    walk.non_null.insert(node);
+                    if let Some(ty) = known.is {
+                        walk.is_type.insert(node, ty);
                     }
                 }
                 env

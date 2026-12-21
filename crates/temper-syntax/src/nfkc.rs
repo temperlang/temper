@@ -98,11 +98,9 @@ fn nfc(text: &str) -> impl Iterator<Item = char> {
         let ccc = ccc_of(c);
         if let Some(s) = starter {
             let blocked = last_ccc.is_some_and(|last| last == 0 || last >= ccc);
-            if !blocked {
-                if let Some(composite) = compose(out[s], c) {
-                    out[s] = composite;
-                    continue;
-                }
+            if !blocked && let Some(composite) = compose(out[s], c) {
+                out[s] = composite;
+                continue;
             }
         }
         if ccc == 0 {
@@ -126,7 +124,7 @@ fn decompose(c: u32, out: &mut Vec<u32>) {
         let index = c - S_BASE;
         out.push(L_BASE + index / (V_COUNT * T_COUNT));
         out.push(V_BASE + index % (V_COUNT * T_COUNT) / T_COUNT);
-        if index % T_COUNT != 0 {
+        if !index.is_multiple_of(T_COUNT) {
             out.push(T_BASE + index % T_COUNT);
         }
         return;
@@ -146,7 +144,8 @@ fn compose(first: u32, second: u32) -> Option<u32> {
     if (L_BASE..L_BASE + L_COUNT).contains(&first) && (V_BASE..V_BASE + V_COUNT).contains(&second) {
         return Some(S_BASE + ((first - L_BASE) * V_COUNT + second - V_BASE) * T_COUNT);
     }
-    let lv = (S_BASE..S_BASE + S_COUNT).contains(&first) && (first - S_BASE) % T_COUNT == 0;
+    let lv =
+        (S_BASE..S_BASE + S_COUNT).contains(&first) && (first - S_BASE).is_multiple_of(T_COUNT);
     if lv && (T_BASE + 1..T_BASE + T_COUNT).contains(&second) {
         return Some(first + second - T_BASE);
     }

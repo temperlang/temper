@@ -92,10 +92,10 @@ pub fn class(c: &mut Class, limits: &Limits) {
             c.fields.extend(new_fields);
             // Set by the nested classes, as the initializer runs them.
             let late = "temper.core.LateInit".to_string();
-            if c.fields.iter().any(|f| f.late) {
-                if let Err(at) = c.imports.binary_search(&late) {
-                    c.imports.insert(at, late);
-                }
+            if c.fields.iter().any(|f| f.late)
+                && let Err(at) = c.imports.binary_search(&late)
+            {
+                c.imports.insert(at, late);
             }
         }
     }
@@ -338,14 +338,14 @@ impl<'a> Splitter<'a> {
     /// `e` with each string literal past the limit as pieces.
     fn strings(&mut self, e: &mut Expr) {
         walk_mut(e, &mut |e| {
-            if let Expr::Str(text) = e {
-                if utf8_size(text) > self.limits.string {
-                    let mut args = vec![Expr::Str(String::new())];
-                    for piece in chunks::split_text(text, self.limits.string, modified_utf8) {
-                        args.push(Expr::Str(piece.to_string()));
-                    }
-                    *e = Expr::name("String").method("join", args);
+            if let Expr::Str(text) = e
+                && utf8_size(text) > self.limits.string
+            {
+                let mut args = vec![Expr::Str(String::new())];
+                for piece in chunks::split_text(text, self.limits.string, modified_utf8) {
+                    args.push(Expr::Str(piece.to_string()));
                 }
+                *e = Expr::name("String").method("join", args);
             }
         });
     }

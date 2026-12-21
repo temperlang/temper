@@ -416,11 +416,11 @@ fn split_metadata(
             .is_some_and(|t| parsed.token_text(t) == ";;;")
     };
     let (mut code, mut metadata, mut i) = (None, None, 0);
-    if let Some(&first) = children.first() {
-        if !is_separator(first) {
-            code = Some(first);
-            i += 1;
-        }
+    if let Some(&first) = children.first()
+        && !is_separator(first)
+    {
+        code = Some(first);
+        i += 1;
     }
     if i < children.len() && is_separator(children[i]) {
         i += 1;

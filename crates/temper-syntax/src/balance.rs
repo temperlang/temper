@@ -339,22 +339,23 @@ impl<'a> Balancer<'a> {
             self.unmatched(i);
             return;
         };
-        if self.realign && kind == Kind::Curly && !self.stack[target].strict {
-            if let Some(indent) = self.line_start(i) {
-                if self.line_indent(self.stack[target].token) > indent {
-                    let outer = (0..target).rev().find(|&j| {
-                        let e = self.stack[j];
-                        e.kind == Kind::Curly && !e.strict && self.line_indent(e.token) == indent
-                    });
-                    let crosses = |j: usize| {
-                        self.stack[j..target]
-                            .iter()
-                            .any(|e| e.kind == Kind::Quote || e.strict)
-                    };
-                    if let Some(outer) = outer.filter(|&j| !crosses(j)) {
-                        target = outer;
-                    }
-                }
+        if self.realign
+            && kind == Kind::Curly
+            && !self.stack[target].strict
+            && let Some(indent) = self.line_start(i)
+            && self.line_indent(self.stack[target].token) > indent
+        {
+            let outer = (0..target).rev().find(|&j| {
+                let e = self.stack[j];
+                e.kind == Kind::Curly && !e.strict && self.line_indent(e.token) == indent
+            });
+            let crosses = |j: usize| {
+                self.stack[j..target]
+                    .iter()
+                    .any(|e| e.kind == Kind::Quote || e.strict)
+            };
+            if let Some(outer) = outer.filter(|&j| !crosses(j)) {
+                target = outer;
             }
         }
         while self.stack.len() > target + 1 {

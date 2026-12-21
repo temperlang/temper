@@ -114,6 +114,34 @@ interactive#8: {class: Rectangle, width: 2.0, height: 3.0}
 interactive#9: {class: interactive#5.Rectangle, width: 1.0}
 interactive#10: {class: Rectangle, width: 4.0, height: 5.0}
 
+=== a mistake is masked by redeclaring, there being no way to delete a name
+let area(w: Int, h: Int): Int { w + h }
+area(2, 3)
+let area(w: Int, h: Int): Int { w * h }
+area(2, 3)
+var limit = 10
+let limit: Int = 20
+limit
+let limit = "unlimited"
+limit
+--- transcript
+interactive#0: void
+interactive#1: 5
+interactive#2: void
+interactive#3: 6
+interactive#4: void
+interactive#5: void
+interactive#6: 20
+interactive#7: void
+interactive#8: "unlimited"
+
+=== within one input, a redeclaration reads as in a block
+let a = 1; let f(): Int { a }; let a = a + 10; f() + a
+a
+--- transcript
+interactive#0: 12
+interactive#1: 11
+
 === top-level vars carry over and stay typed
 var v = 1
 v = v + 1

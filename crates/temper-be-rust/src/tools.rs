@@ -228,17 +228,17 @@ fn failure(stdout: &str, name: &str) -> String {
     };
     let section = &stdout[at + header.len()..];
     let section = &section[..section.find("\n\n").unwrap_or(section.len())];
-    if let Some((_, rest)) = section.split_once("MessageError(\"") {
-        if let Some((message, _)) = rest.split_once("\")") {
-            return message.replace("\\\"", "\"");
-        }
+    if let Some((_, rest)) = section.split_once("MessageError(\"")
+        && let Some((message, _)) = rest.split_once("\")")
+    {
+        return message.replace("\\\"", "\"");
     }
     let mut lines = section.lines();
     while let Some(line) = lines.next() {
-        if line.contains(" panicked at ") {
-            if let Some(message) = lines.next() {
-                return message.to_string();
-            }
+        if line.contains(" panicked at ")
+            && let Some(message) = lines.next()
+        {
+            return message.to_string();
         }
     }
     section.lines().next().unwrap_or("failed").to_string()

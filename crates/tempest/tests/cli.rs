@@ -345,6 +345,164 @@ fn test_a_library() {
     });
 }
 
+/// The rows `--timings` printed to stderr, after its heading, as each
+/// row's library, phase, and what follows the milliseconds; columns are
+/// two or more spaces apart.
+#[cfg(feature = "js")]
+fn timings_rows(err: &str) -> Vec<(String, String, String)> {
+    let Some((_, table)) = err.split_once("timings, in milliseconds:\n") else {
+        return Vec::new();
+    };
+    (table.lines())
+        .take_while(|line| line.starts_with("  "))
+        .map(|line| {
+            let cells: Vec<&str> = (line.trim().split("  "))
+                .map(str::trim)
+                .filter(|c| !c.is_empty())
+                .collect();
+            assert!(cells.len() >= 3, "{line}");
+            assert!(cells[2].parse::<f64>().is_ok(), "{line}");
+            let rest = cells[3..].join(" ");
+            (cells[0].to_string(), cells[1].to_string(), rest)
+        })
+        .collect()
+}
+
+/// `--timings` prints, to stderr, the time each phase took, per library,
+/// with the settle loop's steps; without it, nothing. The shape, not the
+/// times, is tested. It builds for JS, so it needs that backend.
+#[test]
+#[cfg(feature = "js")]
+fn timings() {
+    let files = [(
+        "a.temper",
+        "let { Date } = import(\"std/temporal\");\n\
+         export let f(): Int { (new Date(2024, 3, 5) orelse panic()).year }\n\
+         test(\"a\") { assert(f() == 2024) }\n",
+    )];
+    with_library("timings", &files, |dir| {
+        let out = format!("{dir}/out");
+        let (code, _, err) = tempest(&["build", "-b", "js", "-o", &out, "-w", dir]);
+        assert_eq!((code, err.as_str()), (0, ""));
+        let (code, _, err) = tempest(&["build", "--timings", "-b", "js", "-o", &out, "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let rows = timings_rows(&err);
+        let phases = |library: &str| -> Vec<&str> {
+            (rows.iter())
+                .filter(|(l, _, _)| l == library)
+                .map(|(_, p, _)| p.as_str())
+                .collect()
+        };
+        let settling = [
+            "load",
+            "expand",
+            "between rounds",
+            "type",
+            "check",
+            "later checks",
+            "record types",
+            "order",
+        ];
+        for phase in settling
+            .iter()
+            .chain(&["tmpl", "validate", "translate js", "total"])
+        {
+            assert!(phases("a").contains(phase), "a {phase}: {err}");
+        }
+        // std, which the library imports, built for js too; configs only
+        // settle.
+        for phase in ["load", "expand", "tmpl", "translate js", "total"] {
+            assert!(phases("std").contains(&phase), "std {phase}: {err}");
+        }
+        assert!(phases("configs").contains(&"expand"), "{err}");
+        // std's modules that `a` imports load in `a`'s round, timed
+        // there; std's own build loads once, the rest.
+        let std_load = rows.iter().find(|(l, p, _)| l == "std" && p == "load");
+        assert!(
+            std_load.is_some_and(|(_, _, rest)| rest.is_empty()),
+            "{err}"
+        );
+        assert_eq!(phases("a").last(), Some(&"total"), "{err}");
+        // Each settle round's steps and items forced.
+        for (library, phase, rest) in &rows {
+            if ["expand", "type"].contains(&phase.as_str()) {
+                // With `(N runs)` after, where it settled more than once.
+                let words: Vec<&str> = rest.split(' ').collect();
+                assert!(
+                    matches!(words[..], [s, "steps,", f, "forced", ..]
+                        if s.parse::<u64>().is_ok() && f.parse::<u64>().is_ok()),
+                    "{library} {phase}: {rest}"
+                );
+            }
+        }
+        // `test` on the interpreter, and `run`, take it too.
+        let (code, _, err) = tempest(&["test", "--timings", dir]);
+        assert_eq!(code, 0, "{err}");
+        assert!(
+            timings_rows(&err)
+                .iter()
+                .any(|(l, p, _)| l == "a" && p == "check"),
+            "{err}"
+        );
+        let (code, _, err) = tempest(&[
+            "run",
+            "--timings",
+            "--library",
+            "a",
+            "-b",
+            "interp",
+            "-w",
+            dir,
+        ]);
+        assert_eq!(code, 0, "{err}");
+        assert!(
+            timings_rows(&err)
+                .iter()
+                .any(|(l, p, _)| l == "a" && p == "type"),
+            "{err}"
+        );
+        // `help` lists it.
+        let (_, help, _) = tempest(&["help", "build"]);
+        assert!(help.contains("--timings"), "{help}");
+    });
+    // `b` imports `a`, which a run's one cache settled in `a`'s round,
+    // so `b`'s round settles only `b`, in fewer steps than `a`'s.
+    let dir = std::env::temp_dir().join(format!("tempest-cli-{}-timings-b", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    let files = [
+        ("a/config.temper.md", "    export let name = \"a\";\n"),
+        ("a/a.temper", files[0].1),
+        ("b/config.temper.md", "    export let name = \"b\";\n"),
+        (
+            "b/b.temper",
+            "let { f } = import(\"a\");\n\
+             test(\"b\") { assert(f() == 2024) }\n",
+        ),
+    ];
+    for (name, text) in files {
+        let path = dir.join(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    let root = dir.to_string_lossy().to_string();
+    let out = format!("{root}-out");
+    let build = ["build", "--timings", "-b", "js", "-o", &out, "-w", &root];
+    for args in [&build[..], &["test", "--timings", "-w", &root]] {
+        let (code, _, err) = tempest(args);
+        assert_eq!(code, 0, "{args:?} {err}");
+        let rows = timings_rows(&err);
+        let steps = |library: &str| -> u64 {
+            let (_, _, rest) = (rows.iter())
+                .find(|(l, p, _)| l == library && p == "expand")
+                .unwrap_or_else(|| panic!("{library}: {err}"));
+            rest.split(' ').next().unwrap().parse().unwrap()
+        };
+        assert!(steps("b") < steps("a"), "{args:?} {err}");
+    }
+    let _ = fs::remove_dir_all(&out);
+    let _ = fs::remove_dir_all(&dir);
+}
+
 /// Hints, advice about correct code, are said only with `-v`; editors
 /// show them anyway. A warning is always said.
 #[test]
@@ -415,35 +573,60 @@ fn another_librarys_fun_interface() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// The audit's probe (scratch/deps): `b` imports `a`, which has an
+/// The audit's probe (scratch/deps): `b` and `c` import `a`, which has an
 /// error. Each command reports it once, under `a`, the library it's in,
-/// though settling `b` finds it again; and still fails.
+/// which is settled once and shared (temper-frontend's `library_cache`);
+/// and still fails. Named `z`, it's settled after its importers, in
+/// their rounds, and still reported once, under `z`.
 #[test]
 fn imported_errors_are_reported_once() {
-    let dir = std::env::temp_dir().join(format!("tempest-cli-{}-deps", std::process::id()));
+    for name in ["a", "z"] {
+        imported_error_reported_once(name);
+    }
+}
+
+/// [`imported_errors_are_reported_once`], with the library that has the
+/// error named `name`.
+fn imported_error_reported_once(name: &str) {
+    let dir = std::env::temp_dir().join(format!("tempest-cli-{}-deps-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
+    let config = format!("    export let name = \"{name}\";\n");
+    let import = format!("let {{ one }} = import(\"{name}\");\n");
     let files = [
-        ("a/config.temper.md", "    export let name = \"a\";\n"),
+        (format!("{name}/config.temper.md"), config),
         (
-            "a/a.temper",
-            "export let one(): Int { 1 }\nlet bad: String = 5;\n",
+            format!("{name}/{name}.temper"),
+            "export let one(): Int { 1 }\nlet bad: String = 5;\n".to_string(),
         ),
-        ("b/config.temper.md", "    export let name = \"b\";\n"),
         (
-            "b/b.temper",
-            "let { one } = import(\"a\");\nexport let two(): Int { one() + 1 }\n",
+            "b/config.temper.md".to_string(),
+            "    export let name = \"b\";\n".to_string(),
+        ),
+        (
+            "b/b.temper".to_string(),
+            format!("{import}export let two(): Int {{ one() + 1 }}\n"),
+        ),
+        (
+            "c/config.temper.md".to_string(),
+            "    export let name = \"c\";\n".to_string(),
+        ),
+        (
+            "c/c.temper".to_string(),
+            format!("{import}export let three(): Int {{ one() + 2 }}\n"),
         ),
     ];
-    for (name, text) in files {
-        let path = dir.join(name);
+    for (file, text) in files {
+        let path = dir.join(file);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, text).unwrap();
     }
     let root = dir.to_string_lossy().to_string();
     // Diagnostics name files with `/`, on Windows too.
     let shown = slashed(&root);
-    let error = format!("{shown}/a/a.temper:2:19: error: Cannot assign to String from Int32\n");
+    let error =
+        format!("{shown}/{name}/{name}.temper:2:19: error: Cannot assign to String from Int32\n");
     let error = error.as_str();
+    let summary = format!("{error}{name}: 1 error\n");
     for args in [
         &["test", "-w", &root][..],
         &["test", "-w", &root, "--library", "b"],
@@ -453,11 +636,11 @@ fn imported_errors_are_reported_once() {
         assert_eq!(out, "Tests passed: 0 of 0\n");
     }
     let (code, _, err) = tempest(&["run", "-w", &root, "--library", "b", "-b", "interp"]);
-    assert_eq!((code, err), (1, format!("{error}a: 1 error\n")));
+    assert_eq!((code, err), (1, summary.clone()));
     if built_in("js") {
         let out = format!("{root}-out");
         let (code, _, err) = tempest(&["build", "-w", &root, "-b", "js", "-o", &out]);
-        assert_eq!((code, err), (1, format!("{error}a: 1 error\n")));
+        assert_eq!((code, err), (1, summary));
         let json = [
             "build",
             "-w",
@@ -1106,7 +1289,10 @@ The group and artifact, for Maven:
 ))]
 #[test]
 fn typed_config_errors() {
-    let config = "    export let name = \"a\";
+    // Three configs, each its own library's, as a module can't declare
+    // `java` and the rest twice: each problem as its line, column and
+    // message.
+    let first = "    export let name = \"a\";
     export let java = { class: JavaConfig, pacakge: \"com.example\" };
     export let py = { class: PyConfig, name: 3 };
     export let js = { class: JsConf, name: \"j\" };
@@ -1115,80 +1301,90 @@ fn typed_config_errors() {
     export let lua: CppConfig = {};
     export let cpp: CppConfig = { class: LuaConfig };
     export let rust: RustConfig = { dependencies: [\"roaring\"] };
+";
+    let first_problems = [
+        (
+            2,
+            44,
+            "JavaConfig has no property `pacakge`; did you mean `package`?",
+        ),
+        (3, 46, "Expected subtype of String?, but got Int32"),
+        (4, 30, "JsConf has not been declared"),
+        (5, 16, "RustConfig goes in `export let rust`, not `rs`"),
+        (
+            6,
+            16,
+            "`csharp` is for CSharpConfig, as `export let csharp: CSharpConfig = { … }`",
+        ),
+        (7, 16, "CppConfig goes in `export let cpp`, not `lua`"),
+        (8, 33, "Cannot assign to CppConfig from LuaConfig"),
+        (
+            9,
+            52,
+            "RustConfig's `dependencies` are each `name@version`, not `roaring`",
+        ),
+    ];
+    let second = "    export let name = \"a\";
     export let java: JavaConfg = {};
     export let csharp: CSharpConfig = { dependencies: [\"Foo:$(GITHUB_TOKEN)\"] };
-    export let java: JavaConfig = { dependencies: [\"g:a:1</version>\"] };
     export let js: JsConfig = { dependencies: [\"x@git+https://evil/x.git\"] };
     export let py: PyConfig = { dependencies: [\"--index-url=https://evil/simple==1\"] };
     export let rust: RustConfig = { dependencies: [\"x@1\\\", path = \\\"/x\"] };
 ";
-    let files = [
-        ("config.temper.md", config),
-        ("a.temper", "export let a = 1;\n"),
+    let second_problems = [
+        (2, 22, "JavaConfg has not been declared"),
+        (
+            3,
+            56,
+            "CSharpConfig's `dependencies` are each `Name:version`, not `Foo:$(GITHUB_TOKEN)`",
+        ),
+        (
+            4,
+            48,
+            "JsConfig's `dependencies` are each `name@version`, not `x@git+https://evil/x.git`",
+        ),
+        (
+            5,
+            48,
+            "PyConfig's `dependencies` are each `name==version`, \
+             not `--index-url=https://evil/simple==1`",
+        ),
+        (
+            6,
+            52,
+            "RustConfig's `dependencies` are each `name@version`, not `x@1\", path = \"/x`",
+        ),
     ];
-    with_library("typed-config-errors", &files, |dir| {
-        let path = slashed_path(dir, "config.temper.md");
-        let mut expected = vec![
-            format!(
-                "{path}:2:44: error: JavaConfig has no property `pacakge`; did you mean \
-                 `package`?\n"
-            ),
-            format!("{path}:3:46: error: Expected subtype of String?, but got Int32\n"),
-            format!("{path}:4:30: error: JsConf has not been declared\n"),
-            format!("{path}:5:16: error: RustConfig goes in `export let rust`, not `rs`\n"),
-            format!(
-                "{path}:6:16: error: `csharp` is for CSharpConfig, as \
-                 `export let csharp: CSharpConfig = {{ … }}`\n"
-            ),
-            format!(
-                "{path}:9:52: error: RustConfig's `dependencies` are each `name@version`, \
-                 not `roaring`\n"
-            ),
-            format!("{path}:10:22: error: JavaConfg has not been declared\n"),
-            format!(
-                "{path}:11:56: error: CSharpConfig's `dependencies` are each `Name:version`, \
-                 not `Foo:$(GITHUB_TOKEN)`\n"
-            ),
-            format!(
-                "{path}:12:52: error: JavaConfig's `dependencies` are each \
-                 `group:artifact:version`, not `g:a:1</version>`\n"
-            ),
-            format!("{path}:12:16: error: `java` is set twice; set each config class once\n"),
-            format!(
-                "{path}:13:48: error: JsConfig's `dependencies` are each `name@version`, \
-                 not `x@git+https://evil/x.git`\n"
-            ),
-            format!(
-                "{path}:14:48: error: PyConfig's `dependencies` are each `name==version`, \
-                 not `--index-url=https://evil/simple==1`\n"
-            ),
-            format!(
-                "{path}:15:52: error: RustConfig's `dependencies` are each `name@version`, \
-                 not `x@1\", path = \"/x`\n"
-            ),
+    let third = "    export let name = \"a\";
+    export let java: JavaConfig = { dependencies: [\"g:a:1</version>\"] };
+";
+    let third_problems = [(
+        2,
+        52,
+        "JavaConfig's `dependencies` are each `group:artifact:version`, not `g:a:1</version>`",
+    )];
+    let cases = [
+        (first, &first_problems[..]),
+        (second, &second_problems[..]),
+        (third, &third_problems[..]),
+    ];
+    for (config, problems) in cases.into_iter() {
+        let files = [
+            ("config.temper.md", config),
+            ("a.temper", "export let a = 1;\n"),
         ];
-        // A build without Lua drops the `lua` export unchecked, as a
-        // left-out backend's, and has no LuaConfig.
-        let lua = cfg!(feature = "lua");
-        if lua {
-            expected.extend([
-                format!("{path}:7:16: error: CppConfig goes in `export let cpp`, not `lua`\n"),
-                format!("{path}:8:33: error: Cannot assign to CppConfig from LuaConfig\n"),
-            ]);
-        } else {
-            expected.push(format!(
-                "{path}:8:42: error: LuaConfig has not been declared\n"
-            ));
-        }
-        for command in ["build", "test"] {
-            let (code, _, err) = tempest(&[command, "-w", dir]);
-            assert_eq!(code, 1, "{command}: {err}");
-            for line in &expected {
-                assert!(err.contains(line.as_str()), "{command}: {line}{err}");
+        with_library("typed-config-errors", &files, |dir| {
+            let path = slashed_path(dir, "config.temper.md");
+            for command in ["build", "test"] {
+                let (code, _, err) = tempest(&[command, "-w", dir]);
+                assert_eq!(code, 1, "{command}: {err}");
+                for (line, column, message) in problems {
+                    let line = format!("{path}:{line}:{column}: error: {message}\n");
+                    assert!(err.contains(line.as_str()), "{command}: {line}{err}");
+                }
             }
-            assert_eq!(err.contains(&format!("{path}:7:")), lua, "{command}: {err}");
-        }
-    });
+        });
+    }
 }
 
 /// Config names that would leave `temper.out`, or break out of a package
@@ -1205,71 +1401,80 @@ fn typed_config_errors() {
 ))]
 #[test]
 fn hostile_config_names_are_errors() {
-    let config = "    export let name = \"a\";
+    // Two configs, each its own library's, as a module can't declare
+    // `csharp` twice: each problem as its line, column and message.
+    let first = "    export let name = \"${\"..\"}/\\u{1b}[31mescape\";
     export let csharp: CSharpConfig = { rootNamespace: \"../../../escape\" };
     export let js: JsConfig = { name: \"/tmp\" };
     export let java: JavaConfig = { package: \"../p\", group: \"g/h\", artifact: \"a<b>\" };
     export let py: PyConfig = { name: \"../../escape\" };
     export let rust: RustConfig = { name: \"..\" };
-    export let csharp: CSharpConfig = { rootNamespace: \"A</RootNamespace><Import Project=x/>\" };
-    export let name = \"${\"..\"}/\\u{1b}[31mescape\";
 ";
-    let files = [
-        ("config.temper.md", config),
-        ("a.temper", "export let a = 1;\n"),
+    let first_problems = [
+        "1:16: error: `name` is a dashed identifier, as `my-lib`, not \
+         `../\\u{1b}[31mescape`",
+        "2:56: error: CSharpConfig's `rootNamespace` is a C# namespace, as \
+         `Example.Geometry`, not `../../../escape`",
+        "3:39: error: JsConfig's `name` is an npm package's name, as `geometry` or \
+         `@example/geometry`, not `/tmp`",
+        "4:46: error: JavaConfig's `package` is a Java package, as \
+         `com.example.geometry`, not `../p`",
+        "4:61: error: JavaConfig's `group` is a Maven ID, as `com.example`, not `g/h`",
+        "4:78: error: JavaConfig's `artifact` is a Maven ID, as `geometry`, not `a<b>`",
+        "5:39: error: PyConfig's `name` is a PyPI project's name, as `geometry-py`, \
+         not `../../escape`",
+        "6:43: error: RustConfig's `name` is a crate's name, as `geometry-rs`, not `..`",
     ];
-    with_library("hostile-config-names", &files, |dir| {
-        let path = slashed_path(dir, "config.temper.md");
-        let expected = [
-            "2:56: error: CSharpConfig's `rootNamespace` is a C# namespace, as \
-             `Example.Geometry`, not `../../../escape`",
-            "3:39: error: JsConfig's `name` is an npm package's name, as `geometry` or \
-             `@example/geometry`, not `/tmp`",
-            "4:46: error: JavaConfig's `package` is a Java package, as \
-             `com.example.geometry`, not `../p`",
-            "4:61: error: JavaConfig's `group` is a Maven ID, as `com.example`, not `g/h`",
-            "4:78: error: JavaConfig's `artifact` is a Maven ID, as `geometry`, not `a<b>`",
-            "5:39: error: PyConfig's `name` is a PyPI project's name, as `geometry-py`, \
-             not `../../escape`",
-            "6:43: error: RustConfig's `name` is a crate's name, as `geometry-rs`, not `..`",
-            "7:56: error: CSharpConfig's `rootNamespace` is a C# namespace, as \
-             `Example.Geometry`, not `A</RootNamespace><Import Project=x/>`",
-            "8:16: error: `name` is a dashed identifier, as `my-lib`, not \
-             `../\\u{1b}[31mescape`",
+    let second = "    export let name = \"a\";
+    export let csharp: CSharpConfig = { rootNamespace: \"A</RootNamespace><Import Project=x/>\" };
+";
+    let second_problems = [
+        "2:56: error: CSharpConfig's `rootNamespace` is a C# namespace, as \
+         `Example.Geometry`, not `A</RootNamespace><Import Project=x/>`",
+    ];
+    let cases = [(first, &first_problems[..]), (second, &second_problems[..])];
+    for (i, (config, expected)) in cases.into_iter().enumerate() {
+        let files = [
+            ("config.temper.md", config),
+            ("a.temper", "export let a = 1;\n"),
         ];
-        let before = |d: &Path| {
-            let mut names: Vec<_> = (fs::read_dir(d).unwrap().flatten())
-                .map(|e| e.file_name())
-                .collect();
-            names.sort();
-            names
-        };
-        let (here, parent) = (Path::new(dir), Path::new(dir).parent().unwrap());
-        let in_dir = before(here);
-        for command in ["build", "test"] {
-            let (code, _, err) = tempest(&[command, "-w", dir]);
-            assert_eq!(code, 1, "{command}: {err}");
-            for line in &expected {
-                let line = format!("{path}:{line}\n");
-                assert!(err.contains(&line), "{command}: {line}{err}");
+        with_library(&format!("hostile-config-names-{i}"), &files, |dir| {
+            let path = format!("{dir}/config.temper.md");
+            let before = |d: &Path| {
+                let mut names: Vec<_> = (fs::read_dir(d).unwrap().flatten())
+                    .map(|e| e.file_name())
+                    .collect();
+                names.sort();
+                names
+            };
+            let (here, parent) = (Path::new(dir), Path::new(dir).parent().unwrap());
+            let in_dir = before(here);
+            for command in ["build", "test"] {
+                let (code, _, err) = tempest(&[command, "-w", dir]);
+                assert_eq!(code, 1, "{command}: {err}");
+                for line in expected {
+                    let line = format!("{path}:{line}\n");
+                    assert!(err.contains(&line), "{command}: {line}{err}");
+                }
+                assert!(!err.contains('\u{1b}'), "{command}: {err:?}");
+                let mut now = before(here);
+                now.retain(|n| n != "temper.out");
+                assert_eq!(now, in_dir, "{command}");
+                let escaped = |d: &Path| {
+                    (before(d).iter()).any(|n| n.to_string_lossy().starts_with("escape"))
+                };
+                assert!(!escaped(parent) && !escaped(here), "{command}");
+                let mut written = Vec::new();
+                files_under(&here.join("temper.out"), &mut written);
+                assert!(
+                    !written
+                        .iter()
+                        .any(|p| p.contains("escape") || p.contains("RootNamespace")),
+                    "{command}: {written:?}"
+                );
             }
-            assert!(!err.contains('\u{1b}'), "{command}: {err:?}");
-            let mut now = before(here);
-            now.retain(|n| n != "temper.out");
-            assert_eq!(now, in_dir, "{command}");
-            let escaped =
-                |d: &Path| (before(d).iter()).any(|n| n.to_string_lossy().starts_with("escape"));
-            assert!(!escaped(parent) && !escaped(here), "{command}");
-            let mut written = Vec::new();
-            files_under(&here.join("temper.out"), &mut written);
-            assert!(
-                !written
-                    .iter()
-                    .any(|p| p.contains("escape") || p.contains("RootNamespace")),
-                "{command}: {written:?}"
-            );
-        }
-    });
+        });
+    }
 }
 
 /// A version that isn't SemVer, or metadata holding control characters,

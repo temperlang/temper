@@ -171,10 +171,10 @@ impl Settle {
     pub(super) fn check_bubbles(&mut self, f: NodeId) {
         let (params, _, body) = core::fn_parts(&self.lib.tree, f);
         for param in params {
-            if self.lib.tree.kind(param) == NodeKind::Let {
-                if let Some(default) = core::let_parts(&self.lib.tree, param).2 {
-                    self.find_bubbles(default);
-                }
+            if self.lib.tree.kind(param) == NodeKind::Let
+                && let Some(default) = core::let_parts(&self.lib.tree, param).2
+            {
+                self.find_bubbles(default);
             }
         }
         if let Some(body) = body {

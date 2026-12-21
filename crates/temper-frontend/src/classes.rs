@@ -115,10 +115,10 @@ impl Settle {
                 for statement in statements {
                     let lowered = self.lower_member(statement, 0, false);
                     // A member's docs, by the `Let` it becomes.
-                    if let Some(m) = lowered.filter(|&m| m != statement) {
-                        if let Some(rems) = self.lib.doc_comments.remove(&statement) {
-                            self.lib.doc_comments.insert(m, rems);
-                        }
+                    if let Some(m) = lowered.filter(|&m| m != statement)
+                        && let Some(rems) = self.lib.doc_comments.remove(&statement)
+                    {
+                        self.lib.doc_comments.insert(m, rems);
                     }
                     if let Some(m) = lowered.filter(|&m| self.is_static_accessor(m)) {
                         // Nothing reads `C.p` with a static `get p`, in
@@ -988,10 +988,10 @@ impl Settle {
             };
             self.resolve_name(name, outer, forced)?;
             let decl = self.scopes.resolved(name).and_then(|b| self.type_decl(b));
-            if let Some(decl) = decl.filter(|_| !forced) {
-                if !self.is_published(Fact::ClassScope(decl)) {
-                    return Err(Fact::ClassScope(decl));
-                }
+            if let Some(decl) = decl.filter(|_| !forced)
+                && !self.is_published(Fact::ClassScope(decl))
+            {
+                return Err(Fact::ClassScope(decl));
             }
         }
         if let Some(eq) = self.inherited_auto_eq(class) {

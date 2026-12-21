@@ -1271,13 +1271,13 @@ impl<'a> Translator<'a> {
         void: bool,
     ) -> (Option<String>, Block) {
         // A block that ends the function needn't end before it does.
-        if let Some(Stmt::Block(b)) = stmts.last() {
-            if b.tail.is_none() {
-                let Some(Stmt::Block(b)) = stmts.pop() else {
-                    unreachable!()
-                };
-                stmts.extend(b.stmts);
-            }
+        if let Some(Stmt::Block(b)) = stmts.last()
+            && b.tail.is_none()
+        {
+            let Some(Stmt::Block(b)) = stmts.pop() else {
+                unreachable!()
+            };
+            stmts.extend(b.stmts);
         }
         let mut tail = tail_of(&mut stmts);
         if let Some(Stmt::Return(None)) = stmts.last() {
@@ -1292,12 +1292,10 @@ impl<'a> Translator<'a> {
             }),
             Some(Expr::Path(read)),
         ) = (stmts.last(), &tail)
+            && name == read
+            && let Some(Stmt::Let { value, .. }) = stmts.pop()
         {
-            if name == read {
-                if let Some(Stmt::Let { value, .. }) = stmts.pop() {
-                    tail = value;
-                }
-            }
+            tail = value;
         }
         tail = tail.map(tail_returns);
         if self.bubbles {
@@ -1790,14 +1788,14 @@ impl<'a> Translator<'a> {
                 }
                 // One case is an `if`, as clippy's `single_match` wants,
                 // and which may end a function as its value.
-                if let [(pattern, then)] = &arms[..] {
-                    if !pattern.contains('|') {
-                        let lit = Expr::Lit(pattern.clone());
-                        let cond = Expr::Bin(Bin::Eq, Box::new(scrutinee), Box::new(lit));
-                        let (then, els) = (then.clone(), default);
-                        out.push(Stmt::If { cond, then, els });
-                        return Ok(());
-                    }
+                if let [(pattern, then)] = &arms[..]
+                    && !pattern.contains('|')
+                {
+                    let lit = Expr::Lit(pattern.clone());
+                    let cond = Expr::Bin(Bin::Eq, Box::new(scrutinee), Box::new(lit));
+                    let (then, els) = (then.clone(), default);
+                    out.push(Stmt::If { cond, then, els });
+                    return Ok(());
                 }
                 arms.push(("_".into(), default.unwrap_or_default()));
                 out.push(Stmt::Match { scrutinee, arms });
@@ -1854,18 +1852,18 @@ impl<'a> Translator<'a> {
                 out.push(r);
             }
             Node::ExprStatement { expr } => {
-                if let Node::OrElse { body, fallback } = p.nodes.get(expr) {
-                    if p.nodes.ty(expr) == TypeId::VOID {
-                        return self.or_else_stmt(body, fallback, out);
-                    }
+                if let Node::OrElse { body, fallback } = p.nodes.get(expr)
+                    && p.nodes.ty(expr) == TypeId::VOID
+                {
+                    return self.or_else_stmt(body, fallback, out);
                 }
                 // `bubble();` is `return Err(…);`, which may end a function
                 // as its value, or `break 'orelse;` in an `orelse`'s body.
-                if matches!(p.nodes.get(expr), Node::Bubble { .. } | Node::Error { .. }) {
-                    if let Some(label) = self.orelse.last() {
-                        out.push(Stmt::Break(Some(label.clone())));
-                        return Ok(());
-                    }
+                if matches!(p.nodes.get(expr), Node::Bubble { .. } | Node::Error { .. })
+                    && let Some(label) = self.orelse.last()
+                {
+                    out.push(Stmt::Break(Some(label.clone())));
+                    return Ok(());
                 }
                 match self.expr(expr, Want::Owned)? {
                     Expr::Return(e) => out.push(Stmt::Return(e.map(|e| *e))),
@@ -1952,11 +1950,11 @@ impl<'a> Translator<'a> {
                 Want::Owned
             };
             // A list for an `impl ToListed` parameter needs no upcast.
-            if let (Some(&t), Node::Upcast { value }) = (params.get(i), self.p.nodes.get(a)) {
-                if self.list_param(t).is_some() {
-                    out.push(self.expr(value, want)?);
-                    continue;
-                }
+            if let (Some(&t), Node::Upcast { value }) = (params.get(i), self.p.nodes.get(a))
+                && self.list_param(t).is_some()
+            {
+                out.push(self.expr(value, want)?);
+                continue;
             }
             let e = self.expr(a, want)?;
             out.push(self.nested_arg(call, params.get(i).copied(), a, e));
@@ -2532,10 +2530,10 @@ impl<'a> Translator<'a> {
         let Some(spelling) = ops::spelling(op) else {
             return not_yet("an operator without a spelling");
         };
-        if spelling == Spelling::Unary(Unary::Not) {
-            if let Some(e) = self.is_some(args)? {
-                return Ok(e);
-            }
+        if spelling == Spelling::Unary(Unary::Not)
+            && let Some(e) = self.is_some(args)?
+        {
+            return Ok(e);
         }
         match (spelling, args) {
             (Spelling::Cat, _) => {

@@ -351,14 +351,13 @@ fn check_modules(p: &Program, names: &NameMap) -> Result<(), NotYet> {
             });
         }
         for d in module_level(p, module) {
-            if p.decls.get(d).facts.contains(Facts::EXPORTED) {
-                if let Some(other) = exports.insert(names.get(d).to_string(), d) {
-                    if other != d {
-                        return Err(NotYet {
-                            what: format!("two modules exporting {}", names.get(d)),
-                        });
-                    }
-                }
+            if p.decls.get(d).facts.contains(Facts::EXPORTED)
+                && let Some(other) = exports.insert(names.get(d).to_string(), d)
+                && other != d
+            {
+                return Err(NotYet {
+                    what: format!("two modules exporting {}", names.get(d)),
+                });
             }
         }
     }
@@ -532,10 +531,10 @@ fn used_libraries(p: &Program, tests: bool) -> Vec<String> {
             analysis::module_imports(p, module)
         };
         for import in imports {
-            if let Some(library) = translate::external_library(p, import.from) {
-                if !out.contains(&library) {
-                    out.push(library);
-                }
+            if let Some(library) = translate::external_library(p, import.from)
+                && !out.contains(&library)
+            {
+                out.push(library);
             }
         }
     }

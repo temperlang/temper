@@ -189,17 +189,17 @@ impl Translator<'_> {
                 Some(d) => self.top_decl(d, base)?,
                 None => None,
             };
-            if let Some(decl) = decl {
-                if self.b.program().decls.get(decl).kind == DeclKind::Function {
-                    return self.function_ref(decl, node);
-                }
+            if let Some(decl) = decl
+                && self.b.program().decls.get(decl).kind == DeclKind::Function
+            {
+                return self.function_ref(decl, node);
             }
         }
-        if let Some(&Resolved::Decl(m)) = self.s.typing.resolved(base) {
-            if let Some(object) = self.dot_object(base) {
-                let (m, object) = (self.chase(m), self.static_object(object));
-                return self.read_member(m, object, node);
-            }
+        if let Some(&Resolved::Decl(m)) = self.s.typing.resolved(base)
+            && let Some(object) = self.dot_object(base)
+        {
+            let (m, object) = (self.chase(m), self.static_object(object));
+            return self.read_member(m, object, node);
         }
         self.not_yet(node, "type arguments of another value")
     }

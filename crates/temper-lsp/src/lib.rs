@@ -86,10 +86,10 @@ pub fn read_message(input: &mut impl BufRead) -> io::Result<Option<String>> {
             }
             continue;
         }
-        if let Some((name, value)) = header.split_once(':') {
-            if name.trim().eq_ignore_ascii_case("content-length") {
-                length = value.trim().parse::<usize>().ok();
-            }
+        if let Some((name, value)) = header.split_once(':')
+            && name.trim().eq_ignore_ascii_case("content-length")
+        {
+            length = value.trim().parse::<usize>().ok();
         }
     }
     let mut body = vec![0; length.unwrap_or(0)];
@@ -939,12 +939,12 @@ fn write_std() -> PathBuf {
         if let Some(parent) = file.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
-        if std::fs::write(&file, text).is_ok() {
-            if let Ok(meta) = std::fs::metadata(&file) {
-                let mut permissions = meta.permissions();
-                permissions.set_readonly(true);
-                let _ = std::fs::set_permissions(&file, permissions);
-            }
+        if std::fs::write(&file, text).is_ok()
+            && let Ok(meta) = std::fs::metadata(&file)
+        {
+            let mut permissions = meta.permissions();
+            permissions.set_readonly(true);
+            let _ = std::fs::set_permissions(&file, permissions);
         }
     }
     dir
