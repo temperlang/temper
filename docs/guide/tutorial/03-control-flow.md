@@ -328,12 +328,15 @@ let lengthSuffix(length: Int): String throws NegativeLength {
     else -> throw new NegativeLength(length);
   }
 }
-[0, 1, 2, -1].map { (n): String => lengthSuffix(n) }
+[0, 1, 2, -1].map { (n): String throws NegativeLength => try lengthSuffix(n) }
 // Result: fail
 ```
 
-In this case, the whole map call fails because of a single error inside of
-it. Let's handle that case:
+The block declares `throws NegativeLength`, and `try` passes the error on,
+so the whole map call fails because of a single error inside of it. Without
+them, `{ (n): String => lengthSuffix(n) }` is a compile error: a function
+that doesn't declare an error can't let one through. Let's handle that
+case instead:
 
 ```console
 $ [0, 1, 2, -1].map { (n): String => lengthSuffix(n) orelse "s???" }

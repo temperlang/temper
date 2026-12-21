@@ -478,6 +478,10 @@ How they're typed, for now:
   give their errors' closest common type. Core's functions that take
   callbacks, as `map`, `filter`, `join`, `sorted`, and `forEach`, are
   generic so.
+- A current limitation: members of an error interface's own, as `public
+  get code(): Int;` in a root, build for C++, Java, Lua, and Python, but
+  not yet for C#, JavaScript, or Rust. Until then, declare them on the
+  error classes.
 
 ### Syntax for *StmtBlock*
 

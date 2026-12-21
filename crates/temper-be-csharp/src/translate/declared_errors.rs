@@ -12,7 +12,8 @@
 //!   none takes an interface's `I`.
 //! - **Messages:** an error's `message` getter is `Message`, overriding
 //!   `Exception`'s; core's `message` reads it. A member named as another
-//!   of `Exception`'s (`Source`, `Data`, …) is "not yet".
+//!   of `Exception`'s (`Source`, `Data`, …) is named apart, `Data_`
+//!   (`names::RULES`' `error_member_reserved`).
 //! - **Causes:** `InnerException`, which C# sets only through
 //!   `Exception`'s constructor, so passed as hand-written C# passes it:
 //!   each error class's constructor takes it last, `Exception? cause =
@@ -35,22 +36,6 @@ use std::collections::HashSet;
 use temper_tmpl::analysis::{nominal_decl, walk};
 use temper_tmpl::declared_errors::is_own_error_type;
 use temper_tmpl::{DeclId, Node, NodeId, Program};
-
-/// `Exception`'s members that an error type's own mustn't hide, as
-/// they'd change what C#'s exceptions do or their types clash: all but
-/// `Message`, which an error's `message` overrides, and `ToString()`.
-const EXCEPTION_MEMBERS: &[&str] = &[
-    "Data",
-    "GetBaseException",
-    "GetObjectData",
-    "GetType",
-    "HResult",
-    "HelpLink",
-    "InnerException",
-    "Source",
-    "StackTrace",
-    "TargetSite",
-];
 
 impl Translator<'_> {
     /// An error type's bases: the one error type above it, or for one
@@ -89,8 +74,9 @@ impl Translator<'_> {
 
     /// An error type's members as C# has them: its constructors, the
     /// cause passed down to `Exception`'s ([`Self::error_constructors`]);
-    /// `Message` overriding `Exception`'s; and none named as `Exception`'s
-    /// others.
+    /// and `Message` overriding `Exception`'s. None is named as
+    /// `Exception`'s others: the naming rules' `error_member_reserved`
+    /// names them apart.
     pub(super) fn error_members(
         &mut self,
         item: NodeId,
@@ -99,27 +85,20 @@ impl Translator<'_> {
         members: &mut Vec<Member>,
     ) -> R<()> {
         for m in members.iter_mut() {
-            let member = match m {
-                Member::Method { name, .. } => name,
-                Member::Property {
-                    name,
-                    modifiers,
-                    get,
-                    set,
-                    ..
-                } => {
-                    if name == "Message" {
-                        if set.is_some() || get.as_ref().is_none_or(|g| g.body.is_none()) {
-                            return not_yet("an error's message that isn't a getter");
-                        }
-                        *modifiers = "override ";
+            if let Member::Property {
+                name,
+                modifiers,
+                get,
+                set,
+                ..
+            } = m
+            {
+                if name == "Message" {
+                    if set.is_some() || get.as_ref().is_none_or(|g| g.body.is_none()) {
+                        return not_yet("an error's message that isn't a getter");
                     }
-                    name
+                    *modifiers = "override ";
                 }
-                _ => continue,
-            };
-            if EXCEPTION_MEMBERS.contains(&member.as_str()) {
-                return not_yet(format!("an error type's member named {member}"));
             }
         }
         if abstract_class

@@ -89,9 +89,10 @@
 //!   the `async-turns` program's generated library; skipped where `g++`
 //!   has no coroutines.
 //! - `expected_shim`: `expected.cpp`, the runtime's `Expected` and
-//!   `Failure`, built as C++14 (the shim) and as C++23 (`std::expected`,
-//!   and the shim again), strictly and under the sanitizers, each
-//!   printing the same lines.
+//!   `Failure`, built as C++14 and as C++23, strictly and under the
+//!   sanitizers, each printing the lines `std::expected` would.
+//! - `expected_mixed`: `expected_mixed/`, a C++14 library and a C++23
+//!   host agreeing on `Expected`.
 //! - `errors_interop`: `host/errors.cpp`, host code using the
 //!   testkit's `errors-interop` program's declared errors, built with
 //!   its generated library as C++14 and as C++23, under the sanitizers.
@@ -2402,8 +2403,8 @@ fn net_client_from_host() {
     });
 }
 
-/// The lines `tests/expected.cpp` prints, the same with the shim and with
-/// `std::expected`.
+/// The lines `tests/expected.cpp` prints, the same as with `std::expected`
+/// (checked against it while the runtime still used it from C++23).
 const EXPECTED_LINES: &[&str] = &[
     "value 1 1 1 1 1",
     "error 0 z 7",
@@ -2435,37 +2436,40 @@ const EXPECTED_LINES: &[&str] = &[
     "never 4",
 ];
 
-/// The standards [`expected_shim`] and [`errors_interop`] build with,
-/// each with what it adds to [`STRICT`], and whether it's the shim: C++14,
-/// and C++23 where `g++` has `std::expected`, alone and with the shim
-/// forced (`TEMPER_EXPECTED_SHIM`).
-fn expected_standards(gxx: &str, out: &Path) -> Vec<(&'static str, Vec<&'static str>)> {
-    let mut standards = vec![("c++14", vec!["-std=c++14"])];
-    let probe = out.join("expected-probe.cpp");
-    fs::write(
-        &probe,
-        "#include <version>\n#if !defined(__cpp_lib_expected)\n#error no std::expected\n#endif\n",
-    )
-    .unwrap();
-    let probed = (Command::new(gxx)
-        .args(["-std=c++23", "-fsyntax-only"])
-        .arg(&probe))
-    .output()
-    .is_ok_and(|o| o.status.success());
-    if probed {
-        standards.push(("c++23", vec!["-std=c++23"]));
-        standards.push(("c++23 shim", vec!["-std=c++23", "-DTEMPER_EXPECTED_SHIM"]));
-    } else {
-        eprintln!("{gxx} has no std::expected: the shim alone");
+/// The standards [`expected_shim`] and [`errors_interop`] build with:
+/// C++14, and the newest `g++` has, if later, where `Expected` must still
+/// be the runtime's own.
+fn expected_standards(gxx: &str, out: &Path) -> Vec<&'static str> {
+    let mut standards = vec!["c++14"];
+    let newest = newest_standard(gxx, out);
+    if newest != "c++14" {
+        standards.push(newest);
     }
     standards
 }
 
+/// The newest of C++23, C++20, and C++17 that `g++` takes, for host code
+/// built at a later standard than the C++14 a library builds as.
+fn newest_standard(gxx: &str, out: &Path) -> &'static str {
+    let probe = out.join("standard-probe.cpp");
+    fs::write(&probe, "int main() { return 0; }\n").unwrap();
+    ["c++23", "c++20", "c++17"]
+        .into_iter()
+        .find(|std| {
+            let mut command = Command::new(gxx);
+            command
+                .arg(format!("-std={std}"))
+                .arg("-fsyntax-only")
+                .arg(&probe);
+            command.output().is_ok_and(|o| o.status.success())
+        })
+        .unwrap_or("c++14")
+}
+
 /// `tests/expected.cpp`, the runtime's `Expected` and `Failure` on their
-/// own: strictly and under the sanitizers, as C++14 (the shim) and C++23
-/// (`std::expected`, and the shim again), each printing
-/// [`EXPECTED_LINES`], so the shim behaves as `std::expected` does for
-/// what it has.
+/// own: strictly and under the sanitizers, at each of
+/// [`expected_standards`], each printing [`EXPECTED_LINES`], so
+/// `Expected` behaves as `std::expected` does for what it has.
 #[test]
 fn expected_shim() {
     let Some((gxx, _)) = find_gxx() else {
@@ -2478,12 +2482,12 @@ fn expected_shim() {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/expected.cpp");
     let expected: Vec<String> = EXPECTED_LINES.iter().map(|l| l.to_string()).collect();
     let mut failures = Vec::new();
-    for (name, flags) in expected_standards(&gxx, &out) {
-        let exe = out.join(name.replace(' ', "-"));
+    for name in expected_standards(&gxx, &out) {
+        let exe = out.join(name);
         let mut command = Command::new(&gxx);
         command
             .args(STRICT)
-            .args(&flags)
+            .arg(format!("-std={name}"))
             .args(ASAN.flags())
             .arg("-isystem")
             .arg(runtime_dir())
@@ -2499,6 +2503,65 @@ fn expected_shim() {
             &expected,
         );
     }
+    kit::assert_none(&failures);
+    let _ = fs::remove_dir_all(&out);
+}
+
+/// `tests/expected_mixed/`: a library built as C++14, as its generated
+/// CMakeLists.txt builds it, linked with host code built at the newest
+/// standard `g++` has. Return types aren't part of a function's mangled
+/// name, so if the two saw different `Expected`s, the build would link
+/// and then misread results; here they must agree, in values and in the
+/// type's run-time name.
+#[test]
+fn expected_mixed() {
+    let Some((gxx, _)) = find_gxx() else {
+        kit::missing("no g++ (on PATH, or named by CXX)");
+        return;
+    };
+    let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-cpp-expected-mixed");
+    let _ = fs::remove_dir_all(&out);
+    fs::create_dir_all(&out).unwrap();
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/expected_mixed");
+    let object = out.join("library.o");
+    let mut command = Command::new(&gxx);
+    command
+        .args(STRICT)
+        .args(ASAN.flags())
+        .arg("-isystem")
+        .arg(runtime_dir())
+        .arg("-c")
+        .arg(dir.join("library.cpp"))
+        .arg("-o")
+        .arg(&object);
+    check("g++ (c++14), expected_mixed/library.cpp", command);
+    let host_std = newest_standard(&gxx, &out);
+    let exe = out.join("mixed");
+    let mut command = Command::new(&gxx);
+    command
+        .args(STRICT)
+        .arg(format!("-std={host_std}"))
+        .args(ASAN.flags())
+        .arg("-isystem")
+        .arg(runtime_dir())
+        .arg(dir.join("host.cpp"))
+        .arg(&object)
+        .arg("-o")
+        .arg(&exe);
+    check(
+        &format!("g++ ({host_std}), expected_mixed/host.cpp"),
+        command,
+    );
+    let expected = [
+        "half 4",
+        "positive 1 3 0 -4",
+        "named named unnamed",
+        "same type 1",
+    ]
+    .map(String::from);
+    let mut failures = Vec::new();
+    let label = format!("expected mixed (c++14 library, {host_std} host)");
+    run(&mut failures, &label, &exe, &[], &expected);
     kit::assert_none(&failures);
     let _ = fs::remove_dir_all(&out);
 }
@@ -2550,9 +2613,9 @@ fn stack_trace_frames() {
 }
 
 /// `tests/host/errors.cpp`, host code using the testkit's
-/// `errors-interop` program's declared errors, built with its generated library, all
-/// strictly, under the sanitizers, as C++14 (the runtime's shim) and
-/// C++23 (`std::expected`): it logs what the library's top level does,
+/// `errors-interop` program's declared errors, built with its generated
+/// library, all strictly, under the sanitizers, at each of
+/// [`expected_standards`]: it logs what the library's top level does,
 /// then a line per check.
 #[test]
 fn errors_interop() {
@@ -2599,12 +2662,12 @@ fn errors_interop() {
             )
             .collect();
         let mut failures = Vec::new();
-        for (name, flags) in expected_standards(&gxx, &out) {
-            let exe = out.join(name.replace(' ', "-"));
+        for name in expected_standards(&gxx, &out) {
+            let exe = out.join(name);
             let mut command = Command::new(&gxx);
             command
                 .args(STRICT)
-                .args(&flags)
+                .arg(format!("-std={name}"))
                 .args(ASAN.flags())
                 .arg("-isystem")
                 .arg(runtime_dir())

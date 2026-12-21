@@ -62,7 +62,7 @@ use super::{R, Translator, not_yet};
 use crate::tree::{self, Expr, Member, MemberField, MemberKind, Stmt, TypeKind, Vis};
 use std::collections::HashSet;
 use temper_tmpl::analysis::{ancestors, nominal_decl, walk};
-use temper_tmpl::declared_errors::is_own_error_type;
+use temper_tmpl::declared_errors::{is_below_root, is_own_error_type};
 use temper_tmpl::host::uses_host;
 use temper_tmpl::qname::{is_external, library_of};
 use temper_tmpl::{DeclId, DeclKind, Facts, Module, Node, NodeId, Program, TypeId};
@@ -244,21 +244,6 @@ fn reaching(t: &Translator<'_>, ty: DeclId, method: DeclId, key: Key<'_>) -> Opt
 
 const PRIMITIVES: &[&str] = &["boolean", "int", "long", "double"];
 
-/// `Throwable`'s methods that an error type's own members mustn't
-/// override, as they'd change what Java's exceptions do (`getCause()`,
-/// stack traces) or their types clash: all but `getMessage()` and
-/// `toString()`.
-const THROWABLE_METHODS: &[&str] = &[
-    "addSuppressed",
-    "fillInStackTrace",
-    "getCause",
-    "getLocalizedMessage",
-    "getStackTrace",
-    "getSuppressed",
-    "initCause",
-    "printStackTrace",
-    "setStackTrace",
-];
 /// Whether a field of a type, as Java writes it, is null until set though
 /// the type says it isn't: neither primitive nor `@Nullable`. One the
 /// compiler sets after construction is `@LateInit`.
@@ -336,7 +321,7 @@ impl Translator<'_> {
             false => owner.facts.contains(Facts::EXPORTED),
         };
         (!hidden && reached && owner.kind == DeclKind::Class)
-            .then(|| getter_name(p.name(field), d.ty == TypeId::BOOLEAN))
+            .then(|| getter_name(&self.property_name(field), d.ty == TypeId::BOOLEAN))
     }
 
     /// Whether code here reads a static field itself, not through its
@@ -470,16 +455,31 @@ impl Translator<'_> {
     /// A method's, getter's, or setter's name as Java calls it.
     pub(super) fn method_name(&self, method: DeclId) -> String {
         let p = self.p;
-        let name = p.name(method);
         match p.decls.get(method).kind {
             DeclKind::Getter => {
                 let boolean = p
                     .signature(method)
                     .is_some_and(|s| s.pass == TypeId::BOOLEAN);
-                getter_name(name, boolean)
+                getter_name(&self.property_name(method), boolean)
             }
-            DeclKind::Setter => setter_name(name),
+            DeclKind::Setter => setter_name(&self.property_name(method)),
             _ => self.name(method),
+        }
+    }
+
+    /// The name a property's getter and setter are made from: its Temper
+    /// name, as Kotlin's are, but for an error type's member whose
+    /// accessors would be `Throwable`'s (`stackTrace`, `getStackTrace()`),
+    /// which takes the name the naming rules give it
+    /// (`error_member_reserved`), `stackTrace_`.
+    pub(super) fn property_name(&self, member: DeclId) -> String {
+        let p = self.p;
+        let source = p.name(member);
+        let reserved = crate::names::RULES.error_member_reserved.contains(&source)
+            && is_below_root(p, p.decls.get(member).owner);
+        match reserved {
+            true => self.name(member),
+            false => source.to_string(),
         }
     }
 
@@ -923,14 +923,12 @@ impl Translator<'_> {
 
     /// An error type's members as Java has them: an abstract one's
     /// constructor, `protected` for its subclasses in the library's other
-    /// packages, and its methods with bodies a class's; and none named as
+    /// packages, and its methods with bodies a class's. None is named as
     /// `Throwable`'s methods but `getMessage()`, which an error's
-    /// `message` overrides.
+    /// `message` overrides: the naming rules' `error_member_reserved`
+    /// names them apart.
     fn error_members(&self, kind: TypeKind, name: &str, members: &mut Vec<Member>) -> R<()> {
         for m in members.iter_mut() {
-            if THROWABLE_METHODS.contains(&m.name.as_str()) {
-                return not_yet(format!("an error type's member named {}", m.name));
-            }
             if m.kind == MemberKind::Default {
                 m.kind = MemberKind::Instance;
             }
@@ -984,7 +982,10 @@ impl Translator<'_> {
                 if decl.facts.contains(Facts::PRIVATE) {
                     continue;
                 } else if matches!(decl.kind, DeclKind::Field) {
-                    taken.insert(getter_name(p.name(d), decl.ty == TypeId::BOOLEAN));
+                    taken.insert(getter_name(
+                        &self.property_name(d),
+                        decl.ty == TypeId::BOOLEAN,
+                    ));
                 } else if nullary {
                     taken.insert(self.method_name(d));
                 }
@@ -1028,20 +1029,20 @@ impl Translator<'_> {
         var: bool,
     ) -> Vec<Member> {
         let p = self.p;
-        let source = p.name(field);
+        let source = self.property_name(field);
         let mut out = Vec::new();
         let this_field = Expr::This.member(name);
         let defined = |kind| {
             members(self, class)
                 .iter()
-                .any(|&(d, _)| p.decls.get(d).kind == kind && p.name(d) == source)
+                .any(|&(d, _)| p.decls.get(d).kind == kind && p.name(d) == p.name(field))
         };
         if !defined(DeclKind::Getter) {
             out.push(Member {
                 vis: Vis::Public,
                 kind: MemberKind::Instance,
                 result: ty.to_string(),
-                name: getter_name(source, ty == "boolean"),
+                name: getter_name(&source, ty == "boolean"),
                 params: Vec::new(),
                 throws: Vec::new(),
                 body: vec![Stmt::Return(Some(this_field.clone()))],
@@ -1053,7 +1054,7 @@ impl Translator<'_> {
                 vis: Vis::Public,
                 kind: MemberKind::Instance,
                 result: "void".into(),
-                name: setter_name(source),
+                name: setter_name(&source),
                 params: vec![(ty.to_string(), param.clone())],
                 throws: Vec::new(),
                 body: vec![Stmt::Assign {

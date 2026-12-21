@@ -141,8 +141,9 @@ Generated code compiles without warnings under `-Wall -Wextra
 TSan. C++ leaves the order of evaluation of arguments open, so the
 backend keeps Temper's left-to-right order wherever it would show.
 C++20 code can `co_await` a Temper promise. A function that may fail
-returns `temper::core::Expected<T, std::shared_ptr<F>>`
-(`std::expected` from C++23), its error a `temper::core::Failure`, a
+returns `temper::core::Expected<T, std::shared_ptr<F>>` (C++23's
+`std::expected` in C++14, the same type at every standard, so a C++14
+library and a C++23 host agree), its error a `temper::core::Failure`, a
 `std::exception`; errors are values, never thrown.
 
 When a program built by `temper run -b cpp` panics or lets an error

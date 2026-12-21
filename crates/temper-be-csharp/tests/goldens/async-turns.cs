@@ -250,9 +250,9 @@ public static class AsyncTurnsGlobal
                                     continue;
                                 }
                             }
-                            if (Core.Mod(n, 2) == 0)
+                            if (Core.ModSafe(n, 2) == 0)
                             {
-                                n = Core.Div(n, 2);
+                                n = Core.DivSafe(n, 2);
                             }
                             else
                             {
@@ -296,11 +296,11 @@ public static class AsyncTurnsGlobal
     /// <exception cref="Odd">Where it fails with Odd.</exception>
     public static int Halve(int n)
     {
-        if (Core.Mod(n, 2) != 0)
+        if (Core.ModSafe(n, 2) != 0)
         {
             throw new Odd(n);
         }
-        return Core.Div(n, 2);
+        return Core.DivSafe(n, 2);
     }
 
     static AsyncTurnsGlobal()

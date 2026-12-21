@@ -9,7 +9,9 @@
 //! remainder, which call the runtime's `Core.Div` and `Core.Mod` to give
 //! `int.MinValue / -1` without C#'s `OverflowException` and a zero
 //! divisor as Temper's panic, not C#'s `DivideByZeroException`
-//! (`Float64`'s give IEEE 754's results), and an unsigned shift, `Core.UShr`, since C# 10
+//! (`Float64`'s give IEEE 754's results; `divSafe` and `modSafe`, by a
+//! divisor that can't be zero, call `Core.DivSafe` and `Core.ModSafe`,
+//! with no zero check), and an unsigned shift, `Core.UShr`, since C# 10
 //! has no `>>>`. Three-way comparisons of integers and booleans are
 //! `CompareTo`, which gives -1, 0, or 1; `Float64`'s go through the
 //! runtime's `Float64.Compare`, which orders NaN and signed zeros as
@@ -83,8 +85,12 @@ pub fn spelling(op: Op) -> Option<Spelling> {
         ("Float64", "pow") => Static("Math", "Pow"),
         // `MinValue / -1` wraps, where C# would throw; a zero divisor
         // is Temper's panic.
-        ("Int32" | "Int64", "div" | "divSafe") => Static("Core", "Div"),
-        ("Int32" | "Int64", "mod" | "modSafe") => Static("Core", "Mod"),
+        ("Int32" | "Int64", "div") => Static("Core", "Div"),
+        ("Int32" | "Int64", "mod") => Static("Core", "Mod"),
+        // By a divisor that can't be zero, as Kotlin's, without the zero
+        // check; `MinValue / -1` still wraps.
+        ("Int32" | "Int64", "divSafe") => Static("Core", "DivSafe"),
+        ("Int32" | "Int64", "modSafe") => Static("Core", "ModSafe"),
         ("Int32" | "Int64", "ushr") => Static("Core", "UShr"),
         (_, "add") => Bin(crate::tree::Bin::Add),
         (_, "sub") => Bin(crate::tree::Bin::Sub),

@@ -88,7 +88,7 @@ use temper_tmpl::analysis::{
     self, TestParts, ancestors, as_super, checks_type_param, home, is_plain_to_string, members,
     module_refs, module_state, module_writes, nominal_decl, reads_only_itself,
 };
-use temper_tmpl::declared_errors::core_error_name;
+use temper_tmpl::declared_errors::{core_error_name, is_below_root};
 use temper_tmpl::host::uses_host;
 use temper_tmpl::naming::NameMap;
 use temper_tmpl::qname::{by_connection, is_external, library_of};
@@ -673,9 +673,19 @@ impl<'a> Translator<'a> {
     }
 
     /// The property that gives others a field: its name in Pascal case,
-    /// as Kotlin's (`x` and `X`).
+    /// as Kotlin's (`x` and `X`), and for an error type's field named as
+    /// one of `Exception`'s members, with `_` after it, as the naming
+    /// rules' `error_member_reserved` gives its other members (`Data_`).
     fn field_property(&self, field: DeclId) -> String {
-        let name = temper_tmpl::naming::pascal_case(self.p.name(field));
+        let p = self.p;
+        let mut name = temper_tmpl::naming::pascal_case(p.name(field));
+        if crate::names::RULES
+            .error_member_reserved
+            .contains(&name.as_str())
+            && is_below_root(p, p.decls.get(field).owner)
+        {
+            name.push_str(crate::names::RULES.escape_suffix);
+        }
         self.safe_member(field, name)
     }
 

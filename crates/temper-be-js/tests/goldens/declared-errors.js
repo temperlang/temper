@@ -7,6 +7,7 @@ import {
   float64ToString,
   listedGet,
   listedJoin,
+  listedMap,
   mapConstructor,
   mappedGet,
   namedErrors,
@@ -238,6 +239,83 @@ function parsedOr(m, key) {
     if (!(e instanceof CoreError)) throw e;
     return e instanceof MissingKey ? "missing" : "bad";
   }
+}
+
+/**
+ * @param {readonly string[]} keys
+ * @returns {string}
+ * @throws {NotFound}
+ */
+function joined(keys) {
+  /**
+   * @param {number} i
+   * @returns {string}
+   * @throws {NotFound}
+   */
+  function add(i) {
+    if (i >= keys.length) {
+      return "";
+    }
+    return `${lookup(listedGet(/** @type {string[]} */ (keys), i))}${add((i + 1) | 0)}`;
+  }
+  return add(0);
+}
+
+/**
+ * @param {number} n
+ * @param {string} key
+ * @returns {string}
+ * @throws {NotFound}
+ */
+function parity(n, key) {
+  /**
+   * @param {number} k
+   * @returns {number}
+   * @throws {NotFound}
+   */
+  function even(k) {
+    if (k === 0) {
+      return lookup(key);
+    } else {
+      return odd((k - 1) | 0);
+    }
+  }
+  /**
+   * @param {number} k2
+   * @returns {number}
+   * @throws {NotFound}
+   */
+  function odd(k2) {
+    if (k2 === 0) {
+      return -lookup(key) | 0;
+    } else {
+      return even((k2 - 1) | 0);
+    }
+  }
+  /** @type {readonly number[]} */
+  const both = listedMap(/** @type {number[]} */ (Object.freeze([n, (n + 1) | 0])), even);
+  return `${listedGet(/** @type {number[]} */ (both), 0)},${listedGet(/** @type {number[]} */ (both), 1)}`;
+}
+
+/**
+ * @param {string} key
+ * @returns {string}
+ */
+function parityOf(key) {
+  try {
+    return parity(3, key);
+  } catch (e) {
+    if (!(e instanceof NotFound)) throw e;
+    return `no ${e.key}`;
+  }
+}
+
+/**
+ * @returns {number}
+ * @throws {Detailed}
+ */
+function detailed() {
+  throw new Detailed(4, "src", "trace", "help");
 }
 
 /**
@@ -534,7 +612,7 @@ class Wrapped extends DeclaredErrorsError {
 
   /** @returns {string} */
   get message() {
-    return `wrapped (inner: NotFound, any: ${this.#any instanceof NotFound ? "NotFound" : this.#any instanceof ConfigError ? "ConfigError" : this.#any instanceof Retry ? "Retry" : this.#any instanceof Range ? "Range" : this.#any instanceof Wrapped ? "Wrapped" : this.#any instanceof Unexpected ? "Unexpected" : "DeclaredErrorsError"}, maybe: ${this.#maybe == null ? "null" : this.#maybe instanceof NotFound ? "NotFound" : this.#maybe instanceof ConfigError ? "ConfigError" : this.#maybe instanceof Retry ? "Retry" : this.#maybe instanceof Range ? "Range" : this.#maybe instanceof Wrapped ? "Wrapped" : this.#maybe instanceof Unexpected ? "Unexpected" : "DeclaredErrorsError"}, all: List)`;
+    return `wrapped (inner: NotFound, any: ${this.#any instanceof NotFound ? "NotFound" : this.#any instanceof ConfigError ? "ConfigError" : this.#any instanceof Retry ? "Retry" : this.#any instanceof Range ? "Range" : this.#any instanceof Wrapped ? "Wrapped" : this.#any instanceof Unexpected ? "Unexpected" : this.#any instanceof Detailed ? "Detailed" : "DeclaredErrorsError"}, maybe: ${this.#maybe == null ? "null" : this.#maybe instanceof NotFound ? "NotFound" : this.#maybe instanceof ConfigError ? "ConfigError" : this.#maybe instanceof Retry ? "Retry" : this.#maybe instanceof Range ? "Range" : this.#maybe instanceof Wrapped ? "Wrapped" : this.#maybe instanceof Unexpected ? "Unexpected" : this.#maybe instanceof Detailed ? "Detailed" : "DeclaredErrorsError"}, all: List)`;
   }
 }
 
@@ -572,6 +650,115 @@ class Unexpected extends SyntaxProblem {
   /** @returns {string} */
   get message() {
     return this.#message;
+  }
+}
+
+class Keyed extends type() {
+  /** @type {string} */
+  #key;
+
+  /** @param {string} key */
+  constructor(key) {
+    super();
+    this.#key = key;
+  }
+
+  /** @returns {string} */
+  get key() {
+    return this.#key;
+  }
+
+  /**
+   * @param {number} n
+   * @returns {number}
+   * @throws {NotFound}
+   */
+  deep(n) {
+    const self = this;
+    /**
+     * @param {number} k
+     * @returns {number}
+     * @throws {NotFound}
+     */
+    function down(k) {
+      if (k <= 0) {
+        return lookup(self.#key);
+      } else {
+        return (up((k - 1) | 0) + 1) | 0;
+      }
+    }
+    /**
+     * @param {number} k2
+     * @returns {number}
+     * @throws {NotFound}
+     */
+    function up(k2) {
+      return down((k2 - 1) | 0);
+    }
+    return down(n);
+  }
+}
+
+class Detailed extends DeclaredErrorsError {
+  /** @type {number} */
+  #data;
+  /** @type {string} */
+  #source;
+  /** @type {string} */
+  #stackTrace;
+  /** @type {string} */
+  #helpLink;
+
+  /**
+   * @param {{ data: number, source: string, stackTrace: string, helpLink: string }} props
+   * @returns {Detailed}
+   */
+  static new(props) {
+    return new Detailed(props.data, props.source, props.stackTrace, props.helpLink);
+  }
+
+  /**
+   * @param {number} data
+   * @param {string} source
+   * @param {string} stackTrace
+   * @param {string} helpLink
+   */
+  constructor(data, source, stackTrace, helpLink) {
+    super();
+    this.#data = data;
+    this.#source = source;
+    this.#stackTrace = stackTrace;
+    this.#helpLink = helpLink;
+  }
+
+  /** @returns {number} */
+  get data() {
+    return this.#data;
+  }
+
+  /** @returns {string} */
+  get source() {
+    return this.#source;
+  }
+
+  /** @returns {string} */
+  get stackTrace() {
+    return this.#stackTrace;
+  }
+
+  /** @returns {string} */
+  get helpLink() {
+    return this.#helpLink;
+  }
+
+  /** @returns {string} */
+  getCause() {
+    return `${this.#source}:${this.#data}`;
+  }
+
+  /** @returns {string} */
+  get message() {
+    return `detailed (data: ${this.#data}, source: ${this.#source}, stackTrace: ${this.#stackTrace}, helpLink: ${this.#helpLink})`;
   }
 }
 
@@ -815,6 +1002,49 @@ const unexpected = new Unexpected(4, "unexpected `)`");
 const problem = unexpected;
 const anyError = unexpected;
 console.log(`${unexpected.message} at ${unexpected.offset}; ${problem.message}; ${anyError.message}`);
+/** @type {string} */
+let t$11;
+try {
+  t$11 = joined(Object.freeze(["a", "b", "a"]));
+} catch (e$) {
+  if (!(e$ instanceof NotFound)) throw e$;
+  t$11 = "?";
+}
+/** @type {string} */
+let t$12;
+try {
+  t$12 = joined(Object.freeze(["a", "q"]));
+} catch (e9) {
+  if (!(e9 instanceof NotFound)) throw e9;
+  t$12 = `no ${e9.key}`;
+}
+console.log(`${t$11} ${t$12}`);
+/** @type {number} */
+let t$13;
+try {
+  t$13 = new Keyed("a").deep(4);
+} catch (e$) {
+  if (!(e$ instanceof NotFound)) throw e$;
+  t$13 = -1;
+}
+/** @type {number} */
+let t$14;
+try {
+  t$14 = new Keyed("k").deep(4);
+} catch (e$) {
+  if (!(e$ instanceof NotFound)) throw e$;
+  t$14 = -1;
+}
+console.log(`${parityOf("b")} ${parityOf("p")} ${t$13} ${t$14}`);
+/** @type {number} */
+let details;
+try {
+  details = detailed();
+} catch (e10) {
+  if (!(e10 instanceof Detailed)) throw e10;
+  console.log(`${e10.data} ${e10.source} ${e10.stackTrace} ${e10.helpLink} ${e10.getCause()}`);
+  details = 0;
+}
 try {
   noted("z");
 } catch (e$) {
@@ -822,15 +1052,15 @@ try {
 }
 try {
   noted("a");
-} catch (e9) {
-  if (!(e9 instanceof NotFound)) throw e9;
-  console.log(`missing ${e9.key}`);
+} catch (e11) {
+  if (!(e11 instanceof NotFound)) throw e11;
+  console.log(`missing ${e11.key}`);
 }
 try {
   noted("y");
-} catch (e10) {
-  if (!(e10 instanceof NotFound)) throw e10;
-  console.log(`missing ${e10.key}`);
+} catch (e12) {
+  if (!(e12 instanceof NotFound)) throw e12;
+  console.log(`missing ${e12.key}`);
 }
 /** @type {import("@temperlang/core/async.js").PromiseBuilder<number>} */
 const ready = new PromiseBuilder();
@@ -916,14 +1146,14 @@ function* fn4(doAwait) {
     if (!(e4 instanceof NotFound)) throw e4;
     console.log(`waiting, missing ${e4.key}`);
     /** @type {number} */
-    let t$11;
+    let t$15;
     try {
-      t$11 = yield doAwait(later.promise);
+      t$15 = yield doAwait(later.promise);
     } catch (e$) {
       if (!(e$ instanceof BrokenPromise)) throw e$;
-      t$11 = -9;
+      t$15 = -9;
     }
-    waited = t$11;
+    waited = t$15;
   }
   console.log(`async ${around} ${waited}`);
 }

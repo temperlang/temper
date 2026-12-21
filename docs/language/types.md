@@ -2263,7 +2263,9 @@ handles.
 Each error type is under one of its library's roots, sealed interfaces
 that extend *Error* itself, as `sealed interface LookupError extends
 Error {}`; classes extend a root, or a sealed interface under one, never
-*Error* itself. *Error* itself isn't one a function may throw. Each
+*Error* itself (members of a root's or a sealed interface's own are
+[not yet](syntax.md#errors) on every backend). *Error* itself isn't one
+a function may throw. Each
 library should declare its own roots, and throw its own types for its
 own conditions, not core's ([*CoreError*](#interface-coreerror)'s are
 for core's operations, and how a backend maps them to the host's types

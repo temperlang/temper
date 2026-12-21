@@ -7,6 +7,8 @@ import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
+import java.util.function.IntFunction;
+import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 import temper.core.BrokenPromise;
@@ -158,6 +160,56 @@ public final class DeclaredErrorsGlobal {
         } catch (CoreException e) {
             return e instanceof MissingKey ? "missing" : "bad";
         }
+    }
+
+    static String joined(List<String> keys) throws NotFound {
+        class AddGroup {
+            String add(int i) {
+                if (i >= keys.size()) {
+                    return "";
+                }
+                return lookup(Core.listGet(keys, i)) + add(i + 1);
+            }
+        }
+        AddGroup addGroup = new AddGroup();
+        IntFunction<String> add = addGroup::add;
+        return add.apply(0);
+    }
+
+    static String parity(int n, String key) throws NotFound {
+        class EvenGroup {
+            int even(int k) {
+                if (k == 0) {
+                    return lookup(key);
+                } else {
+                    return odd(k - 1);
+                }
+            }
+
+            int odd(int k2) {
+                if (k2 == 0) {
+                    return -lookup(key);
+                } else {
+                    return even(k2 - 1);
+                }
+            }
+        }
+        EvenGroup evenGroup = new EvenGroup();
+        IntUnaryOperator even = evenGroup::even;
+        List<Integer> both = Core.listMapIntToInt(List.<Integer>of(n, n + 1), even);
+        return Core.listGet(both, 0) + "," + Core.listGet(both, 1);
+    }
+
+    static String parityOf(String key) {
+        try {
+            return parity(3, key);
+        } catch (NotFound e) {
+            return "no " + e.key;
+        }
+    }
+
+    static int detailed() throws Detailed {
+        throw new Detailed(4, "src", "trace", "help");
     }
 
     static int noted(String key) throws NotFound {
@@ -354,19 +406,55 @@ public final class DeclaredErrorsGlobal {
         DeclaredErrorsException problem = unexpected;
         RuntimeException anyError = unexpected;
         console.log(unexpected.message + " at " + unexpected.offset + "; " + Core.errorMessage(problem) + "; " + Core.errorMessage(anyError));
+        String t13;
+        try {
+            t13 = joined(List.<String>of("a", "b", "a"));
+        } catch (NotFound ignored12) {
+            t13 = "?";
+        }
+        String t14 = t13 + " ";
+        String t15;
+        try {
+            t15 = joined(List.<String>of("a", "q"));
+        } catch (NotFound e9) {
+            t15 = "no " + e9.key;
+        }
+        console.log(t14 + t15);
+        String t16 = parityOf("b") + " " + parityOf("p") + " ";
+        int t17;
+        try {
+            t17 = new Keyed("a").deep(4);
+        } catch (NotFound ignored13) {
+            t17 = -1;
+        }
+        String t18 = t16 + t17 + " ";
+        int t19;
+        try {
+            t19 = new Keyed("k").deep(4);
+        } catch (NotFound ignored14) {
+            t19 = -1;
+        }
+        console.log(t18 + t19);
+        int details;
+        try {
+            details = detailed();
+        } catch (Detailed e10) {
+            console.log(e10.data + " " + e10.source + " " + e10.stackTrace_ + " " + e10.helpLink + " " + e10.getCause_());
+            details = 0;
+        }
         try {
             noted("z");
-        } catch (NotFound ignored12) {
+        } catch (NotFound ignored15) {
         }
         try {
             noted("a");
-        } catch (NotFound e9) {
-            console.log("missing " + e9.key);
+        } catch (NotFound e11) {
+            console.log("missing " + e11.key);
         }
         try {
             noted("y");
-        } catch (NotFound e10) {
-            console.log("missing " + e10.key);
+        } catch (NotFound e12) {
+            console.log("missing " + e12.key);
         }
         ready = new CompletableFuture<>();
         later = new CompletableFuture<>();
@@ -415,18 +503,18 @@ public final class DeclaredErrorsGlobal {
                 @LateInit CompletableFuture<Integer> value;
             }
             final AwaitedCell awaited = new AwaitedCell();
-            class E12Cell {
+            class E14Cell {
                 @LateInit RuntimeException value;
             }
-            final E12Cell e12 = new E12Cell();
+            final E14Cell e14 = new E14Cell();
             class Awaited2Cell {
                 @LateInit CompletableFuture<Integer> value;
             }
             final Awaited2Cell awaited2 = new Awaited2Cell();
-            class E13Cell {
+            class E15Cell {
                 @LateInit NotFound value;
             }
-            final E13Cell e13 = new E13Cell();
+            final E15Cell e15 = new E15Cell();
             class Awaited3Cell {
                 @LateInit CompletableFuture<Integer> value;
             }
@@ -439,12 +527,12 @@ public final class DeclaredErrorsGlobal {
                         case 0:
                             try {
                                 before.value = lookup("x");
-                            } catch (NotFound ignored13) {
+                            } catch (NotFound ignored16) {
                                 before.value = -2;
                             }
                             try {
                                 noted("w");
-                            } catch (NotFound ignored14) {
+                            } catch (NotFound ignored17) {
                             }
                             caseIndex.value = 3;
                             break;
@@ -455,7 +543,7 @@ public final class DeclaredErrorsGlobal {
                         case 2:
                             try {
                                 m2.value = lookup("v");
-                            } catch (NotFound ignored15) {
+                            } catch (NotFound ignored18) {
                                 m2.value = -2;
                             }
                             try {
@@ -466,12 +554,12 @@ public final class DeclaredErrorsGlobal {
                             }
                             try {
                                 noted("t");
-                            } catch (NotFound ignored16) {
+                            } catch (NotFound ignored19) {
                             }
                             try {
                                 noted("s");
-                            } catch (NotFound e11) {
-                                console.log("async missing " + e11.key);
+                            } catch (NotFound e13) {
+                                console.log("async missing " + e13.key);
                             }
                             console.log("async " + before.value + " " + r.value + " " + m2.value + " " + c.value);
                             caseIndex.value = 7;
@@ -484,15 +572,15 @@ public final class DeclaredErrorsGlobal {
                         case 4:
                             try {
                                 r.value = Core.getPromiseResult(awaited.value);
-                            } catch (BrokenPromise ignored17) {
+                            } catch (BrokenPromise ignored20) {
                                 caseIndex.value = 1;
                                 continue;
                             }
                             caseIndex.value = 2;
                             break;
                         case 5:
-                            if (e12.value instanceof NotFound) {
-                                console.log("around missing " + ((NotFound) e12.value).key);
+                            if (e14.value instanceof NotFound) {
+                                console.log("around missing " + ((NotFound) e14.value).key);
                             } else {
                                 console.log("around other");
                             }
@@ -503,7 +591,7 @@ public final class DeclaredErrorsGlobal {
                             try {
                                 waited.value = lookup("q");
                             } catch (NotFound failure) {
-                                e13.value = failure;
+                                e15.value = failure;
                                 caseIndex.value = 9;
                                 continue;
                             }
@@ -519,14 +607,14 @@ public final class DeclaredErrorsGlobal {
                                 a.value = Core.getPromiseResult(awaited2.value);
                                 around.value = lookup("r" + a.value);
                             } catch (CoreException | DeclaredErrorsException failure) {
-                                e12.value = failure;
+                                e14.value = failure;
                                 caseIndex.value = 5;
                                 continue;
                             }
                             caseIndex.value = 6;
                             break;
                         case 9:
-                            console.log("waiting, missing " + e13.value.key);
+                            console.log("waiting, missing " + e15.value.key);
                             caseIndex.value = 12;
                             break;
                         case 10:
@@ -544,7 +632,7 @@ public final class DeclaredErrorsGlobal {
                         case 13:
                             try {
                                 waited.value = Core.getPromiseResult(awaited3.value);
-                            } catch (BrokenPromise ignored18) {
+                            } catch (BrokenPromise ignored21) {
                                 caseIndex.value = 11;
                                 continue;
                             }

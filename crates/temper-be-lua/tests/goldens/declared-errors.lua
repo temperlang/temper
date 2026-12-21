@@ -4,7 +4,7 @@ local temper = require("temper-core")
 local ready
 ---@type temper.PromiseBuilder
 local later
-local Unexpected
+local Unexpected, Detailed
 
 ---@class declared-errors.DeclaredErrorsError
 ---@field message string
@@ -400,7 +400,7 @@ end
 ---@param this declared-errors.Wrapped
 ---@return string
 function Wrapped.get.message(this)
-  return "wrapped (inner: NotFound, any: " .. (temper.instance_of(this.any, NotFound) and "NotFound" or (temper.instance_of(this.any, ConfigError) and "ConfigError" or (temper.instance_of(this.any, Retry) and "Retry" or (temper.instance_of(this.any, Range) and "Range" or (temper.instance_of(this.any, Wrapped) and "Wrapped" or (temper.instance_of(this.any, Unexpected) and "Unexpected" or "DeclaredErrorsError")))))) .. ", maybe: " .. (temper.is_null(this.maybe) and "null" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], NotFound) and "NotFound" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], ConfigError) and "ConfigError" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Retry) and "Retry" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Range) and "Range" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Wrapped) and "Wrapped" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Unexpected) and "Unexpected" or "DeclaredErrorsError"))))))) .. ", all: List)"
+  return "wrapped (inner: NotFound, any: " .. (temper.instance_of(this.any, NotFound) and "NotFound" or (temper.instance_of(this.any, ConfigError) and "ConfigError" or (temper.instance_of(this.any, Retry) and "Retry" or (temper.instance_of(this.any, Range) and "Range" or (temper.instance_of(this.any, Wrapped) and "Wrapped" or (temper.instance_of(this.any, Unexpected) and "Unexpected" or (temper.instance_of(this.any, Detailed) and "Detailed" or "DeclaredErrorsError"))))))) .. ", maybe: " .. (temper.is_null(this.maybe) and "null" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], NotFound) and "NotFound" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], ConfigError) and "ConfigError" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Retry) and "Retry" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Range) and "Range" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Wrapped) and "Wrapped" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Unexpected) and "Unexpected" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Detailed) and "Detailed" or "DeclaredErrorsError")))))))) .. ", all: List)"
 end
 
 ---@class declared-errors.SyntaxProblem: declared-errors.DeclaredErrorsError
@@ -422,6 +422,140 @@ Unexpected = temper.type("declared-errors.Unexpected", SyntaxProblem)
 function Unexpected.constructor(this, offset, message)
   this.offset = offset
   this.message = message
+end
+
+---@param keys string[]
+---@return string
+local function joined(keys)
+  ---@param i integer
+  ---@return string
+  local function add(i)
+    if i >= temper.list_length(keys) then
+      return ""
+    end
+    return lookup(temper.list_get(keys, i)) .. add(temper.int32_add(i, 1))
+  end
+  return add(0)
+end
+
+---@param n integer
+---@param key string
+---@return string
+local function parity(n, key)
+  ---@type fun(arg0: integer): integer
+  local odd
+  ---@param k integer
+  ---@return integer
+  local function even(k)
+    if k == 0 then
+      return lookup(key)
+    else
+      return odd(temper.int32_sub(k, 1))
+    end
+  end
+  ---@param k2 integer
+  ---@return integer
+  function odd(k2)
+    if k2 == 0 then
+      return temper.int32_unm(lookup(key))
+    else
+      return even(temper.int32_sub(k2, 1))
+    end
+  end
+  local both = temper.listed_map({ n, temper.int32_add(n, 1) }, even)
+  return temper.list_get(both, 0) .. "," .. temper.list_get(both, 1)
+end
+
+---@class declared-errors.Keyed
+---@field key string
+---@field deep fun(self: declared-errors.Keyed, n: integer): integer
+
+---@class declared-errors.Keyed.type: temper.Type
+---@operator call: declared-errors.Keyed
+local Keyed = temper.type("declared-errors.Keyed")
+
+---@param this declared-errors.Keyed
+---@param key string
+function Keyed.constructor(this, key)
+  this.key = key
+end
+
+---@param this declared-errors.Keyed
+---@param n integer
+---@return integer
+function Keyed.methods.deep(this, n)
+  ---@type fun(arg0: integer): integer
+  local up
+  ---@param k integer
+  ---@return integer
+  local function down(k)
+    if k <= 0 then
+      return lookup(this.key)
+    else
+      return temper.int32_add(up(temper.int32_sub(k, 1)), 1)
+    end
+  end
+  ---@param k2 integer
+  ---@return integer
+  function up(k2)
+    return down(temper.int32_sub(k2, 1))
+  end
+  return down(n)
+end
+
+---@param key string
+---@return string
+local function parityOf(key)
+  ---@type string
+  local t_1
+  local t_2, e = temper.catch(function()
+    t_1 = parity(3, key)
+  end, NotFound)
+  if not t_2 then
+    t_1 = "no " .. e.key
+  end
+  return t_1
+end
+
+---@class declared-errors.Detailed: declared-errors.DeclaredErrorsError
+---@field data integer
+---@field source string
+---@field stackTrace string
+---@field helpLink string
+---@field getCause fun(self: declared-errors.Detailed): string
+---@field message string
+
+---@class declared-errors.Detailed.type: temper.Type
+---@operator call: declared-errors.Detailed
+Detailed = temper.type("declared-errors.Detailed", DeclaredErrorsError)
+
+---@param this declared-errors.Detailed
+---@param data integer
+---@param source string
+---@param stackTrace string
+---@param helpLink string
+function Detailed.constructor(this, data, source, stackTrace, helpLink)
+  this.data = data
+  this.source = source
+  this.stackTrace = stackTrace
+  this.helpLink = helpLink
+end
+
+---@param this declared-errors.Detailed
+---@return string
+function Detailed.methods.getCause(this)
+  return this.source .. ":" .. this.data
+end
+
+---@param this declared-errors.Detailed
+---@return string
+function Detailed.get.message(this)
+  return "detailed (data: " .. this.data .. ", source: " .. this.source .. ", stackTrace: " .. this.stackTrace .. ", helpLink: " .. this.helpLink .. ")"
+end
+
+---@return integer
+local function detailed()
+  error(Detailed(4, "src", "trace", "help"))
 end
 
 ---@param key string
@@ -649,21 +783,62 @@ local unexpected = Unexpected(4, "unexpected `)`")
 local problem = unexpected
 local anyError = unexpected
 temper.log(unexpected.message .. " at " .. unexpected.offset .. "; " .. temper.error_message(problem) .. "; " .. temper.error_message(anyError))
+---@type string
+local t_16
+if not temper.catch(function()
+  t_16 = joined({ "a", "b", "a" })
+end, NotFound) then
+  t_16 = "?"
+end
+---@type string
+local t_17
+local t_18, e9 = temper.catch(function()
+  t_17 = joined({ "a", "q" })
+end, NotFound)
+if not t_18 then
+  t_17 = "no " .. e9.key
+end
+temper.log(t_16 .. " " .. t_17)
+local value = parityOf("b") .. " " .. parityOf("p") .. " "
+---@type integer
+local t_19
+if not temper.catch(function()
+  t_19 = Keyed("a"):deep(4)
+end, NotFound) then
+  t_19 = -1
+end
+---@type integer
+local t_20
+if not temper.catch(function()
+  t_20 = Keyed("k"):deep(4)
+end, NotFound) then
+  t_20 = -1
+end
+temper.log(value .. t_19 .. " " .. t_20)
+---@type integer
+local details
+local t_21, e10 = temper.catch(function()
+  details = detailed()
+end, Detailed)
+if not t_21 then
+  temper.log(e10.data .. " " .. e10.source .. " " .. e10.stackTrace .. " " .. e10.helpLink .. " " .. e10:getCause())
+  details = 0
+end
 if not temper.catch(function()
   noted("z")
 end, NotFound) then
 end
-local t_16, e9 = temper.catch(function()
+local t_22, e11 = temper.catch(function()
   noted("a")
 end, NotFound)
-if not t_16 then
-  temper.log("missing " .. e9.key)
+if not t_22 then
+  temper.log("missing " .. e11.key)
 end
-local t_17, e10 = temper.catch(function()
+local t_23, e12 = temper.catch(function()
   noted("y")
 end, NotFound)
-if not t_17 then
-  temper.log("missing " .. e10.key)
+if not t_23 then
+  temper.log("missing " .. e12.key)
 end
 ready = temper.promisebuilder_constructor()
 later = temper.promisebuilder_constructor()

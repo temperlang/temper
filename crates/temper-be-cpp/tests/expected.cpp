@@ -1,7 +1,6 @@
 // The runtime's `Expected` (`expected.hpp`) and `Failure` (`failure.hpp`),
-// for `functional.rs`'s `expected_shim`: built as C++14, where it's the
-// shim, and as C++23, where it's `std::expected`, and the shim again
-// (`TEMPER_EXPECTED_SHIM`), each printing the same lines, so the shim
+// for `functional.rs`'s `expected_shim`: built as C++14 and as C++23,
+// each printing the lines `std::expected` would, so the runtime's own
 // behaves as std's does for what it has. Under the sanitizers, a count of
 // live values checks that every one made is destroyed once.
 

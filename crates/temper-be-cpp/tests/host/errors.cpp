@@ -5,8 +5,8 @@
 // `std::exception`'s), `get_message()`, and its causes (`get_cause()`),
 // passes an error on into a result of its own, and sees a panic stay a
 // panic, never an error. It prints a line per check, which the test
-// compares with what it expects. Built as C++14, where `Expected` is the
-// runtime's shim, and as C++23, where it's `std::expected`.
+// compares with what it expects. Built as C++14 and as C++23, where
+// `Expected` is the runtime's own all the same.
 
 #include <errors-interop/init.hpp>
 

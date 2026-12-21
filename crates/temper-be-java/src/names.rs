@@ -130,8 +130,31 @@ pub const RULES: NamingRules = NamingRules {
     modules_share_names: false,
     // Error types say `Exception` for `Error` (RFC 164).
     error_suffix: Some(("Error", "Exception")),
-    error_member_reserved: &[],
+    error_member_reserved: THROWABLE_MEMBERS,
 };
+
+/// What an error type's members may not be named, as their Java names
+/// would override or clash with `Throwable`'s methods: those methods
+/// themselves, and the properties whose getters and setters they are
+/// (`stackTrace` is `getStackTrace()`). An error's `message` getter
+/// still overrides `getMessage()`, as it's named `message`; `toString()`
+/// overrides `Object`'s in every class.
+const THROWABLE_MEMBERS: &[&str] = &[
+    "addSuppressed",
+    "cause",
+    "fillInStackTrace",
+    "getCause",
+    "getLocalizedMessage",
+    "getMessage",
+    "getStackTrace",
+    "getSuppressed",
+    "initCause",
+    "localizedMessage",
+    "printStackTrace",
+    "setStackTrace",
+    "stackTrace",
+    "suppressed",
+];
 
 /// A library's package, as Kotlin's `safeIdentifier` makes it from the
 /// library's name: `-` and `#` become `_`, other characters that can't be

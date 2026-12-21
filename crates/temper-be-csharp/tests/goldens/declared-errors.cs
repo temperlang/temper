@@ -212,6 +212,67 @@ public static class DeclaredErrorsGlobal
     }
 
     /// <exception cref="NotFound">Where it fails with NotFound.</exception>
+    internal static string Joined(IReadOnlyList<string> keys)
+    {
+        string add(int i)
+        {
+            if (i >= keys.Count)
+            {
+                return "";
+            }
+            return Lookup(Listed.Get(keys, i)).ToString(CultureInfo.InvariantCulture) + add(i + 1);
+        }
+        return add(0);
+    }
+
+    /// <exception cref="NotFound">Where it fails with NotFound.</exception>
+    internal static string Parity(int n, string key)
+    {
+        int even(int k)
+        {
+            if (k == 0)
+            {
+                return Lookup(key);
+            }
+            else
+            {
+                return odd(k - 1);
+            }
+        }
+        int odd(int k2)
+        {
+            if (k2 == 0)
+            {
+                return -Lookup(key);
+            }
+            else
+            {
+                return even(k2 - 1);
+            }
+        }
+        IReadOnlyList<int> both = Listed.Map(Listed.CreateReadOnlyList<int>(n, n + 1), even);
+        return string.Create(CultureInfo.InvariantCulture, $"{Listed.Get(both, 0)},{Listed.Get(both, 1)}");
+    }
+
+    internal static string ParityOf(string key)
+    {
+        try
+        {
+            return Parity(3, key);
+        }
+        catch (NotFound e)
+        {
+            return "no " + e.Key;
+        }
+    }
+
+    /// <exception cref="global::DeclaredErrors.Detailed">Where it fails with global::DeclaredErrors.Detailed.</exception>
+    internal static int Detailed()
+    {
+        throw new global::DeclaredErrors.Detailed(4, "src", "trace", "help");
+    }
+
+    /// <exception cref="NotFound">Where it fails with NotFound.</exception>
     internal static int Noted(string key)
     {
         console.Log("looking up " + key);
@@ -510,6 +571,55 @@ public static class DeclaredErrorsGlobal
         DeclaredErrorsException problem = unexpected;
         Exception anyError = unexpected;
         console.Log(unexpected.Message + " at " + unexpected.Offset.ToString(CultureInfo.InvariantCulture) + "; " + problem.Message + "; " + anyError.Message);
+        string t9;
+        try
+        {
+            t9 = Joined(Listed.CreateReadOnlyList<string>("a", "b", "a"));
+        }
+        catch (NotFound)
+        {
+            t9 = "?";
+        }
+        string t10;
+        try
+        {
+            t10 = Joined(Listed.CreateReadOnlyList<string>("a", "q"));
+        }
+        catch (NotFound e9)
+        {
+            t10 = "no " + e9.Key;
+        }
+        console.Log(t9 + " " + t10);
+        string @string2 = ParityOf("b") + " " + ParityOf("p") + " ";
+        int t11;
+        try
+        {
+            t11 = new Keyed("a").Deep(4);
+        }
+        catch (NotFound)
+        {
+            t11 = -1;
+        }
+        int t12;
+        try
+        {
+            t12 = new Keyed("k").Deep(4);
+        }
+        catch (NotFound)
+        {
+            t12 = -1;
+        }
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{@string2}{t11} {t12}"));
+        int details;
+        try
+        {
+            details = Detailed();
+        }
+        catch (global::DeclaredErrors.Detailed e10)
+        {
+            console.Log(e10.Data_.ToString(CultureInfo.InvariantCulture) + " " + e10.Source_ + " " + e10.StackTrace_ + " " + e10.HelpLink_ + " " + e10.GetCause());
+            details = 0;
+        }
         try
         {
             Noted("z");
@@ -521,17 +631,17 @@ public static class DeclaredErrorsGlobal
         {
             Noted("a");
         }
-        catch (NotFound e9)
+        catch (NotFound e11)
         {
-            console.Log("missing " + e9.Key);
+            console.Log("missing " + e11.Key);
         }
         try
         {
             Noted("y");
         }
-        catch (NotFound e10)
+        catch (NotFound e12)
         {
-            console.Log("missing " + e10.Key);
+            console.Log("missing " + e12.Key);
         }
         ready = new TaskCompletionSource<int>();
         later = new TaskCompletionSource<int>();

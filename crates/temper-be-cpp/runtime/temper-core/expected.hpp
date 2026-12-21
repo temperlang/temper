@@ -1,9 +1,8 @@
 #pragma once
 // Declared failures' results (RFC 164): a function that declares a failure
 // type returns `Expected<T, E>`, its value or its failure, never throwing
-// it. That's C++23's `std::expected` where the standard library has it
-// (`__cpp_lib_expected`), and else this file's shim, in C++14, with the
-// same names and behavior for what it has:
+// it. It's this file's own type, in C++14, with C++23's `std::expected`
+// names and behavior for what it has:
 //
 // - `Expected<T, E>` (and `Expected<void, E>`), made from a value that
 //   converts to `T`, or from an `Unexpected<G>` whose error converts to
@@ -16,48 +15,20 @@
 //   `unexpected(e)`, which makes one, as C++17's deduction makes
 //   `std::unexpected(e)`.
 //
-// A value is held in place, so the success path allocates nothing. Define
-// `TEMPER_EXPECTED_SHIM` to use the shim even where `std::expected` is
-// there (its tests do, to compare the two).
+// It's the same type at every standard, never `std::expected` even where
+// that exists: a library builds as C++14, and host code including its
+// headers may build as C++23, so both must see one type, or the build
+// links (return types aren't in mangled names) and then misreads results.
+// A value is held in place, so the success path allocates nothing.
 
+#include <cstdlib>
 #include <exception>
 #include <new>
 #include <type_traits>
 #include <utility>
 
-#if defined(__has_include)
-#if __has_include(<version>)
-#include <version>
-#endif
-#endif
-
-#if defined(__cpp_lib_expected) && !defined(TEMPER_EXPECTED_SHIM)
-#if __cpp_lib_expected >= 202202L
-#define TEMPER_STD_EXPECTED 1
-#endif
-#endif
-
-#if defined(TEMPER_STD_EXPECTED)
-#include <expected>
-#else
-#include <cstdlib>
-#endif
-
 namespace temper {
     namespace core {
-
-#if defined(TEMPER_STD_EXPECTED)
-
-        template<class T, class E>
-        using Expected = std::expected<T, E>;
-
-        template<class E>
-        using Unexpected = std::unexpected<E>;
-
-        template<class E>
-        using BadExpectedAccess = std::bad_expected_access<E>;
-
-#else
 
         // A failure on its way into an `Expected`.
         template<class E>
@@ -399,8 +370,6 @@ namespace temper {
             };
             bool has_;
         };
-
-#endif
 
         // `Unexpected<E>` of a failure, its type deduced, as C++17 deduces
         // `std::unexpected(e)`'s: `return core::unexpected(NotFound::make(key));`.
