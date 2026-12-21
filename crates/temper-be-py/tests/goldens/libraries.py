@@ -22,6 +22,7 @@ from temper_core import (
 from typing import (
     ClassVar as _ClassVar,
     Generic as _Generic,
+    TypeAlias as _TypeAlias,
     TypeVar as _TypeVar,
     cast as _cast,
 )
@@ -30,7 +31,10 @@ __all__ = (
     'Grid',
     'parse_grid',
     'Casing',
+    'Loud',
     'Spelled',
+    'Penned',
+    'PenMaker',
     'Shape',
     'Dot',
     'Line',
@@ -95,21 +99,6 @@ def parse_grid(s: str, /) -> Grid:
     return Grid(1, (_string_to_float64(s),))
 
 
-class _Shout:
-    __slots__ = ('_name',)
-    _name: str
-
-    def __init__(self, /, name: str) -> None:
-        self._name = name
-
-    @property
-    def name(self, /) -> str:
-        return self._name
-
-    def casing(self, /) -> 'Casing':
-        return Casing(f'{self._name}!')
-
-
 class Casing:
     __slots__ = ('_name',)
     _name: str
@@ -144,9 +133,36 @@ class Casing:
     def marked(self, /) -> str:
         return Casing._mark + self._name
 
+
+class _Shout:
+    __slots__ = ('_text',)
+    _text: str
+
+    def __init__(self, /, text: str) -> None:
+        self._text = text
+
+    @property
+    def text(self, /) -> str:
+        return self._text
+
+    def raised(self, /) -> 'Loud':
+        return Loud(f'{self._text}!')
+
+
+class Loud:
+    __slots__ = ('_text',)
+    _text: str
+
+    def __init__(self, /, text: str) -> None:
+        self._text = text
+
+    @property
+    def text(self, /) -> str:
+        return self._text
+
     @staticmethod
-    def shouted(name: str, /) -> 'Casing':
-        return _Shout(name).casing()
+    def shouted(text: str, /) -> 'Loud':
+        return _Shout(text).raised()
 
 
 class _Spelling:
@@ -182,6 +198,23 @@ class Spelled:
     @property
     def text(self, /) -> str:
         return self._spelling.text
+
+
+class Penned:
+    __slots__ = ('_text',)
+    _text: str
+    maker: _ClassVar['PenMaker']
+
+    def __init__(self, /, text: str) -> None:
+        self._text = text
+
+    @property
+    def text(self, /) -> str:
+        return self._text
+
+
+PenMaker: _TypeAlias = _Callable[[str], Penned]
+'Parameters: `text`.'
 
 
 class Shape(metaclass=_ABCMeta):
@@ -813,6 +846,7 @@ _console: _LoggingConsole = _LoggingConsole(__name__)
 Casing.first = Casing('first')
 Casing.last = Casing._named('last')  # pyright: ignore[reportPrivateUsage]
 Casing._mark = '#'  # pyright: ignore[reportPrivateUsage]
+Penned.maker = lambda text: Penned(text)
 _ticks: int = 0
 _extras: _Sequence[int] = (1,)
 _grid: Grid = Grid(2, (1.0, 2.0, 3.0, 4.0))
@@ -870,5 +904,5 @@ _counter: Ticks = Ticks()
 _stepper: Counting[str] = _counter
 _stepper.step()
 _console.log(f"{_list_get(_stepper.step(), 0)} {_counter.count} {Names().take(Tag('abc'))} {Quoting().escape_flag(True)}")
-_console.log(f"{Casing.shouted('hey').to_string()} {Spelled.spell('hi').louder.text} {_list_join(Spelled.spell('ho').twice(), ',', lambda x: x.text)}")
+_console.log(f"{Loud.shouted('hey').text} {Spelled.spell('hi').louder.text} {_list_join(Spelled.spell('ho').twice(), ',', lambda x: x.text)} {Penned.maker('lam').text}")
 _console.log(f"{'none' if (_subject4 := _problem(0)) is None else _subject4} {'none' if (_subject5 := _message(1)) is None else _subject5} {'none' if (_subject6 := _message(2)) is None else _subject6} {_sum_parsed(('1', 'x', '2'))} {_backwards((1, 2, 3))}")

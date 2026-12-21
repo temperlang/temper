@@ -1,17 +1,17 @@
 package libraries;
 
 final class Shout {
-    public final String name;
+    public final String text;
 
-    public Shout(String name) {
-        this.name = name;
+    public Shout(String text) {
+        this.text = text;
     }
 
-    public Casing casing() {
-        return new Casing(this.name + "!");
+    public Loud raised() {
+        return new Loud(this.text + "!");
     }
 
-    public String getName() {
-        return this.name;
+    public String getText() {
+        return this.text;
     }
 }

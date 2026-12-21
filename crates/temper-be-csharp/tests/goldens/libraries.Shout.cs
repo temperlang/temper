@@ -2,23 +2,23 @@ namespace Libraries;
 
 internal class Shout
 {
-    private readonly string name;
+    private readonly string text;
 
-    public Shout(string name)
+    public Shout(string text)
     {
-        this.name = name;
+        this.text = text;
     }
 
-    public string Name
+    public string Text
     {
         get
         {
-            return this.name;
+            return this.text;
         }
     }
 
-    public Casing Casing()
+    public Loud Raised()
     {
-        return new Casing(this.name + "!");
+        return new Loud(this.text + "!");
     }
 }

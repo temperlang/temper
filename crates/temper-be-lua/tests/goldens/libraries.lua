@@ -4,7 +4,7 @@ local temper = require("temper-core")
 local ticks
 ---@type integer[]
 local extras
-local parseGrid, Casing
+local parseGrid, Loud
 
 ---Gives a class's instances a `__tostring` that calls their `toString`.
 ---@param class temper.Type
@@ -74,26 +74,6 @@ function parseGrid(s)
   return Grid(1, { temper.string_tofloat64(s) })
 end
 
----@class libraries.Shout
----@field name string
----@field casing fun(self: libraries.Shout): libraries.Casing
-
----@class libraries.Shout.type: temper.Type
----@operator call: libraries.Shout
-local Shout = temper.type("libraries.Shout")
-
----@param this libraries.Shout
----@param name string
-function Shout.constructor(this, name)
-  this.name = name
-end
-
----@param this libraries.Shout
----@return libraries.Casing
-function Shout.methods.casing(this)
-  return Casing(this.name .. "!")
-end
-
 ---@class libraries.Casing
 ---@field name string
 ---@field eq fun(self: libraries.Casing, other: libraries.Casing): boolean
@@ -105,7 +85,7 @@ end
 ---@field last libraries.Casing
 ---@field mark string
 ---@operator call: libraries.Casing
-Casing = temper.type("libraries.Casing")
+local Casing = temper.type("libraries.Casing")
 
 ---@param this libraries.Casing
 ---@param other libraries.Casing
@@ -138,13 +118,46 @@ function Casing.get.marked(this)
   return Casing.mark .. this.name
 end
 
----@param name string
----@return libraries.Casing
-function Casing.shouted(name)
-  return Shout(name):casing()
+with_tostring(Casing)
+
+---@class libraries.Shout
+---@field text string
+---@field raised fun(self: libraries.Shout): libraries.Loud
+
+---@class libraries.Shout.type: temper.Type
+---@operator call: libraries.Shout
+local Shout = temper.type("libraries.Shout")
+
+---@param this libraries.Shout
+---@param text string
+function Shout.constructor(this, text)
+  this.text = text
 end
 
-with_tostring(Casing)
+---@param this libraries.Shout
+---@return libraries.Loud
+function Shout.methods.raised(this)
+  return Loud(this.text .. "!")
+end
+
+---@class libraries.Loud
+---@field text string
+
+---@class libraries.Loud.type: temper.Type
+---@operator call: libraries.Loud
+Loud = temper.type("libraries.Loud")
+
+---@param this libraries.Loud
+---@param text string
+function Loud.constructor(this, text)
+  this.text = text
+end
+
+---@param text string
+---@return libraries.Loud
+function Loud.shouted(text)
+  return Shout(text):raised()
+end
 
 ---@class libraries.Spelling
 ---@field text string
@@ -198,6 +211,22 @@ end
 function Spelled.get.text(this)
   return this.spelling.text
 end
+
+---@class libraries.Penned
+---@field text string
+
+---@class libraries.Penned.type: temper.Type
+---@field maker libraries.PenMaker
+---@operator call: libraries.Penned
+local Penned = temper.type("libraries.Penned")
+
+---@param this libraries.Penned
+---@param text string
+function Penned.constructor(this, text)
+  this.text = text
+end
+
+---@alias libraries.PenMaker fun(text: string): libraries.Penned
 
 ---@class libraries.Shape
 ---@field size integer
@@ -998,6 +1027,7 @@ end
 Casing.first = Casing("first")
 Casing.last = Casing.named("last")
 Casing.mark = "#"
+Penned.maker = function(text) return Penned(text) end
 ticks = 0
 extras = { 1 }
 local grid = Grid(2, { 1.0, 2.0, 3.0, 4.0 })
@@ -1060,7 +1090,7 @@ local counter = Ticks()
 local stepper = counter
 stepper:step()
 temper.log(temper.list_get(stepper:step(), 0) .. " " .. counter.count .. " " .. Names():take(Tag("abc")) .. " " .. Quoting():escapeFlag(true))
-temper.log(Casing.shouted("hey"):toString() .. " " .. Spelled.spell("hi").louder.text .. " " .. temper.listed_join(Spelled.spell("ho"):twice(), ",", function(x) return x.text end))
+temper.log(Loud.shouted("hey").text .. " " .. Spelled.spell("hi").louder.text .. " " .. temper.listed_join(Spelled.spell("ho"):twice(), ",", function(x) return x.text end) .. " " .. Penned.maker("lam").text)
 local subject4 = problem(0)
 local subject5 = message(1)
 local subject6 = message(2)
@@ -1070,7 +1100,9 @@ return {
   Grid = Grid,
   parseGrid = parseGrid,
   Casing = Casing,
+  Loud = Loud,
   Spelled = Spelled,
+  Penned = Penned,
   Shape = Shape,
   Dot = Dot,
   Line = Line,

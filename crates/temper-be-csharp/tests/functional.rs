@@ -357,17 +357,31 @@ fn goldens() {
     });
 }
 
-/// Host code that calls the `libraries` program's private constructors,
-/// for `runs`, which expects csc to refuse both calls.
-const FORGER: &str = "static class Forger
+/// Host code that shows, by reflection, the access of the `libraries`
+/// program's private constructors, for `runs`: none is public, `Spelled`'s
+/// is `private`, as only its class calls it, and the rest are `internal`
+/// (`IsAssembly`), as a static field, a class declared in a static
+/// method, and a static field's function literal call them.
+const ACCESS: &str = r#"using System;
+using System.Linq;
+using System.Reflection;
+
+static class Access
 {
     static void Main()
     {
-        _ = new Libraries.Casing(\"forged\");
-        _ = new Libraries.Spelled(null!);
+        foreach (var type in new[] {
+            typeof(Libraries.Casing), typeof(Libraries.Loud),
+            typeof(Libraries.Penned), typeof(Libraries.Spelled) })
+        {
+            var ctor = type.GetConstructors(BindingFlags.NonPublic | BindingFlags.Instance).Single();
+            var parameter = ctor.GetParameters().Single().ParameterType.Name;
+            var access = ctor.IsPrivate ? "private" : ctor.IsAssembly ? "internal" : "other";
+            Console.WriteLine($"{type.Name}({parameter}) {access}, public {type.GetConstructors().Length}");
+        }
     }
 }
-";
+"#;
 
 /// A private constructor is C#'s `private`, but `internal` where code
 /// outside its class's file calls it: the module class's static
@@ -406,6 +420,43 @@ fn private_constructor_access() {
         new Inner(n).local()
       }
     }
+    export class Deep {
+      public n: Int;
+      private constructor(n: Int) { this.n = n; }
+      public static make(n: Int): Deep {
+        class Outer(public n: Int) {
+          public deep(): Deep {
+            class Inner(public n: Int) { public deep(): Deep { new Deep(n) } }
+            new Inner(n).deep()
+          }
+        }
+        new Outer(n).deep()
+      }
+    }
+    export class Dflt {
+      public n: Int;
+      private constructor(n: Int = 3) { this.n = n; }
+      public static three: Dflt = new Dflt();
+    }
+    export class Bub {
+      public n: Int;
+      private constructor(n: Int) { this.n = n; }
+      public static parsed: Bub = new Bub(do { \"12\".toInt32() } orelse 0);
+    }
+    export class Counted {
+      public n: Int;
+      public static count: Int = 0;
+      private constructor(n: Int) { this.n = n; }
+      public static make(n: Int): Counted { new Counted(n) }
+    }
+    export class Helped {
+      public n: Int;
+      private constructor(n: Int) { this.n = n; }
+      public static make(n: Int): Helped {
+        class Helper(public n: Int) { public twice(): Int { n * 2 } }
+        new Helped(new Helper(n).twice())
+      }
+    }
 ";
         let case = Case::inline("made", "made.temper.md", text, Vec::new());
         let files = generate(&case);
@@ -413,19 +464,25 @@ fn private_constructor_access() {
             let file = (files.iter())
                 .find(|f| f.path.ends_with(&format!("/{class}.cs")))
                 .unwrap_or_else(|| panic!("no {class}.cs"));
-            let line = (file.text.lines())
-                .find(|l| {
-                    l.contains(&format!(" {class}("))
-                        && !l.contains("new ")
-                        && !l.contains("static")
-                })
-                .unwrap_or_else(|| panic!("no constructor in {}", file.text));
-            line.trim().split(' ').next().unwrap().to_string()
+            let access = ["public", "internal", "protected", "private"];
+            let found = (file.text.lines()).find_map(|l| {
+                let (word, rest) = l.trim().split_once(' ')?;
+                (access.contains(&word) && rest.starts_with(&format!("{class}(")))
+                    .then(|| word.to_string())
+            });
+            found.unwrap_or_else(|| panic!("no constructor in {}", file.text))
         };
         assert_eq!(constructor("Factory"), "private");
         assert_eq!(constructor("Field"), "internal");
         assert_eq!(constructor("Lambda"), "internal");
         assert_eq!(constructor("Local"), "internal");
+        assert_eq!(constructor("Deep"), "internal");
+        assert_eq!(constructor("Dflt"), "internal");
+        assert_eq!(constructor("Bub"), "internal");
+        // Not by the class's shape: a static field that doesn't construct
+        // it, or a local class that doesn't, leaves it `private`.
+        assert_eq!(constructor("Counted"), "private");
+        assert_eq!(constructor("Helped"), "private");
     });
 }
 
@@ -1219,34 +1276,39 @@ fn runs() {
                 .collect();
             run("host interop", &interop, &[], &expected);
         }
-        // Host code can't call a private constructor: `Spelled`'s is
-        // C#'s `private`, and `Casing`'s `internal`, as a static field
-        // and a class declared in a static method call it. From another
-        // assembly, csc doesn't see either (CS1729, no such constructor;
-        // CS0122, inaccessible, where it does).
+        // Host code can't call a private constructor: none is public, and
+        // each is `private` or `internal` as `ACCESS` says. Reflection
+        // shows which, as csc refuses a call to either from another
+        // assembly with the same error as a wrong-arity call (CS1729).
         if cases.iter().any(|c| c.key == "libraries") {
-            let source = out.join("Forger.cs");
-            fs::write(&source, FORGER).unwrap();
+            let source = out.join("Access.cs");
+            fs::write(&source, ACCESS).unwrap();
+            let access = bin.join("Access.dll");
             let options = [
                 "-target:exe".to_string(),
                 "-nullable:enable".into(),
-                format!("-out:{}", bin.join("Forger.dll").display()),
+                "-warn:9999".into(),
+                "-warnaserror+".into(),
+                format!("-out:{}", access.display()),
             ];
             let build = dotnet.csc(&options, &references, &[source]);
-            let text = String::from_utf8_lossy(&build.stdout);
-            let errors: Vec<&str> = text.lines().filter(|l| l.contains(": error ")).collect();
-            let inaccessible = |line: &str| {
-                (errors.iter()).any(|e| {
-                    e.contains(&format!("({line},"))
-                        && (e.contains("CS1729") || e.contains("CS0122"))
-                })
-            };
             assert!(
-                !build.status.success()
-                    && errors.len() == 2
-                    && inaccessible("5")
-                    && inaccessible("6"),
-                "csc, Forger.cs, which calls private constructors, should fail twice:\n{text}"
+                build.status.success(),
+                "csc, Access.cs:\n{}",
+                String::from_utf8_lossy(&build.stdout)
+            );
+            fs::write(bin.join("Access.runtimeconfig.json"), RUNTIME_CONFIG).unwrap();
+            let expected = [
+                "Casing(String) internal, public 0",
+                "Loud(String) internal, public 0",
+                "Penned(String) internal, public 0",
+                "Spelled(Spelling) private, public 0",
+            ];
+            run(
+                "private constructors",
+                &access,
+                &[],
+                &expected.map(String::from),
             );
         }
         // Each library with host code, strictly, host code and all, and its

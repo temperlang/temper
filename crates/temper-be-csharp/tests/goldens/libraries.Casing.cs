@@ -63,9 +63,4 @@ public class Casing
             return Casing.Mark + this.name;
         }
     }
-
-    public static Casing Shouted(string name)
-    {
-        return new Shout(name).Casing();
-    }
 }

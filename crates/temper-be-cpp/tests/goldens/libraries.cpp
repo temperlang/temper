@@ -10,6 +10,7 @@
 #include <temper-core/int.hpp>
 #include <temper-core/list_builder.hpp>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -21,10 +22,12 @@ namespace libraries {
 void global_init_init();
 
 struct Grid;
-struct Shout;
 struct Casing;
+struct Shout;
+struct Loud;
 struct Spelling;
 struct Spelled;
+struct Penned;
 struct Shape;
 struct Dot;
 struct Line;
@@ -55,6 +58,8 @@ struct Names;
 struct Escapes;
 struct Quoting;
 
+using PenMaker = std::function<std::shared_ptr<Penned>(temper::core::Str text)>;
+
 struct Grid : public std::enable_shared_from_this<Grid> {
   int32_t ncols;
   std::shared_ptr<std::vector<double>> values;
@@ -63,13 +68,6 @@ struct Grid : public std::enable_shared_from_this<Grid> {
   static std::shared_ptr<Grid> parse(temper::core::Str const & s);
   int32_t get_ncols() const;
   std::shared_ptr<std::vector<double>> get_values() const;
-};
-
-struct Shout : public std::enable_shared_from_this<Shout> {
-  temper::core::Str name;
-  static std::shared_ptr<Shout> make(temper::core::Str const & name);
-  std::shared_ptr<Casing> casing() const;
-  temper::core::Str get_name() const;
 };
 
 struct Casing : public std::enable_shared_from_this<Casing> {
@@ -90,8 +88,21 @@ struct Casing : public std::enable_shared_from_this<Casing> {
   temper::core::Str toString() const;
   static std::shared_ptr<Casing> named(temper::core::Str const & name);
   temper::core::Str get_marked() const;
-  static std::shared_ptr<Casing> shouted(temper::core::Str const & name);
   temper::core::Str get_name() const;
+};
+
+struct Shout : public std::enable_shared_from_this<Shout> {
+  temper::core::Str text;
+  static std::shared_ptr<Shout> make(temper::core::Str const & text);
+  std::shared_ptr<Loud> raised() const;
+  temper::core::Str get_text() const;
+};
+
+struct Loud : public std::enable_shared_from_this<Loud> {
+  temper::core::Str text;
+  static std::shared_ptr<Loud> make(temper::core::Str const & text);
+  static std::shared_ptr<Loud> shouted(temper::core::Str const & text);
+  temper::core::Str get_text() const;
 };
 
 struct Spelling : public std::enable_shared_from_this<Spelling> {
@@ -106,6 +117,20 @@ struct Spelled : public std::enable_shared_from_this<Spelled> {
   static std::shared_ptr<Spelled> spell(temper::core::Str const & text);
   std::shared_ptr<Spelled> get_louder() const;
   std::shared_ptr<std::vector<std::shared_ptr<Spelled>>> twice() const;
+  temper::core::Str get_text() const;
+};
+
+struct Penned : public std::enable_shared_from_this<Penned> {
+ private:
+  struct temper_statics {
+    static temper::core::GlobalSlot<PenMaker> maker;
+  };
+  friend void global_init_init();
+
+ public:
+  temper::core::Str text;
+  static PenMaker const & maker();
+  static std::shared_ptr<Penned> make(temper::core::Str const & text);
   temper::core::Str get_text() const;
 };
 
@@ -396,7 +421,6 @@ std::shared_ptr<std::vector<T>> Counting<T>::step() {
 #include <temper-core/float64.hpp>
 #include <temper-core/console.hpp>
 #include <temper-core/string.hpp>
-#include <functional>
 #include <mutex>
 #include <string>
 
@@ -457,21 +481,6 @@ std::shared_ptr<Grid> parseGrid(core::Str const & s) {
   return Grid::make(1, core::List::make<double>(core::String::toFloat64(s)));
 }
 
-std::shared_ptr<Shout> Shout::make(core::Str const & name) {
-  std::shared_ptr<Shout> self = std::make_shared<Shout>();
-  self->name = name;
-  return self;
-}
-
-std::shared_ptr<Casing> Shout::casing() const {
-  std::shared_ptr<Shout const> self = shared_from_this();
-  return Casing::make(self->name + "!");
-}
-
-core::Str Shout::get_name() const {
-  return this->name;
-}
-
 core::GlobalSlot<std::shared_ptr<Casing>> Casing::temper_statics::first;
 
 std::shared_ptr<Casing> const & Casing::first() {
@@ -510,13 +519,38 @@ core::Str Casing::get_marked() const {
   return Casing::temper_statics::mark.value + this->name;
 }
 
-std::shared_ptr<Casing> Casing::shouted(core::Str const & name) {
-  global_init_init();
-  return Shout::make(name)->casing();
-}
-
 core::Str Casing::get_name() const {
   return this->name;
+}
+
+std::shared_ptr<Shout> Shout::make(core::Str const & text) {
+  std::shared_ptr<Shout> self = std::make_shared<Shout>();
+  self->text = text;
+  return self;
+}
+
+std::shared_ptr<Loud> Shout::raised() const {
+  std::shared_ptr<Shout const> self = shared_from_this();
+  return Loud::make(self->text + "!");
+}
+
+core::Str Shout::get_text() const {
+  return this->text;
+}
+
+std::shared_ptr<Loud> Loud::make(core::Str const & text) {
+  std::shared_ptr<Loud> self = std::make_shared<Loud>();
+  self->text = text;
+  return self;
+}
+
+std::shared_ptr<Loud> Loud::shouted(core::Str const & text) {
+  global_init_init();
+  return Shout::make(text)->raised();
+}
+
+core::Str Loud::get_text() const {
+  return this->text;
 }
 
 std::shared_ptr<Spelling> Spelling::make(core::Str const & text) {
@@ -552,6 +586,23 @@ std::shared_ptr<std::vector<std::shared_ptr<Spelled>>> Spelled::twice() const {
 
 core::Str Spelled::get_text() const {
   return this->spelling->text;
+}
+
+core::GlobalSlot<PenMaker> Penned::temper_statics::maker;
+
+PenMaker const & Penned::maker() {
+  global_init_init();
+  return Penned::temper_statics::maker.value;
+}
+
+std::shared_ptr<Penned> Penned::make(core::Str const & text) {
+  std::shared_ptr<Penned> self = std::make_shared<Penned>();
+  self->text = text;
+  return self;
+}
+
+core::Str Penned::get_text() const {
+  return this->text;
 }
 
 std::shared_ptr<Dot> Dot::make(int32_t size) {
@@ -1028,10 +1079,12 @@ void global_init_init() {
     Casing::temper_statics::first.construct();
     Casing::temper_statics::last.construct();
     Casing::temper_statics::mark.construct();
+    Penned::temper_statics::maker.construct();
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
     Casing::temper_statics::first.value = Casing::make(TEMPER_STR("first"));
     Casing::temper_statics::last.value = Casing::named(TEMPER_STR("last"));
     Casing::temper_statics::mark.value = TEMPER_STR("#");
+    Penned::temper_statics::maker.value = [](core::Str text) -> std::shared_ptr<Penned> { return Penned::make(text); };
     temper_globals::ticks.value = 0;
     temper_globals::extras.value = core::List::make<int32_t>(1);
     std::shared_ptr<Grid> grid = Grid::make(2, core::List::make<double>(1.0, 2.0, 3.0, 4.0));
@@ -1103,7 +1156,8 @@ void global_init_init() {
     stepper->step();
     core::Str value10 = core::List::get<core::Str>(stepper->step(), 0);
     core::Console::log(console, value10 + " " + std::to_string(counter->get_count()) + " " + std::to_string(Names::make()->take(Tag::make(TEMPER_STR("abc")))) + " " + Quoting::make()->escapeFlag(true));
-    core::Console::log(console, Casing::shouted(TEMPER_STR("hey"))->toString() + " " + Spelled::spell(TEMPER_STR("hi"))->get_louder()->get_text() + " " + core::List::join(Spelled::spell(TEMPER_STR("ho"))->twice(), TEMPER_STR(","), [](std::shared_ptr<Spelled> x) -> core::Str { return x->get_text(); }));
+    core::Str join = core::List::join(Spelled::spell(TEMPER_STR("ho"))->twice(), TEMPER_STR(","), [](std::shared_ptr<Spelled> x) -> core::Str { return x->get_text(); });
+    core::Console::log(console, Loud::shouted(TEMPER_STR("hey"))->text + " " + Spelled::spell(TEMPER_STR("hi"))->get_louder()->get_text() + " " + join + " " + Penned::temper_statics::maker.value(TEMPER_STR("lam"))->text);
     core::NullableParam<core::Str> subject4 = problem(0);
     core::Str value11 = subject4 == nullptr ? TEMPER_STR("none") : subject4.value;
     core::NullableParam<core::Str> subject5 = message(1);
