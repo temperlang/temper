@@ -8,6 +8,11 @@ use crate::TestResults;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+/// A path as messages show it, `/`-separated on Windows too, as the CLI
+/// and diagnostics show paths; here for backends, which work from tmpl
+/// alone.
+pub use temper_os::path::slashed_path;
+
 /// A tool named by an environment variable, or else by its usual name,
 /// which on Windows is found on `PATH` as [`find_on_path`] finds it:
 /// there `Command` looks only for `NAME.exe`, and npm and Maven are
@@ -122,14 +127,14 @@ pub fn install_once(
         return Ok(true);
     }
     let _ = std::fs::remove_dir_all(dir);
-    let at = |e: std::io::Error| format!("{}: {e}", dir.display());
+    let at = |e: std::io::Error| format!("{}: {e}", slashed_path(dir));
     std::fs::create_dir_all(dir).map_err(at)?;
     std::fs::write(dir.join(manifest_name), manifest).map_err(at)?;
     // For people waiting at a terminal; not in output that tools read.
     if std::io::IsTerminal::is_terminal(&std::io::stderr()) {
         eprintln!(
             "Installing the packages that configs list into {}",
-            dir.display()
+            slashed_path(dir)
         );
     }
     install(dir)?;
@@ -160,7 +165,8 @@ pub fn remove_within(root: &Path, path: &Path) -> Result<(), String> {
             && rest.components().all(|c| matches!(c, Component::Normal(_)))
     });
     let Some(rest) = rest else {
-        return Err(format!("{} isn't in {}", path.display(), root.display()));
+        let (path, root) = (slashed_path(path), slashed_path(root));
+        return Err(format!("{path} isn't in {root}"));
     };
     let mut at = root.to_path_buf();
     for part in rest.parent().into_iter().flat_map(Path::components) {
@@ -168,8 +174,8 @@ pub fn remove_within(root: &Path, path: &Path) -> Result<(), String> {
         if std::fs::symlink_metadata(&at).is_ok_and(|m| m.file_type().is_symlink()) {
             return Err(format!(
                 "{} is a link, which may lead out of {}",
-                at.display(),
-                root.display()
+                slashed_path(&at),
+                slashed_path(root)
             ));
         }
     }
@@ -467,7 +473,8 @@ pub fn unescape_xml(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        find_on_path, install_once, junit, remove_build_dirs, remove_within, tool_identity,
+        find_on_path, install_once, junit, remove_build_dirs, remove_within, slashed_path,
+        tool_identity,
     };
     use std::cell::Cell;
     use std::fs;
@@ -643,6 +650,16 @@ mod tests {
             Ok(false)
         );
         assert_eq!((runs.get(), deps.exists()), (5, false));
+        // A directory that can't be made, under a file, named as the CLI
+        // names paths (`/` on Windows too, which `display` wouldn't give).
+        let file = root.join("file");
+        std::fs::write(&file, "").unwrap();
+        let under = file.join("deps");
+        let failed = install_once(&under, "m.txt", "a\n", tool, install(true)).unwrap_err();
+        assert!(
+            failed.starts_with(&format!("{}: ", slashed_path(&under))),
+            "{failed}"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -682,6 +699,10 @@ mod tests {
             );
         }
         assert!(kept.exists() && modules.exists());
+        // Paths named as the CLI names them (`/` on Windows too).
+        let said = remove_within(&modules, &kept).unwrap_err();
+        let (kept, modules) = (slashed_path(&kept), slashed_path(&modules));
+        assert_eq!(said, format!("{kept} isn't in {modules}"));
         let _ = std::fs::remove_dir_all(&root);
     }
 

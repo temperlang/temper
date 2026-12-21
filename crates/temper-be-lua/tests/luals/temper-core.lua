@@ -351,6 +351,13 @@ function temper.instance_of(thing, ...) end
 ---@return any
 function temper.cast_to(thing, type) end
 
+---The value, if it isn't null; else it bubbles: `x as T` for a type
+---parameter `T`.
+---@generic T
+---@param thing T|temper.Null
+---@return T
+function temper.cast_to_not_null(thing) end
+
 ---A list's item; it bubbles out of bounds.
 ---@generic T
 ---@param list T[]

@@ -121,8 +121,8 @@ And use null and non-null in further chaining to ensure we don't double-call.
       (maybeLength(a)?.max(0) ?? -1).toString()
     }
 
-    console.log("lengthish \"ab\": ${chainMore("ab")}")
-    console.log("lengthish null: ${chainMore(null)}")
+    console.log("lengthish \"ab\": ${chainMore("ab")}");
+    console.log("lengthish null: ${chainMore(null)}");
     console.log("inked: ${inked}");
 
 ```log

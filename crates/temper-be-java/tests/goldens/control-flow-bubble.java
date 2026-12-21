@@ -134,7 +134,7 @@ public final class BubbleGlobal {
         throw new AssertionError("panic");
     }
 
-    static <T> T failAs(T fallback) {
+    static <T extends @Nullable Object> T failAs(T fallback) {
         throw Core.bubble();
     }
 

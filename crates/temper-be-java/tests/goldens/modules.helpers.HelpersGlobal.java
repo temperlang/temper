@@ -19,6 +19,14 @@ public final class HelpersGlobal {
         return twice(x);
     }
 
+    public static int applied(Rule rule, int x) {
+        return rule.apply(x);
+    }
+
+    public static Rule ruleOf(int k) {
+        return x -> x + k;
+    }
+
     public static int bump() {
         synchronized (HelpersGlobal.class) {
             calls = calls + 1;

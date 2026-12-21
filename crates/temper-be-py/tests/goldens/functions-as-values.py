@@ -4,6 +4,7 @@ from temper_core import (
     boolean_to_string as _boolean_to_string,
     int_sub as _int_sub,
 )
+from typing import TypeAlias as _TypeAlias
 
 __all__ = ()
 
@@ -12,15 +13,19 @@ def _hello(how: str, /) -> None:
     _console.log(f'Called {how}!')
 
 
-def _call_it(f: _Callable[[str], None], /) -> None:
+_StringSink: _TypeAlias = _Callable[[str], None]
+'Parameters: `s`.'
+
+
+def _call_it(f: _StringSink, /) -> None:
     f('by a function')
 
 
 class _DelayedFunction:
     __slots__ = ('_f',)
-    _f: _Callable[[str], None]
+    _f: _StringSink
 
-    def __init__(self, /, f: _Callable[[str], None]) -> None:
+    def __init__(self, /, f: _StringSink) -> None:
         self._f = f
 
     def call_it(self, /) -> None:

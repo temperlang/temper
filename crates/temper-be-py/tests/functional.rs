@@ -61,7 +61,7 @@ use temper_be_py::{OutFile, PY, translate};
 use temper_be_testkit::{self as kit, Case, Goldens};
 
 /// The shared programs that Python's translation covers so far.
-const PROGRAMS: [&str; 20] = [
+const PROGRAMS: [&str; 21] = [
     "classes",
     "nullables",
     "generics",
@@ -82,6 +82,7 @@ const PROGRAMS: [&str; 20] = [
     "generic-null-checks",
     "core-numbers",
     "callback-changes",
+    "generic-references",
 ];
 
 fn cases() -> Vec<Case> {
@@ -127,8 +128,14 @@ fn cases() -> Vec<Case> {
 /// This crate's own programs, in `tests/programs/`: `py-builtin-params`,
 /// parameters named like Python's builtins, which keep their names
 /// (`host_interop` passes one by name), and names a function binds more
-/// than once, annotated once.
-const PY_PROGRAMS: [&str; 2] = ["py-builtin-params", "py-unpinned-type-args"];
+/// than once, annotated once; `py-lone-type-vars`, type parameters
+/// that a signature names only once, in its result; and
+/// `py-unpinned-type-args`.
+const PY_PROGRAMS: [&str; 3] = [
+    "py-builtin-params",
+    "py-lone-type-vars",
+    "py-unpinned-type-args",
+];
 
 /// The lines of a program's log blocks, in order.
 fn log_blocks(text: &str) -> Vec<String> {
@@ -288,7 +295,7 @@ fn pairs_index() {
         .env("PYTHONPATH", runtime())
         .output()
         .unwrap();
-    let out = String::from_utf8_lossy(&run.stdout);
+    let out = kit::printed(&run.stdout);
     let err = String::from_utf8_lossy(&run.stderr);
     assert_eq!(out, "k 1 k 1 ['k', 1] IndexError IndexError\n", "{err}");
 }
@@ -467,10 +474,10 @@ fn run_batch(python: &str, batch: &[Logged], failures: &mut Vec<String>) {
         }
     }
     // The last case's lines are complete only if the runner finished.
-    if !out.status.success() {
-        if let Some(key) = current {
-            logged.insert(key, None);
-        }
+    if !out.status.success()
+        && let Some(key) = current
+    {
+        logged.insert(key, None);
     }
     let mut alone = Vec::new();
     for case in batch {
@@ -970,8 +977,9 @@ fn runs() {
 /// `tests/host/interop.py`, host code that uses `async-turns` the
 /// standard way: it awaits a generated promise with `.result()`, with
 /// asyncio, and with asyncio as the runner; blocks on one inside a turn,
-/// which fails clearly; and loops over a generated generator, which a
-/// failed step leaves done; and, once `py-builtin-params`'s import has
+/// which fails clearly; loops over a generated generator, passing a value
+/// of the library's fun interface's alias, which a failed step leaves
+/// done; passes a lambda for core's `Predicate`; and, once `py-builtin-params`'s import has
 /// logged `then`, passes its constructor its parameters by name
 /// (`help=`), as they keep their names. mypy and pyright check it,
 /// strict, as they do generated code, so a bare `await` of a generated
@@ -1025,6 +1033,8 @@ fn host_interop(
                 "asyncio runner 6 ['MainThread']",
                 "in a turn: True",
                 "for [0, 1, 2]",
+                "passing [2, 3]",
+                "guarded 6 -1",
                 "failed step",
                 "then done",
                 "fibonacci [0, 1, 1, 2, 3, 5, 8, 13]",

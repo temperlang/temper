@@ -1,10 +1,11 @@
 package module_state;
 
 import temper.core.Core;
+import temper.core.LateInit;
 
 public final class Palette {
     public final String name;
-    static Palette warm;
+    @LateInit static Palette warm;
 
     public Palette(String name) {
         this.name = name;

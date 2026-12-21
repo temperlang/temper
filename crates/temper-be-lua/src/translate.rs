@@ -172,7 +172,8 @@ struct Int64s {
     table: Option<String>,
     /// Their names, by value, in order of first use.
     names: Vec<(i64, String)>,
-    /// Names they mustn't take: the program's and host code's.
+    /// Names they mustn't take beside the program's
+    /// ([`Whole::taken`]): host code's and their own.
     taken: HashSet<String>,
 }
 
@@ -229,7 +230,7 @@ struct Part {
 pub struct Translator<'a> {
     pub(crate) p: &'a Program,
     pub(crate) names: &'a NameMap,
-    pub(crate) qnames: QNames,
+    pub(crate) whole: &'a Whole,
     pub(crate) effects: Effects,
     /// Whether [`ty`](Self::ty) writes a local's `---@type`.
     local_types: std::cell::Cell<bool>,
@@ -259,8 +260,6 @@ pub struct Translator<'a> {
     /// In a tests file, what its module's test parts define, which are
     /// the file's own.
     test_own: HashSet<DeclId>,
-    /// The program's classes and interfaces.
-    pub(crate) types: Types,
     /// Module `var`s that a function or a member writes.
     pub(crate) mutable: HashSet<DeclId>,
     /// The module's functions that may do what [`Effects`] doesn't see
@@ -277,10 +276,33 @@ pub struct Translator<'a> {
     forward: HashSet<DeclId>,
     /// Temporaries made in the function being translated, for names.
     temps: usize,
-    /// Every name the naming pass gave, which temporaries avoid.
-    taken: HashSet<String>,
     /// The chunk's `Int64` constants.
     int64s: Int64s,
+}
+
+/// What every module's translator reads of the whole program, found
+/// once for them all, as finding it again for each module would take
+/// time quadratic in their number.
+pub struct Whole {
+    qnames: QNames,
+    /// Core's declarations without side effects
+    /// ([`temper_tmpl::analysis::pure_core`]).
+    pure: HashSet<DeclId>,
+    /// The program's classes and interfaces.
+    pub(crate) types: Types,
+    /// Every name the naming pass gave, which temporaries avoid.
+    taken: HashSet<String>,
+}
+
+impl Whole {
+    pub fn of(p: &Program, names: &NameMap) -> Whole {
+        Whole {
+            qnames: QNames::derive(p),
+            pure: temper_tmpl::analysis::pure_core(p),
+            types: Types::of(p, &|d| names.get(d).to_string()),
+            taken: p.decls.ids().map(|d| names.get(d).to_string()).collect(),
+        }
+    }
 }
 
 /// An `orelse` body, which `temper.pcall` runs as a function of its own,
@@ -321,7 +343,8 @@ pub struct TestAccess {
 
 impl TestAccess {
     /// What a module's tests file uses of it: what its test parts
-    /// (`analysis::test_parts`) name, and the types they cast to.
+    /// (`analysis::test_parts`) name, and the types they cast to, but
+    /// `@fun` interfaces, which have no value.
     pub fn of(p: &Program, module: &Module) -> TestAccess {
         let parts = temper_tmpl::analysis::test_parts(p, module);
         let mut used = parts.used;
@@ -334,6 +357,8 @@ impl TestAccess {
                 }
             });
         }
+        // A `@fun` interface is only a LuaCATS alias, with no value.
+        used.retain(|&d| !is_fun_interface(p, d));
         used.sort();
         used.dedup();
         let vars = (used.iter().copied()).filter(|&d| is_var(p, d)).collect();
@@ -349,12 +374,20 @@ fn importable(p: &Program, decl: DeclId) -> bool {
         DeclKind::Function => true,
         DeclKind::ModuleLet => !is_var(p, decl),
         // std's `Test`, which the runtime gives a test as a table, isn't;
-        // std's other classes, as regex's `Sequence`, are.
+        // std's other classes, as regex's `Sequence`, are; a `@fun`
+        // interface, only a LuaCATS alias, isn't.
+        DeclKind::Interface if is_fun_interface(p, decl) => false,
         DeclKind::Class | DeclKind::Interface => {
             !temper_tmpl::qname::std_key(p, decl).is_some_and(|k| k.starts_with("std/testing."))
         }
         _ => false,
     }
+}
+
+/// Whether a declaration is a `@fun` interface, only a type on Lua.
+fn is_fun_interface(p: &Program, decl: DeclId) -> bool {
+    let d = p.decls.get(decl);
+    d.kind == DeclKind::Interface && d.facts.contains(Facts::FUN)
 }
 
 fn is_var(p: &Program, decl: DeclId) -> bool {
@@ -419,14 +452,19 @@ pub fn require_path(p: &Program, module: DeclId) -> String {
 }
 
 impl<'a> Translator<'a> {
-    pub fn new(p: &'a Program, names: &'a NameMap, module: &Module) -> Translator<'a> {
+    pub fn new(
+        p: &'a Program,
+        names: &'a NameMap,
+        whole: &'a Whole,
+        module: &Module,
+    ) -> Translator<'a> {
         Translator {
             local_types: std::cell::Cell::new(false),
             limits: LIMITS,
             p,
             names,
-            qnames: QNames::derive(p),
-            effects: Effects::of(p, module),
+            whole,
+            effects: Effects::of(p, module, &whole.pure),
             erased: HashSet::new(),
             fields: HashMap::new(),
             uses_temper: false,
@@ -437,14 +475,12 @@ impl<'a> Translator<'a> {
             here: module.decl,
             tested: DeclId::NONE,
             test_own: HashSet::new(),
-            types: Types::of(p, &|d| names.get(d).to_string()),
             mutable: HashSet::new(),
             classy: HashSet::new(),
             pre: Vec::new(),
             defaulted: HashMap::new(),
             forward: HashSet::new(),
             temps: 0,
-            taken: p.decls.ids().map(|d| names.get(d).to_string()).collect(),
             int64s: Int64s::default(),
         }
     }
@@ -516,7 +552,8 @@ impl<'a> Translator<'a> {
     }
 
     fn qname(&self, decl: DeclId) -> String {
-        self.qnames
+        self.whole
+            .qnames
             .get(decl)
             .map(|q| q.to_string())
             .unwrap_or_default()
@@ -561,9 +598,24 @@ impl<'a> Translator<'a> {
                 Scalar::Type => "string",
             }
             .to_string(),
-            // A `@fun` interface is its function type, as Kotlin's.
-            TypeData::Nominal { decl, .. } if self.p.decls.get(decl).facts.contains(Facts::FUN) => {
-                self.function_type(ty)?
+            // A `@fun` interface is the alias its module declares, by its
+            // qualified name, which LuaLS knows across modules and
+            // libraries, with its type arguments; core's is its function
+            // type, as Kotlin's.
+            TypeData::Nominal { decl, args }
+                if self.p.decls.get(decl).facts.contains(Facts::FUN) =>
+            {
+                if is_external(self.p, decl) && library_of(self.p, decl) == "core" {
+                    return self.function_type(ty);
+                }
+                let mut texts = Vec::new();
+                for &a in self.p.types.list(args) {
+                    texts.push(self.ty(a)?);
+                }
+                match texts.is_empty() {
+                    true => self.lua_type(decl),
+                    false => format!("{}<{}>", self.lua_type(decl), texts.join(", ")),
+                }
             }
             // A generic class's own, without its type arguments, which
             // LuaLS's classes don't take.
@@ -574,8 +626,11 @@ impl<'a> Translator<'a> {
                     texts.push(self.ty(a)?);
                 }
                 match (self.qname(decl).as_str(), texts.as_slice()) {
+                    // A union's or function type's items in parentheses,
+                    // as `(fun(arg0: T): T)[]`, which would else be a
+                    // function of a list.
                     ("core.type List" | "core.type Listed" | "core.type ListBuilder", [t]) => {
-                        match t.contains('|') {
+                        match t.contains('|') || t.starts_with("fun(") {
                             true => format!("({t})[]"),
                             false => format!("{t}[]"),
                         }
@@ -641,6 +696,10 @@ impl<'a> Translator<'a> {
                 let owner = self.p.decls.get(decl).owner;
                 match self.p.decls.get(owner).kind {
                     DeclKind::Function if !self.local_types.get() => self.p.name(decl).to_string(),
+                    // A generic `@fun` interface's, in its alias.
+                    DeclKind::Interface if self.p.decls.get(owner).facts.contains(Facts::FUN) => {
+                        self.p.name(decl).to_string()
+                    }
                     _ => "any".to_string(),
                 }
             }
@@ -658,8 +717,11 @@ impl<'a> Translator<'a> {
         out
     }
 
+    /// Whether a declaration is exported as a value: not a `@fun`
+    /// interface, which is only a LuaCATS alias.
     fn exported(&self, decl: DeclId) -> bool {
-        self.p.decls.get(decl).facts.contains(Facts::EXPORTED)
+        let facts = self.p.decls.get(decl).facts;
+        facts.contains(Facts::EXPORTED) && !facts.contains(Facts::FUN)
     }
 
     /// Translates the module into a chunk; `access` is what its tests use
@@ -853,10 +915,10 @@ impl<'a> Translator<'a> {
         let p = self.p;
         let state = module_state(p, module);
         for &item in items.iter().chain(&init) {
-            if let Node::ModuleLet { decl } = p.nodes.get(item) {
-                if self.type_connection(p.decls.get(decl).ty) == Some(TypeConnection::Erased) {
-                    self.erased.insert(decl);
-                }
+            if let Node::ModuleLet { decl } = p.nodes.get(item)
+                && self.type_connection(p.decls.get(decl).ty) == Some(TypeConnection::Erased)
+            {
+                self.erased.insert(decl);
             }
         }
         // The module's own declarations, in source order.
@@ -870,20 +932,20 @@ impl<'a> Translator<'a> {
                 _ => None,
             })
             .collect();
-        if host.is_none() {
-            if let Some(&(_, decl)) = (declared.iter()).find(|&&(_, d)| uses_host(p, d, NAMES)) {
-                if self.here.is_none() {
-                    return not_yet(format!(
-                        "host code for what only tests reach, {}",
-                        p.name(decl)
-                    ));
-                }
+        if host.is_none()
+            && let Some(&(_, decl)) = (declared.iter()).find(|&&(_, d)| uses_host(p, d, NAMES))
+        {
+            if self.here.is_none() {
                 return not_yet(format!(
-                    "{}'s host code, with no {}",
-                    p.name(decl),
-                    host_path(module)
+                    "host code for what only tests reach, {}",
+                    p.name(decl)
                 ));
             }
+            return not_yet(format!(
+                "{}'s host code, with no {}",
+                p.name(decl),
+                host_path(module)
+            ));
         }
         // Module `var`s that functions or members write, and functions
         // that may do what `Effects` doesn't see, through members.
@@ -991,26 +1053,31 @@ impl<'a> Translator<'a> {
         // Functions and types, in source order, but a type's supertypes
         // before it, since making it copies theirs.
         let mut defined: Vec<(NodeId, DeclId)> = Vec::new();
+        // Those in `defined`, to look up without a scan.
+        let mut placed: HashSet<DeclId> = HashSet::new();
         fn place(
             p: &Program,
             item: (NodeId, DeclId),
-            declared: &[(NodeId, DeclId)],
+            declared: &HashMap<DeclId, NodeId>,
             defined: &mut Vec<(NodeId, DeclId)>,
+            placed: &mut HashSet<DeclId>,
         ) {
-            if defined.contains(&item) {
+            if placed.contains(&item.1) {
                 return;
             }
             for &s in p.decls.supers(item.1) {
                 let up = temper_tmpl::analysis::nominal_decl(p, s);
-                if let Some(&found) = declared.iter().find(|&&(_, d)| Some(d) == up) {
-                    place(p, found, declared, defined);
+                if let Some((up, &found)) = up.and_then(|d| declared.get_key_value(&d)) {
+                    place(p, (found, *up), declared, defined, placed);
                 }
             }
+            placed.insert(item.1);
             defined.push(item);
         }
+        let by_decl: HashMap<DeclId, NodeId> = declared.iter().map(|&(i, d)| (d, i)).collect();
         for &(item, decl) in &declared {
             if !matches!(p.nodes.get(item), Node::ModuleLet { .. }) {
-                place(p, (item, decl), &declared, &mut defined);
+                place(p, (item, decl), &by_decl, &mut defined, &mut placed);
             }
         }
         // Those referred to by one before them.
@@ -1021,7 +1088,7 @@ impl<'a> Translator<'a> {
             for d in classes::refs(p, item) {
                 if !seen.contains(&d)
                     && !self.fields.contains_key(&d)
-                    && defined.iter().any(|&(_, f)| f == d)
+                    && placed.contains(&d)
                     && !forward.contains(&d)
                 {
                     forward.push(d);
@@ -1050,6 +1117,8 @@ impl<'a> Translator<'a> {
                 }
             }
         }
+        // A `@fun` interface is only an alias, with no value to declare.
+        forward.retain(|&d| !p.decls.get(d).facts.contains(Facts::FUN));
         let mut defs = Vec::new();
         for &(item, decl) in &defined {
             let local = !forward.contains(&decl) && !self.fields.contains_key(&decl);
@@ -1687,16 +1756,20 @@ impl<'a> Translator<'a> {
                     .collect()
             }
         };
-        let fresh = |base: String, taken: &HashSet<String>| {
+        // `base`, or `base2`, `base3`, and on, the first that's `free`
+        // (as the module's [`fresh`], but numbered without `_`).
+        let numbered = |base: String, free: &dyn Fn(&str) -> bool| {
             (1..)
                 .map(|n| match n {
                     1 => base.clone(),
                     n => format!("{base}{n}"),
                 })
-                .find(|n| !taken.contains(n))
+                .find(|n| free(n))
                 .unwrap_or_default()
         };
-        let mut flags: HashSet<String> = self.taken.clone();
+        // Flags avoid the program's names, without copying them all for
+        // each function.
+        let mut flags: HashSet<String> = HashSet::new();
         for (l, brk, inner, _) in &jumps {
             if hops(&self.labels, inner, *l, *brk) == 1 {
                 continue;
@@ -1714,7 +1787,9 @@ impl<'a> Translator<'a> {
                     "outer" => "jump".to_string(),
                     b => format!("jump_{b}"),
                 };
-                let name = fresh(name, &flags);
+                let name = numbered(name, &|n| {
+                    !self.whole.taken.contains(n) && !flags.contains(n)
+                });
                 flags.insert(name.clone());
                 labels.flag = Some(name);
             }
@@ -1734,7 +1809,7 @@ impl<'a> Translator<'a> {
                 false => "continue".to_string(),
                 true => {
                     let kind = if *brk { "break" } else { "continue" };
-                    fresh(format!("{kind}_{}", base(*l)), &signals)
+                    numbered(format!("{kind}_{}", base(*l)), &|n| !signals.contains(n))
                 }
             };
             signals.insert(name.clone());
@@ -1852,10 +1927,10 @@ impl<'a> Translator<'a> {
                 };
                 let name = self.name(local);
                 self.literal(init, decl, params, body, Some(name))?;
-                if self.forward.contains(&local) {
-                    if let Some(Stmt::Function { local, .. }) = self.pre.last_mut() {
-                        *local = false;
-                    }
+                if self.forward.contains(&local)
+                    && let Some(Stmt::Function { local, .. }) = self.pre.last_mut()
+                {
+                    *local = false;
                 }
                 out.append(&mut self.pre);
             }
@@ -2280,6 +2355,7 @@ impl<'a> Translator<'a> {
     /// An `Int64` literal: the chunk's constant for it ([`Int64s`]).
     fn int64(&mut self, value: i64) -> Expr {
         self.uses_temper = true;
+        let whole = self.whole;
         let consts = &mut self.int64s;
         let name = match consts.names.iter().find(|(v, _)| *v == value) {
             Some((_, name)) => name.clone(),
@@ -2288,7 +2364,8 @@ impl<'a> Translator<'a> {
                     v if v < 0 => format!("int64_neg{}", v.unsigned_abs()),
                     v => format!("int64_{v}"),
                 };
-                let name = fresh(&base, &consts.taken);
+                let taken = &consts.taken;
+                let name = fresh(&base, &|n| !whole.taken.contains(n) && !taken.contains(n));
                 consts.taken.insert(name.clone());
                 consts.names.push((value, name.clone()));
                 name
@@ -2312,11 +2389,11 @@ impl<'a> Translator<'a> {
                 Node::Op { op, args, .. }
                     if ops::spelling(op) == Some(Spelling::Helper("int64_unm")) =>
                 {
-                    if let [arg] = p.nodes.list(args)[..] {
-                        if let Node::Int64Lit { value } = p.nodes.get(arg) {
-                            negated.insert(arg);
-                            values.insert(value.wrapping_neg());
-                        }
+                    if let [arg] = p.nodes.list(args)[..]
+                        && let Node::Int64Lit { value } = p.nodes.get(arg)
+                    {
+                        negated.insert(arg);
+                        values.insert(value.wrapping_neg());
                     }
                 }
                 Node::Int64Lit { value } if !negated.contains(&id) => {
@@ -2325,9 +2402,10 @@ impl<'a> Translator<'a> {
                 _ => {}
             });
         }
-        let mut taken = self.taken.clone();
-        taken.extend(host.iter().map(|w| w.to_string()));
-        let table = (values.len() > INT64_LOCALS).then(|| fresh(INT64S, &taken));
+        let taken: HashSet<String> = host.iter().map(|w| w.to_string()).collect();
+        let whole = self.whole;
+        let free = |n: &str| !whole.taken.contains(n) && !taken.contains(n);
+        let table = (values.len() > INT64_LOCALS).then(|| fresh(INT64S, &free));
         let locals = if table.is_some() { 1 } else { values.len() };
         self.int64s = Int64s {
             table,
@@ -2456,10 +2534,10 @@ impl<'a> Translator<'a> {
                 // Lua's `and` and `or` skip their right side when the left
                 // decides, so `Boolean`'s order is the runtime's where the
                 // right side does something.
-                if let (Spelling::BoolOrder(cmp), [_, right]) = (spelling, list) {
-                    if self.has_effects(*right) {
-                        spelling = Spelling::CmpWith("bool_cmp", cmp);
-                    }
+                if let (Spelling::BoolOrder(cmp), [_, right]) = (spelling, list)
+                    && self.has_effects(*right)
+                {
+                    spelling = Spelling::CmpWith("bool_cmp", cmp);
                 }
                 let args: Vec<Expr> = list.iter().map(|&a| self.expr(a)).collect::<R<_>>()?;
                 if ops::helper(spelling).is_some() {
@@ -2707,7 +2785,7 @@ impl<'a> Translator<'a> {
                 n => format!("t_{n}"),
             };
             self.temps += 1;
-            if !self.taken.contains(&name) {
+            if !self.whole.taken.contains(&name) {
                 return name;
             }
         }
@@ -3133,15 +3211,15 @@ fn host_file<'p>(p: &'p Program, module: &Module) -> Option<&'p HostFile> {
     p.host.files.iter().find(|f| f.path == path)
 }
 
-/// `base`, or if `taken` has it, `base` with the first number after it
-/// (`base_1`) that `taken` hasn't.
-fn fresh(base: &str, taken: &HashSet<String>) -> String {
-    if !taken.contains(base) {
+/// `base`, or if it isn't `free`, `base` with the first number after it
+/// (`base_1`) that is.
+fn fresh(base: &str, free: &dyn Fn(&str) -> bool) -> String {
+    if free(base) {
         return base.to_string();
     }
     (1..)
         .map(|n| format!("{base}_{n}"))
-        .find(|name| !taken.contains(name))
+        .find(|name| free(name))
         .expect("a free name")
 }
 

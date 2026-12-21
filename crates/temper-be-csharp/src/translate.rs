@@ -144,10 +144,12 @@ pub struct Translator<'a> {
     names: &'a NameMap,
     /// The connected call being translated, whose type its hooks read.
     call: NodeId,
-    qnames: QNames,
+    whole: &'a Whole,
     /// The module's namespace and class.
     namespace: String,
     class: String,
+    /// The file's `using`s: namespaces, and aliases, `IntOp =
+    /// System.Func<int, int>`.
     usings: BTreeSet<String>,
     /// The module translated, or whose test parts and tests are.
     here: DeclId,
@@ -162,13 +164,10 @@ pub struct Translator<'a> {
     /// Classes of other modules named, by simple name, with their
     /// namespaces.
     classes: HashMap<String, String>,
-    /// Every name the program's declarations take, and the root
-    /// namespace, which would hide a class of the same name.
+    /// Names taken beside the program's ([`Whole::taken`]): the root
+    /// namespace, which would hide a class of the same name, and the
+    /// module's helpers' and temporaries'.
     taken: HashSet<String>,
-    /// The namespaces of the modules the program has or uses, each
-    /// once, which hide a class named as one of them or as a namespace
-    /// above one, and whose module classes may share a name.
-    module_namespaces: Vec<String>,
     /// Module `let`s and `var`s kept as static fields.
     statics: HashSet<DeclId>,
     /// The module's lock, if a function takes it.
@@ -198,8 +197,13 @@ pub struct Translator<'a> {
     /// interface's helper ([`Self::forwards`]).
     type_args: HashMap<DeclId, TypeId>,
     /// Names that differ from the naming pass's where they're used: a
-    /// setter's parameter, C#'s `value`.
+    /// setter's parameter, C#'s `value`; else [`Whole::unclashed`]'s.
     renamed: HashMap<DeclId, String>,
+    /// The module class's statics of reference types that its static
+    /// constructor, being translated, hasn't assigned yet. A lambda there
+    /// reads one as not null, `r!`, as `let r: Pred = fn (x) { … r(x - 1)
+    /// … }` does, where C#'s nullable analysis would see it unassigned.
+    unassigned: HashSet<DeclId>,
     /// Each static field of the module's classes and interfaces, by the
     /// name of the module class's field that holds it.
     static_storage: HashMap<DeclId, String>,
@@ -210,8 +214,6 @@ pub struct Translator<'a> {
     read_lets: Option<std::collections::HashSet<DeclId>>,
     /// The module's classes and interfaces, translated.
     types: Vec<tree::TypeDecl>,
-    /// Every class and interface of the program's own, by declaration.
-    type_nodes: HashMap<DeclId, NodeId>,
     /// Labels printed, by loop: for a `continue` and a `break` from an
     /// inner loop, only where one needs them.
     labels: HashMap<DeclId, Labels>,
@@ -222,11 +224,19 @@ pub struct Translator<'a> {
     /// that may run ahead of it, as nothing before them in it has an
     /// effect or reads what may change.
     hoist: HashSet<NodeId>,
-    /// The locals and module `var`s that a `BlockValue` or an `OrElse`
-    /// assigns, which reading before one has an effect for.
-    block_writes: HashSet<DeclId>,
     /// The helpers the module's class needs ([`crate::connected::HELPERS`]).
     helpers: BTreeSet<&'static str>,
+    /// Whether types are written in full, as an alias's delegate is
+    /// ([`Self::qualified`]).
+    qualify: bool,
+    /// Local functions of a group that use each other, before their
+    /// `let`s or themselves (`analysis::function_groups`): local
+    /// functions, which may be called before they're declared.
+    grouped: HashSet<DeclId>,
+    /// Expressions whose value C# never names a type for: a member's
+    /// receiver, read at once, and a dropped value
+    /// ([`Translator::nested_optionals`]).
+    unnamed: HashSet<NodeId>,
 }
 
 /// Where a value given by statements goes ([`Translator::sink`]).
@@ -248,11 +258,36 @@ enum Part {
     Boolean(Expr),
 }
 
-impl<'a> Translator<'a> {
-    pub fn new(p: &'a Program, names: &'a NameMap, namespace: &str, class: &str) -> Translator<'a> {
-        // The root namespace hides a class of its name too (a library
-        // `math` is namespace `Math`). A std class connected to a .NET
-        // type (`Queue`, as `Queue<T>`) is never declared, so hides none.
+/// What every module's translator reads of the whole program, found
+/// once for them all, as finding it again for each module would take
+/// time quadratic in their number.
+pub struct Whole {
+    qnames: QNames,
+    /// Every name the program's declarations take (but connected std
+    /// classes', never declared), interfaces' with `I` before them, and
+    /// [`Self::unclashed`]'s.
+    taken: HashSet<String>,
+    /// The namespaces of the modules the program has or uses, each
+    /// once, which hide a class named as one of them or as a namespace
+    /// above one, and whose module classes may share a name.
+    module_namespaces: Vec<String>,
+    /// Module-level names without the number an interface's name gave
+    /// them ([`unclashed`]).
+    unclashed: HashMap<DeclId, String>,
+    /// Every class and interface of the program's own, by declaration.
+    type_nodes: HashMap<DeclId, NodeId>,
+    /// The locals and module `var`s that a `BlockValue` or an `OrElse`
+    /// assigns, which reading before one has an effect for.
+    block_writes: HashSet<DeclId>,
+    /// The `@fun` interfaces each file names by a `using` alias, by
+    /// declaration ([`functions::fun_aliases`]).
+    fun_aliases: HashMap<DeclId, String>,
+}
+
+impl Whole {
+    pub fn of(p: &Program, names: &NameMap) -> Whole {
+        // A std class connected to a .NET type (`Queue`, as `Queue<T>`)
+        // is never declared, so hides none.
         let connected =
             |d| temper_tmpl::qname::connected_type(p, d, crate::connected::connects_std);
         let mut taken: HashSet<String> = (p.decls.ids())
@@ -260,22 +295,14 @@ impl<'a> Translator<'a> {
             .map(|d| names.get(d).trim_start_matches('@').to_string())
             .filter(|n| !n.is_empty())
             .collect();
-        taken.insert(namespace.split('.').next().unwrap_or_default().to_string());
-        let mut type_nodes = HashMap::new();
-        for module in &p.modules {
-            for item in module.all_items() {
-                if let Node::Class { decl, .. } | Node::Interface { decl, .. } = p.nodes.get(item) {
-                    type_nodes.insert(decl, item);
-                    if p.decls.get(decl).kind == DeclKind::Interface {
-                        taken.insert(format!("I{}", names.get(decl)));
-                    }
-                }
+        let type_nodes = temper_tmpl::analysis::type_nodes(p);
+        for &decl in type_nodes.keys() {
+            if p.decls.get(decl).kind == DeclKind::Interface {
+                taken.insert(format!("I{}", names.get(decl)));
             }
         }
-        let renamed = unclashed(p, names);
-        for name in renamed.values() {
-            taken.insert(name.clone());
-        }
+        let unclashed = unclashed(p, names);
+        taken.extend(unclashed.values().cloned());
         let mut module_namespaces: Vec<String> = (p.decls.ids())
             .filter(|&d| p.decls.contains(d))
             .filter(|&d| matches!(p.decls.get(d).kind, DeclKind::Module | DeclKind::Library))
@@ -283,10 +310,34 @@ impl<'a> Translator<'a> {
             .collect();
         module_namespaces.sort();
         module_namespaces.dedup();
+        let fun_aliases = functions::fun_aliases(p, names, &module_namespaces);
+        Whole {
+            qnames: QNames::derive(p),
+            taken,
+            module_namespaces,
+            unclashed,
+            type_nodes,
+            block_writes: block_writes(p),
+            fun_aliases,
+        }
+    }
+}
+
+impl<'a> Translator<'a> {
+    pub fn new(
+        p: &'a Program,
+        names: &'a NameMap,
+        whole: &'a Whole,
+        namespace: &str,
+        class: &str,
+    ) -> Translator<'a> {
+        // The root namespace hides a class of its name too (a library
+        // `math` is namespace `Math`).
+        let root = namespace.split('.').next().unwrap_or_default();
         Translator {
             p,
             names,
-            qnames: QNames::derive(p),
+            whole,
             namespace: namespace.to_string(),
             class: class.to_string(),
             usings: BTreeSet::new(),
@@ -295,8 +346,7 @@ impl<'a> Translator<'a> {
             test_class: String::new(),
             in_tests: false,
             classes: HashMap::new(),
-            taken,
-            module_namespaces,
+            taken: HashSet::from([root.to_string()]),
             statics: HashSet::new(),
             lock: None,
             in_function: false,
@@ -310,16 +360,18 @@ impl<'a> Translator<'a> {
             call: NodeId(0),
             this_name: "this",
             type_args: HashMap::new(),
-            renamed,
+            renamed: HashMap::new(),
+            unassigned: HashSet::new(),
             static_storage: HashMap::new(),
             lock_shared: false,
             read_lets: None,
             types: Vec::new(),
-            type_nodes,
             pre: Vec::new(),
             hoist: HashSet::new(),
-            block_writes: block_writes(p),
             helpers: BTreeSet::new(),
+            qualify: false,
+            grouped: HashSet::new(),
+            unnamed: HashSet::new(),
         }
     }
 
@@ -340,10 +392,13 @@ impl<'a> Translator<'a> {
             .iter()
             .find(|(n, _)| *n == name)
             .map_or("System", |(_, ns)| ns);
+        if self.qualify {
+            return Expr::name(format!("{namespace}.{name}"));
+        }
         // `Async` always in full: a library or module named `async` is
         // likely, and its namespace, which other libraries' code sees too,
         // hides the class.
-        if self.taken.contains(name) || self.namespace_hides(name) || name == "Async" {
+        if self.is_taken(name) || self.namespace_hides(name) || name == "Async" {
             Expr::name(format!("global::{namespace}.{name}"))
         } else {
             self.usings.insert(namespace.to_string());
@@ -367,7 +422,7 @@ impl<'a> Translator<'a> {
                     .is_some_and(|r| r.is_empty() || r.starts_with('.'))
             };
             if NAMESPACES.iter().any(|(_, n)| under(n))
-                || self.module_namespaces.iter().any(|n| under(n))
+                || self.whole.module_namespaces.iter().any(|n| under(n))
             {
                 return true;
             }
@@ -390,7 +445,7 @@ impl<'a> Translator<'a> {
     /// `TemperLang.Core`'s ambiguous.
     pub(crate) fn support(&mut self, name: &str) -> Expr {
         let root = self.namespace.split('.').next().unwrap_or_default();
-        if self.taken.contains("Support") {
+        if self.is_taken("Support") {
             Expr::name(format!("global::{root}.Support.{name}"))
         } else {
             Expr::name("Support").member(name)
@@ -409,6 +464,9 @@ impl<'a> Translator<'a> {
     /// declaration of the program's, `decl`, whose own name doesn't hide
     /// it.
     fn other_class_of(&mut self, namespace: &str, name: &str, decl: Option<DeclId>) -> String {
+        if self.qualify {
+            return format!("{namespace}.{name}");
+        }
         let p = self.p;
         let hidden = match decl {
             Some(decl) => (p.decls.ids())
@@ -424,8 +482,8 @@ impl<'a> Translator<'a> {
                     let base = n.rsplit('.').next().unwrap_or_default();
                     n != namespace && name.strip_suffix("Global") == Some(base)
                 };
-                self.taken.contains(name)
-                    || (!encloses && self.module_namespaces.iter().any(shares))
+                self.is_taken(name)
+                    || (!encloses && self.whole.module_namespaces.iter().any(shares))
             }
         };
         // A namespace this code is in hides it too: a library `match`'s
@@ -505,18 +563,25 @@ impl<'a> Translator<'a> {
         n.method("ToString", vec![culture])
     }
 
+    /// Whether a name of the program's or the module's takes `name`.
+    pub(crate) fn is_taken(&self, name: &str) -> bool {
+        self.whole.taken.contains(name) || self.taken.contains(name)
+    }
+
     fn name(&self, decl: DeclId) -> String {
-        match self.renamed.get(&decl) {
+        match (self.renamed.get(&decl)).or_else(|| self.whole.unclashed.get(&decl)) {
             Some(name) => name.clone(),
             None => self.names.get(decl).to_string(),
         }
     }
 
     /// A class's or interface's simple name: an interface's with `I`
-    /// before it, as Kotlin's (`IShape`).
+    /// before it, as Kotlin's (`IShape`), but a `@fun` interface's
+    /// `delegate`'s.
     fn simple_type_name(&self, decl: DeclId) -> String {
         let name = self.name(decl);
-        if self.p.decls.get(decl).kind == DeclKind::Interface {
+        let decl = self.p.decls.get(decl);
+        if decl.kind == DeclKind::Interface && !decl.facts.contains(Facts::FUN) {
             format!("I{name}")
         } else {
             name
@@ -529,6 +594,9 @@ impl<'a> Translator<'a> {
         let name = self.simple_type_name(decl);
         let from = home(self.p, decl).unwrap_or(DeclId::NONE);
         let namespace = module_namespace(self.p, from);
+        if self.qualify {
+            return format!("{namespace}.{name}");
+        }
         if namespace == self.namespace {
             // In the module's class, a member of the type's name hides it,
             // as a function `casing` (`Casing`) hides `class Casing`.
@@ -610,13 +678,15 @@ impl<'a> Translator<'a> {
                     .collect(),
                 constraints: Vec::new(),
                 body: vec![Stmt::Raw(h.body.to_string())],
+                doc: Vec::new(),
             });
         }
         methods
     }
 
     fn qname(&self, decl: DeclId) -> String {
-        self.qnames
+        self.whole
+            .qnames
             .get(decl)
             .map(|q| q.to_string())
             .unwrap_or_default()
@@ -639,9 +709,13 @@ impl<'a> Translator<'a> {
                 Scalar::Type => return Ok(self.other_class("System", "Type")),
             }
             .to_string(),
-            // A `@fun` interface is its function type's delegate.
-            TypeData::Nominal { decl, .. } if self.p.decls.get(decl).facts.contains(Facts::FUN) => {
-                self.delegate(ty)?
+            // A `@fun` interface is its function type's delegate, or its
+            // alias of it; past `Func`'s parameters, its own `delegate`,
+            // named as a class is.
+            TypeData::Nominal { decl, .. }
+                if self.p.decls.get(decl).facts.contains(Facts::FUN) && !self.wide_fun(decl) =>
+            {
+                self.fun_type(decl, ty)?
             }
             TypeData::Nominal { decl, args } => {
                 let qname = self.qname(decl);
@@ -667,12 +741,11 @@ impl<'a> Translator<'a> {
                 }
             }
             TypeData::Function { .. } => self.delegate(ty)?,
-            TypeData::Nullable(inner)
-                if matches!(self.p.types.get(inner), TypeData::TypeParam { .. }) =>
-            {
+            TypeData::Nullable(inner) if self.is_optional(ty) => {
                 // `T?` of an unconstrained `T` isn't nullable where `T` is
                 // a value type, so it's the runtime's `Optional<T>`, as
-                // Kotlin's.
+                // Kotlin's. A class-bounded `T`'s is plain `T?`
+                // ([`Self::class_bounded`]).
                 let inner = self.ty(inner)?;
                 let optional = match self.class("Optional") {
                     Expr::Name(n) => n,
@@ -735,7 +808,9 @@ impl<'a> Translator<'a> {
 
     /// A generic declaration's type parameters, `<T>`, and their
     /// constraints, `where T : Named` (but `MapKey`, which C#'s maps need
-    /// nothing for).
+    /// nothing for), with `class` first for one bounded by an interface
+    /// only C# classes implement, `where T : class, IShown`, so that its
+    /// `T?` is a nullable reference ([`Self::class_bounded`]).
     fn type_params(&mut self, decl: DeclId) -> R<(String, Vec<String>)> {
         let p = self.p;
         let params = p.decls.type_params(decl).to_vec();
@@ -747,7 +822,13 @@ impl<'a> Translator<'a> {
         for t in params {
             let name = p.name(t).to_string();
             let mut bounds = Vec::new();
-            for &b in p.decls.supers(t) {
+            let supers = p.decls.supers(t);
+            if self.class_bounded(t)
+                && !(supers.iter()).any(|&b| self.reference_bound(b) == Some(DeclKind::Class))
+            {
+                bounds.push("class".to_string());
+            }
+            for &b in supers {
                 let key = nominal_decl(p, b).is_some_and(|d| self.qname(d) == "core.type MapKey");
                 if !key {
                     bounds.push(self.ty(b)?);
@@ -762,13 +843,10 @@ impl<'a> Translator<'a> {
     }
 
     /// A method's or function's name with its type parameters,
-    /// `First<T>`; one with constraints isn't written yet.
-    fn generic_name(&mut self, decl: DeclId, name: String) -> R<String> {
+    /// `First<T>`, and their constraints, `where T : Named`.
+    fn generic_name(&mut self, decl: DeclId, name: String) -> R<(String, Vec<String>)> {
         let (generics, constraints) = self.type_params(decl)?;
-        if !constraints.is_empty() {
-            return not_yet("a generic method with a constraint");
-        }
-        Ok(format!("{name}{generics}"))
+        Ok((format!("{name}{generics}"), constraints))
     }
 
     /// The qname of a type's class or interface, if it has one.
@@ -855,6 +933,7 @@ impl<'a> Translator<'a> {
             None => Vec::new(),
         };
         let mut fields = Vec::new();
+        let mut pending = Vec::new();
         let mut init_locals = Vec::new();
         // Static fields initialized directly in the init block.
         let mut statics_at_top = HashSet::new();
@@ -902,6 +981,11 @@ impl<'a> Translator<'a> {
                     || outside.contains(&decl)
                 {
                     self.statics.insert(decl);
+                    if state.initialized_at_top.contains(&decl)
+                        && !matches!(p.types.get(d.ty), TypeData::Scalar(_))
+                    {
+                        pending.push(decl);
+                    }
                     let ty = self.ty(d.ty)?;
                     // C# has no `volatile` `long` or `double`.
                     let volatile = var && written.contains(&decl) && ty != "long" && ty != "double";
@@ -967,8 +1051,13 @@ impl<'a> Translator<'a> {
         }
         for &item in items {
             if let Node::Class { decl, .. } | Node::Interface { decl, .. } = p.nodes.get(item) {
-                // A `@fun` interface is only its function type's delegate.
+                // A `@fun` interface is only its signature's `Func` or
+                // `Action`, or past their parameters, a `delegate`.
                 if p.decls.get(decl).facts.contains(Facts::FUN) {
+                    if self.wide_fun(decl) {
+                        let t = self.delegate_decl(decl)?;
+                        self.types.push(t);
+                    }
                     continue;
                 }
                 // A std class connected to a .NET type (`Date`, as
@@ -1007,7 +1096,14 @@ impl<'a> Translator<'a> {
         if let Some(init) = init {
             self.begin(init);
         }
-        for &s in &stmts {
+        self.unassigned = pending.into_iter().collect();
+        for (i, &s) in stmts.iter().enumerate() {
+            // What the statement before assigned is assigned by now.
+            if let Some(Node::InitLet { target, .. }) =
+                i.checked_sub(1).map(|j| p.nodes.get(stmts[j]))
+            {
+                self.unassigned.remove(&target);
+            }
             match p.nodes.get(s) {
                 // A module `let` that's never read, holding a
                 // literal, as the functional tests' unused
@@ -1043,6 +1139,7 @@ impl<'a> Translator<'a> {
                 _ => self.stmt(s, &mut body)?,
             }
         }
+        self.unassigned.clear();
         // A test class's lock and helpers wait for its tests, which may
         // use them too ([`Self::tests`]).
         if self.in_tests {
@@ -1086,6 +1183,7 @@ impl<'a> Translator<'a> {
         let Node::Function { decl, params, body } = p.nodes.get(item) else {
             return not_yet("a function that isn't one");
         };
+        let kids = params;
         let (result, params, body) = self.callable(item, decl, params, Some(body))?;
         // A module function's constraints, `where T : I`.
         let (generics, constraints) = self.type_params(decl)?;
@@ -1094,10 +1192,18 @@ impl<'a> Translator<'a> {
             public: self.exported(decl),
             result,
             name,
+            doc: self.fun_docs(decl, kids, &params),
             params,
             constraints,
             body: body.unwrap_or_default(),
         })
+    }
+
+    /// A member's doc comment, before it, if it has one.
+    fn push_doc(out: &mut Vec<tree::Member>, doc: Vec<String>) {
+        if !doc.is_empty() {
+            out.push(tree::Member::Doc(doc));
+        }
     }
 
     /// A function's, method's, getter's, setter's, or constructor's
@@ -1190,7 +1296,7 @@ impl<'a> Translator<'a> {
                 1 => base.clone(),
                 n => format!("{base}{n}"),
             })
-            .find(|n| !self.taken.contains(n))
+            .find(|n| !self.is_taken(n))
             .unwrap_or_default();
         self.taken.insert(name.clone());
         name
@@ -1239,6 +1345,7 @@ impl<'a> Translator<'a> {
             constraints: generics?.1,
             bases: bases?,
             members: translated?,
+            delegate: None,
         })
     }
 
@@ -1267,7 +1374,7 @@ impl<'a> Translator<'a> {
         let property = |k: DeclKind| matches!(k, DeclKind::Getter | DeclKind::Setter);
         let kind = p.decls.get(member).kind;
         ancestors(p, interface).into_iter().any(|up| {
-            self.type_nodes.get(&up).is_some_and(|&node| {
+            self.whole.type_nodes.get(&up).is_some_and(|&node| {
                 members(p, node).into_iter().any(|m| {
                     let k = p.decls.get(m).kind;
                     p.name(m) == p.name(member) && (k == kind || (property(k) && property(kind)))
@@ -1307,6 +1414,10 @@ impl<'a> Translator<'a> {
                 continue;
             }
             let this_field = Expr::name("this").member(self.name(f));
+            let doc = self.property_docs(f, d.ty);
+            if !doc.is_empty() {
+                properties.push(Member::Doc(doc));
+            }
             properties.push(Member::Property {
                 access: self.member_access(f, false),
                 modifiers: "",
@@ -1356,7 +1467,9 @@ impl<'a> Translator<'a> {
                     params,
                     body,
                 } if p.decls.get(ctor).kind == DeclKind::Constructor => {
+                    let kids = params;
                     let (_, params, body) = self.callable(m, ctor, params, Some(body))?;
+                    Self::push_doc(&mut out, self.fun_docs(ctor, kids, &params));
                     out.push(Member::Constructor {
                         name: self.simple_type_name(decl),
                         params,
@@ -1381,7 +1494,9 @@ impl<'a> Translator<'a> {
                 } if interface && !p.decls.get(md).facts.contains(Facts::PRIVATE) => {
                     // The body in a static helper, which a class calls
                     // where it's the one Temper calls ([`Self::forwards`]).
+                    let kids = params;
                     let (result, params, body) = self.helper_body(m, md, params, body)?;
+                    Self::push_doc(&mut out, self.fun_docs(md, kids, &params));
                     let helper = self.default_helper(md);
                     let mut args = vec![Expr::name("this")];
                     args.extend(params.iter().map(|(_, n)| Expr::name(n.clone())));
@@ -1392,6 +1507,7 @@ impl<'a> Translator<'a> {
                         result: result.clone(),
                         name: self.member_name(md),
                         params: params.clone(),
+                        constraints: Vec::new(),
                         body: Some(vec![returning(&result, call)]),
                     });
                     let mut helper_params = vec![(self.own_type(decl)?, "@this".to_string())];
@@ -1402,6 +1518,7 @@ impl<'a> Translator<'a> {
                         result,
                         name: helper,
                         params: helper_params,
+                        constraints: Vec::new(),
                         body,
                     });
                 }
@@ -1410,7 +1527,9 @@ impl<'a> Translator<'a> {
                     params,
                     body,
                 } => {
+                    let kids = params;
                     let (result, params, body) = self.callable(m, md, params, Some(body))?;
+                    Self::push_doc(&mut out, self.fun_docs(md, kids, &params));
                     let (name, modifiers) = if is_plain_to_string(p, md) {
                         ("ToString".to_string(), "override ")
                     } else if interface && self.hides(decl, md) {
@@ -1418,25 +1537,29 @@ impl<'a> Translator<'a> {
                     } else {
                         (self.member_name(md), "")
                     };
-                    let name = self.generic_name(md, name)?;
+                    let (name, constraints) = self.generic_name(md, name)?;
                     out.push(Member::Method {
                         access: self.member_access(md, interface),
                         modifiers,
                         result,
                         name,
                         params,
+                        constraints,
                         body,
                     });
                 }
                 Node::AbstractMethod { decl: md, params } => {
+                    let kids = params;
                     let (result, params, _) = self.callable(m, md, params, None)?;
-                    let name = self.generic_name(md, self.member_name(md))?;
+                    Self::push_doc(&mut out, self.fun_docs(md, kids, &params));
+                    let (name, constraints) = self.generic_name(md, self.member_name(md))?;
                     out.push(Member::Method {
                         access: self.member_access(md, interface),
                         modifiers: if self.hides(decl, md) { "new " } else { "" },
                         result,
                         name,
                         params,
+                        constraints,
                         body: None,
                     });
                 }
@@ -1445,8 +1568,10 @@ impl<'a> Translator<'a> {
                     params,
                     body,
                 } => {
+                    let kids = params;
                     let (result, params, body) = self.callable(m, f, params, Some(body))?;
-                    let name = self.generic_name(f, self.member_name(f))?;
+                    Self::push_doc(&mut out, self.fun_docs(f, kids, &params));
+                    let (name, constraints) = self.generic_name(f, self.member_name(f))?;
                     // A private one is `internal`, as the module's class,
                     // whose static constructor sets static fields, may
                     // call it (`last = Named("last")`).
@@ -1460,6 +1585,7 @@ impl<'a> Translator<'a> {
                         result,
                         name,
                         params,
+                        constraints,
                         body,
                     });
                 }
@@ -1536,6 +1662,7 @@ impl<'a> Translator<'a> {
                         result: "void".into(),
                         name,
                         params: vec![this, ps[0].clone()],
+                        constraints: Vec::new(),
                         body: body.take(),
                     });
                     body = Some(vec![Stmt::Expr(call)]);
@@ -1556,6 +1683,7 @@ impl<'a> Translator<'a> {
                         result: result.clone(),
                         name,
                         params: vec![this],
+                        constraints: Vec::new(),
                         body: body.take(),
                     });
                     body = Some(vec![Stmt::Return(Some(call))]);
@@ -1605,7 +1733,7 @@ impl<'a> Translator<'a> {
         let mut queue = std::collections::VecDeque::from([class]);
         let mut seen = vec![class];
         while let Some(d) = queue.pop_front() {
-            if let Some(&node) = self.type_nodes.get(&d) {
+            if let Some(&node) = self.whole.type_nodes.get(&d) {
                 for m in members(p, node) {
                     let md = p.decls.get(m);
                     let field = md.kind == DeclKind::Field && !md.facts.contains(Facts::PRIVATE);
@@ -1618,11 +1746,11 @@ impl<'a> Translator<'a> {
                 }
             }
             for &s in p.decls.supers(d) {
-                if let Some(up) = nominal_decl(p, s) {
-                    if !seen.contains(&up) {
-                        seen.push(up);
-                        queue.push_back(up);
-                    }
+                if let Some(up) = nominal_decl(p, s)
+                    && !seen.contains(&up)
+                {
+                    seen.push(up);
+                    queue.push_back(up);
                 }
             }
         }
@@ -1640,7 +1768,7 @@ impl<'a> Translator<'a> {
         let mut out = Vec::new();
         let mut done: Vec<(bool, String)> = Vec::new();
         for up in ancestors(p, class) {
-            let Some(&node) = self.type_nodes.get(&up) else {
+            let Some(&node) = self.whole.type_nodes.get(&up) else {
                 continue;
             };
             for m in members(p, node) {
@@ -1680,7 +1808,7 @@ impl<'a> Translator<'a> {
         let owner = p.decls.get(member).owner;
         owner != class
             && p.decls.get(owner).kind == DeclKind::Interface
-            && self.type_nodes.get(&owner).is_some_and(|&node| {
+            && self.whole.type_nodes.get(&owner).is_some_and(|&node| {
                 (p.nodes.kids(node).iter())
                     .any(|&m| matches!(p.nodes.get(m), Node::Method { decl, .. } if decl == member))
             })
@@ -1690,7 +1818,7 @@ impl<'a> Translator<'a> {
     fn member_node(&self, member: DeclId) -> Option<NodeId> {
         let p = self.p;
         let owner = p.decls.get(member).owner;
-        let node = *self.type_nodes.get(&owner)?;
+        let node = *self.whole.type_nodes.get(&owner)?;
         (p.nodes.kids(node).iter())
             .copied()
             .find(|&m| match p.nodes.get(m) {
@@ -1746,6 +1874,7 @@ impl<'a> Translator<'a> {
             result: result.clone(),
             name: self.member_name(chosen),
             params,
+            constraints: Vec::new(),
             body: Some(vec![returning(&result, call)]),
         })
     }
@@ -1919,7 +2048,7 @@ impl<'a> Translator<'a> {
                 1 => "moduleLock".to_string(),
                 n => format!("moduleLock{n}"),
             })
-            .find(|n| !self.taken.contains(n))
+            .find(|n| !self.is_taken(n))
             .unwrap_or_default();
         self.lock = Some(lock.clone());
         lock
@@ -1992,6 +2121,10 @@ impl<'a> Translator<'a> {
     fn block(&mut self, id: NodeId, out: &mut Vec<Stmt>) -> R<()> {
         match self.p.nodes.get(id) {
             Node::Block { stmts } => {
+                let groups =
+                    temper_tmpl::analysis::function_groups(self.p, self.p.nodes.list(stmts));
+                self.grouped
+                    .extend(groups.into_iter().flat_map(|g| g.members));
                 for &s in self.p.nodes.list(stmts) {
                     self.stmt(s, out)?;
                 }
@@ -2098,7 +2231,7 @@ impl<'a> Translator<'a> {
         let pure = match p.nodes.get(id) {
             // A `var` no hoisted block assigns reads the same either way.
             Node::Local { local: d } | Node::GetModuleLet { target: d } => {
-                !reads_var(d) || !self.block_writes.contains(&d)
+                !reads_var(d) || !self.whole.block_writes.contains(&d)
             }
             Node::GetField { field: d, .. } | Node::GetStatic { target: d } => !reads_var(d),
             Node::Op { may_bubble, .. } => !may_bubble,
@@ -2335,7 +2468,7 @@ impl<'a> Translator<'a> {
         let mut n = 1;
         loop {
             let name = format!("{base}{n}");
-            if self.taken.insert(name.clone()) {
+            if !self.whole.taken.contains(&name) && self.taken.insert(name.clone()) {
                 return name;
             }
             n += 1;
@@ -2394,13 +2527,15 @@ impl<'a> Translator<'a> {
             // A block inside a block keeps its braces: its locals may
             // share names with another block's (names::RULES).
             Node::Block { .. } => out.push(Stmt::Block(self.stmts(id)?)),
-            // A local function with statements, as a local function.
+            // A local function with statements, or one of a group that
+            // names itself or a later one (a lambda can't: CS0165, CS0841),
+            // as a local function.
             Node::Let {
                 local,
                 init: Some(init),
             } if !p.decls.get(local).facts.contains(Facts::VAR)
                 && matches!(p.nodes.get(init), Node::FunctionLiteral { body, .. }
-                    if !single_value(p, body)) =>
+                    if !single_value(p, body) || self.grouped.contains(&local)) =>
             {
                 let Node::FunctionLiteral { decl, params, body } = p.nodes.get(init) else {
                     unreachable!()
@@ -2502,6 +2637,7 @@ impl<'a> Translator<'a> {
                 object,
                 value,
             } => {
+                self.nested_optionals(field, p.decls.get(field).ty, p.nodes.ty(value))?;
                 let target = self.field(field, object)?;
                 let value = self.expr(value)?;
                 out.push(Stmt::Assign { target, value });
@@ -2574,6 +2710,7 @@ impl<'a> Translator<'a> {
                     return Ok(());
                 }
                 let expr = unconverted(p, expr);
+                self.unnamed.insert(expr);
                 // A setter's call is an assignment of its property.
                 if let Node::CallMethod {
                     method,
@@ -2581,20 +2718,18 @@ impl<'a> Translator<'a> {
                     args,
                     ..
                 } = p.nodes.get(expr)
+                    && p.decls.get(method).kind == DeclKind::Setter
+                    && !by_connection(p, method, crate::connected::connects_std)
                 {
-                    if p.decls.get(method).kind == DeclKind::Setter
-                        && !by_connection(p, method, crate::connected::connects_std)
-                    {
-                        let [value] = p.nodes.list(args)[..] else {
-                            return not_yet("a setter's call without one argument");
-                        };
-                        let target = self
-                            .receiver(method, receiver)?
-                            .member(self.member_name(method));
-                        let value = self.expr(value)?;
-                        out.push(Stmt::Assign { target, value });
-                        return Ok(());
-                    }
+                    let [value] = p.nodes.list(args)[..] else {
+                        return not_yet("a setter's call without one argument");
+                    };
+                    let target = self
+                        .receiver(method, receiver)?
+                        .member(self.member_name(method));
+                    let value = self.expr(value)?;
+                    out.push(Stmt::Assign { target, value });
+                    return Ok(());
                 }
                 // An object made for its constructor's effects alone, `_ =
                 // new C();`, as C#'s analyzers want (CA1806); a cast for its
@@ -2640,6 +2775,7 @@ impl<'a> Translator<'a> {
     /// its class, which may read it on any instance, else the property
     /// that gives it to others.
     fn field(&mut self, field: DeclId, object: NodeId) -> R<Expr> {
+        self.unnamed.insert(object);
         // A std field the table connects, as `Date.year`'s `Year`.
         if by_connection(self.p, field, crate::connected::connects_std)
             && connected::lookup(&self.qname(field)).is_some()
@@ -2679,6 +2815,7 @@ impl<'a> Translator<'a> {
     /// name.
     fn receiver(&mut self, method: DeclId, receiver: NodeId) -> R<Expr> {
         let owner = self.p.decls.get(method).owner;
+        self.unnamed.insert(receiver);
         let e = self.expr(receiver)?;
         if self.p.is_virtual(method) && self.written_type(receiver) != Some(owner) {
             let of = self.p.nodes.ty(receiver);
@@ -2699,6 +2836,7 @@ impl<'a> Translator<'a> {
         args: &[NodeId],
     ) -> R<Expr> {
         let p = self.p;
+        self.check_call(method, call, args)?;
         let object = self.receiver(method, receiver)?;
         match p.decls.get(method).kind {
             DeclKind::Getter => Ok(object.member(self.member_name(method))),
@@ -2718,9 +2856,11 @@ impl<'a> Translator<'a> {
 
     /// `<A, B>`, a generic call's type arguments, all of them, as C#
     /// can't leave some out, where C# can't infer them from the
-    /// arguments, as when a type parameter appears in no parameter's type,
-    /// or only in those given `null` (`analysis::infers_type_args_at`);
-    /// otherwise nothing, leaving them to C#.
+    /// arguments `args`, as when a type parameter appears in no
+    /// parameter's type, or only where the argument is `null` or left out,
+    /// or a `null` is given where one appears
+    /// (`analysis::infers_type_args_at`), as for a class-bounded `T?`,
+    /// which is C#'s own `T?`; otherwise nothing, leaving them to C#.
     fn spelled_type_args(
         &mut self,
         callee: DeclId,
@@ -2751,8 +2891,8 @@ impl<'a> Translator<'a> {
     /// Arguments for parameters of a `T?`, `Optional<T>`, given values of
     /// a type that isn't, wrapped as Kotlin's `WrapAsOptional`:
     /// `Optional<A>.None` for null, else `Optional.Of<A>(x)` (an `A?` or
-    /// an `A`). A value of another type parameter's converts by itself,
-    /// as does any where the call binds `T` to a nullable type
+    /// an `A`). A value of another unconstrained type parameter's converts
+    /// by itself, as does any where the call binds `T` to a nullable type
     /// (`analysis::binds_nullable`), an `Optional<A?>`, whose conversion
     /// from an `A?` gives none for null.
     fn optional_args(
@@ -2776,7 +2916,8 @@ impl<'a> Translator<'a> {
             let inner = p.types.non_null(actual);
             if !self.is_optional(d)
                 || self.is_optional(actual)
-                || matches!(p.types.get(inner), TypeData::TypeParam { .. })
+                || matches!(p.types.get(inner),
+                    TypeData::TypeParam { decl } if !self.class_bounded(decl))
                 || matches!(p.nodes.get(a), Node::Omitted {})
                 || analysis::binds_nullable(p, call, d)
             {
@@ -2808,7 +2949,10 @@ impl<'a> Translator<'a> {
         }
         let actual = p.nodes.ty(call);
         let inner = p.types.non_null(actual);
-        if self.is_optional(actual) || matches!(p.types.get(inner), TypeData::TypeParam { .. }) {
+        if self.is_optional(actual)
+            || matches!(p.types.get(inner),
+                TypeData::TypeParam { decl } if !self.class_bounded(decl))
+        {
             return Ok(e);
         }
         let method = if self.is_value_type(inner) {
@@ -2906,6 +3050,9 @@ impl<'a> Translator<'a> {
                 _ => return not_yet("this type as a value"),
             }),
             Node::Local { local: decl } => Expr::name(self.name(decl)),
+            Node::GetModuleLet { target } if self.unassigned.contains(&target) => {
+                Expr::NotNull(Box::new(self.top_name(target)))
+            }
             Node::GetModuleLet { target } => self.top_name(target),
             Node::CallFunction {
                 callee,
@@ -2918,6 +3065,7 @@ impl<'a> Translator<'a> {
                     self.call = id;
                     return self.connected(callee, args);
                 }
+                self.check_call(callee, id, args)?;
                 let spelled = self.spelled_type_args(callee, type_args, args)?;
                 let exprs = self.args(args)?;
                 let exprs = self.optional_args(id, callee, args, exprs)?;
@@ -2958,11 +3106,13 @@ impl<'a> Translator<'a> {
                 ..
             } => {
                 if !by_connection(p, method, crate::connected::connects_std) {
-                    let spelled = self.spelled_type_args(method, type_args, p.nodes.list(args))?;
-                    return self.call_method(id, method, &spelled, receiver, p.nodes.list(args));
+                    let args = p.nodes.list(args);
+                    let spelled = self.spelled_type_args(method, type_args, args)?;
+                    return self.call_method(id, method, &spelled, receiver, args);
                 }
                 let mut all = vec![receiver];
                 all.extend_from_slice(p.nodes.list(args));
+                self.unnamed.insert(receiver);
                 self.call = id;
                 self.connected(method, &all)?
             }
@@ -3039,7 +3189,12 @@ impl<'a> Translator<'a> {
                     .method(format!("Bubble<{ty}>"), Vec::new())
             }
             Node::This {} => Expr::name(self.this_name),
-            Node::GetField { field, object } => self.field(field, object)?,
+            Node::GetField { field, object } => {
+                if !self.unnamed.contains(&id) {
+                    self.nested_optionals(field, p.decls.get(field).ty, p.nodes.ty(id))?;
+                }
+                self.field(field, object)?
+            }
             Node::GetStatic { target }
                 if is_external(p, target) && library_of(p, target) == "core" =>
             {
@@ -3070,7 +3225,8 @@ impl<'a> Translator<'a> {
                 self.connected(ctor, p.nodes.list(args))?
             }
             // With its type arguments, as Kotlin's.
-            Node::New { args, .. } => {
+            Node::New { ctor, args, .. } => {
+                self.check_call(ctor, id, p.nodes.list(args))?;
                 let ty = self.ty(p.nodes.ty(id))?;
                 let args = self.args(p.nodes.list(args))?;
                 Expr::name(format!("new {ty}")).call(args)
@@ -3084,10 +3240,10 @@ impl<'a> Translator<'a> {
                     None => return not_yet("a list literal without an item type"),
                 };
                 let mut items = self.args(p.nodes.list(items))?;
-                if let [Expr::Name(n)] = &items[..] {
-                    if n == "null" {
-                        items = vec![Expr::Cast(item.clone(), Box::new(Expr::name("null")))];
-                    }
+                if let [Expr::Name(n)] = &items[..]
+                    && n == "null"
+                {
+                    items = vec![Expr::Cast(item.clone(), Box::new(Expr::name("null")))];
                 }
                 self.class("Listed")
                     .method(format!("CreateReadOnlyList<{item}>"), items)
@@ -3109,6 +3265,18 @@ impl<'a> Translator<'a> {
             // C# converts to an interface by itself.
             Node::Upcast { value } => self.expr(value)?,
             // A failed cast throws, which is how C# bubbles.
+            // A `T?` that's `Optional<T>`: its value, whose read throws
+            // if it has none, cast on to another type, where boxing it
+            // for `CastToNonNull` would cast the box.
+            Node::As { value, .. } if self.is_optional(p.nodes.ty(value)) => {
+                let ty = p.nodes.ty(id);
+                let e = self.expr(value)?.member("Value");
+                if ty == p.types.non_null(p.nodes.ty(value)) {
+                    e
+                } else {
+                    Expr::Cast(self.ty(ty)?, Box::new(e))
+                }
+            }
             // A null cast to a class succeeds, so one from a nullable
             // type checks for null first, as the runtime's
             // `CastToNonNull` does, throwing if it's null.
@@ -3264,7 +3432,17 @@ impl<'a> Translator<'a> {
                 let f = self.expr(callee)?;
                 f.call(self.args(p.nodes.list(args))?)
             }
-            Node::ToFun { value } | Node::FromFun { value } => self.expr(value)?,
+            // The same delegate, as most `@fun` interfaces of one shape
+            // are; else a value of another, wrapped as this one, once:
+            // `ToFun(FromFun(f))` is `new Comparison<string>(f)`.
+            Node::ToFun { value } | Node::FromFun { value } => {
+                let value = match p.nodes.get(value) {
+                    Node::ToFun { value: inner } | Node::FromFun { value: inner } => inner,
+                    _ => value,
+                };
+                let e = self.expr(value)?;
+                self.as_delegate(value, e, p.nodes.ty(id))?
+            }
             other => return not_yet(format!("a {} expression", other.kind().name())),
         })
     }
@@ -3282,15 +3460,128 @@ impl<'a> Translator<'a> {
         )
     }
 
-    /// Whether C# writes a type as a value type, whose nullable type is
-    /// `Nullable<T>`.
     /// Whether a type is a nullable type parameter's, `T?`, which is
-    /// `Optional<T>`.
+    /// `Optional<T>`, `T` not class-bounded ([`Self::class_bounded`]).
     fn is_optional(&self, ty: TypeId) -> bool {
         matches!(self.p.types.get(ty), TypeData::Nullable(inner)
-            if matches!(self.p.types.get(inner), TypeData::TypeParam { .. }))
+            if matches!(self.p.types.get(inner),
+                TypeData::TypeParam { decl } if !self.class_bounded(decl)))
     }
 
+    /// Whether a type parameter's bounds hold only of types C# writes as
+    /// classes, so that its `T?` is C#'s own nullable reference: one of
+    /// them is a class or interface of a library other than core, neither
+    /// connected nor a `@fun` interface (a delegate). Only core declares
+    /// the supertypes of its classes that C# writes as value types (`int`,
+    /// `bool`, `double`), so another library's interface never holds of
+    /// one, where core's may (`MapKey`, `Equatable`). C# structs that
+    /// implement a Temper interface, which Temper never makes, are left
+    /// out (`where T : class, IShown`).
+    fn class_bounded(&self, param: DeclId) -> bool {
+        let p = self.p;
+        p.decls.contains(param)
+            && (p.decls.supers(param).iter()).any(|&b| self.reference_bound(b).is_some())
+    }
+
+    /// A bound's declaration's kind, class or interface, if it holds only
+    /// of C# classes ([`Self::class_bounded`]).
+    fn reference_bound(&self, bound: TypeId) -> Option<DeclKind> {
+        let p = self.p;
+        let decl = nominal_decl(p, bound)?;
+        let d = p.decls.get(decl);
+        let core = is_external(p, decl) && library_of(p, decl) == "core";
+        let host = d.facts.contains(Facts::CONNECTED)
+            || connected::lookup_type(&self.qname(decl)).is_some();
+        let delegate = d.facts.contains(Facts::FUN);
+        let temper = matches!(d.kind, DeclKind::Class | DeclKind::Interface);
+        (temper && !core && !host && !delegate).then_some(d.kind)
+    }
+
+    /// Not yet: a callee's `T?` inside a type argument or a function type,
+    /// `T` unconstrained (`Pair<A, B?>`, `List<T?>`, `fn (T?): R`), where
+    /// it's given a type other than such a `U?` (`declared` as the callee
+    /// has it, `given` as the call does). C# writes the callee's as
+    /// `Optional<T>`, and the caller's as `X?`, and nothing converts
+    /// `KeyValuePair<int, Optional<int>>` to `KeyValuePair<int, int?>`,
+    /// so C#'s compiler would fail (notes/kotlin-differences.md). A
+    /// top-level `T?` is wrapped and unwrapped ([`Self::optional_args`]).
+    fn nested_optionals(&self, callee: DeclId, declared: TypeId, given: TypeId) -> R<()> {
+        let Some(t) = self.nested_optional(declared, given, false) else {
+            return Ok(());
+        };
+        let p = self.p;
+        let t = p.name(t);
+        not_yet(format!(
+            "`{t}?` inside a type argument or function type in `{}`'s type, given \
+             another type there: C# writes an unconstrained `{t}?` as `Optional<{t}>`, \
+             which the caller's type can't match; bound it by a class or interface, \
+             or use a type without a nested `{t}?`",
+            p.name(callee)
+        ))
+    }
+
+    /// The type parameter of a `T?` that's `Optional<T>`, nested in
+    /// `declared`, where `given` has another type in its place
+    /// ([`Self::nested_optionals`]).
+    fn nested_optional(&self, declared: TypeId, given: TypeId, nested: bool) -> Option<DeclId> {
+        let types = &self.p.types;
+        let pairs = |a: temper_tmpl::TypeList, b: temper_tmpl::TypeList| {
+            let (a, b) = (types.list(a), types.list(b));
+            (a.len() == b.len()).then(|| a.iter().copied().zip(b.iter().copied()))
+        };
+        match (types.get(declared), types.get(given)) {
+            (TypeData::Never(d), _) => self.nested_optional(d, given, nested),
+            (_, TypeData::Never(g)) => self.nested_optional(declared, g, nested),
+            (TypeData::Nullable(inner), _) if nested && self.is_optional(declared) => {
+                match types.get(inner) {
+                    TypeData::TypeParam { decl } if !self.is_optional(given) => Some(decl),
+                    _ => None,
+                }
+            }
+            (TypeData::Nullable(d), TypeData::Nullable(g)) => self.nested_optional(d, g, nested),
+            (TypeData::Nominal { decl: a, args: x }, TypeData::Nominal { decl: b, args: y })
+                if a == b =>
+            {
+                pairs(x, y)?.find_map(|(d, g)| self.nested_optional(d, g, true))
+            }
+            (
+                TypeData::Function {
+                    params: dp,
+                    result: dr,
+                    ..
+                },
+                TypeData::Function {
+                    params: gp,
+                    result: gr,
+                    ..
+                },
+            ) => (pairs(dp, gp)?.chain([(dr, gr)]))
+                .find_map(|(d, g)| self.nested_optional(d, g, true)),
+            _ => None,
+        }
+    }
+
+    /// [`Self::nested_optionals`] for a call's arguments, and for its
+    /// result unless C# never names its type.
+    fn check_call(&self, callee: DeclId, call: NodeId, args: &[NodeId]) -> R<()> {
+        let p = self.p;
+        let Some(sig) = p.signature(callee) else {
+            return Ok(());
+        };
+        let skip = sig.params.len().saturating_sub(args.len());
+        for (&d, &a) in sig.params[skip..].iter().zip(args) {
+            if !matches!(p.nodes.get(a), Node::Omitted {}) {
+                self.nested_optionals(callee, d, p.nodes.ty(a))?;
+            }
+        }
+        if !self.unnamed.contains(&call) {
+            self.nested_optionals(callee, sig.result, p.nodes.ty(call))?;
+        }
+        Ok(())
+    }
+
+    /// Whether C# writes a type as a value type, whose nullable type is
+    /// `Nullable<T>`.
     fn is_value_type(&self, ty: TypeId) -> bool {
         match self.p.types.get(ty) {
             TypeData::Scalar(s) => matches!(

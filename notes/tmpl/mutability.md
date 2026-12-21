@@ -1,5 +1,9 @@
 # tmpl: mutability and isolation
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [tmpl design](README.md).
 
 ## Level 1: Mutability and isolation, for later

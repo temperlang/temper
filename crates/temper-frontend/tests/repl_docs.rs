@@ -182,13 +182,13 @@ fn check_page(path: &Path, fix: bool) -> (Vec<String>, Option<String>) {
             let expects_failure = block.body.iter().any(|l| l == "// Result: fail");
             let printed = (!expects_failure).then_some(printed);
             // What a pasted block printed must be shown if it went wrong.
-            if let Some(previous) = std::mem::replace(&mut pasted, printed) {
-                if let Some(wrong) = went_wrong(&previous) {
-                    problems.push(format!(
-                        "{name}: a paste before line {} printed {wrong}",
-                        block.line
-                    ));
-                }
+            if let Some(previous) = std::mem::replace(&mut pasted, printed)
+                && let Some(wrong) = went_wrong(&previous)
+            {
+                problems.push(format!(
+                    "{name}: a paste before line {} printed {wrong}",
+                    block.line
+                ));
             }
             continue;
         }

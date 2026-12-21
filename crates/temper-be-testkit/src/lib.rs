@@ -13,6 +13,10 @@
 //! - **To tmpl:** [`program`] settles a case's library and translates it,
 //!   or reads it as tmpl, and validates it, then gives it the case's host
 //!   files and whether it runs under `--no-connected` ([`CONNECTED`]).
+//!   A case whose build reports errors fails, there and on the
+//!   interpreter ([`interpret`]), unless its `allowedErrors` name them
+//!   ([`Case::allowed_errors`]): tempest translates past errors, so
+//!   output and goldens alone could pass with broken code.
 //! - **Goldens:** [`Goldens`] compares output with the files in a
 //!   backend's `tests/goldens/`, and with `UPDATE_SNAPSHOTS=1` writes new
 //!   output there instead. Goldens show Temper's version as a sentinel,
@@ -45,9 +49,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::{env, fs};
 use temper_frontend::interp;
-use temper_frontend::library::Library;
+use temper_frontend::library::{Level, Library};
+use temper_frontend::log::template;
 use temper_frontend::project::{load_imports, source_kind};
-use temper_frontend::settle::settle;
+use temper_frontend::settle::{Settled, settle};
 use temper_frontend::sources::Sources;
 use temper_frontend::to_tmpl::to_tmpl;
 use temper_tmpl::host::{Host, HostFile};
@@ -311,12 +316,18 @@ pub fn without_net(cases: &mut [Case]) {
 /// Rust refuses; `core-numbers` core's number members where hosts
 /// differ, `succ`, `pred`, `signum`, `Float64.near` on NaN and
 /// infinities, and `reduceFromIndex`; `callback-changes` builders added
-/// to and spliced into themselves, and callbacks that change the builder
-/// or map they walk, which must stay memory safe and never deadlock,
+/// to and spliced into themselves, callbacks that change the builder
+/// they walk (growing, shrinking, clearing, removing before the index,
+/// and walking it again), type parameters' values walked by their
+/// bounds' members, and a generator's step that reassigns the variable
+/// holding it, which must stay memory safe and never deadlock,
 /// ending with a sort whose comparison grows its builder, which panics,
 /// so the run fails (`expectRunFailure = true`, as functional tests say
-/// it), with the message its ` ```panic ` block gives ([`check_case`]).
-pub const PROGRAMS: [&str; 25] = [
+/// it), with the message its ` ```panic ` block gives ([`check_case`]);
+/// `generic-references` generic functions and methods as values, each
+/// specialized to the `@fun` interface its place wants, as hosts'
+/// function values can't be generic.
+pub const PROGRAMS: [&str; 26] = [
     "classes",
     "nullables",
     "generics",
@@ -342,6 +353,7 @@ pub const PROGRAMS: [&str; 25] = [
     "generic-null-checks",
     "core-numbers",
     "callback-changes",
+    "generic-references",
 ];
 
 /// The shared programs that run as tests, as a functional test with
@@ -454,6 +466,10 @@ pub struct Case {
     /// For a run that must end in a panic, the panic's message, as its
     /// ` ```panic ` block gives it ([`check_case`]).
     pub panic: Option<String>,
+    /// The templates of the errors its build may report, as its
+    /// metadata's `allowedErrors = setOf(…)` names them
+    /// ([`temper_funtests::allowed_errors`]); any other error fails it.
+    pub allowed_errors: Vec<String>,
 }
 
 impl Case {
@@ -498,6 +514,7 @@ impl Case {
             tests: None,
             fails: false,
             panic: None,
+            allowed_errors: Vec::new(),
         }
     }
 }
@@ -575,6 +592,7 @@ pub fn functional_cases(backend: &str, tests: &[&str]) -> Vec<Case> {
             tests: (test.runs_as_test()).then(|| test.expected_failures()),
             fails: test.expects_run_failure(),
             panic: test.expected_panic(),
+            allowed_errors: test.allowed_errors(),
         };
         if !case.host_files.is_empty() {
             cases.push(case.clone());
@@ -606,6 +624,7 @@ fn cases_of(backend: &str, programs: &[&str]) -> Vec<Case> {
         let text = fs::read_to_string(&path).unwrap();
         let fails = text.contains("expectRunFailure = true");
         let panic = temper_funtests::expected_panic(&text);
+        let allowed_errors = temper_funtests::allowed_errors(&text);
         let expected = if file.ends_with(".tmpl") {
             (text.lines())
                 .filter_map(|l| l.strip_prefix("// log: "))
@@ -633,6 +652,7 @@ fn cases_of(backend: &str, programs: &[&str]) -> Vec<Case> {
             tests: AS_TESTS.contains(&file).then(Vec::new),
             fails,
             panic,
+            allowed_errors,
         });
     }
     cases
@@ -642,15 +662,15 @@ fn cases_of(backend: &str, programs: &[&str]) -> Vec<Case> {
 /// validated.
 pub fn program(case: &Case) -> Program {
     let key = &case.key;
-    if let [(path, text)] = &case.sources[..] {
-        if path.ends_with(".tmpl") {
-            let program = text::read(text).unwrap_or_else(|e| panic!("{key}: {e}"));
-            let problems = validate(&program, &Profile::full());
-            assert!(problems.is_empty(), "{key}: {problems:#?}");
-            return program;
-        }
+    if let [(path, text)] = &case.sources[..]
+        && path.ends_with(".tmpl")
+    {
+        let program = text::read(text).unwrap_or_else(|e| panic!("{key}: {e}"));
+        let problems = validate(&program, &Profile::full());
+        assert!(problems.is_empty(), "{key}: {problems:#?}");
+        return program;
     }
-    let settled = settle(load(case));
+    let settled = settled(case);
     // Shown only if the test fails: what the frontend loaded and said,
     // for failures on a platform you can't run locally.
     if !settled.library.diagnostics.is_empty() {
@@ -747,15 +767,40 @@ pub fn ill_typed(case: &Case) -> bool {
 /// What a case's Temper sources log on tempest's interpreter, as its
 /// failure, if any, and its output.
 pub fn interpret(case: &Case) -> (Option<String>, Vec<String>) {
-    let library = load(case);
-    let run = interp::run(&settle(library), Some(interp::FUEL));
+    let run = interp::run(&settled(case), Some(interp::FUEL));
     (run.failure, run.output)
+}
+
+/// A case's library, loaded and settled. Panics if its build reports
+/// errors that its `allowedErrors` don't name, as a build of it would
+/// fail, though tempest translates past them.
+fn settled(case: &Case) -> Settled {
+    let settled = settle(load(case));
+    let library = &settled.library;
+    let errors = (library.diagnostics.iter())
+        .filter(|d| d.level == Level::Error)
+        .map(|d| {
+            let (file, _) = library.locate(d.span.start);
+            let path = &library.files[file.0 as usize].path;
+            (
+                template(&d.message),
+                format!("{path}: {}", d.message.text()),
+            )
+        });
+    let unexpected = temper_funtests::unexpected_errors(&case.allowed_errors, errors);
+    assert!(
+        unexpected.is_empty(),
+        "{}: errors its `allowedErrors` don't name, or names it doesn't need:\n{}",
+        case.key,
+        unexpected.join("\n")
+    );
+    settled
 }
 
 /// A case's library, with the modules it imports, and the other
 /// libraries it may import by name.
 fn load(case: &Case) -> Library {
-    use temper_frontend::project::slashed;
+    use temper_os::path::slashed;
     let mut library = Library::new();
     library.libraries = (case.libraries.iter())
         .map(|(name, root)| (name.clone(), slashed(&root.to_string_lossy())))
@@ -919,20 +964,34 @@ pub fn with_stack(test: impl FnOnce() + Send + 'static) {
 }
 
 /// How a backend's work translating a template grows with its parts:
-/// `"${n}x"` repeated 250, 500, and 1,000 times, each library made by
-/// `program` and translated by `translate`, counting the kids lists read
-/// ([`temper_tmpl::kids_read`]) in `translate` alone. Gives the second
-/// doubling's added work over the first's: 2 where the work is linear in
-/// the parts, 4 where it's quadratic, as it was when a pass looked over
-/// each `String.cat`'s whole left side at every level of the chain.
+/// `"${n}x"` repeated 250, 500, and 1,000 times ([`work_growth`]), as it
+/// was quadratic when a pass looked over each `String.cat`'s whole left
+/// side at every level of the chain.
 pub fn template_work_growth(
     program: impl Fn(&Case) -> Program,
     translate: impl Fn(&Program),
 ) -> f64 {
-    let work = |n: usize| {
+    let source = |n: usize| {
         let body = "${n}x".repeat(n);
-        let text = format!("    export let f(n: Int): String {{ \"{body}\" }}\n");
-        let program = program(&Case::inline("joins", "joins.temper.md", text, Vec::new()));
+        format!("    export let f(n: Int): String {{ \"{body}\" }}\n")
+    };
+    work_growth(source, program, translate)
+}
+
+/// How a backend's work translating a library grows with its parts: the
+/// source `source` gives for 250, 500, and 1,000 parts, each library made
+/// by `program` and translated by `translate`, counting the kids lists
+/// read ([`temper_tmpl::kids_read`]) in `translate` alone. Gives the
+/// second doubling's added work over the first's: 2 where the work is
+/// linear in the parts, 4 where it's quadratic.
+pub fn work_growth(
+    source: impl Fn(usize) -> String,
+    program: impl Fn(&Case) -> Program,
+    translate: impl Fn(&Program),
+) -> f64 {
+    let work = |n: usize| {
+        let case = Case::inline("grows", "grows.temper.md", source(n), Vec::new());
+        let program = program(&case);
         let before = temper_tmpl::kids_read();
         translate(&program);
         temper_tmpl::kids_read() - before
@@ -1142,7 +1201,8 @@ impl Goldens {
                 fs::create_dir_all(&self.dir).unwrap();
                 fs::write(&golden, actual).unwrap();
             } else {
-                self.differ.push(format!("{}:\n{actual}", golden.display()));
+                let golden = temper_os::path::slashed_path(&golden);
+                self.differ.push(format!("{golden}:\n{actual}"));
             }
         }
     }

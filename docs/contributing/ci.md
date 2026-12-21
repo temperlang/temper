@@ -15,7 +15,7 @@ weekly, and whenever someone asks (below).
 ### Every push and pull request: Linux x64
 
 [ci.yml](../../.github/workflows/ci.yml) runs on every push to `main`
-and every pull request, on `ubuntu-24.04`, in four parallel jobs, so a
+and every pull request, on `ubuntu-24.04`, in parallel jobs, so a
 run takes about as long as its slowest job. It can also be run by hand
 on any pushed branch (Actions, CI, "Run workflow", or `gh workflow run
 ci.yml --ref <branch>`), as for a branch not yet ready for a pull
@@ -25,8 +25,9 @@ request; with no base to compare with, every job runs.
 | --- | --- |
 | `lint, core` | formatting; clippy, with and without default features; the workflows parse as YAML; the docs' links; Temper's functional tests on the interpreter; the size and speed charts, drawn from the `stats` branch's data, and the tests of the scripts that write its rows and commit them, with stats.yml's permissions; the rules for release tags; then every crate's tests but the backends' and `tempest`'s, and again without default features, `tempest`'s included (temper-syntax's once, as it has no features); and, by that build, `temper fmt --check` on the repository's Temper code and the docs' examples (after the script's self-test) |
 | `cli` | The `tempest` crate's tests with every backend, so every toolchain |
-| `py, js, lua, rust` | those backends' tests, with mypy, pyright, TypeScript, Mocha, LuaLS, Lua 5.4.6 and LuaSocket, and again on LuaJIT and on Lua 5.1.5 with LuaSocket; the Rust runtime's own; and the version's spellings, sorted by each ecosystem's comparator |
-| `java, csharp, cpp` | those backends' tests, with Java 21 and JUnit, .NET 6, and g++ 13, sanitized too, and libcurl; and `strict`: all generated C++ at -O2 by clang++ (g++ 12 and 14, and 14 at -O3, nightly) |
+| `py, js, lua, rust` | those backends' tests, with mypy, pyright, TypeScript, Mocha, LuaLS, Lua 5.4.6 and LuaSocket, and again on LuaJIT and on Lua 5.1.5 with LuaSocket; the Rust runtime's own, and its clippy; and the version's spellings, sorted by each ecosystem's comparator |
+| `java, csharp, cpp` | those backends' tests, with Java 21, JUnit, and NullAway, .NET 6, and g++ 13, sanitized too, and libcurl; and `strict`: all generated C++ at -O2 by clang++ (g++ 12 and 14, and 14 at -O3, nightly) |
+| `lints, Rust 1.100.1` | clippy on a newer Rust, pinned (below): the workspace, with and without default features, generated Rust (the Rust backend's `runs_and_lints`), and the Rust runtime, which it also checks (`cargo check`) on its declared floor, 1.71.1; it checks that 1.100.1 is the default, and checks the runtime in a copy outside the repository, as cargo 1.71.1 can't parse the repository's workspace above it |
 | `release, playground` | `temper`'s release build, the VS Code extension (tested in a real VS Code), the docs' examples, and the docs site; the wasm build, the playground, and its smoke test in headless Chromium |
 
 `cli` and `release, playground` check out the whole history and its
@@ -58,7 +59,10 @@ So notes alone skip the builds; anything outside `notes/`, `docs/`, and
 `README.md`, even another Markdown file, runs everything, as do a new
 branch and a base that can't be fetched. A skipped job counts as passed
 for a required check (a workflow-level `paths-ignore` would leave
-required checks waiting instead).
+required checks waiting instead). A last job, `all`, needs the others
+and fails if any failed or was cancelled, so `main` requires only `all`
+(and DCO), and adding or renaming a job never changes the required
+checks.
 
 Each job caches its build with `Swatinem/rust-cache`, keyed by job (and
 by group's `id`, for the backends, since keys can't have commas), saved
@@ -173,11 +177,13 @@ last step, `temper`'s tests with backends, builds without, as
 | mypy, pyright, TypeScript, Mocha | pinned | pinned | pinned | pinned |
 | Node | 24 | 24 | 24 | 24 |
 | Lua | 5.4.6 and LuaSocket, Ubuntu's | Homebrew's, no LuaSocket | MSYS2's, no LuaSocket | **none** |
+| Lua 5.1's `luac` | Ubuntu's | **skipped** | **skipped** | **none** |
+| LuaRocks | Ubuntu's | Homebrew's | **skipped** | **none** |
 | LuaLS | **skipped** | **skipped** | **skipped** | **none** |
-| Java, JUnit | 21, 5.9.2 | 21, 5.9.2 | 21, 5.9.2 | 21, 5.9.2 |
+| Java, JUnit, NullAway | 21, 5.9.2, 0.14.4 | 21, 5.9.2, 0.14.4 | 21, 5.9.2, 0.14.4 | 21, 5.9.2, 0.14.4 |
 | .NET | 6 | 6 | 6 | 6 |
 | C++ | g++ 13, sanitized, and `strict` by g++ 12 and 14 and clang++ | Apple's clang, through CMake | MSVC, through CMake (Ninja) | MSVC, through CMake (Ninja) |
-| Rust | 1.85.0 | 1.85.0 | 1.85.0 | 1.85.0 |
+| Rust | 1.100.0 | 1.100.0 | 1.100.0 | 1.100.0 |
 
 What's left out, and why:
 
@@ -194,13 +200,20 @@ What's left out, and why:
   `tempest`'s).
 - **LuaSocket off Linux:** std `net`'s requests on Lua fail as Kotlin's
   suite expects of a Lua without a client, as the tests note.
+- **Lua 5.1's `luac` off Linux,** for `parses_on_lua51`: Homebrew no
+  longer has Lua 5.1, so the macOS and Windows jobs let it be missing
+  (`allow-missing` in the matrix), and the Windows job LuaRocks too,
+  for `rockspecs_install`.
 - **The C++ backend's own runs on macOS and Windows** (`runs`,
-  `strict`, `co_await_interop`, and `net_client_from_host`, skipped by
-  name): they build with g++'s options and sanitizers. C++ is tested
-  there through CMake, as users build it, by `temper`'s tests
+  `strict`, `co_await_interop`, `net_client_from_host`,
+  `statics_private`, `list_builder_self`,
+  `nullable_value_of_temporary`, and `host_walks`, skipped by name): they
+  build with g++'s options, sanitizers, or libstdc++'s debug mode. C++
+  is tested there through CMake, as users build it, by `temper`'s tests
   (`temper test -b cpp` and CMake's build of `temper build`'s
   output); the C++ backend's goldens and other tests still run.
-- **LuaJIT** and **Lua 5.1** run on Linux x64 only, in `ci.yml`.
+- **LuaJIT** and **Lua 5.1** run generated code on Linux x64 only, in
+  `ci.yml`.
 
 `TEMPER_ALLOW_MISSING` takes comma-separated words, each matched in a
 missing tool's message; the test still says what it skipped.
@@ -271,8 +284,11 @@ the GitHub release, a pre-release for an alpha, beta, or rc tag
 
 - **Actions,** GitHub's own and third parties', by full commit SHA with
   the version in a comment (`uses: actions/checkout@<sha> # v4.4.0`).
-  `dtolnay/rust-toolchain` is pinned to the commit of its `1.85.0`
-  branch, which names the toolchain; it has no version tags.
+  `dtolnay/rust-toolchain` has no version tags: it's pinned to the
+  commit of a version's branch, which installs that version and
+  ignores `toolchain:` (`1.100.0`; `1.100.1` and `1.71.1` for the newer
+  lints), or, for a version with no branch, of `master`, which installs
+  the `toolchain:` given.
 - **Tokens:** every workflow's token is read-only (`permissions:
   contents: read`) except where a job needs more: the `release` and
   `nightly` job in [binaries.yml](../../.github/workflows/binaries.yml)
@@ -310,9 +326,9 @@ the GitHub release, a pre-release for an alpha, beta, or rc tag
   `packaging` 25.0 and node-semver 7.7.2, by exact version, into the
   job's temp directory; LuaRocks' sources at v3.11.1's commit; Maven
   and the .NET SDK as the image has them.
-- **Packing a release** (release.yml's `packages`): Rust 1.99.0 (its
-  `dtolnay/rust-toolchain` branch's SHA), as only cargo 1.90 and later
-  packs temper-std beside an unpublished temper-core; hatchling 1.27.0,
+- **Packing a release** (release.yml's `packages`): the workspace's Rust,
+  1.100.0, as only cargo 1.90 and later packs temper-std beside an
+  unpublished temper-core; hatchling 1.27.0,
   which builds the wheels and sdists (`PY_BUILD_CONSTRAINTS` in
   release.py); LuaRocks, zip, and unzip from Ubuntu's archive; Java 21,
   .NET 6, and Node 24, as the tests', and Java 8, the Maven toolchain
@@ -338,8 +354,9 @@ the image has, updates from Ubuntu's own sources only, and retries each
 download three times with a 30-second timeout, so a dead mirror fails
 in minutes; Playwright's Chromium is installed without `--with-deps`
 (which runs apt), as the image has Chrome's libraries; VS Code is cached
-(`actions/cache`, keyed on its version); JUnit's jars, the only things
-CI fetches from Maven Central, are cached in Maven's local repository
+(`actions/cache`, keyed on its version); JUnit's and NullAway's jars,
+the only things CI fetches from Maven Central, are cached in Maven's
+local repository
 by the [java action](../../.github/actions/java/action.yml), which on
 a miss tries each fetch three times; and
 [test/run.ts](../../editors/vscode/test/run.ts) tries a failed download
@@ -382,9 +399,12 @@ on a small copy of it (`split_shape`, beside Java's `java-split`), each
 backend's limits set low, against goldens; set `TEMPER_HUGE=1`
 locally to run the huge program too.
 
-## Real libraries' Python types, nightly
+## Real libraries' Java and Python types, nightly
 
-Each nightly `libraries` job that tests a library on `py` then
+Each nightly `libraries` job runs `temper test -b java` with
+`TEMPER_JAVA_NULL_CHECKS=1`, so NullAway's findings in a library's
+generated Java fail it ([Java nullness](README.md#java-nullness)). Each
+`libraries` job that tests a library on `py` then
 type-checks the library's generated packages, tests aside, with mypy
 and pyright, strict and at their pins, as the Python backend's tests
 check theirs ([check_library_py.py](../../.github/ci-tools/check_library_py.py),
@@ -415,9 +435,28 @@ baseline says.
   `platforms-quick` in nightly.yml, once GitHub offers the newer image;
   its cache starts afresh.
 - **VS Code:** `VSCODE_VERSION` in build.py; CI's cache key follows it.
-- **The Rust toolchain:** take the SHA of the new version's branch
-  (`git ls-remote https://github.com/dtolnay/rust-toolchain
-  refs/heads/<version>`), and update the workspace's `rust-version`.
+- **Rust,** three versions, each moved on its own, by the SHA of the
+  version's `dtolnay/rust-toolchain` branch (`git ls-remote
+  https://github.com/dtolnay/rust-toolchain refs/heads/<version>`;
+  `<major>.<minor>` branches install `.0`), or `master`'s with
+  `toolchain:` where there's none:
+  - the compiler's MSRV, 1.100.0, the workspace's `rust-version`, which
+    every job builds and tests with: bump the SHA everywhere and the
+    `rust-version` together;
+  - the lint toolchain, 1.100.1, `newer-lints`' clippy: pinned, never
+    `stable`, so a new release's lints arrive in a change of their own.
+    Bump every `1.100.1` in ci.yml (the job's name, its
+    `toolchain:`, the check that it's the default, and the comments) and
+    in the docs, then fix what the new clippy finds in the workspace,
+    generated Rust (or, where a test does it on purpose, allow it in the
+    backend's tests' `ALLOWED_LINTS`), and the runtime, which must stay
+    clean on both versions;
+  - generated Rust's floor, 1.71.1, the `rust-version` that generated
+    crates (`rust_version` in crates/temper-be-rust/src/lib.rs) and the
+    runtime (its `Cargo.toml`) declare. `newer-lints` checks the runtime
+    on it; generated code isn't built with it, so it mustn't use what's
+    newer (clippy's `incompatible_msrv` catches newer std APIs); raising
+    it changes what users need.
 - **uv:** `version:` and `checksum:` in each workflow and in
   [the toolchains action](../../.github/actions/toolchains/action.yml);
   the checksum for `x86_64-unknown-linux-gnu-<version>` is in setup-uv's
@@ -430,6 +469,10 @@ baseline says.
   [install.py](../../.github/ci-tools/install.py); each hash is
   `sha256sum` of that platform's asset from LuaLS's release, as
   `lua-language-server-<version>-linux-x64.tar.gz`.
+- **Error Prone, NullAway:** `NULLAWAY_JARS` in
+  `crates/temper-be-java/src/tools.rs` (with the dataflow jar's version
+  that Error Prone's pom names), and the artifacts in
+  [the java action](../../.github/actions/java/action.yml).
 
 A checker bump comes with any goldens or backend fixes it needs, after
 the nightly job for it has passed.

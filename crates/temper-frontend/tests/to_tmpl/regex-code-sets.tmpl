@@ -1,67 +1,67 @@
 tmpl 1 model 1 library `code-sets` 0.0.0
 
-uses std#1 0.0.0-alpha.0.0 {
-  module regex#2 {
-    class Regex#3 {
-      method find#15(text: String, begin?: StringIndex#13?): Match#11 throws Bubble;
+uses std 0.0.0-alpha.0.0 {
+  module regex {
+    class Regex {
+      method find(text: String, begin?: StringIndex?): Match throws Bubble;
     }
-    class Group#9 {
-      let value#10: String;
+    class Group {
+      let value: String;
     }
-    class Match#11 {
-      let full#12: Group#9;
+    class Match {
+      let full: Group;
     }
-    interface RegexNode#16 {
-      method compiled#17(): Regex#3;
+    interface RegexNode {
+      method compiled(): Regex;
     }
-    class Repeat#18 extends RegexNode#16 {
-      let item#19: RegexNode#16;
-      let min#20: Int32;
-      let max#21: Int32?;
-      let reluctant#22: Boolean;
-      constructor constructor#23(item: RegexNode#16, min: Int32, max: Int32?, reluctant?: Boolean?): Repeat#18;
+    class Repeat extends RegexNode {
+      let item: RegexNode;
+      let min: Int32;
+      let max: Int32?;
+      let reluctant: Boolean;
+      constructor constructor(item: RegexNode, min: Int32, max: Int32?, reluctant?: Boolean?): Repeat;
     }
-    class CodeSet#24 extends RegexNode#16 {
-      let items#30: List#25<CodePart#29>;
-      let negated#31: Boolean;
-      constructor constructor#32(items: List#25<CodePart#29>, negated?: Boolean?): CodeSet#24;
+    class CodeSet extends RegexNode {
+      let items: List<CodePart>;
+      let negated: Boolean;
+      constructor constructor~2(items: List<CodePart>, negated?: Boolean?): CodeSet;
     }
-    interface CodePart#29 extends RegexNode#16 {}
-    interface SpecialSet#33 extends CodePart#29, Special#34 {}
-    interface Special#34 extends RegexNode#16 {}
-    let Digit#35: SpecialSet#33;
-    let Word#36: SpecialSet#33;
-    fn oneOrMore#37(item: RegexNode#16, reluctant?: Boolean?): Repeat#18;
-    class CodeRange#38 extends CodePart#29 {
-      let min#39: Int32;
-      let max#40: Int32;
-      constructor constructor#41(min: Int32, max: Int32): CodeRange#38;
+    interface CodePart extends RegexNode {}
+    interface SpecialSet extends CodePart, Special {}
+    interface Special extends RegexNode {}
+    let Digit: SpecialSet;
+    let Word: SpecialSet;
+    fn oneOrMore(item: RegexNode, reluctant?: Boolean?): Repeat;
+    class CodeRange extends CodePart {
+      let min~2: Int32;
+      let max~2: Int32;
+      constructor constructor~3(min: Int32, max: Int32): CodeRange;
     }
   }
 }
 
-uses `temper-core`#5 0.0.0-alpha.0.0 {
-  interface Console#6 {
-    connected method log#7(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class StringIndex#13 extends StringIndexOption#14 {}
-  interface StringIndexOption#14 {}
-  class List#25<T#26> extends Listed#27<T#26> {}
-  interface Listed#27<T#28> {}
-  connected fn getConsole#42(name?: String): Console#6;
+  class StringIndex extends StringIndexOption {}
+  interface StringIndexOption {}
+  class List<T> extends Listed<T> {}
+  interface Listed<T~2> {}
+  connected fn getConsole(name?: String): Console;
 }
 
-module `code-sets`#0 {
-  let ~console#8: Console#6;
+module `code-sets` {
+  let ~console: Console;
 
-  let notHigh#4: Regex#3;
+  let notHigh: Regex;
 
   init {
-    init ~console#8 = getConsole#42(omitted);
-    ~console#8.log#7(%String.cat("digits: ", ((upcast(new constructor#23((upcast(new constructor#32((list((upcast(Digit#35)): CodePart#29)): List#25<CodePart#29>, (asNullable(false)): Boolean?))): RegexNode#16, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode#16).compiled#17().find#15("x09y", omitted)^.full#12.value#10));
-    ~console#8.log#7(%String.cat("word: ", ((upcast(new constructor#23((upcast(new constructor#32((list((upcast(Word#36)): CodePart#29)): List#25<CodePart#29>, (asNullable(false)): Boolean?))): RegexNode#16, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode#16).compiled#17().find#15("-azAZ09_-", omitted)^.full#12.value#10));
-    ~console#8.log#7(%String.cat("not word: ", ((upcast(new constructor#23((upcast(new constructor#32((list((upcast(Word#36)): CodePart#29)): List#25<CodePart#29>, (asNullable(true)): Boolean?))): RegexNode#16, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode#16).compiled#17().find#15("a-9z", omitted)^.full#12.value#10));
-    init notHigh#4 = ((upcast(oneOrMore#37((upcast(new constructor#32((list((upcast(new constructor#41(127, 1114111))): CodePart#29)): List#25<CodePart#29>, (asNullable(true)): Boolean?))): RegexNode#16, omitted))): RegexNode#16).compiled#17();
-    ~console#8.log#7(%String.cat("not high: ", notHigh#4.find#15("é-a🌍", omitted)^.full#12.value#10));
+    init ~console = getConsole(omitted);
+    ~console.log(%String.cat("digits: ", ((upcast(new constructor((upcast(new constructor~2((list((upcast(Digit)): CodePart)): List<CodePart>, (asNullable(false)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).compiled().find("x09y", omitted)^.full.value));
+    ~console.log(%String.cat("word: ", ((upcast(new constructor((upcast(new constructor~2((list((upcast(Word)): CodePart)): List<CodePart>, (asNullable(false)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).compiled().find("-azAZ09_-", omitted)^.full.value));
+    ~console.log(%String.cat("not word: ", ((upcast(new constructor((upcast(new constructor~2((list((upcast(Word)): CodePart)): List<CodePart>, (asNullable(true)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).compiled().find("a-9z", omitted)^.full.value));
+    init notHigh = ((upcast(oneOrMore((upcast(new constructor~2((list((upcast(new constructor~3(127, 1114111))): CodePart)): List<CodePart>, (asNullable(true)): Boolean?))): RegexNode, omitted))): RegexNode).compiled();
+    ~console.log(%String.cat("not high: ", notHigh.find("é-a🌍", omitted)^.full.value));
   }
 }

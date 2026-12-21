@@ -22,7 +22,7 @@ use super::{OUTPUT, built_in, input_text, json_string};
 use std::cell::RefCell;
 use std::fmt::Write;
 use std::rc::Rc;
-use temper_analysis::{Analysis, DeclKind, Position, byte_offset};
+use temper_analysis::{Analysis, Position, byte_offset};
 use temper_frontend::interp::OUTPUT_LIMIT;
 use temper_frontend::repl::{
     Chunker, OUT_OF_STEPS, ReplEvent, ReplOptions, ReplSession, Separator,
@@ -187,15 +187,7 @@ pub fn query(kind: u32, text: &str, at: usize) -> String {
                     )
                 }
                 HOVER => match analysis.pending_hover(scope, text, offset) {
-                    Some(h) => format!(
-                        "{{\"from\":{},\"to\":{},\"name\":{},\"kind\":{},\"type\":{},\"doc\":{}}}",
-                        utf16(h.span.start as usize),
-                        utf16(h.span.end as usize),
-                        opt(h.name.as_deref()),
-                        opt(h.kind.map(DeclKind::label)),
-                        opt(h.ty.as_deref()),
-                        opt(h.doc.as_deref()),
-                    ),
+                    Some(h) => h.json(utf16(h.span.start as usize), utf16(h.span.end as usize)),
                     None => "null".into(),
                 },
                 SIGNATURE => match analysis.pending_signature(scope, text, offset) {
@@ -644,6 +636,10 @@ mod tests {
             out.push(ask(COMPLETIONS, "console.", 8));
             out.push(ask(HOVER, "let s: String = \"\"", 8));
             out.push(ask(COMPLETIONS, "let f(count: Int): Int {\n  cou", 30));
+            input("@fun interface IntOp(x: Int): Int;", None);
+            input("let inc: IntOp = fn (x: Int): Int { x + 1 }", None);
+            out.push(ask(HOVER, "let f: IntOp", 8));
+            out.push(ask(HOVER, "inc(1)", 1));
             out
         });
         assert_eq!(out[0], "null");
@@ -669,7 +665,7 @@ mod tests {
         assert_eq!(
             out[5],
             "{\"from\":4,\"to\":9,\"name\":\"twice\",\"kind\":\"function\",\
-             \"type\":\"twice(n: Int32): Int32\",\"doc\":\"Doubles.\"}"
+             \"type\":\"twice(n: Int32): Int32\",\"doc\":\"Doubles.\",\"shape\":null}"
         );
         assert!(
             out[6].starts_with("{\"from\":4,\"to\":9,\"name\":\"width\""),
@@ -705,6 +701,18 @@ mod tests {
                 .starts_with("{\"from\":27,\"items\":[{\"name\":\"count\",\"kind\":\"parameter\""),
             "{}",
             out[14]
+        );
+        // A `@fun` interface's, and a value of one's, show its shape.
+        assert_eq!(
+            out[15],
+            "{\"from\":7,\"to\":12,\"name\":\"IntOp\",\"kind\":\"interface\",\
+             \"type\":\"IntOp\",\"doc\":null,\"shape\":\"IntOp = fn (x: Int32): Int32\"}"
+        );
+        // A value of one is a `let`, not a function.
+        assert_eq!(
+            out[16],
+            "{\"from\":0,\"to\":3,\"name\":\"inc\",\"kind\":\"let\",\
+             \"type\":\"IntOp\",\"doc\":null,\"shape\":\"IntOp = fn (x: Int32): Int32\"}"
         );
     }
 

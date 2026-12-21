@@ -1,5 +1,5 @@
 # Edge cases of our own for the grammar step: input, then the tree in the
-# form of print::write_ast. compat/check_ast.py checks these against Kotlin.
+# form of print::write_ast.
 === numbers
 0; 1_000; 0x7fffffff; 0xFFFFFFFF; 2147483648; 0x1_0000_0000; 99999999999999999999; 1i64; 9223372036854775808i64; 0xffffffffffffffffi64; 1.5; 1e3; 2f64; 0b1f64; 010; 00; 1.5f; 1e; 0x; 1i32;
 --- ast
@@ -25,13 +25,13 @@
   (Error)
   1
   #void)
-warn 34..44: Int32 value, 2147483648, out of representable bounds; add i64 at the end for an Int64
-warn 46..59: Int32 value, 4294967296, out of representable bounds; add i64 at the end for an Int64
-warn 61..81: Int32 value, 99999999999999999999, out of representable bounds
-warn 89..111: Int64 value, 9223372036854775808, out of representable bounds
-error 160..163: Malformed number
-error 175..177: Expected a TopLevel here
-error 179..181: Malformed number
+warn `2147483648`: Int32 value, 2147483648, out of representable bounds; add i64 at the end for an Int64
+warn `0x1_0000_0000`: Int32 value, 4294967296, out of representable bounds; add i64 at the end for an Int64
+warn `99999999999999999999`: Int32 value, 99999999999999999999, out of representable bounds
+warn `9223372036854775808i64`: Int64 value, 9223372036854775808, out of representable bounds
+error `010`: Malformed number
+error `1e`: Expected a TopLevel here
+error `0x`: Malformed number
 
 === strings and escapes
 "a\nb"; "\u{41,42}"; "\x41\u0042"; "\q"; "\u{110000}"; 'c'; ""; "a${b}c";
@@ -46,6 +46,8 @@ error 179..181: Malformed number
   ""
   (Call #stringExpr #null #false "a" b "c")
   #void)
+error `"\\q"`: Unrecognized escape `\q`; `\\` is a backslash
+error `110000`: Malformed escape `\u{110000}`
 
 === tagged strings and unicode runs
 f"a${ b }\u{41, ${c}}d"; raw"x\n"; "\u{}"; "\u{41,}";
@@ -70,7 +72,7 @@ f"a${ b }\u{41, ${c}}d"; raw"x\n"; "\u{}"; "\u{41,}";
   (Call #stringExpr #null #false)
   (Error)
   #void)
-error 43..52: Expected a Expression here
+error `"\\u{41,}"`: Expected a Expression here
 
 === regex literals
 let r = /a+b/; let s = /x/gi; f(/y/);
@@ -223,6 +225,23 @@ for (;;) {}
   (Call for (Call %of (Decl ^x) xs) (Fun (Block)))
   (Call for (Fun (Block))))
 
+=== two semicolons side by side
+a;; b;
+for (var i = 0;; ++i) {}
+for (;;) {}
+--- ast
+(Block
+  a
+  b
+  (Call
+    for
+    \__flowInit
+    (Call @ var (Decl ^i \init 0))
+    \incr
+    (Call #desugarOperation ++ i)
+    (Fun (Block)))
+  (Call for (Fun (Block))))
+
 === block lambdas
 f { (x: Int): Int => x + 1 }
 g { (x) extends H => x }
@@ -286,8 +305,8 @@ do { a: b }
   (Decl ^q \init (Call new #void \a 1 (Error) D))
   (Decl ^e \init (Call new #void))
   (Call do (Fun (Block (Call : a b)))))
-error 19..24: In {...} object syntax, any `class` property must appear first
-error 75..80: In {...} object syntax, any `class` property must appear first
+error `class`#1: In {...} object syntax, any `class` property must appear first
+error `class`#3: In {...} object syntax, any `class` property must appear first
 
 === labels and jumps
 outer: for (;;) { inner: do { break outer; continue; } }
@@ -348,7 +367,7 @@ builtins.console; builtins.nym`+`; this.x; super.y; this;
   (Call %. (Error) \y)
   (Call #this)
   #void)
-error 43..48: Expected a Word (not "super") here
+error `super`: Expected a Word (not "super") here
 
 === types
 let f(x: List<Int>?, y: Map<String, T> | Null): R throws Bubble | E {}
@@ -468,8 +487,8 @@ x;;; { a: 1 } ;;; extra
 --- ast
 x
 metadata (Error)
-error 14..17: Extraneous module content
-error 5..13: Expected a Json here
+error `;;;`#2: Extraneous module content
+error `{ a: 1 }`: Expected a Json here
 
 === garbage
 f(,); (a, b); [a; b]; let = 1; x += (y * ) + 3; @; let @ x;
@@ -482,23 +501,25 @@ f(,); (a, b); [a; b]; let = 1; x += (y * ) + 3; @; let @ x;
   (Call #desugarOperation += x (Call #desugarOperation + (Error) 3))
   (Error)
   let
+  (Error)
   (Call #desugarOperation @ x)
   #void)
-error 7..11: `(...,...)` syntax is reserved for tuples.  Use `do {...}` to group statements
-error 37..40: Expected a Expression here
-error 48..49: Expected a TopLevel here
+error `a, b`: `(...,...)` syntax is reserved for tuples.  Use `do {...}` to group statements
+error `y *`: Expected a Expression here
+error `@`#1: Expected a TopLevel here
+error `@`#2: Expected `;` between statements
 
 === tuple syntax is reserved
 (a, b)
 --- ast
 (Error)
-error 1..5: `(...,...)` syntax is reserved for tuples.  Use `do {...}` to group statements
+error `a, b`: `(...,...)` syntax is reserved for tuples.  Use `do {...}` to group statements
 
 === class property must come first
 { a: 1, class: C }
 --- ast
 (Call new #void \a 1 (Error) C)
-error 8..13: In {...} object syntax, any `class` property must appear first
+error `class`: In {...} object syntax, any `class` property must appear first
 
 === empty
 --- ast
@@ -519,51 +540,420 @@ error 8..13: In {...} object syntax, any `class` property must appear first
 let part = cents  100; part;
 --- ast
 (Block (Decl ^part \init (Block (Error) cents)) part #void)
-error 18..21: Expected an operator or `;` before `100`
+error `100`: Expected an operator or `;` before `100`
 
 === missing operator between words
 let c = a b c;
 --- ast
 (Block (Decl ^c \init (Block (Error) a)) #void)
-error 10..13: Expected an operator or `;` before `b`
+error `b c`: Expected an operator or `;` before `b`
 
 === missing operator between calls
 let c = f() g();
 --- ast
 (Block (Decl ^c \init (Block (Error) (Call f))) #void)
-error 12..15: Expected an operator or `;` before `g`
+error `g()`: Expected an operator or `;` before `g`
 
 === missing operator in an assignment
 x = a 1;
 --- ast
 (Block (Call #desugarOperation = x (Block (Error) a)) #void)
-error 6..7: Expected an operator or `;` before `1`
+error `1`: Expected an operator or `;` before `1`
 
 === missing operator in arguments
 f(x, a 1, g() h(), y);
 --- ast
 (Block (Call f x (Block (Error) a) (Block (Error) (Call g)) y) #void)
-error 7..8: Expected an operator or `,` before `1`
-error 14..17: Expected an operator or `,` before `h`
+error `1`: Expected an operator or `,` before `1`
+error `h()`: Expected an operator or `,` before `h`
 
 === missing operator after return
 let f() { return a 1; }
 --- ast
 (Call let \word ^f (Fun (Block (Call return (Block (Error) a)) #void)))
-error 19..20: Expected an operator or `;` before `1`
+error `1`: Expected an operator or `;` before `1`
 
 === missing operator in a condition
 if (a b) { c }
 --- ast
 (Call if (Block (Error) a) (Fun (Block c)))
-error 6..7: Expected an operator or `,` before `b`
+error `b`: Expected an operator or `,` before `b`
 
 === missing operator: not recovered after `a<b, c>` or in a let's name
 or(a< 2, a > 0); f(let x y);
 --- ast
 (Block (Error) (Call f (Error)) #void)
-error 0..15: Expected a TopLevel here
-error 19..26: Expected a Argument here
+error `or(a< 2, a > 0)`: Expected a TopLevel here
+error `let x y`: Expected a Argument here
+
+=== missing semicolon between calls on two lines
+f()
+g()
+--- ast
+(Block (Call f) (Error) (Call g))
+error `g`: Expected `;` between statements
+
+=== missing semicolon between calls on one line
+f() g();
+--- ast
+(Block (Call f) (Error) (Call g) #void)
+error `g`: Expected `;` between statements
+
+=== missing semicolon before let, var, if, and for
+a()
+let x = 1;
+b()
+var y = 2;
+c()
+if (y) {}
+d()
+for (;;) {}
+--- ast
+(Block
+  (Call a)
+  (Error)
+  (Decl ^x \init 1)
+  (Call b)
+  (Error)
+  (Call @ var (Decl ^y \init 2))
+  (Call c)
+  (Error)
+  (Call if y (Fun (Block)))
+  (Call d)
+  (Error)
+  (Call for (Fun (Block))))
+error `let`: Expected `;` between statements
+error `var`: Expected `;` between statements
+error `if`: Expected `;` between statements
+error `for`: Expected `;` between statements
+
+=== missing semicolon after a for or while with no body
+for (;;)
+f();
+while (c)
+g();
+--- ast
+(Block (Call for) (Error) (Call f) (Call while c) (Error) (Call g) #void)
+error `f`: Expected `;` between statements
+error `g`: Expected `;` between statements
+
+=== missing semicolon inside a block and a block lambda
+let h() { a()
+  b() }
+f { x => a()
+  b() }
+--- ast
+(Block
+  (Call let \word ^h (Fun (Block (Call a) (Error) (Call b))))
+  (Call f (Fun (Block \_complexArg_ x) (Block (Call a) (Error) (Call b)))))
+error `b`#1: Expected `;` between statements
+error `b`#2: Expected `;` between statements
+
+=== no semicolon needed after a block's close
+if (c) { f() }
+g();
+class C {}
+let x = 1;
+--- ast
+(Block
+  (Call if c (Fun (Block (Call f))))
+  (Call g)
+  (Call class \word ^C (Fun (Block)))
+  (Decl ^x \init 1)
+  #void)
+
+=== missing semicolon reported once, and what follows parses
+f()
+g();
+let x = 1;
+x;
+--- ast
+(Block (Call f) (Error) (Call g) (Decl ^x \init 1) x #void)
+error `g`: Expected `;` between statements
+
+=== missing semicolon across code blocks (markdown)
+Prose.
+
+    f()
+
+More prose.
+
+    g();
+
+    if (c) { h() }
+
+The block's close ends that one.
+
+    k();
+
+--- ast
+(Block
+  (Call #REM "Prose." #true #true)
+  (Call f)
+  (Error)
+  (Call #REM "More prose." #true #true)
+  (Call g)
+  (Call if c (Fun (Block (Call h))))
+  (Call #REM "The block's close ends that one." #true #true)
+  (Call k)
+  #void)
+error `g`: Expected `;` between statements
+
+=== no error where the next line continues the expression
+f()
+(g)();
+f()
+-b;
+--- ast
+(Block (Call (Call (Call f) g)) (Call #desugarOperation - (Call f) b) #void)
+
+=== no semicolon needed after a block's close in a quote
+let attribute(c: Boolean, x: String): String {
+  q"""
+    ~a='
+    : if (c) { return "none"; }
+    ~${x}'
+}
+--- ast
+(Call
+  let
+  \word
+  ^attribute
+  (Block \_complexArg_ c \type Boolean)
+  (Block \_complexArg_ x \type String)
+  \outType
+  String
+  (Fun
+    (Block
+      (Call
+        #stringExpr
+        q
+        #true
+        \funString
+        (Fun
+          \funString
+          #void
+          (Block
+            \safeStringPart
+            "a='"
+            (Call if c (Fun (Block (Call return "none") #void)))
+            \interpolate
+            x
+            \safeStringPart
+            "'"
+            #void))))))
+
+=== no semicolon needed after a block's close in a quote, where none is inserted (markdown)
+The token adapter inserts no `;` after the `}` of `if (c)`, before a hole,
+and none is needed.
+
+    let counted(n: Int, x: String): String {
+      q"""
+        : var i = 0;
+        : while (i < n) {
+        : i += 1;
+        : if (i == 2) { continue; }
+        ~'${x}'
+        : if (i == 4) { break; }
+        ~${x},
+        : }
+    }
+    console.log(counted(5, "e"));
+    // A `return` inside quotes leaves the string; the other path folds.
+    let attribute(c: Boolean, x: String): String {
+      q"""
+        ~a='
+        : if (c) { return "none"; }
+        ~${x}'
+    }
+
+--- ast
+(Block
+  (Call
+    #REM
+    "The token adapter inserts no `;` after the `}` of `if (c)`, before a hole,\nand none is needed."
+    #true
+    #true)
+  (Call
+    let
+    \word
+    ^counted
+    (Block \_complexArg_ n \type Int)
+    (Block \_complexArg_ x \type String)
+    \outType
+    String
+    (Fun
+      (Block
+        (Call
+          #stringExpr
+          q
+          #true
+          \funString
+          (Fun
+            \funString
+            #void
+            (Block
+              (Call @ var (Decl ^i \init 0))
+              (Call
+                while
+                (Call #desugarOperation < i n)
+                (Fun
+                  (Block
+                    (Call #desugarOperation += i 1)
+                    (Call
+                      if
+                      (Call #desugarOperation == i 2)
+                      (Fun (Block (Call continue) #void)))
+                    \safeStringPart
+                    "'"
+                    \interpolate
+                    x
+                    \safeStringPart
+                    "'"
+                    (Call
+                      if
+                      (Call #desugarOperation == i 4)
+                      (Fun (Block (Call break) #void)))
+                    \interpolate
+                    x
+                    \safeStringPart
+                    ","
+                    #void)))
+              #void))))))
+  (Call (Call %. console \log) (Call counted 5 "e"))
+  (Call
+    #REM
+    "A `return` inside quotes leaves the string; the other path folds."
+    #null
+    #false)
+  (Call
+    let
+    \word
+    ^attribute
+    (Block \_complexArg_ c \type Boolean)
+    (Block \_complexArg_ x \type String)
+    \outType
+    String
+    (Fun
+      (Block
+        (Call
+          #stringExpr
+          q
+          #true
+          \funString
+          (Fun
+            \funString
+            #void
+            (Block
+              \safeStringPart
+              "a='"
+              (Call if c (Fun (Block (Call return "none") #void)))
+              \interpolate
+              x
+              \safeStringPart
+              "'"
+              #void)))))))
+
+=== no missing semicolon after a close bracket that recovery inserted
+[1,
+2
+--- ast
+(Block (Call #list 1) 2)
+error before `\n2`: Expected `]` to close the `[` on line 1
+
+=== missing semicolon after a statement that ends in a string
+"abc"
+f();
+"doc"
+let x = 1;
+f { x => "a"
+  g() }
+--- ast
+(Block
+  "abc"
+  (Error)
+  (Call f)
+  "doc"
+  (Error)
+  (Decl ^x \init 1)
+  (Call f (Fun (Block \_complexArg_ x) (Block "a" (Error) (Call g)))))
+error `f`#1: Expected `;` between statements
+error `let`: Expected `;` between statements
+error `g`: Expected `;` between statements
+
+=== missing semicolon between three statements
+f()
+g()
+h()
+--- ast
+(Block (Call f) (Error) (Call g) (Error) (Call h))
+error `g`: Expected `;` between statements
+error `h`: Expected `;` between statements
+
+=== missing semicolon with a comment between
+f() /* ; */
+g()
+--- ast
+(Block (Call f) (Error) (Call #REM ";" #null #false) (Call g))
+error `g`: Expected `;` between statements
+
+=== no semicolon needed after an object literal's close
+let o = { a: 1 }
+f();
+--- ast
+(Block (Decl ^o \init (Call new #void \a 1)) (Call f) #void)
+
+=== for headers with empty parts
+for (var i = 0;;) {}
+for (;; ++i) {}
+for (; c;) {}
+--- ast
+(Block
+  (Call for \__flowInit (Call @ var (Decl ^i \init 0)) (Fun (Block)))
+  (Call for \incr (Call #desugarOperation ++ i) (Fun (Block)))
+  (Call for \cond c (Fun (Block))))
+
+=== missing semicolon across fenced code blocks (markdown)
+Prose.
+
+```temper
+f()
+```
+
+More prose.
+
+```temper
+g();
+```
+
+--- ast
+(Block
+  (Call #REM "Prose." #true #true)
+  (Call f)
+  (Error)
+  (Call #REM "More prose." #true #true)
+  (Call g)
+  #void)
+error `g`: Expected `;` between statements
+
+=== missing semicolon across list item code blocks (markdown)
+- An item:
+
+      f()
+
+- Another:
+
+      g();
+
+--- ast
+(Block
+  (Call #REM "An item:" #true #true)
+  (Call f)
+  (Error)
+  (Call #REM "Another:" #true #true)
+  (Call g)
+  #void)
+error `g`: Expected `;` between statements
 
 === qualified new: the dots name the type
 new a.b(c); new ns.Box<Int>().m(); new ns.C(1) { x => x }; new (a.b)(c);
@@ -579,7 +969,7 @@ new a.b(c); new ns.Box<Int>().m(); new ns.C(1) { x => x }; new (a.b)(c);
 x = new { k: v };
 --- ast
 (Block (Call #desugarOperation = x (Error)) #void)
-error 4..16: `new` takes a class then arguments, as `new C(x)`
+error `new { k: v }`: `new` takes a class then arguments, as `new C(x)`
 
 === new with a trailing block
 new C(1) { x => x };
@@ -590,8 +980,8 @@ new C(1) { x => x };
 let c = new C; let d = new ns.C;
 --- ast
 (Block (Decl ^c \init (Error)) (Decl ^d \init (Error)) #void)
-error 8..13: `new` takes a class then arguments, as `new C(x)`
-error 23..31: `new` takes a class then arguments, as `new C(x)`
+error `new C`: `new` takes a class then arguments, as `new C(x)`
+error `new ns.C`: `new` takes a class then arguments, as `new C(x)`
 
 === a quoted name after spaces is the compact one
 let nym `a b` = nym	`c`; nym`a b` + nym `c`.nym `d`;
@@ -599,4 +989,60 @@ let nym `a b` = nym	`c`; nym`a b` + nym `c`.nym `d`;
 (Block
   (Decl ^"a b" \init c)
   (Call #desugarOperation + "a b" (Call %. c \d))
+  #void)
+
+=== a `<` left open in unclosed brackets gets its `>` there, one error at the `<`, as when they're closed
+f(a<b, c
+--- ast
+(Call f (Call #<> a b c))
+error `<`: `<` isn't closed: add `>`, or write `a < b` with spaces for less-than
+error at end: Expected `)` to close the `(` on line 1
+
+=== a `<` left open in an unclosed list gets its `>` there too
+[a<b, c
+--- ast
+(Call #list (Call #<> a b c))
+error `<`: `<` isn't closed: add `>`, or write `a < b` with spaces for less-than
+error at end: Expected `]` to close the `[` on line 1
+
+=== a `<` and `(` left open in a block: two errors, and the next line its own statement
+if (x) {
+  f(a<b, c
+}
+g(d);
+--- ast
+(Block (Call if x (Fun (Block (Call f (Call #<> a b c))))) (Call g d) #void)
+error `<`: `<` isn't closed: add `>`, or write `a < b` with spaces for less-than
+error before `\n}`: Expected `)` to close the `(` on line 2
+
+=== an open `</` is closed too, its error at the `</`, with no less-than to suggest
+f(a</b);
+--- ast
+(Block (Call f (Error)) #void)
+error `</`: `</` isn't closed: add `>`
+error `a</b`: Expected a Argument here
+
+=== a combining mark after a letter it could compose with is named by code point
+let café = 1;
+--- ast
+(Block (Decl ^café \init 1) #void)
+error `café`: `café` isn't in NFKC form from U+0301 on
+
+=== a word not in NFKC is an error at the word, naming the code point where NFKC stops; the rest parses
+let µs = 1; let ﬁx = 2; let xµ = ºx;
+--- ast
+(Block (Decl ^µs \init 1) (Decl ^ﬁx \init 2) (Decl ^xµ \init ºx) #void)
+error `µs`: `µs` isn't in NFKC form from U+00B5 on
+error `ﬁx`: `ﬁx` isn't in NFKC form from U+FB01 on
+error `xµ`: `xµ` isn't in NFKC form from U+00B5 on
+error `ºx`: `ºx` isn't in NFKC form from U+00BA on
+
+=== words in NFKC past ASCII, and strings and comments, are fine
+let ß = 1; let ñÄ = 2; let ÿ = 3; let aé1 = "µs ª"; // µs ºx
+--- ast
+(Block
+  (Decl ^ß \init 1)
+  (Decl ^ñÄ \init 2)
+  (Decl ^ÿ \init 3)
+  (Decl ^aé1 \init "µs ª")
   #void)

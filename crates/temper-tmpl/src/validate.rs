@@ -357,10 +357,10 @@ impl Validator {
             if n == u32::MAX || p.nodes.parts(id).is_none() {
                 continue;
             }
-            if let Some(decl) = defined_decl(p, id) {
-                if let Some(at) = defined_at.get_mut(decl.index()) {
-                    *at = (*at).min(n);
-                }
+            if let Some(decl) = defined_decl(p, id)
+                && let Some(at) = defined_at.get_mut(decl.index())
+            {
+                *at = (*at).min(n);
             }
         }
         for module in &p.modules {
@@ -1700,16 +1700,18 @@ impl Validator {
         if ty.is_none() || !p.types.contains(ty) {
             let message = format!("{} needs a type", kind.name());
             self.node_problem(Rule::T1, id, message);
-        } else if let Some(want) = self.rule_type(p, id) {
-            if want != ty && kind != Kind::Error && !want.is_none() {
-                let message = format!(
-                    "{} is {}, not {}",
-                    kind.name(),
-                    p.show_type(want),
-                    p.show_type(ty)
-                );
-                self.node_problem(Rule::T2, id, message);
-            }
+        } else if let Some(want) = self.rule_type(p, id)
+            && want != ty
+            && kind != Kind::Error
+            && !want.is_none()
+        {
+            let message = format!(
+                "{} is {}, not {}",
+                kind.name(),
+                p.show_type(want),
+                p.show_type(ty)
+            );
+            self.node_problem(Rule::T2, id, message);
         }
         match p.nodes.get(id) {
             Node::StringLit { value: s } => self.string(p, id, s),
@@ -1725,24 +1727,25 @@ impl Validator {
             Node::Local { local } => {
                 if self.reference(p, id, local, &[DeclKind::Local, DeclKind::Param]) {
                     self.in_scope(p, id, local);
-                    if let Some(slot) = self.slot_of(local) {
-                        if flow.live && !Flow::has(&flow.done, slot) {
-                            let message =
-                                format!("{} may be read before it's assigned", show(p, local));
-                            self.node_problem(Rule::R5, id, message);
-                        }
+                    if let Some(slot) = self.slot_of(local)
+                        && flow.live
+                        && !Flow::has(&flow.done, slot)
+                    {
+                        let message =
+                            format!("{} may be read before it's assigned", show(p, local));
+                        self.node_problem(Rule::R5, id, message);
                     }
                 }
             }
             Node::GetModuleLet { target } => {
-                if self.reference(p, id, target, &[DeclKind::ModuleLet]) {
-                    if let Some(slot) = self.slot_of(target) {
-                        if flow.live && !Flow::has(&flow.done, slot) {
-                            let message =
-                                format!("{} may be read before it's initialized", show(p, target));
-                            self.node_problem(Rule::F5, id, message);
-                        }
-                    }
+                if self.reference(p, id, target, &[DeclKind::ModuleLet])
+                    && let Some(slot) = self.slot_of(target)
+                    && flow.live
+                    && !Flow::has(&flow.done, slot)
+                {
+                    let message =
+                        format!("{} may be read before it's initialized", show(p, target));
+                    self.node_problem(Rule::F5, id, message);
                 }
             }
             Node::CallFunction {

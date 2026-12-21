@@ -31,12 +31,13 @@
 //! [`settle`] settles a library at once; [`Incremental`] settles one that
 //! grows a round at a time, as a REPL session's does.
 
-use crate::builtins::Builtin;
+use crate::builtins::{Builtin, Macro};
 use crate::core;
 use crate::engine::{Engine, ItemId, Next};
 use crate::extensions::StaticExtension;
-use crate::library::{Level, Library, Message, ModuleId};
+use crate::library::{Diagnostic, Level, Library, Message, ModuleId};
 use crate::scope::{BUILTINS, Lookup, ScopeId, ScopeKind, Scopes, SymbolId, SymbolKind};
+use crate::timings::Timer;
 use crate::typing::Typing;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use temper_syntax::ast::{Builtin as SyntaxBuiltin, Value};
@@ -100,10 +101,31 @@ pub struct Settled {
     pub scopes: Scopes,
     /// Its modules in the order they run, each after those it imports.
     pub modules: Vec<SettledModule>,
-    /// Steps the loop took.
+    /// Steps the loop took: in a view of a session that grows
+    /// ([`Incremental`](incremental::Incremental)), all its rounds' so
+    /// far, not only the view's.
     pub steps: u64,
     /// Declarations' and expressions' types, as far as they're known.
     pub typing: Typing,
+}
+
+impl Settled {
+    /// The diagnostics in its modules' files, or in none, in the order
+    /// found: in an arena several libraries share
+    /// ([`crate::library_cache`]), not those of other modules.
+    pub fn diagnostics(&self) -> impl Iterator<Item = &Diagnostic> {
+        let lib = &self.library;
+        let mut in_view = vec![false; lib.files.len()];
+        for m in &self.modules {
+            for file in &lib.modules[m.id.0 as usize].files {
+                in_view[file.0 as usize] = true;
+            }
+        }
+        (lib.diagnostics.iter()).filter(move |d| {
+            let file = lib.locate(d.span.start).0;
+            in_view.get(file.0 as usize).is_none_or(|&v| v)
+        })
+    }
 }
 
 /// A module's scope, and its top-level statements in the order they run
@@ -124,16 +146,22 @@ pub struct SettledModule {
 
 /// Settles a library's files.
 pub fn settle(library: Library) -> Settled {
+    let timer = Timer::start();
     let mut s = Settle::new(library);
     for m in 0..s.lib.modules.len() {
         s.queue_module(ModuleId(m as u32));
     }
+    timer.stop("set up");
     let typed = s.settle_round();
+    let timer = Timer::start();
     let mut modules = s.settled_modules();
+    timer.stop("order");
     // Tagged strings' contexts worked out at compile time, once the tree
     // is typed and ordered so it can run.
     if typed {
+        let timer = Timer::start();
         s.optimize_autoescaping(&mut modules);
+        timer.stop("autoescape");
     }
     Settled {
         steps: s.engine.steps(),
@@ -171,11 +199,12 @@ impl Settle {
             extension_marks: HashMap::new(),
             extensions: Vec::new(),
             imports: Vec::new(),
+            import_lets: HashSet::new(),
             overloads: HashMap::new(),
             tests: Vec::new(),
             test_runners: Vec::new(),
             assert_messages: Vec::new(),
-            passed: Vec::new(),
+            passed: HashMap::new(),
             removed: HashSet::new(),
             object_literals: BTreeMap::new(),
             typing: Typing::default(),
@@ -183,6 +212,7 @@ impl Settle {
             round_nodes: 0,
             repl_scopes: HashSet::new(),
             repl_tests: false,
+            repl_prelude: None,
             step: 0,
             #[cfg(debug_assertions)]
             reads: Vec::new(),
@@ -229,12 +259,17 @@ impl Settle {
     /// the step budget ran out.
     fn settle_round(&mut self) -> bool {
         let mut typed = false;
-        if self.run() {
+        if self.timed_run("expand") {
+            let timer = Timer::start();
             self.drop_dead_branches();
+            self.scopes.end_aliases(&self.lib.tree);
             self.queue_typing();
-            if self.run() {
+            timer.stop("between rounds");
+            if self.timed_run("type") {
                 self.check_types();
+                let timer = Timer::start();
                 self.settle_assert_messages();
+                timer.stop("assert messages");
                 typed = true;
             }
         }
@@ -242,7 +277,31 @@ impl Settle {
         self.decide_object_literals_left();
         #[cfg(debug_assertions)]
         self.check_reads();
+        debug_assert!(self.scopes.alias_ends_hold(&self.lib.tree));
         typed
+    }
+
+    /// [`Settle::run`], timed as a phase with its steps and the items it
+    /// forced.
+    fn timed_run(&mut self, phase: &str) -> bool {
+        let timer = Timer::start();
+        let (steps, forced) = (self.engine.steps(), self.engine.forced());
+        let settled = self.run();
+        timer.stop_counting(phase, || {
+            vec![
+                ("steps", self.engine.steps() - steps),
+                ("forced", self.engine.forced() - forced),
+            ]
+        });
+        settled
+    }
+
+    /// Frees a finished round's items, keeping what they settled, so a
+    /// session that grows holds no more than one round's.
+    pub(crate) fn forget_done(&mut self) {
+        if self.engine.forget_done() {
+            self.work = Vec::new();
+        }
     }
 
     /// The roots of the files this round settles: all of them, but for
@@ -344,6 +403,11 @@ pub(crate) struct Settle {
     pub(crate) overloads: HashMap<NodeId, Vec<NameId>>,
     /// Which module imports which.
     pub(crate) imports: Vec<(ModuleId, ModuleId)>,
+    /// The `let`s that imports stand for, `let c = b` for `let { b as c }
+    /// = import(…)`, `b` resolved to the export as the `let` is made, so
+    /// two files of a module may each import the same name
+    /// ([`Settle::same_import`]).
+    pub(crate) import_lets: HashSet<NodeId>,
     /// Each module's tests, by their `let`s' names, and the name its
     /// `runTestCases` is imported as (`testing`).
     pub(crate) tests: Vec<(ModuleId, NodeId)>,
@@ -353,8 +417,8 @@ pub(crate) struct Settle {
     /// shown ([`Settle::settle_assert_messages`]).
     pub(crate) assert_messages: Vec<(NodeId, NodeId)>,
     /// Lookups that resolved past a scope that wasn't complete yet, as a
-    /// statement's macro name or when forced: the scope, name and use.
-    passed: Vec<(ScopeId, NameId, Span)>,
+    /// statement's macro name or when forced: the uses, by scope and name.
+    passed: HashMap<(ScopeId, NameId), Vec<Span>>,
     /// Statements to drop from their blocks, like comments.
     removed: HashSet<NodeId>,
     /// Object literals without `class: C` whose class isn't decided yet,
@@ -373,6 +437,8 @@ pub(crate) struct Settle {
     /// Whether the REPL input this round settles may declare tests
     /// ([`Incremental::allow_tests`]); else a test there is an error.
     pub(crate) repl_tests: bool,
+    /// The scope of the REPL's own functions ([`Incremental::set_repl_prelude`]).
+    pub(crate) repl_prelude: Option<ScopeId>,
     /// The current step, for the debug check.
     step: u64,
     #[cfg(debug_assertions)]
@@ -445,7 +511,7 @@ impl Settle {
                         | Work::Type { decl: node }
                         | Work::ObjectLiteral { call: node, .. } => node,
                     };
-                    let steps = self.engine.steps();
+                    let steps = self.engine.round_steps();
                     self.lib.report(
                         Level::Error,
                         Message::OutOfSteps(steps),
@@ -598,6 +664,7 @@ impl Settle {
                     return Ok(());
                 }
                 NodeKind::Let | NodeKind::Class => {
+                    self.expand_fn_init(statement, scope, forced)?;
                     self.declare(statement, scope);
                     self.visit(statement, scope);
                     return Ok(());
@@ -650,6 +717,49 @@ impl Settle {
         }
     }
 
+    /// Expands the `fn` literal that initializes a `let`, before its name
+    /// is declared. An untyped one, `let f = fn (…) { … }`, then has the
+    /// form `let f(…) { … }` gives and declares a function as that does
+    /// ([`core::declared_fn`], F6 `literals-in-lets`), visible all through
+    /// its block; a typed one's name is visible from its literal on
+    /// ([`Self::declare`]).
+    fn expand_fn_init(
+        &mut self,
+        let_node: NodeId,
+        scope: ScopeId,
+        forced: bool,
+    ) -> Result<(), Fact> {
+        let tree = &self.lib.tree;
+        if tree.kind(let_node) != NodeKind::Let || tree.data(let_node) & core::LET_VAR != 0 {
+            return Ok(());
+        }
+        let Some(init) = core::let_parts(tree, let_node).2 else {
+            return Ok(());
+        };
+        let callee = match tree.children(init).first() {
+            Some(&c)
+                if tree.kind(init) == NodeKind::Call && tree.kind(c) == NodeKind::RightName =>
+            {
+                c
+            }
+            _ => return Ok(()),
+        };
+        let fn_macro = Builtin::Macro(Macro::Fn);
+        let name = self.lib.name(callee).unwrap();
+        if self.lib.names.get(name) != fn_macro.name() {
+            return Ok(());
+        }
+        match self.lookup(scope, name, callee, true, forced) {
+            Lookup::Wait(s) => return Err(Fact::ScopeComplete(s)),
+            Lookup::Found(b) if self.scopes.symbol(b).kind == SymbolKind::Builtin(fn_macro) => {
+                self.scopes.resolve(callee, b);
+                self.expand(init, scope, Macro::Fn);
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
     /// Whether a top-level `Let` is core's `@connected` declaration
     /// without a body or initial value, as `export let if;` or `export
     /// let panic;`, of a builtin: the frontend supplies what it connects
@@ -692,6 +802,26 @@ impl Settle {
                 _ => SymbolKind::Local,
             }
         };
+        // A module's top levels are reordered, and merged across its
+        // files, so unlike a block's, there's no order to say which of two
+        // declarations of a name a use means. A REPL input's segment is
+        // its own scope, so redeclaring an earlier input's name is fine,
+        // and so is importing the same export under the same name in
+        // two files, as each says what it needs: either means the same.
+        if kind == SymbolKind::TopLevel
+            && !self.repl_scopes.contains(&scope)
+            && (self.scopes.get(scope).names.iter()).any(|&(n, b)| {
+                let symbol = self.scopes.symbol(b);
+                n == name
+                    && matches!(symbol.kind, SymbolKind::TopLevel | SymbolKind::Namespace)
+                    && !symbol.decl.is_some_and(|d| self.same_import(d, let_node))
+            })
+        {
+            let text = self.lib.names.get(name).to_string();
+            let span = self.lib.tree.span(name_node);
+            self.lib
+                .report(Level::Error, Message::Redeclared(text), span);
+        }
         let b = self
             .scopes
             .declare(scope, name, kind, Some(let_node), mutable);
@@ -710,26 +840,37 @@ impl Settle {
         let block_like = kind == SymbolKind::Local
             && self.scopes.get(scope).kind == ScopeKind::Block
             || kind == SymbolKind::TopLevel && self.repl_scopes.contains(&scope);
+        let tree = &self.lib.tree;
         if block_like && is_let {
-            let init = core::let_parts(&self.lib.tree, let_node).2;
-            if !init.is_some_and(|i| matches!(self.lib.tree.kind(i), NodeKind::Fn | NodeKind::Fun))
-            {
-                self.scopes
-                    .set_visible_from(b, self.lib.tree.span(let_node).end);
+            let (_, ty, init) = core::let_parts(tree, let_node);
+            let literal = init.filter(|&i| matches!(tree.kind(i), NodeKind::Fn | NodeKind::Fun));
+            // A typed `let`'s literal sees the `let`, so it may call itself
+            // (`let r: Pred = fn (x) { … r(x - 1) … }`), but nothing before
+            // it does; a `var`'s doesn't, since it may later hold another.
+            let from = match (literal, ty) {
+                (Some(_), None) => None,
+                (Some(literal), Some(_)) if !mutable => Some(tree.span(literal).start),
+                _ => Some(tree.span(let_node).end),
+            };
+            if let Some(end) = from {
+                self.scopes.hide(b, Span { start: 0, end });
+            }
+        } else if kind == SymbolKind::TopLevel && mutable {
+            // Nor does a module's `var`'s initializer, which runs before
+            // the `var` holds anything, as a local `var`'s doesn't.
+            if let Some(init) = core::let_parts(tree, let_node).2 {
+                self.scopes.hide(b, tree.span(init));
             }
         }
         self.scopes.resolve(name_node, b);
         if self.exports.remove(&let_node) && kind == SymbolKind::TopLevel {
             self.scopes.export(b);
         }
-        let uses: Vec<Span> = self
-            .passed
-            .iter()
-            .filter(|(s, n, _)| *s == scope && *n == name)
-            .map(|&(_, _, span)| span)
-            .collect();
-        let visible_from = self.scopes.symbol(b).visible_from;
-        let uses = uses.into_iter().filter(|span| span.start >= visible_from);
+        let uses = self.passed.get(&(scope, name)).cloned().unwrap_or_default();
+        let symbol = *self.scopes.symbol(b);
+        let uses = uses
+            .into_iter()
+            .filter(|span| symbol.visible_at(span.start));
         for span in uses {
             let text = self.lib.names.get(name).to_string();
             self.lib
@@ -737,15 +878,35 @@ impl Settle {
         }
     }
 
+    /// Whether two `let`s both stand for imports of the same export.
+    fn same_import(&self, a: NodeId, b: NodeId) -> bool {
+        let target = |decl: NodeId| {
+            let init = core::let_parts(&self.lib.tree, decl).2?;
+            self.import_lets
+                .contains(&decl)
+                .then(|| self.scopes.resolved(init))?
+        };
+        target(a).is_some_and(|t| target(b) == Some(t))
+    }
+
     /// Its modules in the order they run: each after the ones it imports,
     /// and otherwise in the order they were loaded. A cycle breaks where it's
     /// entered, as for top-level statements.
     fn run_order(&self) -> Vec<ModuleId> {
+        self.run_order_from((0..self.modules.len() as u32).map(ModuleId))
+    }
+
+    /// [`Settle::run_order`] for the modules `starts` gives, in that
+    /// order, with those they import.
+    pub(crate) fn run_order_from(
+        &self,
+        starts: impl IntoIterator<Item = ModuleId>,
+    ) -> Vec<ModuleId> {
         let count = self.modules.len();
         let mut entered = vec![false; count];
         let mut order = Vec::with_capacity(count);
         let mut walk: Vec<(ModuleId, usize)> = Vec::new();
-        for start in 0..count as u32 {
+        for ModuleId(start) in starts {
             if entered[start as usize] {
                 continue;
             }
@@ -821,13 +982,13 @@ impl Settle {
         let span = self.lib.tree.span(node);
         for s in skipped {
             if found_in != Some(s) {
-                self.passed.push((s, name, span));
+                self.passed.entry((s, name)).or_default().push(span);
             }
         }
-        if let Lookup::Found(b) = result {
-            if let Some(decl) = self.scopes.symbol(b).decl {
-                self.read(decl);
-            }
+        if let Lookup::Found(b) = result
+            && let Some(decl) = self.scopes.symbol(b).decl
+        {
+            self.read(decl);
         }
         result
     }
@@ -1077,7 +1238,11 @@ impl Settle {
                         }
                         self.check_new(node, scope, forced)?;
                     }
-                    _ => {}
+                    _ => {
+                        // `Check(p)` becomes `new Check(p)`, whose
+                        // children are visited below.
+                        self.fun_conversion_call(node, scope, forced)?;
+                    }
                 }
             }
             NodeKind::Value => {
@@ -1099,6 +1264,8 @@ impl Settle {
                 }
                 self.visit(callee, scope);
             }
+            // `Mapper<A, B>(f)`, or `ns.Check(p)`, as `new` (above).
+            NodeKind::Call if self.fun_conversion_call(node, scope, forced)? => {}
             _ => self.visit(callee, scope),
         }
         let children = self.lib.tree.children(node).to_vec();

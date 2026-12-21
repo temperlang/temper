@@ -1,5 +1,9 @@
 # Milestone 4 plan: types in the settle loop
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [rewrite plan](../README.md). Types become facts in the settle
 loop, enough for most functional tests in-process, with the type errors
 Kotlin Temper reports, in its words, and what backends will need from

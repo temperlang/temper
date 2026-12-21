@@ -23,8 +23,8 @@ public static class SortingGlobal
     {
         IList<double> builder = new List<double>(floats);
         Func<double, double, int> compareFloats = (double a, double b) => (int)Float64.Sign(a - b);
-        Listed.Sort(builder, compareFloats);
-        console.Log(Listed.Join(Listed.Sorted(floats, compareFloats), ", ", (double a2) => FormatFloat64(a2)));
+        Listed.Sort(builder, new Comparison<double>(compareFloats));
+        console.Log(Listed.Join(Listed.Sorted(floats, new Comparison<double>(compareFloats)), ", ", (double a2) => FormatFloat64(a2)));
         console.Log(Listed.Join(builder, ", ", (double a3) => FormatFloat64(a3)));
     }
 
@@ -233,7 +233,8 @@ public static class SortingGlobal
         return true;
     }
 
-    internal static bool CheckSorts(string what, IReadOnlyList<Item> items, Func<Item, Item, int> compare)
+    /// <param name="compare"><c>int Comparator&lt;Item&gt;(Item left, Item right)</c></param>
+    internal static bool CheckSorts(string what, IReadOnlyList<Item> items, Comparison<Item> compare)
     {
         IReadOnlyList<Item> want = Reference(items);
         IList<Item> builder = new List<Item>(items);
@@ -262,7 +263,8 @@ public static class SortingGlobal
         return ok;
     }
 
-    internal static void BySign(string label, Func<Item, Item, int> compare)
+    /// <param name="compare"><c>int Comparator&lt;Item&gt;(Item left, Item right)</c></param>
+    internal static void BySign(string label, Comparison<Item> compare)
     {
         bool ok = true;
         {

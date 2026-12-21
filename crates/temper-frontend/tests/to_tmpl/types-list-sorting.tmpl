@@ -1,338 +1,344 @@
 tmpl 1 model 1 library sorting 0.0.0
 
-uses `temper-core`#15 0.0.0-alpha.0.0 {
-  class ListBuilder#16<T#17> extends Listed#18<T#17> {
-    connected method sort#54(compare: fn (T#17, T#17): Int32): Void;
-    connected constructor constructor#94(): ListBuilder#16<T#17>;
-    connected method add#97(newValue: T#17, at?: Int32): Void;
-    connected method toList#111(): List#21<T#17>;
-    connected method set#128(index: Int32, newValue: T#17): Void;
-    connected method addAll#149(newValues: Listed#18<T#17>, at?: Int32): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class ListBuilder<T> extends Listed<T> {
+    connected method sort(compare: Comparator<T>): Void;
+    connected constructor constructor(): ListBuilder<T>;
+    connected method add(newValue: T, at?: Int32): Void;
+    connected method toList(): List<T>;
+    connected method set(index: Int32, newValue: T): Void;
+    connected method addAll(newValues: Listed<T>, at?: Int32): Void;
   }
-  interface Listed#18<T#19> {
-    connected method sorted#43(compare: fn (T#19, T#19): Int32): List#21<T#19>;
-    connected method join#50(separator: String, stringify: fn (T#19): String): String;
-    connected method get#53(index: Int32): T#19;
-    connected get length#138(): Int32;
+  interface Listed<T~2> {
+    connected method sorted(compare: Comparator<T~2>): List<T~2>;
+    connected method join(separator: String, stringify: Mapper<T~2, String>): String;
+    connected method get(index: Int32): T~2;
+    connected get length(): Int32;
   }
-  class List#21<T#22> extends Listed#18<T#22> {
-    connected method toListBuilder#42(): ListBuilder#16<T#22>;
-    connected get length#114(): Int32;
-    connected method get#115(index: Int32): T#22;
+  class List<T~3> extends Listed<T~3> {
+    connected method toListBuilder(): ListBuilder<T~3>;
+    connected get length~2(): Int32;
+    connected method get~2(index: Int32): T~3;
   }
-  class Int32#38 {
-    connected method toString#39(radix?: Int32): String;
-    connected method toInt64#90(): Int64;
-    connected method max#120(other: Int32): Int32;
-    connected method toFloat64#184(): Float64;
+  fun interface Comparator<T~4> {
+    method apply(left: T~4, right: T~4): Int32;
   }
-  interface Console#47 {
-    connected method log#48(message: String): Void;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
+    connected method toInt64(): Int64;
+    connected method max(other: Int32): Int32;
+    connected method toFloat64(): Float64;
   }
-  class Float64#78 {
-    connected method toInt32Unsafe#79(): Int32;
-    connected method sign#80(): Float64;
-    connected method toString#83(): String;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int64#91 {
-    connected method toInt32Unsafe#92(): Int32;
-    connected method toString#185(radix?: Int32): String;
+  fun interface Mapper<T~5, R> {
+    method apply~2(item: T~5): R;
   }
-  connected fn getConsole#186(name?: String): Console#47;
+  class Float64 {
+    connected method toInt32Unsafe(): Int32;
+    connected method sign(): Float64;
+    connected method toString~2(): String;
+  }
+  class Int64 {
+    connected method toInt32Unsafe~2(): Int32;
+    connected method toString~3(radix?: Int32): String;
+  }
+  connected fn getConsole(name?: String): Console;
 }
 
-module sorting#0 {
-  let ~console#49: Console#47;
+module sorting {
+  let ~console: Console;
 
-  class Entry#1 {
-    let id#4: Int32;
-    let group#5: Int32;
-    constructor constructor#7(id#40: Int32, group#41: Int32): Entry#1 {
-      this.id#4 = id#40;
-      this.group#5 = group#41;
+  class Entry {
+    let id: Int32;
+    let group: Int32;
+    constructor constructor~2(id~2: Int32, group~2: Int32): Entry {
+      this.id = id~2;
+      this.group = group~2;
     }
-    method toString#6(): String {
-      return %String.cat(%String.cat(%String.cat(%String.cat("{ id: ", this.id#4.toString#39(omitted)), ", group: "), this.group#5.toString#39(omitted)), " }");
+    method toString~4(): String {
+      return %String.cat(%String.cat(%String.cat(%String.cat("{ id: ", this.id.toString(omitted)), ", group: "), this.group.toString(omitted)), " }");
     }
   }
 
-  let entries#20: ListBuilder#16<Entry#1>;
+  let entries: ListBuilder<Entry>;
 
-  let sortedEntries#23: List#21<Entry#1>;
+  let sortedEntries: List<Entry>;
 
-  fn mungeInts#24(ints#60: List#21<Int32>): Void {
-    let builder#61: ListBuilder#16<Int32> = ints#60.toListBuilder#42();
-    builder#61.sort#54((fn ~fn#62(a#63: Int32, b#64: Int32): Int32 {
-      return %Int32.sub(a#63, b#64);
-    }): fn (Int32, Int32): Int32);
-    ~console#49.log#48(ints#60.sorted#43((fn ~fn#65(a#66: Int32, b#67: Int32): Int32 {
-      return %Int32.sub(a#66, b#67);
-    }): fn (Int32, Int32): Int32).join#50(", ", (fn ~fn#68(a#69: Int32): String {
-      return a#69.toString#39(omitted);
-    }): fn (Int32): String));
-    ~console#49.log#48(builder#61.join#50(", ", (fn ~fn#70(a#71: Int32): String {
-      return a#71.toString#39(omitted);
-    }): fn (Int32): String));
+  fn mungeInts(ints: List<Int32>): Void {
+    let builder: ListBuilder<Int32> = ints.toListBuilder();
+    builder.sort((fn ~fn(a: Int32, b: Int32): Int32 {
+      return %Int32.sub(a, b);
+    }): Comparator<Int32>);
+    ~console.log(ints.sorted((fn ~fn~2(a~2: Int32, b~2: Int32): Int32 {
+      return %Int32.sub(a~2, b~2);
+    }): Comparator<Int32>).join(", ", (fn ~fn~3(a~3: Int32): String {
+      return a~3.toString(omitted);
+    }): Mapper<Int32, String>));
+    ~console.log(builder.join(", ", (fn ~fn~4(a~4: Int32): String {
+      return a~4.toString(omitted);
+    }): Mapper<Int32, String>));
   }
 
-  fn mungeFloats#25(floats#72: List#21<Float64>): Void {
-    let builder#73: ListBuilder#16<Float64> = floats#72.toListBuilder#42();
-    let compareFloats#74: fn (Float64, Float64): Int32 = (fn ~fn#75(a#76: Float64, b#77: Float64): Int32 {
-      return %Float64.sub(a#76, b#77).sign#80().toInt32Unsafe#79();
+  fn mungeFloats(floats: List<Float64>): Void {
+    let builder~2: ListBuilder<Float64> = floats.toListBuilder();
+    let compareFloats: fn (Float64, Float64): Int32 = (fn ~fn~5(a~5: Float64, b~3: Float64): Int32 {
+      return %Float64.sub(a~5, b~3).sign().toInt32Unsafe();
     }): fn (Float64, Float64): Int32;
-    builder#73.sort#54(compareFloats#74);
-    ~console#49.log#48(floats#72.sorted#43(compareFloats#74).join#50(", ", (fn ~fn#81(a#82: Float64): String {
-      return a#82.toString#83();
-    }): fn (Float64): String));
-    ~console#49.log#48(builder#73.join#50(", ", (fn ~fn#84(a#85: Float64): String {
-      return a#85.toString#83();
-    }): fn (Float64): String));
+    builder~2.sort((toFun(compareFloats)): Comparator<Float64>);
+    ~console.log(floats.sorted((toFun(compareFloats)): Comparator<Float64>).join(", ", (fn ~fn~6(a~6: Float64): String {
+      return a~6.toString~2();
+    }): Mapper<Float64, String>));
+    ~console.log(builder~2.join(", ", (fn ~fn~7(a~7: Float64): String {
+      return a~7.toString~2();
+    }): Mapper<Float64, String>));
   }
 
-  class Item#2 {
-    let key#8: Int32;
-    let index#9: Int32;
-    constructor constructor#10(key#86: Int32, index#87: Int32): Item#2 {
-      this.key#8 = key#86;
-      this.index#9 = index#87;
-    }
-  }
-
-  class Random#3 {
-    private var seed#11: Int64;
-    constructor constructor#14(seed#93: Int64): Random#3 {
-      this.seed#11 = seed#93;
-    }
-    method next#12(limit#88: Int32): Int32 {
-      this.seed#11 = %Int64.modSafe(%Int64.mul(this.seed#11, 16807i64), 2147483647i64);
-      let value#89: Int64 = (orelse(%Int64.mod(this.seed#11, limit#88.toInt64#90())^, (panic()): Int64)): Int64;
-      return value#89.toInt32Unsafe#92();
-    }
-    get state#13(): Int64 {
-      return this.seed#11;
+  class Item {
+    let key: Int32;
+    let index: Int32;
+    constructor constructor~3(key~2: Int32, index~2: Int32): Item {
+      this.key = key~2;
+      this.index = index~2;
     }
   }
 
-  let first#26: Random#3;
-
-  let firstValues#27: ListBuilder#16<Int32>;
-
-  let shapeNames#28: List#21<String>;
-
-  fn shapeKey#29(name#100: String, n#101: Int32, i#102: Int32, random#103: Random#3): Int32 {
-    let key#104: Int32 = (if (%String.eq(name#100, "descending_big")) (if (%Int32.eq(i#102, %Int32.sub(n#101, 1))) n#101 else %Int32.sub(%Int32.sub(n#101, 1), i#102)): Int32 else (if (%String.eq(name#100, "descending_rest")) (if (%Int32.lt(i#102, %Int32.divSafe(%Int32.mul(2, n#101), 3))) %Int32.sub(%Int32.sub(n#101, 1), i#102) else random#103.next#12(%Int32.add(n#101, 1))): Int32 else (if (%String.eq(name#100, "dups")) random#103.next#12(4) else (if (%String.eq(name#100, "equal")) 7 else (if (%String.eq(name#100, "nearly")) (if (%Int32.gt(n#101, 1) && %Int32.eq(i#102, %Int32.sub(n#101, 1))) 0 else %Int32.add(i#102, 1)): Int32 else (if (%String.eq(name#100, "random")) random#103.next#12(%Int32.add(n#101, 1)) else (if (%String.eq(name#100, "reversed")) %Int32.sub(%Int32.sub(n#101, 1), i#102) else (if (%String.eq(name#100, "reversed_dups")) %Int32.divSafe(%Int32.sub(%Int32.sub(n#101, 1), i#102), 3) else (if (%String.eq(name#100, "sawtooth")) %Int32.modSafe(%Int32.add(i#102, 1), 5) else (if (%String.eq(name#100, "sorted")) %Int32.add(i#102, 1) else (if (%String.eq(name#100, "sorted_tail")) (if (%Int32.ge(i#102, %Int32.sub(n#101, 3))) random#103.next#12(%Int32.add(n#101, 1)) else %Int32.add(i#102, 1)): Int32 else (if (%String.eq(name#100, "swapped")) (if (%Int32.eq(i#102, %Int32.sub(%Int32.divSafe(n#101, 2), 1))) %Int32.add(i#102, 2) else (if (%Int32.eq(i#102, %Int32.divSafe(n#101, 2)) && %Int32.gt(i#102, 0)) i#102 else %Int32.add(i#102, 1)): Int32): Int32 else (panic()): Int32): Int32): Int32): Int32): Int32): Int32): Int32): Int32): Int32): Int32): Int32): Int32): Int32;
-    return key#104;
+  class Random {
+    private var seed: Int64;
+    constructor constructor~4(seed~2: Int64): Random {
+      this.seed = seed~2;
+    }
+    method next(limit: Int32): Int32 {
+      this.seed = %Int64.modSafe(%Int64.mul(this.seed, 16807i64), 2147483647i64);
+      let value: Int64 = (orelse(%Int64.mod(this.seed, limit.toInt64())^, (panic()): Int64)): Int64;
+      return value.toInt32Unsafe~2();
+    }
+    get state(): Int64 {
+      return this.seed;
+    }
   }
 
-  fn shapeItems#30(name#105: String, n#106: Int32, random#107: Random#3): List#21<Item#2> {
-    let items#108: ListBuilder#16<Item#2> = new constructor#94<Item#2>();
-    {
-      var i#109: Int32 = 0;
-      ~loop#110: while (%Int32.lt(i#109, n#106)) {
-        items#108.add#97(new constructor#10(shapeKey#29(name#105, n#106, i#109, random#107), i#109), omitted);
-        i#109 = %Int32.add(i#109, 1);
-      }
-    }
-    return items#108.toList#111();
+  let first: Random;
+
+  let firstValues: ListBuilder<Int32>;
+
+  let shapeNames: List<String>;
+
+  fn shapeKey(name: String, n: Int32, i: Int32, random: Random): Int32 {
+    let key~3: Int32 = (if (%String.eq(name, "descending_big")) (if (%Int32.eq(i, %Int32.sub(n, 1))) n else %Int32.sub(%Int32.sub(n, 1), i)): Int32 else (if (%String.eq(name, "descending_rest")) (if (%Int32.lt(i, %Int32.divSafe(%Int32.mul(2, n), 3))) %Int32.sub(%Int32.sub(n, 1), i) else random.next(%Int32.add(n, 1))): Int32 else (if (%String.eq(name, "dups")) random.next(4) else (if (%String.eq(name, "equal")) 7 else (if (%String.eq(name, "nearly")) (if (%Int32.gt(n, 1) && %Int32.eq(i, %Int32.sub(n, 1))) 0 else %Int32.add(i, 1)): Int32 else (if (%String.eq(name, "random")) random.next(%Int32.add(n, 1)) else (if (%String.eq(name, "reversed")) %Int32.sub(%Int32.sub(n, 1), i) else (if (%String.eq(name, "reversed_dups")) %Int32.divSafe(%Int32.sub(%Int32.sub(n, 1), i), 3) else (if (%String.eq(name, "sawtooth")) %Int32.modSafe(%Int32.add(i, 1), 5) else (if (%String.eq(name, "sorted")) %Int32.add(i, 1) else (if (%String.eq(name, "sorted_tail")) (if (%Int32.ge(i, %Int32.sub(n, 3))) random.next(%Int32.add(n, 1)) else %Int32.add(i, 1)): Int32 else (if (%String.eq(name, "swapped")) (if (%Int32.eq(i, %Int32.sub(%Int32.divSafe(n, 2), 1))) %Int32.add(i, 2) else (if (%Int32.eq(i, %Int32.divSafe(n, 2)) && %Int32.gt(i, 0)) i else %Int32.add(i, 1)): Int32): Int32 else (panic()): Int32): Int32): Int32): Int32): Int32): Int32): Int32): Int32): Int32): Int32): Int32): Int32): Int32;
+    return key~3;
   }
 
-  fn reference#31(items#112: List#21<Item#2>): List#21<Item#2> {
-    var most#113: Int32 = 0;
+  fn shapeItems(name~2: String, n~2: Int32, random~2: Random): List<Item> {
+    let items: ListBuilder<Item> = new constructor<Item>();
     {
-      let ~length#116: Int32 = items#112.length#114();
-      var ~i#117: Int32 = 0;
-      ~loop#118: while (%Int32.lt(~i#117, ~length#116)) {
-        let item#119: Item#2 = items#112.get#115(~i#117);
-        ~i#117 = %Int32.add(~i#117, 1);
-        most#113 = most#113.max#120(item#119.key#8);
+      var i~2: Int32 = 0;
+      ~loop: while (%Int32.lt(i~2, n~2)) {
+        items.add(new constructor~3(shapeKey(name~2, n~2, i~2, random~2), i~2), omitted);
+        i~2 = %Int32.add(i~2, 1);
       }
     }
-    let starts#121: ListBuilder#16<Int32> = new constructor#94<Int32>();
-    {
-      var k#122: Int32 = 0;
-      ~loop#123: while (%Int32.le(k#122, %Int32.add(most#113, 1))) {
-        starts#121.add#97(0, omitted);
-        k#122 = %Int32.add(k#122, 1);
-      }
-    }
-    {
-      let ~length#124: Int32 = items#112.length#114();
-      var ~i#125: Int32 = 0;
-      ~loop#126: while (%Int32.lt(~i#125, ~length#124)) {
-        let item#127: Item#2 = items#112.get#115(~i#125);
-        ~i#125 = %Int32.add(~i#125, 1);
-        starts#121.set#128(%Int32.add(item#127.key#8, 1), %Int32.add(starts#121.get#53(%Int32.add(item#127.key#8, 1)), 1));
-      }
-    }
-    {
-      var k#129: Int32 = 1;
-      ~loop#130: while (%Int32.le(k#129, %Int32.add(most#113, 1))) {
-        starts#121.set#128(k#129, %Int32.add(starts#121.get#53(k#129), starts#121.get#53(%Int32.sub(k#129, 1))));
-        k#129 = %Int32.add(k#129, 1);
-      }
-    }
-    let out#131: ListBuilder#16<Item#2> = items#112.toListBuilder#42();
-    {
-      let ~length#132: Int32 = items#112.length#114();
-      var ~i#133: Int32 = 0;
-      ~loop#134: while (%Int32.lt(~i#133, ~length#132)) {
-        let item#135: Item#2 = items#112.get#115(~i#133);
-        ~i#133 = %Int32.add(~i#133, 1);
-        out#131.set#128(starts#121.get#53(item#135.key#8), item#135);
-        starts#121.set#128(item#135.key#8, %Int32.add(starts#121.get#53(item#135.key#8), 1));
-      }
-    }
-    return out#131.toList#111();
+    return items.toList();
   }
 
-  fn sameOrder#32(got#136: Listed#18<Item#2>, want#137: Listed#18<Item#2>): Boolean {
-    if (%Boolean.not(%Int32.eq(got#136.length#138(), want#137.length#138()))) {
+  fn reference(items~2: List<Item>): List<Item> {
+    var most: Int32 = 0;
+    {
+      let ~length: Int32 = items~2.length~2();
+      var ~i: Int32 = 0;
+      ~loop~2: while (%Int32.lt(~i, ~length)) {
+        let item: Item = items~2.get~2(~i);
+        ~i = %Int32.add(~i, 1);
+        most = most.max(item.key);
+      }
+    }
+    let starts: ListBuilder<Int32> = new constructor<Int32>();
+    {
+      var k: Int32 = 0;
+      ~loop~3: while (%Int32.le(k, %Int32.add(most, 1))) {
+        starts.add(0, omitted);
+        k = %Int32.add(k, 1);
+      }
+    }
+    {
+      let ~length~2: Int32 = items~2.length~2();
+      var ~i~2: Int32 = 0;
+      ~loop~4: while (%Int32.lt(~i~2, ~length~2)) {
+        let item~2: Item = items~2.get~2(~i~2);
+        ~i~2 = %Int32.add(~i~2, 1);
+        starts.set(%Int32.add(item~2.key, 1), %Int32.add(starts.get(%Int32.add(item~2.key, 1)), 1));
+      }
+    }
+    {
+      var k~2: Int32 = 1;
+      ~loop~5: while (%Int32.le(k~2, %Int32.add(most, 1))) {
+        starts.set(k~2, %Int32.add(starts.get(k~2), starts.get(%Int32.sub(k~2, 1))));
+        k~2 = %Int32.add(k~2, 1);
+      }
+    }
+    let out: ListBuilder<Item> = items~2.toListBuilder();
+    {
+      let ~length~3: Int32 = items~2.length~2();
+      var ~i~3: Int32 = 0;
+      ~loop~6: while (%Int32.lt(~i~3, ~length~3)) {
+        let item~3: Item = items~2.get~2(~i~3);
+        ~i~3 = %Int32.add(~i~3, 1);
+        out.set(starts.get(item~3.key), item~3);
+        starts.set(item~3.key, %Int32.add(starts.get(item~3.key), 1));
+      }
+    }
+    return out.toList();
+  }
+
+  fn sameOrder(got: Listed<Item>, want: Listed<Item>): Boolean {
+    if (%Boolean.not(%Int32.eq(got.length(), want.length()))) {
       return false;
     }
     {
-      var i#139: Int32 = 0;
-      ~loop#140: while (%Int32.lt(i#139, want#137.length#138())) {
-        if (%Boolean.not(%Int32.eq(got#136.get#53(i#139).index#9, want#137.get#53(i#139).index#9))) {
+      var i~3: Int32 = 0;
+      ~loop~7: while (%Int32.lt(i~3, want.length())) {
+        if (%Boolean.not(%Int32.eq(got.get(i~3).index, want.get(i~3).index))) {
           return false;
         }
-        i#139 = %Int32.add(i#139, 1);
+        i~3 = %Int32.add(i~3, 1);
       }
     }
     return true;
   }
 
-  fn checkSorts#33(what#141: String, items#142: List#21<Item#2>, compare#143: fn (Item#2, Item#2): Int32): Boolean {
-    let want#144: List#21<Item#2> = reference#31(items#142);
-    let builder#145: ListBuilder#16<Item#2> = items#142.toListBuilder#42();
-    var ok#146: Boolean = true;
-    if (%Boolean.not(sameOrder#32((upcast(items#142.sorted#43(compare#143))): Listed#18<Item#2>, (upcast(want#144)): Listed#18<Item#2>))) {
-      ~console#49.log#48(%String.cat(what#141, ": List sorted differs"));
-      ok#146 = false;
+  fn checkSorts(what: String, items~3: List<Item>, compare: Comparator<Item>): Boolean {
+    let want~2: List<Item> = reference(items~3);
+    let builder~3: ListBuilder<Item> = items~3.toListBuilder();
+    var ok: Boolean = true;
+    if (%Boolean.not(sameOrder((upcast(items~3.sorted(compare))): Listed<Item>, (upcast(want~2)): Listed<Item>))) {
+      ~console.log(%String.cat(what, ": List sorted differs"));
+      ok = false;
     }
-    if (%Boolean.not(sameOrder#32((upcast(builder#145.sorted#43(compare#143))): Listed#18<Item#2>, (upcast(want#144)): Listed#18<Item#2>))) {
-      ~console#49.log#48(%String.cat(what#141, ": ListBuilder sorted differs"));
-      ok#146 = false;
+    if (%Boolean.not(sameOrder((upcast(builder~3.sorted(compare))): Listed<Item>, (upcast(want~2)): Listed<Item>))) {
+      ~console.log(%String.cat(what, ": ListBuilder sorted differs"));
+      ok = false;
     }
-    if (%Boolean.not(sameOrder#32((upcast(builder#145)): Listed#18<Item#2>, (upcast(items#142)): Listed#18<Item#2>))) {
-      ~console#49.log#48(%String.cat(what#141, ": sorted changed its input"));
-      ok#146 = false;
+    if (%Boolean.not(sameOrder((upcast(builder~3)): Listed<Item>, (upcast(items~3)): Listed<Item>))) {
+      ~console.log(%String.cat(what, ": sorted changed its input"));
+      ok = false;
     }
-    builder#145.sort#54(compare#143);
-    if (%Boolean.not(sameOrder#32((upcast(builder#145)): Listed#18<Item#2>, (upcast(want#144)): Listed#18<Item#2>))) {
-      ~console#49.log#48(%String.cat(what#141, ": ListBuilder sort differs"));
-      ok#146 = false;
+    builder~3.sort(compare);
+    if (%Boolean.not(sameOrder((upcast(builder~3)): Listed<Item>, (upcast(want~2)): Listed<Item>))) {
+      ~console.log(%String.cat(what, ": ListBuilder sort differs"));
+      ok = false;
     }
-    return ok#146;
+    return ok;
   }
 
-  let sizes#34: ListBuilder#16<Int32>;
+  let sizes: ListBuilder<Int32>;
 
-  let random#35: Random#3;
+  let random~3: Random;
 
-  fn bySign#36(label#164: String, compare#165: fn (Item#2, Item#2): Int32): Void {
-    var ok#166: Boolean = true;
+  fn bySign(label: String, compare~2: Comparator<Item>): Void {
+    var ok~2: Boolean = true;
     {
-      let ~length#167: Int32 = shapeNames#28.length#114();
-      var ~i#168: Int32 = 0;
-      ~loop#169: while (%Int32.lt(~i#168, ~length#167)) {
-        let name#170: String = shapeNames#28.get#115(~i#168);
-        ~i#168 = %Int32.add(~i#168, 1);
+      let ~length~4: Int32 = shapeNames.length~2();
+      var ~i~4: Int32 = 0;
+      ~loop~8: while (%Int32.lt(~i~4, ~length~4)) {
+        let name~3: String = shapeNames.get~2(~i~4);
+        ~i~4 = %Int32.add(~i~4, 1);
         {
-          let ~list#171: List#21<Int32> = (list(2, 13, 100, 1000)): List#21<Int32>;
-          let ~length#172: Int32 = ~list#171.length#114();
-          var ~i#173: Int32 = 0;
-          ~loop#174: while (%Int32.lt(~i#173, ~length#172)) {
-            let n#175: Int32 = ~list#171.get#115(~i#173);
-            ~i#173 = %Int32.add(~i#173, 1);
-            if (%Boolean.not(checkSorts#33(%String.cat(%String.cat(%String.cat(%String.cat(name#170, " "), n#175.toString#39(omitted)), " by "), label#164), shapeItems#30(name#170, n#175, random#35), compare#165))) {
-              ok#166 = false;
+          let ~list: List<Int32> = (list(2, 13, 100, 1000)): List<Int32>;
+          let ~length~5: Int32 = ~list.length~2();
+          var ~i~5: Int32 = 0;
+          ~loop~9: while (%Int32.lt(~i~5, ~length~5)) {
+            let n~3: Int32 = ~list.get~2(~i~5);
+            ~i~5 = %Int32.add(~i~5, 1);
+            if (%Boolean.not(checkSorts(%String.cat(%String.cat(%String.cat(%String.cat(name~3, " "), n~3.toString(omitted)), " by "), label), shapeItems(name~3, n~3, random~3), compare~2))) {
+              ok~2 = false;
             }
           }
         }
       }
     }
-    if (ok#166) {
-      ~console#49.log#48(%String.cat(%String.cat("by ", label#164), " ok"));
+    if (ok~2) {
+      ~console.log(%String.cat(%String.cat("by ", label), " ok"));
     }
   }
 
-  fn millionsApart#37(a#176: Item#2, b#177: Item#2): Int32 {
-    return %Int32.mul(%Int32.sub(a#176.key#8, b#177.key#8), 1000000);
+  fn millionsApart(a~8: Item, b~4: Item): Int32 {
+    return %Int32.mul(%Int32.sub(a~8.key, b~4.key), 1000000);
   }
 
   init {
-    init ~console#49 = getConsole#186(omitted);
-    init entries#20 = ((list(new constructor#7(0, 0), new constructor#7(1, 1), new constructor#7(2, 2), new constructor#7(3, 0), new constructor#7(4, 1), new constructor#7(5, 2), new constructor#7(6, 0), new constructor#7(7, 1), new constructor#7(8, 2))): List#21<Entry#1>).toListBuilder#42();
-    init sortedEntries#23 = entries#20.sorted#43((fn ~fn#44(a#45: Entry#1, b#46: Entry#1): Int32 {
-      return %Int32.sub(a#45.group#5, b#46.group#5);
-    }): fn (Entry#1, Entry#1): Int32);
-    ~console#49.log#48(sortedEntries#23.join#50("\n", (fn ~fn#51(a#52: Entry#1): String {
-      return a#52.toString#6();
-    }): fn (Entry#1): String));
-    ~console#49.log#48(entries#20.get#53(1).toString#6());
-    entries#20.sort#54((fn ~fn#55(a#56: Entry#1, b#57: Entry#1): Int32 {
-      return %Int32.sub(a#56.group#5, b#57.group#5);
-    }): fn (Entry#1, Entry#1): Int32);
-    ~console#49.log#48(entries#20.join#50("\n", (fn ~fn#58(a#59: Entry#1): String {
-      return a#59.toString#6();
-    }): fn (Entry#1): String));
-    mungeInts#24((list(2, 1)): List#21<Int32>);
-    mungeFloats#25((list(3.4, 1.2)): List#21<Float64>);
-    init first#26 = new constructor#14(1172i64);
-    init firstValues#27 = new constructor#94<Int32>();
+    init ~console = getConsole(omitted);
+    init entries = ((list(new constructor~2(0, 0), new constructor~2(1, 1), new constructor~2(2, 2), new constructor~2(3, 0), new constructor~2(4, 1), new constructor~2(5, 2), new constructor~2(6, 0), new constructor~2(7, 1), new constructor~2(8, 2))): List<Entry>).toListBuilder();
+    init sortedEntries = entries.sorted((fn ~fn~8(a~9: Entry, b~5: Entry): Int32 {
+      return %Int32.sub(a~9.group, b~5.group);
+    }): Comparator<Entry>);
+    ~console.log(sortedEntries.join("\n", (fn ~fn~9(a~10: Entry): String {
+      return a~10.toString~4();
+    }): Mapper<Entry, String>));
+    ~console.log(entries.get(1).toString~4());
+    entries.sort((fn ~fn~10(a~11: Entry, b~6: Entry): Int32 {
+      return %Int32.sub(a~11.group, b~6.group);
+    }): Comparator<Entry>);
+    ~console.log(entries.join("\n", (fn ~fn~11(a~12: Entry): String {
+      return a~12.toString~4();
+    }): Mapper<Entry, String>));
+    mungeInts((list(2, 1)): List<Int32>);
+    mungeFloats((list(3.4, 1.2)): List<Float64>);
+    init first = new constructor~4(1172i64);
+    init firstValues = new constructor<Int32>();
     {
-      var i#95: Int32 = 0;
-      ~loop#96: while (%Int32.lt(i#95, 5)) {
-        firstValues#27.add#97(first#26.next#12(1000), omitted);
-        i#95 = %Int32.add(i#95, 1);
+      var i~4: Int32 = 0;
+      ~loop~10: while (%Int32.lt(i~4, 5)) {
+        firstValues.add(first.next(1000), omitted);
+        i~4 = %Int32.add(i~4, 1);
       }
     }
-    ~console#49.log#48(%String.cat("prng ", firstValues#27.join#50(", ", (fn ~fn#98(a#99: Int32): String {
-      return a#99.toString#39(omitted);
-    }): fn (Int32): String)));
-    init shapeNames#28 = (list("descending_big", "descending_rest", "dups", "equal", "nearly", "random", "reversed", "reversed_dups", "sawtooth", "sorted", "sorted_tail", "swapped")): List#21<String>;
-    init sizes#34 = new constructor#94<Int32>();
+    ~console.log(%String.cat("prng ", firstValues.join(", ", (fn ~fn~12(a~13: Int32): String {
+      return a~13.toString(omitted);
+    }): Mapper<Int32, String>)));
+    init shapeNames = (list("descending_big", "descending_rest", "dups", "equal", "nearly", "random", "reversed", "reversed_dups", "sawtooth", "sorted", "sorted_tail", "swapped")): List<String>;
+    init sizes = new constructor<Int32>();
     {
-      var n#147: Int32 = 0;
-      ~loop#148: while (%Int32.le(n#147, 40)) {
-        sizes#34.add#97(n#147, omitted);
-        n#147 = %Int32.add(n#147, 1);
+      var n~4: Int32 = 0;
+      ~loop~11: while (%Int32.le(n~4, 40)) {
+        sizes.add(n~4, omitted);
+        n~4 = %Int32.add(n~4, 1);
       }
     }
-    sizes#34.addAll#149((upcast((list(63, 64, 65, 100, 257, 1000, 3001)): List#21<Int32>)): Listed#18<Int32>, omitted);
-    init random#35 = new constructor#14(1172i64);
+    sizes.addAll((upcast((list(63, 64, 65, 100, 257, 1000, 3001)): List<Int32>)): Listed<Int32>, omitted);
+    init random~3 = new constructor~4(1172i64);
     {
-      let ~length#150: Int32 = shapeNames#28.length#114();
-      var ~i#151: Int32 = 0;
-      ~loop#152: while (%Int32.lt(~i#151, ~length#150)) {
-        let name#153: String = shapeNames#28.get#115(~i#151);
-        ~i#151 = %Int32.add(~i#151, 1);
-        var passed#154: Int32 = 0;
+      let ~length~6: Int32 = shapeNames.length~2();
+      var ~i~6: Int32 = 0;
+      ~loop~12: while (%Int32.lt(~i~6, ~length~6)) {
+        let name~4: String = shapeNames.get~2(~i~6);
+        ~i~6 = %Int32.add(~i~6, 1);
+        var passed: Int32 = 0;
         {
-          let ~list#155: List#21<Int32> = sizes#34.toList#111();
-          let ~length#156: Int32 = ~list#155.length#114();
-          var ~i#157: Int32 = 0;
-          ~loop#158: while (%Int32.lt(~i#157, ~length#156)) {
-            let n#159: Int32 = ~list#155.get#115(~i#157);
-            ~i#157 = %Int32.add(~i#157, 1);
-            let ok#160: Boolean = checkSorts#33(%String.cat(%String.cat(name#153, " "), n#159.toString#39(omitted)), shapeItems#30(name#153, n#159, random#35), (fn ~fn#161(a#162: Item#2, b#163: Item#2): Int32 {
-              return %Int32.sub(a#162.key#8, b#163.key#8);
-            }): fn (Item#2, Item#2): Int32);
-            if (ok#160) {
-              passed#154 = %Int32.add(passed#154, 1);
+          let ~list~2: List<Int32> = sizes.toList();
+          let ~length~7: Int32 = ~list~2.length~2();
+          var ~i~7: Int32 = 0;
+          ~loop~13: while (%Int32.lt(~i~7, ~length~7)) {
+            let n~5: Int32 = ~list~2.get~2(~i~7);
+            ~i~7 = %Int32.add(~i~7, 1);
+            let ok~3: Boolean = checkSorts(%String.cat(%String.cat(name~4, " "), n~5.toString(omitted)), shapeItems(name~4, n~5, random~3), (fn ~fn~13(a~14: Item, b~7: Item): Int32 {
+              return %Int32.sub(a~14.key, b~7.key);
+            }): Comparator<Item>);
+            if (ok~3) {
+              passed = %Int32.add(passed, 1);
             }
           }
         }
-        ~console#49.log#48(%String.cat(%String.cat(%String.cat(name#153, ": "), passed#154.toString#39(omitted)), " sizes ok"));
+        ~console.log(%String.cat(%String.cat(%String.cat(name~4, ": "), passed.toString(omitted)), " sizes ok"));
       }
     }
-    bySign#36("Int difference * 1", (fn ~fn#178(a#179: Item#2, b#180: Item#2): Int32 {
-      return %Int32.sub(a#179.key#8, b#180.key#8);
-    }): fn (Item#2, Item#2): Int32);
-    bySign#36("Int difference * 1000000", (ref(millionsApart#37)): fn (Item#2, Item#2): Int32);
-    bySign#36("Float64 difference * 0.25", (fn ~fn#181(a#182: Item#2, b#183: Item#2): Int32 {
-      return %Float64.mul(%Float64.sub(a#182.key#8.toFloat64#184(), b#183.key#8.toFloat64#184()), 0.25).sign#80().toInt32Unsafe#79();
-    }): fn (Item#2, Item#2): Int32);
-    ~console#49.log#48(%String.cat("prng ends at ", random#35.state#13().toString#185(omitted)));
+    bySign("Int difference * 1", (fn ~fn~14(a~15: Item, b~8: Item): Int32 {
+      return %Int32.sub(a~15.key, b~8.key);
+    }): Comparator<Item>);
+    bySign("Int difference * 1000000", (ref(millionsApart)): Comparator<Item>);
+    bySign("Float64 difference * 0.25", (fn ~fn~15(a~16: Item, b~9: Item): Int32 {
+      return %Float64.mul(%Float64.sub(a~16.key.toFloat64(), b~9.key.toFloat64()), 0.25).sign().toInt32Unsafe();
+    }): Comparator<Item>);
+    ~console.log(%String.cat("prng ends at ", random~3.state().toString~3(omitted)));
   }
 }

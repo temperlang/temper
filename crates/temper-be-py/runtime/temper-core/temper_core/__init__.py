@@ -802,6 +802,13 @@ def string_to_int64(string: str, radix: Optional[int] = None) -> int:
     raise OverflowError()
 
 
+# Walks (`list_filter`, `list_for_each`, `list_join`, `list_map`, and the
+# `listed_reduce`s) iterate the list, and a list's iterator reads item 0,
+# 1, 2, ... while the index is less than the list's length at that
+# moment, as Temper's walks do, so a callback that changes the builder it
+# walks sees its changes as they happen.
+
+
 def list_filter(lst: Sequence[T], predicate: Callable[[T], bool]) -> Sequence[T]:
     "Filter a list of elements, aborting on no-result."
     return tuple(i for i in lst if predicate(i))
@@ -1084,14 +1091,14 @@ def mapped_to_map(mapped: Mapping[Key, Value]) -> MappingProxyType[Key, Value]:
 
 def mapped_to_list(mapped: Mapping[Key, Value]) -> Sequence[Pair[Key, Value]]:
     "Implements .toList() for Mapping objects."
-    return tuple(Pair(key, mapped[key]) for key in mapped.keys())
+    return tuple(map(Pair, mapped.keys(), mapped.values()))
 
 
 def mapped_to_list_builder(
     mapped: Mapping[Key, Value],
 ) -> MutableSequence[Pair[Key, Value]]:
     "Implements .toListBuilder() for Mapping objects."
-    return list(Pair(key, mapped[key]) for key in mapped.keys())
+    return list(map(Pair, mapped.keys(), mapped.values()))
 
 
 def mapped_to_list_with(

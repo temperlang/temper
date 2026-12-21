@@ -132,7 +132,7 @@ mapOfTwo: 2
     eightColors["purple"] = [true, false, true];
     eightColors["white"] = [true, true, true];
     console.log("with 3 bits you can draw ${eightColors.length} colors.");
-    eightColors.forEach { color, bits =>
+    eightColors.toMap().forEach { color, bits =>
       var foundByGetOr = eightColors.getOr(color, []);
       if (foundByGetOr.length != 3) {
         console.log("getOr(\"${color}\") failed to find key");
@@ -163,7 +163,7 @@ Our display function, to print out a map
 
     let printMapBuilder(name: String, map: MapBuilder<String, String>): Void {
       console.log("--- ${name} ---");
-      map.forEach { key, value =>
+      map.toMap().forEach { key, value =>
         console.log("${key} = ${value}");
       }
     }

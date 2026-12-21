@@ -84,10 +84,10 @@ impl CoreBodies {
         }
         let mut constructed = HashMap::new();
         for (name, class) in &classes {
-            if let Some(t) = TYPES.iter().position(|t| t == name) {
-                if keeps_own_state(s, class.node) {
-                    constructed.insert(t as u8, class.clone());
-                }
+            if let Some(t) = TYPES.iter().position(|t| t == name)
+                && keeps_own_state(s, class.node)
+            {
+                constructed.insert(t as u8, class.clone());
             }
         }
         // Core's names for builtin types, its globals and what its
@@ -169,11 +169,11 @@ impl CoreBodies {
                 }
             }
             Val::Builtin(Function::New) => {
-                if let Some(Val::BuiltinType(t)) = args.first() {
-                    if let Some(class) = self.constructed.get(t) {
-                        let class = class.clone();
-                        return Ok(interp.construct(s, class, args[1..].to_vec()));
-                    }
+                if let Some(Val::BuiltinType(t)) = args.first()
+                    && let Some(class) = self.constructed.get(t)
+                {
+                    let class = class.clone();
+                    return Ok(interp.construct(s, class, args[1..].to_vec()));
                 }
             }
             Val::Builtin(f) => {
@@ -235,10 +235,11 @@ impl CoreBodies {
                     continue;
                 };
                 let data = tree.data(decl);
-                if data & ROLE_MASK == role && data & MEMBER_STATIC == 0 {
-                    if let Some(f) = core::member_fn(tree, decl) {
-                        return Some((class, f));
-                    }
+                if data & ROLE_MASK == role
+                    && data & MEMBER_STATIC == 0
+                    && let Some(f) = core::member_fn(tree, decl)
+                {
+                    return Some((class, f));
                 }
             }
             queue.extend(interp.supers(s, &class).ok()?.iter().cloned());

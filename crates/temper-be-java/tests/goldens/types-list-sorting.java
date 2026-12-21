@@ -1,8 +1,8 @@
 package sorting;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
-import java.util.function.ToIntBiFunction;
 import java.util.logging.Logger;
 import sorting.function.Float64Float64Int32;
 import temper.core.Core;
@@ -112,15 +112,15 @@ public final class SortingGlobal {
         return true;
     }
 
-    static boolean checkSorts(String what, List<Item> items, ToIntBiFunction<Item, Item> compare) {
+    static boolean checkSorts(String what, List<Item> items, Comparator<Item> compare) {
         List<Item> want = reference(items);
         List<Item> builder = new ArrayList<>(items);
         boolean ok = true;
-        if (!sameOrder(Core.listSorted(items, compare), want)) {
+        if (!sameOrder(Core.listSorted(items, compare::compare), want)) {
             console.log(what + ": List sorted differs");
             ok = false;
         }
-        if (!sameOrder(Core.listSorted(builder, compare), want)) {
+        if (!sameOrder(Core.listSorted(builder, compare::compare), want)) {
             console.log(what + ": ListBuilder sorted differs");
             ok = false;
         }
@@ -128,7 +128,7 @@ public final class SortingGlobal {
             console.log(what + ": sorted changed its input");
             ok = false;
         }
-        Core.listSort(builder, compare);
+        Core.listSort(builder, compare::compare);
         if (!sameOrder(builder, want)) {
             console.log(what + ": ListBuilder sort differs");
             ok = false;
@@ -136,7 +136,7 @@ public final class SortingGlobal {
         return ok;
     }
 
-    static void bySign(String label, ToIntBiFunction<Item, Item> compare) {
+    static void bySign(String label, Comparator<Item> compare) {
         boolean ok = true;
         {
             int length = shapeNames.size();

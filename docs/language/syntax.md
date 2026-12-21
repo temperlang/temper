@@ -70,7 +70,12 @@ The root of a Temper module is a sequence of top-levels followed by an end of fi
 TopLevels := (TopLevelsInSemi | TopLevel)*
 ```
 
-Top-levels are separated by semicolons in a module body or block.
+Top-levels are separated by semicolons in a module body or block,
+except after a `}` (a block's or an object literal's), where a line break is enough.
+Two statements side by side, like `f()` on one line and `g()` on the
+next, are an error: "Expected `;` between statements". In a
+`.temper.md` file, the prose between code blocks doesn't end a
+statement either.
 
 ### Syntax for *TopLevel*
 
@@ -129,7 +134,8 @@ Nop := ";"
 
 A semicolon used to separate statements.
 Since our parser is built around an operator precedence parser, and semicolon is a
-low-precedence operator, this grammar consumes semicolons but does not require them.
+low-precedence operator, this grammar consumes semicolons without requiring them,
+but Temper reports a missing one between statements (see [TopLevels](#syntax-for-toplevels)).
 
 Not all semicolons need to appear explicitly in the program text.
 
@@ -406,8 +412,7 @@ the function type wholly or partially.
 It may be followed by an `extends` clause that specifies marker interfaces
 that are super-types for the produced function value.
 
-The signature is followed by `=>`. (Before Temper 0.6.0 it was `;;`,
-which is now an error.)
+The signature is followed by `=>`.
 
 <!-- fmt: off -->
 ```temper
@@ -443,15 +448,11 @@ The `extends` clause may be left off entirely if no super-types
 are desired, or multiple super-types may be specified:
 `extends First & Second`.
 
-Unlike in a function type, when a name is specified for a
-block lambda argument, it is the name of the argument,
-not its type.
+When a name is specified for a block lambda argument, it is
+the name of the argument, not its type.
 
 ```temper
-let f: fn (Int): Void;
-//         ⇧⇧⇧ word is a type
-
-let g(myLambda: fn (Int): Void): Void { myLambda(1); }
+let g(myLambda: Consumer<Int>): Void { myLambda(1); }
 
 g { (x): Void =>
   // ⇧ word is an argument name.
@@ -493,7 +494,7 @@ BlockLambdaSupers := ("extends" | "implements") Type ("," Type)* ","?
 ### Syntax for *BlockLambdaBody*
 
 ```ebnf
-BlockLambdaBody := TopLevelsInSemi | TopLevel | ()
+BlockLambdaBody := TopLevelsInSemi | TopLevels
 ```
 
 ### Uncategorized
@@ -723,16 +724,24 @@ Temper tries to preserve them when translating documentation, and
 they are available to backends; for example, the Python backend turns
 autodoc comments before declarations into Python doc strings.
 
-#### Syntax for *EscapeSequence*
+#### <a id="escape-sequences"></a>Syntax for *EscapeSequence*
 
 ```ebnf
-EscapeSequence := "\\0" | "\\\\" | "\\/" | "\\\u0022" | "\\\" | "\\`" | "\\{" | "\\}" | "\\\u0024" | "\\b" | "\\t" | "\\n" | "\\f" | "\\r" | "\\"
+EscapeSequence := "\\0" | "\\\\" | "\\/" | "\\\u0022" | "\\'" | "\\`" | "\\{" | "\\}" | "\\\u0024" | "\\b" | "\\t" | "\\n" | "\\v" | "\\f" | "\\r" | (ASCII hex escape: "\\x" ("0"…"7") Hex)
 ```
+
+A backslash before anything else is an error, as is `\x80` or more:
+`\x` is ASCII only, so that UTF-8 bytes, as `\xC3\xA9`, can't be taken
+for the character they encode; write `\u{E9}`. A `\u` escape can't
+be a UTF-16 surrogate, from `\uD800` to `\uDFFF`, alone or in a pair:
+write `\u{1F600}`, not `\uD83D\uDE00`. The `\u` escapes are
+in *StringExpr* above, and [types](types.md#escape-sequences) has a
+table of what each means.
 
 #### Syntax for *ForArgs*
 
 ```ebnf
-ForArgs := ForInit? ";" ForCond? ";" ForIncr? | ForInit? ";;" ForIncr?
+ForArgs := ForInit? ";" ForCond? ";" ForIncr?
 ```
 
 #### Syntax for *ForCond*

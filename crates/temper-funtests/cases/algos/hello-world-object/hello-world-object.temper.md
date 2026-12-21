@@ -12,7 +12,7 @@ reading those properties and calling a simple method with an argument.
       }
     }
     let c = new C("Hello", "World");
-    console.log("${c.x}, ${c.y}!")
+    console.log("${c.x}, ${c.y}!");
     c.echo("Hello World, again!");
 
 Expected results:

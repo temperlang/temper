@@ -37,7 +37,7 @@ future. But we want enough cases to make accidental stability very unlikely.
 Now get them sorted by `group`.
 
     let sortedEntries = entries.sorted { a, b => a.group - b.group };
-    console.log(sortedEntries.join("\n") { a => a.toString() })
+    console.log(sortedEntries.join("\n") { a => a.toString() });
 
 ```log
 { id: 0, group: 0 }
@@ -65,7 +65,7 @@ and check one entry.
 But then also sort the existing `ListBuilder` instance to verify that works too.
 
     entries.sort { a, b => a.group - b.group };
-    console.log(entries.join("\n") { a => a.toString() })
+    console.log(entries.join("\n") { a => a.toString() });
 
 ```log
 { id: 0, group: 0 }
@@ -237,7 +237,7 @@ small and never negative.
 Checks `List`'s `sorted`, and `ListBuilder`'s `sorted`, which leaves its
 input alone, and `sort`, logging any that differ.
 
-    let checkSorts(what: String, items: List<Item>, compare: fn (Item, Item): Int): Boolean {
+    let checkSorts(what: String, items: List<Item>, compare: Comparator<Item>): Boolean {
       let want = reference(items);
       let builder = items.toListBuilder();
       var ok = true;
@@ -296,7 +296,7 @@ swapped: 48 sizes ok
 Only a comparison's sign matters, not its size. A `Float64` comparison
 goes through `sign`, as `compareFloats` above.
 
-    let bySign(label: String, compare: fn (Item, Item): Int): Void {
+    let bySign(label: String, compare: Comparator<Item>): Void {
       var ok = true;
       for (let name of shapeNames) {
         for (let n of [2, 13, 100, 1000]) {
