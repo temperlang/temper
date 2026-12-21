@@ -837,8 +837,15 @@ impl Analysis<'_> {
         let library = &self.settled.library;
         let tree = &library.tree;
         match tree.kind(node) {
-            // A builtin's name, as `[]` in `ls[i]`.
+            // A builtin's name, as `[]` in `ls[i]`; not a temporary's use,
+            // as a spread's `spread#1` at `old`, which `old` itself is.
             NodeKind::RightName | NodeKind::BuiltinName => {
+                if library
+                    .name(node)
+                    .is_some_and(|n| library.names.is_temporary(n))
+                {
+                    return None;
+                }
                 self.settled.scopes.resolved(node).map(Target::Symbol)
             }
             NodeKind::LeftName => {
