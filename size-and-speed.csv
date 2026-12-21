@@ -2400,3 +2400,66 @@ date,commit,what,value,value_max,unit,conditions,notes
 2026-12-19,024a58d,peak-memory-settle-all,10.4,,MiB,run=rust;files=167;lines=18055;tokens=89444;ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,measure_size.py
 2026-12-19,024a58d,lex-parse-module-ms,47.3,,ms,run=rust;files=167;lines=18055;tokens=89444;features=net;build=release;ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,"bench_settle.py, median of 5 runs' medians of 10 rounds (47.2–47.3)"
 2026-12-19,024a58d,lex-parse-module-settle-ms,126.5,,ms,run=rust;files=167;lines=18055;tokens=89444;features=net;build=release;ci=github;cpu=Intel(R) Xeon(R) 6975P-C;cores=4,"bench_settle.py, median of 5 runs' medians of 10 rounds (125.7–127.1)"
+2026-12-21,76bc698,build-tempest-release-s,74.9,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,build-tempest-release-cpu-s,281.3,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,build-tempest-incremental-s,26.1,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,build-tempest-incremental-cpu-s,80.2,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,build-tests-s,50.3,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,build-tests-cpu-s,193.7,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,clippy-s,15.9,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,clippy-cpu-s,58.5,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-analysis-s,11.6,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-analysis-cpu-s,22.8,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,funtest-cpp-s,159.9,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,funtest-cpp-cpu-s,465.7,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,funtest-csharp-s,33.2,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,funtest-csharp-cpu-s,52.2,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,funtest-java-s,44.3,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,funtest-java-cpu-s,119.7,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,funtest-js-s,18.6,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,funtest-js-cpu-s,34.6,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,funtest-lua-s,20.7,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,funtest-lua-cpu-s,34.5,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,funtest-py-s,19.3,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,funtest-py-cpu-s,37.4,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,funtest-rust-s,36.7,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,funtest-rust-cpu-s,124.1,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-be-testkit-s,13.4,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-be-testkit-cpu-s,26.3,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-driver-s,17.7,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-driver-cpu-s,37.2,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-frontend-s,76.2,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-frontend-cpu-s,110.5,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-funtests-s,0.1,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-funtests-cpu-s,0.1,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-lsp-s,11.5,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-lsp-cpu-s,15.8,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-os-s,0.3,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-os-cpu-s,0.6,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-syntax-s,34.2,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-syntax-cpu-s,48.3,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-tmpl-s,10.7,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-tmpl-cpu-s,10.3,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-wasm-s,6.7,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-temper-wasm-cpu-s,14.3,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-tempest-s,128.5,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,test-tempest-cpu-s,313.8,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,build-wasm-small-s,32.6,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,build-wasm-small-cpu-s,95.0,,s,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,record_times.py --steps
+2026-12-21,76bc698,lex-tokens-small,413872,,bytes,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,measure_size.py
+2026-12-21,76bc698,lex-tokens-release,673840,,bytes,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,measure_size.py
+2026-12-21,76bc698,parse-tree-small,513168,,bytes,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,measure_size.py
+2026-12-21,76bc698,parse-tree-release,845256,,bytes,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,measure_size.py
+2026-12-21,76bc698,ast-tree-small,712816,,bytes,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,measure_size.py
+2026-12-21,76bc698,ast-tree-release,1190560,,bytes,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,measure_size.py
+2026-12-21,76bc698,run-temper-small,4114872,,bytes,features=net;ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,measure_size.py
+2026-12-21,76bc698,run-temper-release,7717296,,bytes,features=net;ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,measure_size.py
+2026-12-21,76bc698,tempest-small,9717744,,bytes,features=net;ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,measure_size.py
+2026-12-21,76bc698,tempest-release,18764736,,bytes,features=net;ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,measure_size.py
+2026-12-21,76bc698,wasm-small,5181554,,bytes,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,measure_size.py
+2026-12-21,76bc698,wasm-small-gzip,1744186,,bytes,ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,measure_size.py
+2026-12-21,76bc698,peak-memory-parse-all,4.3,,MiB,run=rust;files=167;lines=18055;tokens=89444;ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,measure_size.py
+2026-12-21,76bc698,peak-memory-ast-all,6.8,,MiB,run=rust;files=167;lines=18055;tokens=89444;ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,measure_size.py
+2026-12-21,76bc698,peak-memory-settle-all,10.6,,MiB,run=rust;files=167;lines=18055;tokens=89444;ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,measure_size.py
+2026-12-21,76bc698,lex-parse-module-ms,53.0,,ms,run=rust;files=167;lines=18055;tokens=89444;features=net;build=release;ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,"bench_settle.py, median of 5 runs' medians of 10 rounds (52.4–53.8)"
+2026-12-21,76bc698,lex-parse-module-settle-ms,145.8,,ms,run=rust;files=167;lines=18055;tokens=89444;features=net;build=release;ci=github;cpu=AMD EPYC 9V45 96-Core Processor;cores=4,"bench_settle.py, median of 5 runs' medians of 10 rounds (145.3–147.9)"
