@@ -4292,20 +4292,9 @@ impl<'a> Translator<'a> {
         (temper && !core && !host && !delegate).then_some(d.kind)
     }
 
-    /// Whether C# writes a type as a value type, whose nullable type is
-    /// `Nullable<T>`.
+    /// [`is_value_type`].
     fn is_value_type(&self, ty: TypeId) -> bool {
-        match self.p.types.get(ty) {
-            TypeData::Scalar(s) => matches!(
-                s,
-                Scalar::Boolean | Scalar::Int32 | Scalar::Int64 | Scalar::Float64
-            ),
-            // String indices are ints.
-            TypeData::Nominal { decl, .. } => {
-                connected::lookup_type(&self.qname(decl)).is_some_and(|c| c.namespace.is_empty())
-            }
-            _ => false,
-        }
+        is_value_type(self.p, &self.whole.qnames, ty)
     }
 
     /// Whether the program reads a module `let` anywhere.
@@ -4976,4 +4965,23 @@ fn no_effects(p: &Program, id: NodeId) -> bool {
         _ => false,
     };
     here && p.nodes.kids(id).iter().all(|&k| no_effects(p, k))
+}
+
+/// Whether C# writes a type as a value type, whose nullable type is
+/// `Nullable<T>`, and which C# never compares with null (CS8073): core's
+/// scalars, string indices' `int`, and std's `Date`'s `DateTime`.
+pub(crate) fn is_value_type(p: &Program, qnames: &QNames, ty: TypeId) -> bool {
+    match p.types.get(ty) {
+        TypeData::Scalar(s) => matches!(
+            s,
+            Scalar::Boolean | Scalar::Int32 | Scalar::Int64 | Scalar::Float64
+        ),
+        TypeData::Nominal { decl, .. } => {
+            let qname = qnames.get(decl).map(|q| q.to_string()).unwrap_or_default();
+            connected::lookup_type(&qname).is_some_and(|c| {
+                c.namespace.is_empty() || (c.namespace, c.name) == ("System", "DateTime")
+            })
+        }
+        _ => false,
+    }
 }

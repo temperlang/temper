@@ -2831,3 +2831,22 @@ fn java_bound_fits(p: &Program, tp: DeclId, to: TypeId) -> bool {
             }
     })
 }
+
+/// Whether Java writes a type as a primitive, which it never compares
+/// with null: core's scalars but `String` and `AnyValue`, and a connected
+/// type whose name is one, as a string index's `int` (Java's primitive
+/// types are the ones named in lower case).
+pub(crate) fn is_primitive(p: &Program, qnames: &QNames, ty: TypeId) -> bool {
+    match p.types.get(ty) {
+        TypeData::Scalar(s) => matches!(
+            s,
+            Scalar::Boolean | Scalar::Int32 | Scalar::Int64 | Scalar::Float64
+        ),
+        TypeData::Nominal { decl, .. } => {
+            let qname = qnames.get(decl).map(|q| q.to_string()).unwrap_or_default();
+            connected::lookup_type(&qname)
+                .is_some_and(|c| c.name.starts_with(|c: char| c.is_ascii_lowercase()))
+        }
+        _ => false,
+    }
+}

@@ -28,8 +28,9 @@
 //! - [`host`], a library's host code, and which connected declarations
 //!   each backend takes from it;
 //! - [`source_map`], Source Map v3 files from spans, for backends;
-//! - shared lowerings that backends pick by their profiles:
-//!   [`coroutines`], [`errors`], [`nevers`], [`spill`], and [`switches`];
+//! - shared lowerings that backends pick by their profiles or needs:
+//!   [`coroutines`], [`defaults`], [`errors`], [`nevers`],
+//!   [`null_checks`], [`spill`], and [`switches`];
 //! - [`chunks`], splitting long strings and many items under a target's
 //!   limits;
 //! - [`version`], Temper's version and its spelling in each ecosystem.
@@ -44,6 +45,7 @@ pub mod chunks;
 pub mod config;
 pub mod coroutines;
 mod decls;
+pub mod defaults;
 pub mod errors;
 pub mod files;
 pub mod host;

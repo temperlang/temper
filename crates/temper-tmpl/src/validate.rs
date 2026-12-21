@@ -13,7 +13,9 @@
 //!   profile allows each kind.
 //! - **T1** typed expressions and declarations; **T2** the local rules'
 //!   types; **T3** each child's type is its role's exactly, a receiver's
-//!   its method's owner's, and `Omitted` only for optional parameters;
+//!   its method's owner's, and `Omitted` only for optional parameters,
+//!   whose type, if not nullable, takes the nullable type too (null
+//!   gives the default; [`defaults`](crate::defaults));
 //!   **T4** (generics, subset B) a generic call's type arguments, as
 //!   many as its callee has type parameters (a constructor's class's),
 //!   each within its type parameter's bounds (but a builtin type's),
@@ -2484,6 +2486,14 @@ impl Validator {
                     self.node_problem(Rule::T3, arg, message);
                 } else {
                     let param = p.types.substituted(param, from, to).unwrap_or(param);
+                    // Null, computed or not, takes an optional parameter's
+                    // default, so one whose type isn't nullable, as core's,
+                    // takes the nullable type too (`defaults`).
+                    let have = p.nodes.ty(arg);
+                    let param = match optional && p.types.is_nullable(have) {
+                        true if p.types.non_null(have) == param => have,
+                        _ => param,
+                    };
                     self.fits(p, arg, param, &format!("argument {}", i + 1));
                 }
             }

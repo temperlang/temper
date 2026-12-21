@@ -328,6 +328,15 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     // (`temper_tmpl::nevers`).
     let nevered = temper_tmpl::nevers::lower(p, &variant.profile);
     let p = nevered.as_ref().unwrap_or(p);
+    // A computed null for a defaulted parameter that isn't nullable, as
+    // core's radix, as the call without it (`temper_tmpl::defaults`).
+    let defaulted = temper_tmpl::defaults::lower(p);
+    let p = defaulted.as_ref().unwrap_or(p);
+    // Null checks of values of non-nullable types, which Rust's hosts
+    // can't pass null for, as their one outcome
+    // (`temper_tmpl::null_checks`).
+    let folded = temper_tmpl::null_checks::fold_all(p);
+    let p = folded.as_ref().unwrap_or(p);
     // Generators as state machines (`temper_tmpl::coroutines`).
     let lowered =
         temper_tmpl::coroutines::lower(p, variant.profile.coroutines).map_err(NotYet::new)?;

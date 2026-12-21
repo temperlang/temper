@@ -273,6 +273,13 @@ impl Settle {
                         k.into_iter().for_each(|k| nulled[k] = true);
                     }
                 }
+                // A nullable argument for a parameter with a default
+                // binds by its non-null part, as its null takes the
+                // default (`parameter-defaults`).
+                let t = match *types.get(t) {
+                    TypeData::Nullable(inner) if param.optional => inner,
+                    _ => t,
+                };
                 if !list {
                     types.unify(param.ty, t, &formals, &mut solution);
                     continue;

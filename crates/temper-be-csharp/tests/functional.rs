@@ -584,6 +584,26 @@ fn nested_nullable_type_args() {
     });
 }
 
+/// A null check of a value C# writes as a value type, a string index's
+/// `int` or std's `Date`'s `DateTime`, which C# rejects as always the
+/// same (CS8073), is its one outcome, after the value.
+#[test]
+fn value_type_null_checks() {
+    let text = "let { Date } = import(\"std/temporal\");\n\
+                export let checks(d: Date, si: StringIndex, sio: StringIndexOption): String {\n\
+                  \"${d == null} ${si != null} ${sio == null}\"\n\
+                }\n";
+    kit::with_stack(move || {
+        let case = Case::inline("vals", "vals.temper", text, Vec::new());
+        let out = translate(&kit::program_for(&case, &CSHARP.rules), &CSHARP)
+            .unwrap_or_else(|e| panic!("{text}: {e}"));
+        let all: String = out.iter().map(|f| f.text.as_str()).collect();
+        for check in ["d == null", "si != null", "sio == null", "!false", "!true"] {
+            assert!(!all.contains(check), "{check} in:\n{all}");
+        }
+    });
+}
+
 /// A `T?` that's `Optional<T>` given as another type: as an `object?` or
 /// an interface, its value or null, not the struct boxed, whose none
 /// would read as non-null; as another formal's `Optional<U>`,

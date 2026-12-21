@@ -1,5 +1,9 @@
 from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
-from collections.abc import Callable as _Callable, Sequence as _Sequence
+from collections.abc import (
+    Callable as _Callable,
+    MutableSequence as _MutableSequence,
+    Sequence as _Sequence,
+)
 from concurrent.futures import Future as _Future
 from temper_core import (
     LoggingConsole as _LoggingConsole,
@@ -8,12 +12,15 @@ from temper_core import (
     boolean_to_string as _boolean_to_string,
     int_add as _int_add,
     int_sub as _int_sub,
+    int_to_string as _int_to_string,
+    list_builder_add as _list_builder_add,
     list_filter as _list_filter,
     list_get as _list_get,
     list_join as _list_join,
     list_map as _list_map,
     listed_reduce_from as _listed_reduce_from,
     map_constructor as _map_constructor,
+    string_count_between as _string_count_between,
 )
 from types import MappingProxyType as _MappingProxyType
 from typing import (
@@ -73,6 +80,13 @@ def _name_or_else(u: Named, fallback: str, /) -> str:
     return f'{fallback if subject is None else subject}/{fallback}'  # pyright: ignore[reportUnnecessaryComparison]
 
 
+def _branched(u: Named, /) -> str:
+    s = u.name
+    s = f'{s}.'
+    s = f'{s}!'
+    return s
+
+
 def _held_name(u: Named, /) -> str:
     name = u.name
     empty: bool | None = None if name is None else not name  # pyright: ignore[reportUnnecessaryComparison]
@@ -106,6 +120,30 @@ def _counted() -> int:
 
 def _is_counted() -> bool:
     return _counted() is not None  # pyright: ignore[reportUnnecessaryComparison]
+
+
+def _indexed(s: str, si: int, /) -> str:
+    sio = si
+    return f'{_boolean_to_string(si is None)} {_boolean_to_string(sio is not None)} {_string_count_between(s, si, len(s))}'  # pyright: ignore[reportUnnecessaryComparison]
+
+
+def _reads(n: Named, i: int, /) -> str:
+    return f'{_boolean_to_string(n.name is None)} {_boolean_to_string(False)} {_boolean_to_string(True)} {_boolean_to_string(False)} {_boolean_to_string(i is not None)} {n.name}{i}'  # pyright: ignore[reportUnnecessaryComparison]
+
+
+def _looped(i: int, /) -> int:
+    n = 0
+    if i is None:  # pyright: ignore[reportUnnecessaryComparison]
+        n = 1
+    else:
+        n = _int_add(n, 2)
+    if _counted() is None:  # pyright: ignore[reportUnnecessaryComparison]
+        n = 10
+    while i is None:  # pyright: ignore[reportUnnecessaryComparison]
+        n = _int_add(n, 1)
+    while _counted() is None:  # pyright: ignore[reportUnnecessaryComparison]
+        n = _int_add(n, 1)
+    return _int_add(n, i)
 
 
 def _either_or(a: _V | None, b: _V | None, /) -> _V | None:
@@ -338,6 +376,40 @@ def _ignoring(x: _U, y: _U | None = None, /) -> _U:
     return x
 
 
+def _maybe_int(n: int, /) -> int | None:
+    if n > 0:
+        return n
+    else:
+        return None
+
+
+def _logged(i: int | None, what: str, /) -> int | None:
+    _console.log(what)
+    return i
+
+
+def _radixed(n: int, /) -> str:
+    return str(5) if (maybe_int := _maybe_int(n)) is None else _int_to_string(5, maybe_int)
+
+
+def _added(n: int, /) -> str:
+    b: _MutableSequence[int] = []
+    b.append(1)
+    b.append(2)
+    maybe_int: int | None = _maybe_int(n)
+    if maybe_int is None:
+        b.append(9)
+    else:
+        _list_builder_add(b, 9, maybe_int)
+    int32 = 0 if (subject := _logged(7, 'value')) is None else subject
+    logged: int | None = _logged(None, 'at')
+    if logged is None:
+        b.append(int32)
+    else:
+        _list_builder_add(b, int32, logged)
+    return _list_join(tuple(b), ',', lambda i: str(i))
+
+
 class _Cell(_Generic[_V]):
     __slots__ = ('_held',)
     _held: _V | None
@@ -465,8 +537,10 @@ _no_nameds: _Sequence[Named] = ()
 _one_named: Named | None = _first_or_null((Named('n'),))
 _console.log(f"{'none' if (_subject := None if (_subject2 := _first_or_null(_no_nameds)) is None else _subject2.name) is None else _subject} {'none' if (_subject3 := None if _one_named is None else _one_named.name) is None else _subject3} {-1 if (_subject4 := _first_or_null((3,))) is None else _subject4}")
 _console.log(f"{_not_null(Named('n'))} {_name_or(Named('o'), Named('p'))} {'none' if (_subject5 := _name_of(Named('q'))) is None else _subject5} {_name_or_else(Named('r'), 's')}")
+_console.log(_branched(Named('b')))
 _console.log(f"{_held_name(Named('t'))} {_kept_name(Named('v'), 'v')} {_kept_name(Named('w'), 'x')}")
 _console.log(f"{_guarded('g')} {_sum_or(1, 2)} {_boolean_to_string(_is_counted())}")
+_console.log(f"{_indexed('ab', 0)} {_reads(Named('r'), 1)} {_looped(1)}")
 _console.log(f"{'null' if (_part3 := _either_or(None, 'b')) is None else _part3} {'null' if (_part4 := _either_or('a', 'b')) is None else _part4} {-1 if (_subject6 := _either_or(None, None)) is None else _subject6}")
 _console.log(f"{_boolean_to_string(_is_null(None))} {_boolean_to_string(_is_null('a'))} {_boolean_to_string(_is_null('a'))}")
 _console.log(f'{_boolean_to_string(_is_null(None))} {_boolean_to_string(_is_null(1))} {_boolean_to_string(_is_null(1))}')
@@ -536,11 +610,17 @@ _de: _Sequence[str] = _pair_with('d', 'e')
 _df: _Sequence[str] = _pair_with('f', None)
 _console.log(f'{_list_get(_dd, 0)}{_list_get(_dd, 1)} {_list_get(_de, 0)}{_list_get(_de, 1)} {_list_get(_df, 0)}{_list_get(_df, 1)}')
 _console.log(f"{_maybe_with('g')} {_maybe_with('g', 'h')} {_maybe_with(1, None)} {_ignoring('i')} {_ignoring(2, 3)}")
+_t_1 = _radixed(0)
+_t_0 = _radixed(2)
+_int32 = 0 if (_subject23 := _logged(5, 'receiver')) is None else _subject23
+_value: int | None = _logged(None, 'radix')
+_console.log(f'{_t_1} {_t_0} {str(_int32) if _value is None else _int_to_string(_int32, _value)}')
+_console.log(f'{_added(0)} {_added(1)}')
 _cells: _Sequence[_Cell[int]] = (_cast('_Cell[int]', _Cell(None)), _Cell(1))
 _list_get(_cells, 0).held = None
 _old: int | None = _list_get(_cells, 1).swap(None)
 _held_now: _Sequence[int | None] = _list_map(_cells, lambda c: c.held)
-_console.log(f'{-1 if _old is None else _old} {-1 if (_subject23 := _list_get(_cells, 1).held) is None else _subject23} {len(_held_now)} {-1 if (_subject24 := _either_int(None, 3)) is None else _subject24} {-1 if (_subject25 := _last_of(_list_of2(2, None))) is None else _subject25}')
+_console.log(f'{-1 if _old is None else _old} {-1 if (_subject24 := _list_get(_cells, 1).held) is None else _subject24} {len(_held_now)} {-1 if (_subject25 := _either_int(None, 3)) is None else _subject25} {-1 if (_subject26 := _last_of(_list_of2(2, None))) is None else _subject26}')
 _by_key: _MappingProxyType[str, str | None] = _map_constructor((_cast('_Pair[str, str | None]', _Pair('a', None)), _Pair('b', 'x')))
 _from_a: str | None = _lookup(_by_key, 'a', 'f')
 _from_b: str | None = _lookup(_by_key, 'b', None)
@@ -562,11 +642,11 @@ _console.log(f"{'null' if (_part6 := _from_a) is None else _part6} {'null' if (_
 _console.log(f"{_name_held(_cast('_C5[Named]', _C5(None)))} {_name_held(_C5(Named('w')))} {_name_held(_C5(Named('v')))}")
 _no_titled: Titled | None = _up_titled(None)
 _titled: Titled | None = _up_titled(Crate())
-_console.log(f"{-1 if (_subject26 := _cast('int | None', _up_formal(None))) is None else _subject26} {-1 if (_subject27 := _cast('int | None', _up_formal(2))) is None else _subject27} {-1 if (_subject28 := _cast('int | None', _up_nullable_formal(None))) is None else _subject28} {-1 if (_subject29 := _cast('int | None', _up_nullable_formal(3))) is None else _subject29} {_boolean_to_string(_no_titled is None)} {'-' if (_subject30 := None if _titled is None else _titled.title()) is None else _subject30}")
+_console.log(f"{-1 if (_subject27 := _cast('int | None', _up_formal(None))) is None else _subject27} {-1 if (_subject28 := _cast('int | None', _up_formal(2))) is None else _subject28} {-1 if (_subject29 := _cast('int | None', _up_nullable_formal(None))) is None else _subject29} {-1 if (_subject30 := _cast('int | None', _up_nullable_formal(3))) is None else _subject30} {_boolean_to_string(_no_titled is None)} {'-' if (_subject31 := None if _titled is None else _titled.title()) is None else _subject31}")
 _slot: _Slot[int | None] = _IntSlot(1)
 _next_int: int | None = 1 if _slot.value is None else None
 _slot.value = _next_int
-_slotted: int = -1 if (_subject31 := _slot.value) is None else _subject31
+_slotted: int = -1 if (_subject32 := _slot.value) is None else _subject32
 _set_seven(_slot)
 
 
@@ -582,7 +662,7 @@ _i = 0
 while _i < 200000:
     _shout = _same(_shout)
     _i = _int_add(_i, 1)
-_console.log(f"{_slotted} {-1 if (_subject32 := _slot.value) is None else _subject32} {'null' if (_subject33 := _shout('a')) is None else _subject33} {'null' if (_subject34 := _shout('')) is None else _subject34}")
+_console.log(f"{_slotted} {-1 if (_subject33 := _slot.value) is None else _subject33} {'null' if (_subject34 := _shout('a')) is None else _subject34} {'null' if (_subject35 := _shout('')) is None else _subject35}")
 _nothing: _Sequence[str | None] = (None,)
 _console.log('before')
 _console.log(_cast('str', _first_non_null(_nothing)))

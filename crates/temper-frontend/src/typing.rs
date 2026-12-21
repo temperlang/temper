@@ -2039,13 +2039,14 @@ impl Settle {
     }
 
     /// Reports `object[…]` where `object`'s type, known and not a type
-    /// parameter nor nullable, has no `get` to call: "No member get in Int32", at
-    /// the call, as for `object.get(…)`, unless an error there says why.
+    /// parameter, has no `get` to call: "No member get in Int32", at the
+    /// call, as for `object.get(…)`, unless an error there says why. So
+    /// is a nullable one's, not narrowed, whose `get` needs a null check
+    /// first, as `ls.get(0)` does: "No member get in List<Int32>?".
     fn check_no_get(&mut self, node: NodeId, object: NodeId) {
         let t = self.known_type(object);
         let types = &self.typing.types;
-        // Not a nullable one's, which may have a `get` when not null.
-        let param = matches!(types.get(t), TypeData::Param(_) | TypeData::Nullable(_));
+        let param = matches!(types.get(t), TypeData::Param(_));
         let span = self.lib.tree.span(node);
         let overlaps = |d: &crate::library::Diagnostic| {
             d.level == Level::Error && d.span.start < span.end && span.start < d.span.end

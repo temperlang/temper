@@ -48,6 +48,19 @@ public static class FlatOptionsGlobal
         return (subject1 == null ? fallback : subject1) + "/" + fallback;
     }
 
+    internal static string Branched<U>(U u)
+        where U : Named
+    {
+        string s = u.Name;
+        {
+            s = s + ".";
+        }
+        {
+            s = s + "!";
+        }
+        return s;
+    }
+
     internal static string HeldName<U>(U u)
         where U : Named
     {
@@ -84,7 +97,7 @@ public static class FlatOptionsGlobal
 
     internal static int SumOr(int i, int j)
     {
-        return (false ? j : i) + j;
+        return i + j;
     }
 
     internal static int Counted()
@@ -96,7 +109,33 @@ public static class FlatOptionsGlobal
     internal static bool IsCounted()
     {
         Counted();
-        return !false;
+        return true;
+    }
+
+    internal static string Indexed(string s, int si)
+    {
+        int sio = si;
+        return (false ? "true" : "false") + " " + (true ? "true" : "false") + " " + StringUtil.CountBetween(s, si, s.Length).ToString(CultureInfo.InvariantCulture);
+    }
+
+    internal static string Reads(Named n, int i)
+    {
+        return (n.Name == null ? "true" : "false") + " " + (false ? "true" : "false") + " " + (true ? "true" : "false") + " " + (false ? "true" : "false") + " " + (true ? "true" : "false") + " " + n.Name + i.ToString(CultureInfo.InvariantCulture);
+    }
+
+    internal static int Looped(int i)
+    {
+        int n = 0;
+        {
+            n = n + 2;
+        }
+        {
+            Counted();
+        }
+        {
+            Counted();
+        }
+        return n + i;
     }
 
     internal static Optional<V> EitherOr<V>(Optional<V> a, Optional<V> b)
@@ -376,6 +415,63 @@ public static class FlatOptionsGlobal
         return x;
     }
 
+    internal static int? MaybeInt(int n)
+    {
+        if (n > 0)
+        {
+            return n;
+        }
+        else
+        {
+            return null;
+        }
+    }
+
+    internal static int? Logged(int? i, string what)
+    {
+        console.Log(what);
+        return i;
+    }
+
+    internal static string Radixed(int n)
+    {
+        int? maybeInt = MaybeInt(n);
+        return maybeInt == null ? 5.ToString(CultureInfo.InvariantCulture) : Core.ConvertToString(5, maybeInt.Value);
+    }
+
+    internal static string Added(int n)
+    {
+        IList<int> b = new List<int>();
+        b.Add(1);
+        b.Add(2);
+        {
+            int? maybeInt = MaybeInt(n);
+            if (maybeInt == null)
+            {
+                b.Add(9);
+            }
+            else
+            {
+                Listed.Add(b, 9, maybeInt.Value);
+            }
+        }
+        {
+            int int32;
+            int? subject = Logged(7, "value");
+            int32 = subject == null ? 0 : subject.Value;
+            int? logged = Logged(null, "at");
+            if (logged == null)
+            {
+                b.Add(int32);
+            }
+            else
+            {
+                Listed.Add(b, int32, logged.Value);
+            }
+        }
+        return Listed.Join(Listed.ToReadOnlyList(b), ",", (int i) => i.ToString(CultureInfo.InvariantCulture));
+    }
+
     internal static int? EitherInt(int? a, int? b)
     {
         {
@@ -458,17 +554,19 @@ public static class FlatOptionsGlobal
         console.Log((part12 == null ? "null" : part12) + " " + (part2 == null ? "null" : part2));
         IReadOnlyList<Named> noNameds = Listed.CreateReadOnlyList<Named>();
         Named? oneNamed = Optional.OrNull<Named>(FirstOrNull(Listed.CreateReadOnlyList<Named>(new Named("n"))));
-        string? subject35;
+        string? subject36;
         Named? subject2 = Optional.OrNull<Named>(FirstOrNull(noNameds));
-        subject35 = subject2 == null ? null : subject2.Name;
+        subject36 = subject2 == null ? null : subject2.Name;
         string? subject3 = oneNamed == null ? null : oneNamed.Name;
         int? subject4 = Optional.ToNullable<int>(FirstOrNull(Listed.CreateReadOnlyList<int>(3)));
-        console.Log((subject35 == null ? "none" : subject35) + " " + (subject3 == null ? "none" : subject3) + " " + (subject4 == null ? -1 : subject4.Value).ToString(CultureInfo.InvariantCulture));
+        console.Log((subject36 == null ? "none" : subject36) + " " + (subject3 == null ? "none" : subject3) + " " + (subject4 == null ? -1 : subject4.Value).ToString(CultureInfo.InvariantCulture));
         string @string = NotNull(new Named("n")) + " " + NameOr(new Named("o"), new Named("p")) + " ";
         string? subject5 = NameOf(new Named("q"));
         console.Log(@string + (subject5 == null ? "none" : subject5) + " " + NameOrElse(new Named("r"), "s"));
+        console.Log(Branched(new Named("b")));
         console.Log(HeldName(new Named("t")) + " " + KeptName(new Named("v"), "v") + " " + KeptName(new Named("w"), "x"));
         console.Log(Guarded("g") + " " + SumOr(1, 2).ToString(CultureInfo.InvariantCulture) + " " + (IsCounted() ? "true" : "false"));
+        console.Log(Indexed("ab", 0) + " " + Reads(new Named("r"), 1) + " " + Looped(1).ToString(CultureInfo.InvariantCulture));
         string? part3 = Optional.OrNull<string>(EitherOr<string>(Optional<string>.None, Optional.Of<string>("b")));
         string? part4 = Optional.OrNull<string>(EitherOr(Optional.Of<string>("a"), Optional.Of<string>("b")));
         int? subject6 = Optional.ToNullable<int>(EitherOr<int>(Optional<int>.None, Optional<int>.None));
@@ -571,6 +669,13 @@ public static class FlatOptionsGlobal
         IReadOnlyList<string> df = PairWith<string>("f", Optional<string>.None);
         console.Log(Listed.Get(dd, 0) + Listed.Get(dd, 1) + " " + Listed.Get(de, 0) + Listed.Get(de, 1) + " " + Listed.Get(df, 0) + Listed.Get(df, 1));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{MaybeWith("g")} {MaybeWith("g", Optional.Of<string>("h"))} {MaybeWith<int>(1, Optional<int>.None)} {Ignoring("i")} {Ignoring(2, Optional.Of<int>(3))}"));
+        string @string4 = Radixed(0) + " " + Radixed(2) + " ";
+        int int321;
+        int? subject23 = Logged(5, "receiver");
+        int321 = subject23 == null ? 0 : subject23.Value;
+        int? logged1 = Logged(null, "radix");
+        console.Log(@string4 + (logged1 == null ? int321.ToString(CultureInfo.InvariantCulture) : Core.ConvertToString(int321, logged1.Value)));
+        console.Log(Added(0) + " " + Added(1));
         IReadOnlyList<Cell<int>> cells = Listed.CreateReadOnlyList<Cell<int>>(new Cell<int>(Optional<int>.None), new Cell<int>(Optional.Of<int>(1)));
         Listed.Get(cells, 0).Held = Optional<int>.None;
         int? old = Optional.ToNullable<int>(Listed.Get(cells, 1).Swap(Optional<int>.None));
@@ -579,11 +684,11 @@ public static class FlatOptionsGlobal
             return Optional.ToNullable<int>(c.Held);
         }
         IReadOnlyList<Optional<int>> heldNow = Listed.Map(cells, (Cell<int> a6) => Optional.Of<int>(fn4(a6)));
-        string @string4 = (old == null ? -1 : old.Value).ToString(CultureInfo.InvariantCulture) + " ";
-        int? subject23 = Optional.ToNullable<int>(Listed.Get(cells, 1).Held);
-        int? subject24 = EitherInt(null, 3);
-        int? subject25 = Optional.ToNullable<int>(LastOf(ListOf2<Optional<int>>(Optional.Of<int>(2), Optional<int>.None)));
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{@string4}{(subject23 == null ? -1 : subject23.Value)} {heldNow.Count} {(subject24 == null ? -1 : subject24.Value)} {(subject25 == null ? -1 : subject25.Value)}"));
+        string @string5 = (old == null ? -1 : old.Value).ToString(CultureInfo.InvariantCulture) + " ";
+        int? subject24 = Optional.ToNullable<int>(Listed.Get(cells, 1).Held);
+        int? subject25 = EitherInt(null, 3);
+        int? subject26 = Optional.ToNullable<int>(LastOf(ListOf2<Optional<int>>(Optional.Of<int>(2), Optional<int>.None)));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{@string5}{(subject24 == null ? -1 : subject24.Value)} {heldNow.Count} {(subject25 == null ? -1 : subject25.Value)} {(subject26 == null ? -1 : subject26.Value)}"));
         IReadOnlyDictionary<string, Optional<string>> byKey = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, Optional<string>>>(new KeyValuePair<string, Optional<string>>("a", Optional<string>.None), new KeyValuePair<string, Optional<string>>("b", Optional.Of<string>("x"))));
         string? fromA = Optional.OrNull<string>(Lookup(byKey, "a", Optional.Of<string>("f")));
         string? fromB = Optional.OrNull<string>(Lookup<string>(byKey, "b", Optional<string>.None));
@@ -615,18 +720,18 @@ public static class FlatOptionsGlobal
         console.Log(NameHeld(new C5<Named>(null)) + " " + NameHeld(new C5<Named>(new Named("w"))) + " " + NameHeld(new C5<Named>(new Named("v"))));
         ITitled? noTitled = UpTitled<Crate, Crate>(Optional<Crate>.None);
         ITitled? titled = UpTitled<Crate, Crate>(Optional.Of<Crate>(new Crate()));
-        int? subject26 = Optional.ToNullable<int>(UpFormal<int, int>(Optional<int>.None));
-        int? subject27 = Optional.ToNullable<int>(UpFormal<int, int>(Optional.Of<int>(2)));
-        int? subject28 = Optional.ToNullable<int>(UpNullableFormal<int, int>(Optional<int>.None));
-        int? subject29 = Optional.ToNullable<int>(UpNullableFormal<int, int>(Optional.Of<int>(3)));
-        string? subject30 = titled == null ? null : titled.Title();
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{(subject26 == null ? -1 : subject26.Value)} {(subject27 == null ? -1 : subject27.Value)} {(subject28 == null ? -1 : subject28.Value)} {(subject29 == null ? -1 : subject29.Value)} {(noTitled == null ? "true" : "false")} {(subject30 == null ? "-" : subject30)}"));
+        int? subject27 = Optional.ToNullable<int>(UpFormal<int, int>(Optional<int>.None));
+        int? subject28 = Optional.ToNullable<int>(UpFormal<int, int>(Optional.Of<int>(2)));
+        int? subject29 = Optional.ToNullable<int>(UpNullableFormal<int, int>(Optional<int>.None));
+        int? subject30 = Optional.ToNullable<int>(UpNullableFormal<int, int>(Optional.Of<int>(3)));
+        string? subject31 = titled == null ? null : titled.Title();
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{(subject27 == null ? -1 : subject27.Value)} {(subject28 == null ? -1 : subject28.Value)} {(subject29 == null ? -1 : subject29.Value)} {(subject30 == null ? -1 : subject30.Value)} {(noTitled == null ? "true" : "false")} {(subject31 == null ? "-" : subject31)}"));
         ISlot<Optional<int>> slot = new IntSlot(1);
         int? nextInt = Optional.ToNullable<int>(slot.Value) == null ? (int?)1 : null;
         slot.Value = Optional.Of<int>(nextInt);
         int slotted;
-        int? subject31 = Optional.ToNullable<int>(slot.Value);
-        slotted = subject31 == null ? -1 : subject31.Value;
+        int? subject32 = Optional.ToNullable<int>(slot.Value);
+        slotted = subject32 == null ? -1 : subject32.Value;
         SetSeven(slot);
         string? fn6(string s)
         {
@@ -648,11 +753,11 @@ public static class FlatOptionsGlobal
                 i = i + 1;
             }
         }
-        string @string5 = slotted.ToString(CultureInfo.InvariantCulture) + " ";
-        int? subject32 = Optional.ToNullable<int>(slot.Value);
-        string? subject33 = shout("a");
-        string? subject34 = shout("");
-        console.Log(@string5 + (subject32 == null ? -1 : subject32.Value).ToString(CultureInfo.InvariantCulture) + " " + (subject33 == null ? "null" : subject33) + " " + (subject34 == null ? "null" : subject34));
+        string @string6 = slotted.ToString(CultureInfo.InvariantCulture) + " ";
+        int? subject33 = Optional.ToNullable<int>(slot.Value);
+        string? subject34 = shout("a");
+        string? subject35 = shout("");
+        console.Log(@string6 + (subject33 == null ? -1 : subject33.Value).ToString(CultureInfo.InvariantCulture) + " " + (subject34 == null ? "null" : subject34) + " " + (subject35 == null ? "null" : subject35));
         IReadOnlyList<Optional<string>> nothing = Listed.CreateReadOnlyList<Optional<string>>(Optional<string>.None);
         console.Log("before");
         console.Log(FirstNonNull<string, string>(nothing));

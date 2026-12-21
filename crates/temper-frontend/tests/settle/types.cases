@@ -4490,9 +4490,9 @@ Failed: No member y in T
 // As Kotlin's "No member n in AnyValue", with no null check that narrows
 // the value (flow.cases has the accepted forms): a property's read or
 // assignment, a method's call, a chained member, a builtin type's member,
-// a `var` (never narrowed), and `orelse`, which doesn't catch null. Only
-// the first of a chain is reported. So is a value Kotlin Temper might
-// work out while compiling, as `s.isEmpty` for `let s: String? = "q"`.
+// a `var` (never narrowed), an index, held or not, and `orelse`, which
+// doesn't catch null. Only the first of a chain is reported. So is a
+// value Kotlin Temper might work out while compiling, as `s.isEmpty` for `let s: String? = "q"`.
 class Counter(public var n: Int) {
   public inc(): Void { n += 1; }
   public get next(): Counter? { null }
@@ -4508,6 +4508,10 @@ let r8(var x: Int?): String? { if (x != null) { x.toString() } else { null } }
 let r9(c: Counter?): Int { var d = c; if (d != null) { d.n } else { 0 } }
 let r10(c: Counter?): Int { c.n orelse 0 }
 let r11(): Boolean { let s: String? = "q"; s.isEmpty }
+let mk(n: Int): List<Int>? { if (n > 0) { [n] } else { null } }
+let r12(ls: List<Int>?): Int { ls[0] }
+let r13(n: Int): Int { let ls = mk(n); let x = ls[0]; x }
+let r14(n: Int): Int { mk(n)[0] }
 console.log(r11().toString());
 console.log(r1(new Counter(1)).toString());
 console.log(r1(null).toString());
@@ -4555,12 +4559,31 @@ console.log(r1(null).toString());
   (Let
     ^r11
     (Fn Boolean (Block (Let ^s~2 (Call ? String) "q") (Call . s~2 \isEmpty))))
+  (Let
+    ^mk
+    (Fn
+      (Let ^n~2 Int)
+      (Call ? (Call <> List Int))
+      (Block (If (Call > n~2 0) (Block (Call list n~2)) (Block null)))))
+  (Let
+    ^r12
+    (Fn (Let ^ls~2 (Call ? (Call <> List Int))) Int (Block (Call [] ls~2 0))))
+  (Let
+    ^r13
+    (Fn
+      (Let ^n~3 Int)
+      Int
+      (Block (Let ^ls~3 (Call mk n~3)) (Let ^x~2 (Call [] ls~3 0)) x~2)))
+  (Let ^r14 (Fn (Let ^n~4 Int) Int (Block (Call [] (Call mk n~4) 0))))
   (Call (Call . console \log) (Call (Call . (Call r11) \toString)))
   (Call
     (Call . console \log)
     (Call (Call . (Call r1 (Call new Counter 1)) \toString)))
   (Call (Call . console \log) (Call (Call . (Call r1 null) \toString)))
   #void)
+error `ls[0]`#1: No member get in List<Int32>?
+error `ls[0]`#2: No member get in List<Int32>?
+error `mk(n)[0]`: No member get in List<Int32>?
 error `c.n`#1: No member n in Counter?
 error `c.inc`: No member inc in Counter?
 error `c.n`#2: No member n in Counter?

@@ -3705,3 +3705,21 @@ fn host_class_names(classes: &[(String, String)]) -> String {
     }
     out
 }
+
+/// Whether C++ writes a type as a value, which it never compares with
+/// null: core's scalars but `AnyValue`, `String`'s `core::Str` included,
+/// and a connected type that isn't [`indirect`], as a string index's
+/// `int32_t`.
+pub(crate) fn is_value_type(p: &Program, qnames: &QNames, ty: TypeId) -> bool {
+    match p.types.get(ty) {
+        TypeData::Scalar(s) => matches!(
+            s,
+            Scalar::Boolean | Scalar::Int32 | Scalar::Int64 | Scalar::Float64 | Scalar::String
+        ),
+        TypeData::Nominal { decl, .. } => {
+            let qname = qnames.get(decl).map(|q| q.to_string()).unwrap_or_default();
+            connected::lookup_type(&qname).is_some_and(|c| !indirect(c))
+        }
+        _ => false,
+    }
+}

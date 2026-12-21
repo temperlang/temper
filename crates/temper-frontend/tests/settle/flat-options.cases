@@ -2401,6 +2401,68 @@ log c,c
 log c,d
 log c,c
 
+=== a defaulted parameter binds by a nullable argument's non-null part
+// `parameter-defaults`: null, computed or not, takes the default, so a
+// nullable argument for a parameter with a default binds a formal by
+// its non-null part, as a written type argument does, even a `U`'s.
+let maybeS(n: Int): String? { if (n > 0) { "s${n}" } else { null } }
+let g<U extends AnyValue>(x: U, y: U = x): List<U> { [x, y] }
+let h<V extends AnyValue?>(x: V, y: V = x): List<V> { [x, y] }
+let both(ls: List<String>): String { ls.join(",") { (s: String): String => s } }
+console.log("${both(g("c", maybeS(0)))} ${both(g("c", maybeS(2)))} ${both(g<String>("c", maybeS(0)))}");
+console.log(h("v", maybeS(0)).join(",") { (s: String?): String => s ?? "null" });
+--- settled
+(Block
+  (Let
+    ^maybeS
+    (Fn
+      (Let ^n Int)
+      (Call ? String)
+      (Block (If (Call > n 0) (Block (Call cat "s" n)) (Block null)))))
+  (Let
+    ^g
+    (Fn
+      (TypeParam ^U AnyValue)
+      (Let ^x U)
+      (Let ^y U x)
+      (Call <> List U)
+      (Block (Call list x y))))
+  (Let
+    ^h
+    (Fn
+      (TypeParam ^V (Call ? AnyValue))
+      (Let ^x~2 V)
+      (Let ^y~2 V x~2)
+      (Call <> List V)
+      (Block (Call list x~2 y~2))))
+  (Let
+    ^both
+    (Fn
+      (Let ^ls (Call <> List String))
+      String
+      (Block (Call (Call . ls \join) "," (Fn (Let ^s String) String (Block s))))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call both (Call g "c" (Call maybeS 0)))
+      " "
+      (Call both (Call g "c" (Call maybeS 2)))
+      " "
+      (Call both (Call g \typeArg String "c" (Call maybeS 0)))))
+  (Call
+    (Call . console \log)
+    (Call
+      (Call . (Call h "v" (Call maybeS 0)) \join)
+      ","
+      (Fn
+        (Let ^s~2 (Call ? String))
+        String
+        (Block (Block (If (Call == s~2 #null) "null" s~2))))))
+  #void)
+log c,c c,s2 c,c
+log v,v
+
 === a U? parameter's null default, read or not
 // `parameter-defaults`: a `U?` parameter may default to `null`, which
 // translates whether the body reads it or not, as an `Int?`'s does.

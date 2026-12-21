@@ -720,22 +720,32 @@ impl Translator<'_> {
         }
     }
 
-    /// [`Self::never_null`]'s value where it's a type formal's, a
-    /// non-nullable `U`'s or a checked `V`'s, whose null checks, `?.`, and
-    /// `??` fold to their one outcome, as a backend may have no way to
-    /// write them (`bounded-values`); and an inferred `let` of it is of
-    /// its type ([`Self::let_stmt`]), so reads of the `let` are never
-    /// null too. Other types' checks stay, as hosts may pass null where
-    /// Temper says they can't; a backend folds those it can't write, as
-    /// on C++'s `int`.
+    /// [`Self::never_null`]'s value where its null checks, `?.`, and `??`
+    /// fold to their one outcome: a type formal's, a non-nullable `U`'s
+    /// or a checked `V`'s, as a backend may have no way to write them
+    /// (`bounded-values`), or a literal, which no host passes, as some
+    /// hosts warn of a check of one (Python's `"a" is None`). Other
+    /// values' checks stay, as hosts may pass null where Temper says they
+    /// can't; a backend folds those it can't write, as on C++'s `int`
+    /// (`temper_tmpl::null_checks`). An inferred `let` is of its value's
+    /// type wherever that's never null, a formal's or not
+    /// ([`Self::never_null_valued`]).
     pub(super) fn folds_null_checks(&self, value: NodeId) -> Option<NodeId> {
         let value = self.never_null(value)?;
         let p = self.b.program();
-        matches!(
+        let formal = matches!(
             p.types.get(p.nodes.ty(value)),
             temper_tmpl::TypeData::TypeParam { .. }
-        )
-        .then_some(value)
+        );
+        let literal = matches!(
+            p.nodes.kind(value),
+            temper_tmpl::Kind::BoolLit
+                | temper_tmpl::Kind::Int32Lit
+                | temper_tmpl::Kind::Int64Lit
+                | temper_tmpl::Kind::Float64Lit
+                | temper_tmpl::Kind::StringLit
+        );
+        (formal || literal).then_some(value)
     }
 
     /// [`Self::never_null`], and also a block whose value is never null,
@@ -869,8 +879,10 @@ impl Translator<'_> {
         type_args: &[TypeId],
         args: Vec<NodeId>,
     ) -> Vec<NodeId> {
-        let params: Vec<TypeId> =
-            (self.b.program().signature(callee)).map_or_else(Vec::new, |s| s.params.to_vec());
+        let (params, optional) = (self.b.program().signature(callee))
+            .map_or_else(Default::default, |s| {
+                (s.params.to_vec(), s.optional.to_vec())
+            });
         let receiver = receiver.map(|r| self.b.program().nodes.ty(r));
         let (from, to) =
             temper_tmpl::analysis::bindings(self.b.program(), callee, receiver, type_args);
@@ -880,7 +892,7 @@ impl Translator<'_> {
         args.into_iter()
             .enumerate()
             .map(|(i, a)| match params.get(i) {
-                Some(&t) => self.fit(a, t),
+                Some(&t) => self.fit_arg(a, t, optional.get(i).copied().unwrap_or(false)),
                 None => a,
             })
             .collect()

@@ -630,12 +630,14 @@ pub fn calls_nothing(p: &Program, value: NodeId) -> bool {
 }
 
 /// What of a value whose result is dropped must still run, for its
-/// statement, `ExprStatement`: nothing where the value is pure
-/// (literals, locals, pure operators that can't fail, core's
-/// [`PURE_CORE`] members), and its operands, in order, where only
-/// they may do something, so `f(x) * 2;` is `f(x);`. Anything else
-/// runs whole: the value itself, one item. `pure` keeps what it found
-/// of core's between calls.
+/// statement, `ExprStatement`, or a null check folded to its outcome
+/// ([`null_checks`](crate::null_checks)): nothing where the value is
+/// pure (literals, locals, module `let`s, pure operators that can't
+/// fail, core's [`PURE_CORE`] members), and its operands, in order,
+/// where only they may do something, as a field's read or a conversion,
+/// so `f(x) * 2;` is `f(x);` and `x.i;` nothing. Anything else runs
+/// whole: the value itself, one item. `pure` keeps what it found of
+/// core's between calls.
 pub fn discarded(p: &Program, pure: &mut PureCore, id: NodeId) -> Vec<NodeId> {
     let mut out = Vec::new();
     discard_into(p, id, pure, &mut out);
@@ -675,6 +677,7 @@ fn discard_into(p: &Program, id: NodeId, pure: &mut PureCore, out: &mut Vec<Node
         } if is_external(p, d) && pure.contains(p, d) => p.nodes.kids(id),
         Node::GetField { .. }
         | Node::Upcast { .. }
+        | Node::Downcast { .. }
         | Node::AsNullable { .. }
         | Node::NonNull { .. }
         | Node::IsNull { .. }

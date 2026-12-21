@@ -1,0 +1,164 @@
+//! Null checks folded and the conditions they decide reduced
+//! ([`temper_tmpl::null_checks`]): a check of a value the target writes
+//! as a value type is `false` after what of the value must run, and an
+//! `if`, `if` value, `while`, `!`, `&&`, or `||` on it what it always
+//! does, and for every type, the `let`s those folds make never null
+//! narrowed; and calls passing a nullable value for a defaulted parameter
+//! that isn't nullable ([`temper_tmpl::defaults`]) as a choice of calls.
+//! Each result validates.
+
+use temper_tmpl::{Profile, TypeId, text, validate};
+
+const CHECKS: &str = "tmpl 1 model 1 library checks 0.1.0
+
+module checks#0 {
+  fn tick#1(): Int32 {
+    return 1;
+  }
+
+  fn checks#2(i#3: Int32, s#4: String): Int32 {
+    var n#5: Int32 = 0;
+    if (isNull((asNullable(i#3)): Int32?)) {
+      n#5 = 1;
+    } else {
+      n#5 = 2;
+    }
+    if (%Boolean.not(isNull((asNullable(tick#1())): Int32?))) {
+      n#5 = %Int32.add(n#5, 3);
+    }
+    loop#6: while (isNull((asNullable(tick#1())): Int32?)) {
+      n#5 = 4;
+    }
+    n#5 = (if (isNull((asNullable(i#3)): Int32?)) 5 else n#5): Int32;
+    if (isNull((asNullable(i#3)): Int32?) || isNull((asNullable(s#4)): String?)) {
+      n#5 = 6;
+    }
+    return n#5;
+  }
+
+  init {}
+}
+";
+
+#[test]
+fn folds_checks_and_reduces_what_they_decide() {
+    let program = text::read(CHECKS).unwrap();
+    assert!(validate(&program, &Profile::full()).is_empty());
+    let folded = temper_tmpl::null_checks::fold_where(&program, &|t| t == TypeId::INT32)
+        .expect("checks to fold");
+    let problems = validate(&folded, &Profile::full());
+    assert!(problems.is_empty(), "{problems:#?}");
+    let written = text::write(&folded);
+    // The branches taken, `tick()` still run where it was checked, and
+    // the loop on `false` gone.
+    for want in [
+        "n#5 = 2;",
+        "tick#1();",
+        "n#5 = %Int32.add(n#5, 3);",
+        "n#5 = n#5;",
+    ] {
+        assert!(written.contains(want), "{want} in {written}");
+    }
+    for gone in [
+        "n#5 = 1;", "n#5 = 4;", "while", "Int32?", "true", "false", "!",
+    ] {
+        assert!(!written.contains(gone), "{gone} in {written}");
+    }
+    assert_eq!(written.matches("tick#1();").count(), 2, "{written}");
+    // A `String` isn't picked, so `||` keeps its check.
+    assert!(
+        written.contains("if (isNull((asNullable(s#4)): String?))"),
+        "{written}"
+    );
+    // Nothing picked, nothing new.
+    assert!(temper_tmpl::null_checks::fold_where(&program, &|_| false).is_none());
+}
+
+const DEFAULTS: &str = "tmpl 1 model 1 library defaults 0.1.0
+
+uses `temper-core`#10 0.1.0 {
+  connected fn shown#1(a: Int32, at?: Int32): Int32;
+  connected fn put#6(at?: Int32): Void;
+}
+
+module defaults#0 {
+  fn maybe#4(): Int32? {
+    return (null): Int32?;
+  }
+
+  fn tick#5(): Int32 {
+    return 1;
+  }
+
+  fn calls#8(m#9: Int32?): Int32 {
+    put#6(maybe#4());
+    put#6(omitted);
+    return shown#1(tick#5(), m#9);
+  }
+
+  init {}
+}
+";
+
+#[test]
+fn chooses_calls_for_nullable_defaulted_args() {
+    let program = text::read(DEFAULTS).unwrap();
+    let problems = validate(&program, &Profile::full());
+    assert!(problems.is_empty(), "{problems:#?}");
+    let lowered = temper_tmpl::defaults::lower(&program).expect("calls to lower");
+    let problems = validate(&lowered, &Profile::full());
+    assert!(problems.is_empty(), "{problems:#?}");
+    let written = text::write(&lowered);
+    // `tick()` held first, then the call chosen on `m`, a local that
+    // nothing changes meanwhile, as it is.
+    assert!(
+        written.contains("= tick#5(); (if (isNull(m#9)) shown#1(~tick"),
+        "{written}"
+    );
+    assert!(
+        written.contains(", omitted) else shown#1(~tick"),
+        "{written}"
+    );
+    assert!(written.contains("(nonNull(m#9)): Int32)"), "{written}");
+    // The `Void` call a statement, an `if` on the held value, which runs
+    // once.
+    assert_eq!(written.matches("= maybe#4();").count(), 1, "{written}");
+    assert_eq!(written.matches("put#6(omitted);").count(), 2, "{written}");
+    assert!(!written.contains("put#6(maybe"), "{written}");
+    // Nothing nullable for a defaulted parameter, nothing new.
+    let plain = DEFAULTS
+        .replace("put#6(maybe#4());", "put#6(1);")
+        .replace("shown#1(tick#5(), m#9)", "shown#1(tick#5(), 2)");
+    assert!(temper_tmpl::defaults::lower(&text::read(&plain).unwrap()).is_none());
+}
+
+const NARROWS: &str = "tmpl 1 model 1 library narrows 0.1.0
+
+module narrows#0 {
+  fn narrows#1(i#2: Int32, f#3: Int32?): Int32 {
+    let e#4: Int32? = (if (isNull((asNullable(i#2)): Int32?)) (null): Int32? else (asNullable(i#2)): Int32?): Int32?;
+    let g#5: Int32? = f#3;
+    return %Int32.add((if (isNull(e#4)) 0 else (nonNull(e#4)): Int32): Int32, (if (isNull(g#5)) 0 else (nonNull(g#5)): Int32): Int32);
+  }
+
+  init {}
+}
+";
+
+#[test]
+fn folds_all_and_narrows_lets_folds_made_never_null() {
+    let program = text::read(NARROWS).unwrap();
+    let problems = validate(&program, &Profile::full());
+    assert!(problems.is_empty(), "{problems:#?}");
+    let folded = temper_tmpl::null_checks::fold_all(&program).expect("checks to fold");
+    let problems = validate(&folded, &Profile::full());
+    assert!(problems.is_empty(), "{problems:#?}");
+    let written = text::write(&folded);
+    // `e`, never null once `i`'s check folds, is an `Int32`, and its own
+    // check folds in the next round; `g`, nullable as written, stays so.
+    assert!(written.contains("let e#4: Int32 = i#2;"), "{written}");
+    assert!(written.contains("let g#5: Int32? = f#3;"), "{written}");
+    assert!(written.contains("isNull(g#5)"), "{written}");
+    assert!(!written.contains("isNull(e#4)"), "{written}");
+    assert!(!written.contains("nonNull(e#4)"), "{written}");
+}

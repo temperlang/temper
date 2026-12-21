@@ -276,7 +276,13 @@ fn translate(
     if let (Some(out), Some(found)) = (gaps, t.gaps.take()) {
         out.extend(found);
     }
-    result.map(|()| t.b.finish())
+    // An `if` or a `while` on a check folded to its outcome that
+    // translation didn't take apart, as one after statements, reduced
+    // (`temper_tmpl::null_checks`).
+    result.map(|()| {
+        let p = t.b.finish();
+        temper_tmpl::null_checks::reduce(&p, &t.folded_checks).unwrap_or(p)
+    })
 }
 
 fn translate_with(t: &mut Translator) -> Tx<()> {
@@ -426,7 +432,8 @@ struct Translator<'a> {
     /// Core's pure declarations, for values whose results are dropped.
     pure_core: temper_tmpl::analysis::PureCore,
     /// The literals that null checks of values never null fold to
-    /// ([`Self::null_check`]), so an `if` on one is its branch.
+    /// ([`Self::null_check`]), so an `if` on one is its branch, here or
+    /// by tmpl's `null_checks::reduce` once translated.
     folded_checks: HashSet<NodeId>,
 }
 
@@ -3934,31 +3941,24 @@ impl Translator<'_> {
         }
         // A check of a type formal's value, never null
         // ([`Self::folds_null_checks`]), has one outcome
-        // (`bounded-values`), which no backend need spell: after the
-        // value, where reading it may do more than read.
+        // (`bounded-values`), which no backend need spell: after what of
+        // the value must still run (`discarded`), as tmpl's
+        // `null_checks` folds others for backends.
         if let Some(value) = self.folds_null_checks(value) {
             let outcome = self.b.bool_lit(f == Some(Function::Ne));
             let outcome = self.made(outcome, node);
             self.folded_checks.insert(outcome);
-            // A read of a local or module value, maybe narrowed or upcast.
-            let nodes = &self.b.program().nodes;
-            let mut read = value;
-            while let temper_tmpl::Node::NonNull { value }
-            | temper_tmpl::Node::Upcast { value }
-            | temper_tmpl::Node::Downcast { value } = nodes.get(read)
-            {
-                read = value;
-            }
-            let read = matches!(
-                nodes.get(read),
-                temper_tmpl::Node::Local { .. } | temper_tmpl::Node::GetModuleLet { .. }
-            );
-            if read {
+            let runs =
+                temper_tmpl::analysis::discarded(self.b.program(), &mut self.pure_core, value);
+            if runs.is_empty() {
                 return Ok(outcome);
             }
-            let dropped = self.b.expr_statement(value);
-            let dropped = self.made(dropped, node);
-            let made = self.b.block_value(TypeId::BOOLEAN, &[dropped], outcome);
+            let mut dropped = Vec::new();
+            for run in runs {
+                let stmt = self.b.expr_statement(run);
+                dropped.push(self.made(stmt, node));
+            }
+            let made = self.b.block_value(TypeId::BOOLEAN, &dropped, outcome);
             return Ok(self.made(made, node));
         }
         let want = self.b.nullable(ty);
@@ -4135,15 +4135,7 @@ impl Translator<'_> {
         let mut values = Vec::new();
         for ((&arg, &ty), &optional) in args.iter().zip(&params).zip(&optional) {
             let value = self.expr(arg)?;
-            let null = self.b.program().nodes.kind(value) == temper_tmpl::Kind::Null;
-            if null && optional && !self.b.program().types.is_nullable(ty) {
-                // Core's optional parameter that isn't nullable, left out
-                // before one given by name, which typing passes as null.
-                let omitted = self.b.omitted(ty);
-                values.push(self.made(omitted, arg));
-                continue;
-            }
-            values.push(self.fit(value, ty));
+            values.push(self.fit_arg(value, ty, optional));
         }
         for &ty in &params[args.len()..] {
             let omitted = self.b.omitted(ty);

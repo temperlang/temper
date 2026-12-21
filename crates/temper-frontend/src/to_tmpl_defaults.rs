@@ -4,7 +4,10 @@
 //! function's body starts with `let x = coalesce(x', default)` for it, in
 //! parameter order, and the body reads that local. A call leaves out a
 //! trailing optional parameter as `Omitted`, and passes a value of `T` as
-//! `T?`.
+//! `T?`. Core's optional parameters may be of a type that isn't
+//! nullable, as `toString`'s radix; one is given a nullable value as it
+//! is, which tmpl's `defaults` lowers for targets that can't pass null
+//! there ([`Translator::fit_arg`]).
 
 use super::{Translator, Tx};
 use crate::core;
@@ -45,6 +48,36 @@ impl Translator<'_> {
             out.push(self.made(stmt, p));
         }
         Ok(())
+    }
+
+    /// An argument fit to its parameter's type, `ty`: for an `optional`
+    /// one whose type isn't nullable, as core's, null left out, as
+    /// `Omitted`, as typing passes one left out before one given by name,
+    /// and a value that may be null as it is, nullable, as null, computed
+    /// or not, takes the default (`parameter-defaults`), which tmpl allows
+    /// there.
+    pub(super) fn fit_arg(&mut self, value: NodeId, ty: TypeId, optional: bool) -> NodeId {
+        let p = self.b.program();
+        if !optional || p.types.is_nullable(ty) {
+            return self.fit(value, ty);
+        }
+        if p.nodes.kind(value) == temper_tmpl::Kind::Null {
+            let span = p.nodes.span(value);
+            let omitted = self.b.omitted(ty);
+            self.b.set_span(omitted, span, true);
+            return omitted;
+        }
+        let have = p.types.fallback(p.nodes.ty(value));
+        if !p.types.is_nullable(have) {
+            return self.fit(value, ty);
+        }
+        match self.never_null(value) {
+            Some(inner) => self.fit(inner, ty),
+            None => {
+                let want = self.b.nullable(ty);
+                self.fit(value, want)
+            }
+        }
     }
 
     /// The type a body reads a parameter with a default as: its declared

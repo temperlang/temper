@@ -2207,11 +2207,12 @@ What each kind allows:
 
 - A null check (`== null`, `!= null`, `??`, `?.`, `is X?`) on a `T` is
   an error. On a `U`, or a `V` known not to be null, it's allowed, with
-  one outcome, which the translation keeps without asking the host.
-  On any other non-nullable type, as `String` or `Int`, the check stays
-  in the translation, since a host may pass null where Temper says it
-  can't, except where the host can't compare such a value with null at
-  all (as an `Int` in C++, C#, or Java).
+  one outcome, which the translation keeps without asking the host, as
+  it does for a check on a literal. On any other non-nullable type, as
+  `String` or `Int`, the check stays in the translation, since a host
+  may pass null where Temper says it can't, except on a value the host
+  writes as a value type (as an `Int` or a string index in C++, C#, or
+  Java), and in Rust, which can't pass null there.
 - A `V` known not to be null has the members of `V`'s bounds without
   `?`, and is still a `V`.
 - A `T` may be stored, returned, and passed where a `T` is wanted. It

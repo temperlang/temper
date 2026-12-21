@@ -121,6 +121,8 @@ lists backends.
 | [`coroutines::lower`](../../crates/temper-tmpl/src/coroutines.rs) | Generators and `async` as state machines, for languages without their own generators | C++, Java, Rust |
 | [`copy_captured_params`](../../crates/temper-tmpl/src/cells.rs) | A captured, reassigned parameter becomes a local, which can then be a cell | C++, Java, Rust |
 | [`switches::to_if_chains`](../../crates/temper-tmpl/src/switches.rs) | A `Switch` as `if`s | C#, JS, Lua, Python, and Java for `Int64` |
+| [`defaults::lower`](../../crates/temper-tmpl/src/defaults.rs) | A nullable argument for a defaulted parameter that isn't nullable, as core's radix, as a choice of the call without it and with its value | all seven |
+| [`null_checks::fold_where`](../../crates/temper-tmpl/src/null_checks.rs) | A null check of a value the language writes as a value type, or of any non-nullable one, as its one outcome, and an `if` or `while` on it as what it always does | C#, C++, Java, Rust |
 | [`spill`](../../crates/temper-tmpl/src/spill.rs) and [`spill_with`](../../crates/temper-tmpl/src/spill.rs) | Keeps evaluation order when a backend moves statements out of an expression | C#, C++, Lua |
 | [`naming::assign`](../../crates/temper-tmpl/src/naming.rs) | Pretty, collision-free names by each language's [`NamingRules`](../../crates/temper-tmpl/src/naming.rs) | all seven |
 

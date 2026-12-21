@@ -74,12 +74,16 @@ never nested ([nullable type formals](../language/types.md#nullable-type-formals
   `ret<V extends AnyValue?>(v: V): V` are errors. Check for null first,
   or declare the non-nullable type. A parameter with a default still
   takes any nullable argument, as null, computed or not, gives the
-  default.
+  default, even one of a non-nullable type in core, as `radix` in
+  `toString(radix)`, and a generic call infers its type argument from
+  such an argument's non-null part.
 - A null check on a value of a formal's type, a `U`'s or a checked
-  `V`'s, translates to its one outcome. One on any other non-nullable
-  type, as `s == null` for `s: String`, stays as written, since a host
-  may pass null there, except where the host can't compare such a value
-  with null (an `Int` in C++, C#, or Java), which now compiles there.
+  `V`'s, or on a literal, translates to its one outcome. One on any
+  other non-nullable type, as `s == null` for `s: String`, stays as
+  written, since a host may pass null there, except on a value the host
+  writes as a value type (an `Int`, `Float64`, `Boolean`, or string
+  index in C++, C#, or Java, a `String` in C++, and a `Date` in C#),
+  which now compiles there, and in Rust, which can't pass null there.
 - Bounds that mix kinds, and cyclic bounds, are errors. A formal with
   several bounds now binds only types that fit each, and where nothing
   binds it, it needs a type argument rather than binding `AnyValue`.

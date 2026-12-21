@@ -50,6 +50,23 @@ types do (below).
 true false n o/p q r/s
 ```
 
+So an `if` or a `while` on such a check is its branch alone, or
+nothing, as no host need see a condition that's always the same.
+
+    let branched<U extends Named>(u: U): String {
+      var s = u.name;
+      if (u == null) { s = "null"; } else { s = "${s}."; }
+      if (u != null) { s = "${s}!"; }
+      while (u == null) { s = "never"; }
+      s
+    }
+
+    console.log(branched(new Named("b")));
+
+```log
+b.!
+```
+
 A `let` whose type is inferred holds the value it's given, so one given
 a formal's `?.` is never null too, a `String`: a chain of `?.` on it,
 and showing it in a string, check nothing, though a null check of it
@@ -92,6 +109,33 @@ where it does more than read.
 ```log
 counted
 g 3 true
+```
+
+So it is for string indices, which some hosts write as `int`; for a
+literal, a field's read, or a local's, nothing else runs; and an `if`
+or a `while` on a check with one outcome is its branch alone, or
+nothing, the check's value still run first.
+
+    let indexed(s: String, si: StringIndex): String {
+      let sio: StringIndexOption = si;
+      "${si == null} ${sio != null} ${s.countBetween(si, s.end)}"
+    }
+    let reads(n: Named, i: Int): String { "${n.name == null} ${1.5 == null} ${"lit" != null} ${true == null} ${i != null} ${n.name}${i}" }
+    let looped(i: Int): Int {
+      var n = 0;
+      if (i == null) { n = 1; } else { n += 2; }
+      if (counted() == null) { n = 10; }
+      while (i == null) { n += 1; }
+      while (counted() == null) { n += 1; }
+      n + i
+    }
+
+    console.log("${indexed("ab", String.begin)} ${reads(new Named("r"), 1)} ${looped(1)}");
+
+```log
+counted
+counted
+false true 2 false false true false true r1 3
 ```
 
 ## Either or
@@ -368,6 +412,36 @@ a b a
 1 c
 dd de ff
 g h 1 i 2
+```
+
+A computed null takes the default of a host's member too, as
+`toString`'s radix and `add`'s index, and arguments still run once,
+in order.
+
+    let maybeInt(n: Int): Int? { if (n > 0) { n } else { null } }
+    let logged(i: Int?, what: String): Int? { console.log(what); i }
+    let radixed(n: Int): String { 5.toString(maybeInt(n)) }
+    let added(n: Int): String {
+      let b = new ListBuilder<Int>();
+      b.add(1);
+      b.add(2);
+      b.add(9, maybeInt(n));
+      b.add(logged(7, "value") ?? 0, logged(null, "at"));
+      b.toList().join(",") { (i: Int): String => i.toString() }
+    }
+
+    console.log("${radixed(0)} ${radixed(2)} ${(logged(5, "receiver") ?? 0).toString(logged(null, "radix"))}");
+    console.log("${added(0)} ${added(1)}");
+
+```log
+receiver
+radix
+5 101 5
+value
+at
+value
+at
+1,2,9,7 1,9,2,7
 ```
 
 ## Nested

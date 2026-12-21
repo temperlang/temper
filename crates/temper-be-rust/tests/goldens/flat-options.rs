@@ -54,6 +54,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 },
                 name_or_else(Named::new("r"), "s")
             );
+            println!("{}", branched(Named::new("b")));
             println!(
                 "{} {} {}",
                 held_name(Named::new("t")),
@@ -61,6 +62,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 kept_name(Named::new("w"), "x")
             );
             println!("{} {} {}", guarded("g"), sum_or(1, 2), is_counted());
+            println!(
+                "{} {} {}",
+                indexed("ab", 0usize),
+                reads(Named::new("r"), 1),
+                looped(1)
+            );
             println!(
                 "{} {} {}",
                 {
@@ -354,6 +361,19 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 ignoring(Arc::new("i".to_string()), None),
                 ignoring(2, Some(3))
             );
+            println!("{} {} {}", radixed(0), radixed(2), {
+                let int32 = {
+                    let subject23 = logged(Some(5), "receiver");
+                    subject23.unwrap_or(0)
+                };
+                let value = logged(None, "radix");
+                if let Some(value) = value {
+                    temper_core::int_to_string(int32, Some(value))
+                } else {
+                    Arc::new(int32.to_string())
+                }
+            });
+            println!("{} {}", added(0), added(1));
             let cells: temper_core::List<Cell<i32>> =
                 Arc::new(vec![Cell::<i32>::new(None), Cell::new(Some(1))]);
             *temper_core::ListedTrait::get(&cells, 0)
@@ -368,17 +388,17 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 "{} {} {} {} {}",
                 old.unwrap_or(-1),
                 {
-                    let subject23 = temper_core::ListedTrait::get(&cells, 1).held();
-                    subject23.unwrap_or(-1)
+                    let subject24 = temper_core::ListedTrait::get(&cells, 1).held();
+                    subject24.unwrap_or(-1)
                 },
                 temper_core::ListedTrait::len(&held_now),
                 {
-                    let subject24 = either_int(None, Some(3));
-                    subject24.unwrap_or(-1)
+                    let subject25 = either_int(None, Some(3));
+                    subject25.unwrap_or(-1)
                 },
                 {
-                    let subject25 = last_of(list_of2::<Option<i32>>(Some(2), None));
-                    subject25.unwrap_or(-1)
+                    let subject26 = last_of(list_of2::<Option<i32>>(Some(2), None));
+                    subject26.unwrap_or(-1)
                 }
             );
             let by_key: temper_core::Map<Arc<String>, Option<Arc<String>>> =
@@ -453,25 +473,25 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!(
                 "{} {} {} {} {} {}",
                 {
-                    let subject26 = up_formal::<i32, i32>(None);
-                    subject26.unwrap_or(-1)
-                },
-                {
-                    let subject27 = up_formal::<i32, i32>(Some(2));
+                    let subject27 = up_formal::<i32, i32>(None);
                     subject27.unwrap_or(-1)
                 },
                 {
-                    let subject28 = up_nullable_formal::<i32, i32>(None);
+                    let subject28 = up_formal::<i32, i32>(Some(2));
                     subject28.unwrap_or(-1)
                 },
                 {
-                    let subject29 = up_nullable_formal::<i32, i32>(Some(3));
+                    let subject29 = up_nullable_formal::<i32, i32>(None);
                     subject29.unwrap_or(-1)
+                },
+                {
+                    let subject30 = up_nullable_formal::<i32, i32>(Some(3));
+                    subject30.unwrap_or(-1)
                 },
                 no_titled.is_none(),
                 {
-                    let subject30 = titled.as_ref().map(|titled| titled.title());
-                    subject30
+                    let subject31 = titled.as_ref().map(|titled| titled.title());
+                    subject31
                         .clone()
                         .unwrap_or_else(|| Arc::new("-".to_string()))
                 }
@@ -484,8 +504,8 @@ pub(crate) fn init() -> temper_core::Result<()> {
             };
             slot.set_value(next_int);
             let slotted = {
-                let subject31 = slot.value();
-                subject31.unwrap_or(-1)
+                let subject32 = slot.value();
+                subject32.unwrap_or(-1)
             };
             set_seven(slot.clone());
             let mut shout: Arc<dyn Fn(Arc<String>) -> Option<Arc<String>> + Send + Sync> =
@@ -506,18 +526,18 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!(
                 "{slotted} {} {} {}",
                 {
-                    let subject32 = slot.value();
-                    subject32.unwrap_or(-1)
+                    let subject33 = slot.value();
+                    subject33.unwrap_or(-1)
                 },
                 {
-                    let subject33 = shout(Arc::new("a".to_string()));
-                    subject33
+                    let subject34 = shout(Arc::new("a".to_string()));
+                    subject34
                         .clone()
                         .unwrap_or_else(|| Arc::new("null".to_string()))
                 },
                 {
-                    let subject34 = shout(Arc::new(String::new()));
-                    subject34
+                    let subject35 = shout(Arc::new(String::new()));
+                    subject35
                         .clone()
                         .unwrap_or_else(|| Arc::new("null".to_string()))
                 }
@@ -594,27 +614,29 @@ pub(crate) fn name_or_else<U: Clone + Send + Sync + 'static + Into<Named>>(
     fallback: impl ToArcString,
 ) -> Arc<String> {
     let fallback = fallback.to_arc_string();
-    Arc::new(format!("{}/{fallback}", {
-        let subject = Into::<Named>::into(u.clone()).0.name.clone();
-        if Some(subject.clone()).is_none() {
-            fallback.clone()
-        } else {
-            subject.clone()
-        }
-    }))
+    Arc::new(format!(
+        "{}/{fallback}",
+        Into::<Named>::into(u.clone()).0.name
+    ))
+}
+
+pub(crate) fn branched<U: Clone + Send + Sync + 'static + Into<Named>>(u: U) -> Arc<String> {
+    let mut s = Into::<Named>::into(u.clone()).0.name.clone();
+    {
+        s = Arc::new(format!("{s}."));
+    }
+    {
+        s = Arc::new(format!("{s}!"));
+    }
+    s.clone()
 }
 
 pub(crate) fn held_name<U: Clone + Send + Sync + 'static + Into<Named>>(u: U) -> Arc<String> {
     let name = Into::<Named>::into(u.clone()).0.name.clone();
-    let empty = if Some(name.clone()).is_none() {
-        None
-    } else {
-        Some(name.is_empty())
-    };
+    let empty = name.is_empty();
     Arc::new(format!(
-        "{} {} {}",
-        Some(name.clone()).is_some(),
-        empty.is_none() || empty.unwrap(),
+        "{} {empty} {}",
+        true,
         Into::<Named>::into(u.clone()).0.name
     ))
 }
@@ -642,15 +664,11 @@ pub(crate) fn kept_name<U: Clone + Send + Sync + 'static + Into<Named>>(
 
 pub(crate) fn guarded(s: impl ToArcString) -> Arc<String> {
     let s = s.to_arc_string();
-    if Some(s.clone()).is_none() {
-        Arc::new("was null".to_string())
-    } else {
-        s.clone()
-    }
+    s.clone()
 }
 
 pub(crate) fn sum_or(i: i32, j: i32) -> i32 {
-    (if Some(i).is_none() { j } else { i }).wrapping_add(j)
+    i.wrapping_add(j)
 }
 
 pub(crate) fn counted() -> i32 {
@@ -659,7 +677,42 @@ pub(crate) fn counted() -> i32 {
 }
 
 pub(crate) fn is_counted() -> bool {
-    Some(counted()).is_some()
+    {
+        counted();
+        true
+    }
+}
+
+pub(crate) fn indexed(s: impl ToArcString, si: usize) -> Arc<String> {
+    let s = s.to_arc_string();
+    let _sio = Some(si);
+    Arc::new(format!(
+        "{} {} {}",
+        false,
+        true,
+        temper_core::string::count_between(&s, si, s.len())
+    ))
+}
+
+pub(crate) fn reads(n: Named, i: i32) -> Arc<String> {
+    Arc::new(format!(
+        "{} {} {} {} {} {}{i}",
+        false, false, true, false, true, n.0.name
+    ))
+}
+
+pub(crate) fn looped(i: i32) -> i32 {
+    let mut n: i32 = 0;
+    {
+        n = n.wrapping_add(2);
+    }
+    {
+        counted();
+    }
+    {
+        counted();
+    }
+    n.wrapping_add(i)
 }
 
 pub(crate) fn either_or<V: Clone + Send + Sync + 'static>(a: Option<V>, b: Option<V>) -> Option<V> {
@@ -1117,15 +1170,8 @@ pub(crate) fn folded<U: Clone + Send + Sync + 'static + Into<Named>>(u: U) -> Ar
     };
     let b = Into::<Named>::into(u.clone()).0.name.clone();
     let c = {
-        let subject = {
-            let subject = loud(u.clone(), "chain");
-            Into::<Named>::into(subject.clone()).0.name.clone()
-        };
-        if Some(subject.clone()).is_none() {
-            Into::<Named>::into(loud(u.clone(), "never")).0.name.clone()
-        } else {
-            subject.clone()
-        }
+        let subject = loud(u.clone(), "chain");
+        Into::<Named>::into(subject.clone()).0.name.clone()
     };
     Arc::new(format!("{a} {b} {c}"))
 }
@@ -1195,6 +1241,62 @@ pub(crate) fn maybe_with<U: Clone + Send + Sync + 'static>(x: U, y: Option<U>) -
 pub(crate) fn ignoring<U: Clone + Send + Sync + 'static>(x: U, y: Option<U>) -> U {
     let _y = y;
     x.clone()
+}
+
+pub(crate) fn maybe_int(n: i32) -> Option<i32> {
+    if n > 0 {
+        Some(n)
+    } else {
+        None
+    }
+}
+
+pub(crate) fn logged(i: Option<i32>, what: impl ToArcString) -> Option<i32> {
+    let what = what.to_arc_string();
+    println!("{what}");
+    i
+}
+
+pub(crate) fn radixed(n: i32) -> Arc<String> {
+    {
+        let int32 = maybe_int(n);
+        if let Some(int32) = int32 {
+            temper_core::int_to_string(5i32, Some(int32))
+        } else {
+            Arc::new(5i32.to_string())
+        }
+    }
+}
+
+pub(crate) fn added(n: i32) -> Arc<String> {
+    let b: temper_core::ListBuilder<i32> = temper_core::listed::new_builder();
+    temper_core::listed::add(&b, 1, None);
+    temper_core::listed::add(&b, 2, None);
+    {
+        let int32 = maybe_int(n);
+        if let Some(int32) = int32 {
+            temper_core::listed::add(&b, 9, Some(int32));
+        } else {
+            temper_core::listed::add(&b, 9, None);
+        }
+    }
+    {
+        let int32 = {
+            let subject = logged(Some(7), "value");
+            subject.unwrap_or(0)
+        };
+        let value = logged(None, "at");
+        if let Some(value) = value {
+            temper_core::listed::add(&b, int32, Some(value));
+        } else {
+            temper_core::listed::add(&b, int32, None);
+        }
+    }
+    temper_core::listed::join(
+        &temper_core::ListedTrait::to_list(&b),
+        Arc::new(",".to_string()),
+        &(|i: i32| Arc::new(i.to_string())),
+    )
 }
 
 struct CellStruct<V: Clone + Send + Sync + 'static> {

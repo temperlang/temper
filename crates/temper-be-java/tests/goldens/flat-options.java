@@ -1,6 +1,7 @@
 package flat_options;
 
 import java.util.AbstractMap.SimpleImmutableEntry;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -48,6 +49,13 @@ public final class FlatOptionsGlobal {
         return (subject == null ? fallback : subject) + "/" + fallback;
     }
 
+    static <U extends Named> String branched(U u) {
+        String s = u.name;
+        s = s + ".";
+        s = s + "!";
+        return s;
+    }
+
     static <U extends Named> String heldName(U u) {
         String name = u.name;
         @Nullable Boolean empty = name == null ? null : Boolean.valueOf(name.isEmpty());
@@ -75,7 +83,7 @@ public final class FlatOptionsGlobal {
     }
 
     static int sumOr(int i, int j) {
-        return (false ? j : i) + j;
+        return i + j;
     }
 
     static int counted() {
@@ -85,7 +93,24 @@ public final class FlatOptionsGlobal {
 
     static boolean isCounted() {
         counted();
-        return !false;
+        return true;
+    }
+
+    static String indexed(String s, int si) {
+        int sio = si;
+        return false + " " + true + " " + Core.stringCountBetween(s, si, s.length());
+    }
+
+    static String reads(Named n, int i) {
+        return (n.name == null) + " " + false + " " + true + " " + false + " " + true + " " + n.name + i;
+    }
+
+    static int looped(int i) {
+        int n = 0;
+        n = n + 2;
+        counted();
+        counted();
+        return n + i;
     }
 
     static <V> @Nullable V eitherOr(@Nullable V a, @Nullable V b) {
@@ -324,6 +349,49 @@ public final class FlatOptionsGlobal {
         return FlatOptionsGlobal.<U>ignoring(x, null);
     }
 
+    static @Nullable Integer maybeInt(int n) {
+        if (n > 0) {
+            return n;
+        } else {
+            return null;
+        }
+    }
+
+    static @Nullable Integer logged(@Nullable Integer i, String what) {
+        console.log(what);
+        return i;
+    }
+
+    static String radixed(int n) {
+        @Nullable Integer int32 = maybeInt(n);
+        return int32 == null ? Integer.toString(5) : Integer.toString(5, int32);
+    }
+
+    static String added(int n) {
+        List<Integer> b = new ArrayList<>();
+        b.add(1);
+        b.add(2);
+        {
+            @Nullable Integer int32 = maybeInt(n);
+            if (int32 == null) {
+                b.add(9);
+            } else {
+                Core.listAdd(b, 9, int32);
+            }
+        }
+        {
+            @Nullable Integer subject = logged(7, "value");
+            int int32 = subject == null ? 0 : subject;
+            @Nullable Integer value = logged(null, "at");
+            if (value == null) {
+                b.add(int32);
+            } else {
+                Core.listAdd(b, int32, value);
+            }
+        }
+        return Core.listJoinInt(List.copyOf(b), ",", i -> Integer.toString(i));
+    }
+
     static @Nullable Integer eitherInt(@Nullable Integer a, @Nullable Integer b) {
         if (a == null) {
             return b;
@@ -390,8 +458,10 @@ public final class FlatOptionsGlobal {
         String t4 = notNull(new Named("n")) + " " + nameOr(new Named("o"), new Named("p")) + " ";
         @Nullable String subject5 = nameOf(new Named("q"));
         console.log(t4 + (subject5 == null ? "none" : subject5) + " " + nameOrElse(new Named("r"), "s"));
+        console.log(branched(new Named("b")));
         console.log(heldName(new Named("t")) + " " + keptName(new Named("v"), "v") + " " + keptName(new Named("w"), "x"));
         console.log(guarded("g") + " " + sumOr(1, 2) + " " + isCounted());
+        console.log(indexed("ab", 0) + " " + reads(new Named("r"), 1) + " " + looped(1));
         @Nullable String part3 = FlatOptionsGlobal.<String>eitherOr(null, "b");
         String t5 = (part3 == null ? "null" : part3) + " ";
         @Nullable String part4 = eitherOr("a", "b");
@@ -491,17 +561,23 @@ public final class FlatOptionsGlobal {
         List<String> df = FlatOptionsGlobal.<String>pairWith("f", null);
         console.log(Core.listGet(dd, 0) + Core.listGet(dd, 1) + " " + Core.listGet(de, 0) + Core.listGet(de, 1) + " " + Core.listGet(df, 0) + Core.listGet(df, 1));
         console.log(maybeWith("g") + " " + maybeWith("g", "h") + " " + FlatOptionsGlobal.<Integer>maybeWith(1, null) + " " + ignoring("i") + " " + ignoring(2, 3));
+        String t19 = radixed(0) + " " + radixed(2) + " ";
+        @Nullable Integer subject23 = logged(5, "receiver");
+        int int32 = subject23 == null ? 0 : subject23;
+        @Nullable Integer value = logged(null, "radix");
+        console.log(t19 + (value == null ? Integer.toString(int32) : Integer.toString(int32, value)));
+        console.log(added(0) + " " + added(1));
         List<Cell<Integer>> cells = List.<Cell<Integer>>of(new Cell<Integer>(null), new Cell<Integer>(1));
         Core.listGet(cells, 0).held = null;
         @Nullable Integer old = Core.listGet(cells, 1).swap(null);
         List<@Nullable Integer> heldNow = Core.listMapObjToObj(cells, c -> c.held);
-        String t19 = (old == null ? -1 : old) + " ";
-        @Nullable Integer subject23 = Core.listGet(cells, 1).held;
-        String t20 = t19 + (subject23 == null ? -1 : subject23) + " " + heldNow.size() + " ";
-        @Nullable Integer subject24 = eitherInt(null, 3);
-        String t21 = t20 + (subject24 == null ? -1 : subject24) + " ";
-        @Nullable Integer subject25 = lastOf(FlatOptionsGlobal.<@Nullable Integer>listOf2(2, null));
-        console.log(t21 + (subject25 == null ? -1 : subject25));
+        String t20 = (old == null ? -1 : old) + " ";
+        @Nullable Integer subject24 = Core.listGet(cells, 1).held;
+        String t21 = t20 + (subject24 == null ? -1 : subject24) + " " + heldNow.size() + " ";
+        @Nullable Integer subject25 = eitherInt(null, 3);
+        String t22 = t21 + (subject25 == null ? -1 : subject25) + " ";
+        @Nullable Integer subject26 = lastOf(FlatOptionsGlobal.<@Nullable Integer>listOf2(2, null));
+        console.log(t22 + (subject26 == null ? -1 : subject26));
         Map<String, @Nullable String> byKey = Core.mapConstructor(List.<Entry<String, @Nullable String>>of(new SimpleImmutableEntry<String, @Nullable String>("a", null), new SimpleImmutableEntry<String, @Nullable String>("b", "x")));
         @Nullable String fromA = lookup(byKey, "a", "f");
         @Nullable String fromB = FlatOptionsGlobal.<String>lookup(byKey, "b", null);
@@ -518,35 +594,35 @@ public final class FlatOptionsGlobal {
         @Nullable String picked2 = FlatOptionsGlobal.<String>picked(firstOf, "z", null);
         @Nullable String picked3 = FlatOptionsGlobal.<String>picked(firstOf, null, null);
         @Nullable String part6 = fromA;
-        String t22 = (part6 == null ? "null" : part6) + " ";
+        String t23 = (part6 == null ? "null" : part6) + " ";
         @Nullable String part7 = fromB;
-        String t23 = t22 + (part7 == null ? "null" : part7) + " ";
+        String t24 = t23 + (part7 == null ? "null" : part7) + " ";
         @Nullable String part8 = fromC;
-        String t24 = t23 + (part8 == null ? "null" : part8) + " ";
+        String t25 = t24 + (part8 == null ? "null" : part8) + " ";
         @Nullable String part9 = picked1;
-        String t25 = t24 + (part9 == null ? "null" : part9) + " ";
+        String t26 = t25 + (part9 == null ? "null" : part9) + " ";
         @Nullable String part10 = picked2;
-        String t26 = t25 + (part10 == null ? "null" : part10) + " ";
+        String t27 = t26 + (part10 == null ? "null" : part10) + " ";
         @Nullable String part11 = picked3;
-        console.log(t26 + (part11 == null ? "null" : part11));
+        console.log(t27 + (part11 == null ? "null" : part11));
         console.log(nameHeld(new C5<Named>(null)) + " " + nameHeld(new C5<Named>(new Named("w"))) + " " + nameHeld(new C5<Named>(new Named("v"))));
         @Nullable Titled noTitled = FlatOptionsGlobal.<Crate, Crate>upTitled(null);
         @Nullable Titled titled = FlatOptionsGlobal.<Crate, Crate>upTitled(new Crate());
-        @Nullable Integer subject26 = FlatOptionsGlobal.<Integer, Integer>upFormal(null);
-        String t27 = (subject26 == null ? -1 : subject26) + " ";
-        @Nullable Integer subject27 = FlatOptionsGlobal.<Integer, Integer>upFormal(2);
-        String t28 = t27 + (subject27 == null ? -1 : subject27) + " ";
-        @Nullable Integer subject28 = FlatOptionsGlobal.<Integer, Integer>upNullableFormal(null);
+        @Nullable Integer subject27 = FlatOptionsGlobal.<Integer, Integer>upFormal(null);
+        String t28 = (subject27 == null ? -1 : subject27) + " ";
+        @Nullable Integer subject28 = FlatOptionsGlobal.<Integer, Integer>upFormal(2);
         String t29 = t28 + (subject28 == null ? -1 : subject28) + " ";
-        @Nullable Integer subject29 = FlatOptionsGlobal.<Integer, Integer>upNullableFormal(3);
-        String t30 = t29 + (subject29 == null ? -1 : subject29) + " " + (noTitled == null) + " ";
-        @Nullable String subject30 = titled == null ? null : titled.title();
-        console.log(t30 + (subject30 == null ? "-" : subject30));
+        @Nullable Integer subject29 = FlatOptionsGlobal.<Integer, Integer>upNullableFormal(null);
+        String t30 = t29 + (subject29 == null ? -1 : subject29) + " ";
+        @Nullable Integer subject30 = FlatOptionsGlobal.<Integer, Integer>upNullableFormal(3);
+        String t31 = t30 + (subject30 == null ? -1 : subject30) + " " + (noTitled == null) + " ";
+        @Nullable String subject31 = titled == null ? null : titled.title();
+        console.log(t31 + (subject31 == null ? "-" : subject31));
         Slot<@Nullable Integer> slot = new IntSlot(1);
         @Nullable Integer nextInt = slot.getValue() == null ? Integer.valueOf(1) : null;
         slot.setValue(nextInt);
-        @Nullable Integer subject31 = slot.getValue();
-        int slotted = subject31 == null ? -1 : subject31;
+        @Nullable Integer subject32 = slot.getValue();
+        int slotted = subject32 == null ? -1 : subject32;
         setSeven(slot);
         Function<String, @Nullable String> fn6 = s -> {
             if (s.isEmpty()) {
@@ -563,13 +639,13 @@ public final class FlatOptionsGlobal {
                 i = i + 1;
             }
         }
-        String t31 = slotted + " ";
-        @Nullable Integer subject32 = slot.getValue();
-        String t32 = t31 + (subject32 == null ? -1 : subject32) + " ";
-        @Nullable String subject33 = shout.apply("a");
-        String t33 = t32 + (subject33 == null ? "null" : subject33) + " ";
-        @Nullable String subject34 = shout.apply("");
-        console.log(t33 + (subject34 == null ? "null" : subject34));
+        String t32 = slotted + " ";
+        @Nullable Integer subject33 = slot.getValue();
+        String t33 = t32 + (subject33 == null ? -1 : subject33) + " ";
+        @Nullable String subject34 = shout.apply("a");
+        String t34 = t33 + (subject34 == null ? "null" : subject34) + " ";
+        @Nullable String subject35 = shout.apply("");
+        console.log(t34 + (subject35 == null ? "null" : subject35));
         List<@Nullable String> nothing = Core.<@Nullable String>listOf((String) null);
         console.log("before");
         console.log(FlatOptionsGlobal.<String, String>firstNonNull(nothing));

@@ -231,6 +231,12 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     // (`temper_tmpl::nevers`).
     let nevered = temper_tmpl::nevers::lower(p, &variant.profile);
     let p = nevered.as_ref().unwrap_or(p);
+    // A computed null for a defaulted parameter that isn't nullable, as
+    // core's radix, as the call without it (`temper_tmpl::defaults`): the
+    // runtime's helpers take `temper.null` there, but LuaLS types their
+    // parameters without it, and not every connection is a helper.
+    let defaulted = temper_tmpl::defaults::lower(p);
+    let p = defaulted.as_ref().unwrap_or(p);
     // Operands that run before an `orelse` or a block's value, which Lua
     // writes as statements before, held first (`temper_tmpl::spill`).
     // `Switch` as `if`s, which Lua has no other way to write.

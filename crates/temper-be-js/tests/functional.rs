@@ -351,9 +351,10 @@ fn compiler_local(js: &str, temper: &str) -> bool {
         .iter()
         .find_map(|k| js.strip_prefix(k))
         .and_then(|rest| rest.split([' ', ';']).next());
+    // Outside string literals, whose words name nothing.
+    let code: String = (temper.split('"').step_by(2)).collect::<Vec<_>>().join(" ");
     let word = |name: &str| {
-        temper
-            .split(|c: char| !c.is_alphanumeric() && c != '_')
+        code.split(|c: char| !c.is_alphanumeric() && c != '_')
             .any(|w| w == name)
     };
     match declared {
@@ -675,6 +676,12 @@ fn describe(case: &Case, module: &str, map: &Map) -> (String, Vec<String>) {
                     let default = (js.split_once(" ??= ").map(|(n, _)| n))
                         .or_else(|| js.strip_prefix("if (")?.strip_suffix(" == null) {"))
                         .is_some_and(|name| temper.contains(&format!("{name}:")));
+                    // A call given a nullable argument for a defaulted
+                    // parameter, as tmpl's `defaults` makes it: a choice
+                    // of calls on whether the argument is null.
+                    let defaulted = js.starts_with("if (")
+                        && js.ends_with(" == null) {")
+                        && temper.contains('(');
                     // Core's `forEach`, or a `for … of` loop, inlined as
                     // a loop, its index, and its item.
                     let for_each = ["while (", "const ", "let "]
@@ -687,6 +694,7 @@ fn describe(case: &Case, module: &str, map: &Map) -> (String, Vec<String>) {
                         || local_doc
                         || arm
                         || default
+                        || defaulted
                         || for_each
                         || synthesized(temper)
                         || compiler_local(js, temper)

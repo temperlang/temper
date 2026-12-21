@@ -1,6 +1,8 @@
 import {
   adaptAwaiter,
   empty,
+  listBuilderAdd,
+  listBuilderToList,
   listedFilter,
   listedGet,
   listedJoin,
@@ -9,6 +11,7 @@ import {
   mapConstructor,
   pairConstructor,
   panic,
+  stringCountBetween,
   type,
 } from "@temperlang/core";
 
@@ -76,6 +79,22 @@ function nameOrElse(u, fallback) {
  * @param {U} u
  * @returns {string}
  */
+function branched(u) {
+  let s = u.name;
+  {
+    s = `${s}.`;
+  }
+  {
+    s = `${s}!`;
+  }
+  return s;
+}
+
+/**
+ * @template {Named} U
+ * @param {U} u
+ * @returns {string}
+ */
 function heldName(u) {
   const name = u.name;
   const empty_ = name == null ? null : !name;
@@ -129,6 +148,48 @@ function counted() {
 /** @returns {boolean} */
 function isCounted() {
   return counted() != null;
+}
+
+/**
+ * @param {string} s
+ * @param {number} si
+ * @returns {string}
+ */
+function indexed(s, si) {
+  const sio = si;
+  return `${si == null} ${sio != null} ${stringCountBetween(s, si, s.length)}`;
+}
+
+/**
+ * @param {Named} n
+ * @param {number} i
+ * @returns {string}
+ */
+function reads(n, i) {
+  return `${n.name == null} ${false} ${true} ${false} ${i != null} ${n.name}${i}`;
+}
+
+/**
+ * @param {number} i
+ * @returns {number}
+ */
+function looped(i) {
+  let n = 0;
+  if (i == null) {
+    n = 1;
+  } else {
+    n = (n + 2) | 0;
+  }
+  if (counted() == null) {
+    n = 10;
+  }
+  while (i == null) {
+    n = (n + 1) | 0;
+  }
+  while (counted() == null) {
+    n = (n + 1) | 0;
+  }
+  return (n + i) | 0;
 }
 
 /**
@@ -505,6 +566,71 @@ function ignoring(x, y) {
 }
 
 /**
+ * @param {number} n
+ * @returns {number | null}
+ */
+function maybeInt(n) {
+  if (n > 0) {
+    return n;
+  } else {
+    return null;
+  }
+}
+
+/**
+ * @param {number | null} i
+ * @param {string} what
+ * @returns {number | null}
+ */
+function logged(i, what) {
+  console.log(what);
+  return i;
+}
+
+/**
+ * @param {number} n
+ * @returns {string}
+ */
+function radixed(n) {
+  /** @type {string} */
+  let t$4;
+  {
+    const int32 = maybeInt(n);
+    t$4 = int32 == null ? (5).toString() : (5).toString(int32);
+  }
+  return t$4;
+}
+
+/**
+ * @param {number} n
+ * @returns {string}
+ */
+function added(n) {
+  /** @type {number[]} */
+  const b = [];
+  b.push(1);
+  b.push(2);
+  {
+    const int32 = maybeInt(n);
+    if (int32 == null) {
+      b.push(9);
+    } else {
+      listBuilderAdd(b, 9, int32);
+    }
+  }
+  {
+    const int32 = logged(7, "value") ?? 0;
+    const value = logged(null, "at");
+    if (value == null) {
+      b.push(int32);
+    } else {
+      listBuilderAdd(b, int32, value);
+    }
+  }
+  return listedJoin(/** @type {number[]} */ (listBuilderToList(b)), ",", (i) => i.toString());
+}
+
+/**
  * @param {number | null} a
  * @param {number | null} b
  * @returns {number | null}
@@ -549,12 +675,12 @@ function picked(p, a, b) {
 function nameHeld(h) {
   {
     /** @type {string | null} */
-    let t$4;
+    let t$5;
     {
       const subject2 = h.get();
-      t$4 = subject2 == null ? null : subject2.name;
+      t$5 = subject2 == null ? null : subject2.name;
     }
-    const subject = t$4;
+    const subject = t$5;
     if (subject == null) {
       return "none";
     } else {
@@ -784,15 +910,17 @@ console.log(`${firstOrNull(Object.freeze([])) ?? "null"} ${firstOrNull(Object.fr
 const noNameds = Object.freeze([]);
 const oneNamed = firstOrNull(Object.freeze([new Named("n")]));
 /** @type {string | null} */
-let t$5;
+let t$6;
 {
   const subject2 = firstOrNull(noNameds);
-  t$5 = subject2 == null ? null : subject2.name;
+  t$6 = subject2 == null ? null : subject2.name;
 }
-console.log(`${t$5 ?? "none"} ${(oneNamed == null ? null : oneNamed.name) ?? "none"} ${firstOrNull(Object.freeze([3])) ?? -1}`);
+console.log(`${t$6 ?? "none"} ${(oneNamed == null ? null : oneNamed.name) ?? "none"} ${firstOrNull(Object.freeze([3])) ?? -1}`);
 console.log(`${notNull(new Named("n"))} ${nameOr(new Named("o"), new Named("p"))} ${nameOf(new Named("q")) ?? "none"} ${nameOrElse(new Named("r"), "s")}`);
+console.log(branched(new Named("b")));
 console.log(`${heldName(new Named("t"))} ${keptName(new Named("v"), "v")} ${keptName(new Named("w"), "x")}`);
 console.log(`${guarded("g")} ${sumOr(1, 2)} ${isCounted()}`);
+console.log(`${indexed("ab", 0)} ${reads(new Named("r"), 1)} ${looped(1)}`);
 console.log(`${eitherOr(/** @type {string | null} */ (null), "b") ?? "null"} ${eitherOr("a", "b") ?? "null"} ${eitherOr(/** @type {number | null} */ (null), /** @type {number | null} */ (null)) ?? -1}`);
 console.log(`${isNull(/** @type {string | null} */ (null))} ${isNull("a")} ${isNull("a")}`);
 console.log(`${isNull(/** @type {number | null} */ (null))} ${isNull(1)} ${isNull(1)}`);
@@ -889,6 +1017,15 @@ const de = pairWith("d", "e");
 const df = pairWith("f", /** @type {string | null} */ (null));
 console.log(`${listedGet(/** @type {string[]} */ (dd), 0)}${listedGet(/** @type {string[]} */ (dd), 1)} ${listedGet(/** @type {string[]} */ (de), 0)}${listedGet(/** @type {string[]} */ (de), 1)} ${listedGet(/** @type {string[]} */ (df), 0)}${listedGet(/** @type {string[]} */ (df), 1)}`);
 console.log(`${maybeWith("g")} ${maybeWith("g", "h")} ${maybeWith(1, /** @type {number | null} */ (null))} ${ignoring("i")} ${ignoring(2, 3)}`);
+/** @type {string} */
+let t$7;
+{
+  const int32 = logged(5, "receiver") ?? 0;
+  const value = logged(null, "radix");
+  t$7 = value == null ? int32.toString() : int32.toString(value);
+}
+console.log(`${radixed(0)} ${radixed(2)} ${t$7}`);
+console.log(`${added(0)} ${added(1)}`);
 /** @type {readonly Cell<number>[]} */
 const cells = Object.freeze([new Cell(/** @type {number | null} */ (null)), new Cell(1)]);
 listedGet(/** @type {Cell<number>[]} */ (cells), 0).held = null;
