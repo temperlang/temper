@@ -43,12 +43,10 @@
 //!   its failures, as a backend's runner reports them
 //!   ([`junit_failures`] for JUnit XML), with its `expectedFailures`.
 
-use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-use std::sync::{Arc, LazyLock, Mutex};
 use std::{env, fs};
 use temper_frontend::interp;
 use temper_frontend::library::{Level, Library};
@@ -1310,26 +1308,19 @@ pub fn copy_dir(from: &Path, to: &Path, skip: &[&str]) {
 
 pub use tools::files_with;
 
-/// The lock that [`cached`] holds for `root`, one per root, so unrelated
-/// caches build at once.
-fn root_lock(root: &Path) -> Arc<Mutex<()>> {
-    static LOCKS: LazyLock<Mutex<HashMap<PathBuf, Arc<Mutex<()>>>>> =
-        LazyLock::new(Default::default);
-    let mut locks = LOCKS.lock().unwrap_or_else(|e| e.into_inner());
-    locks.entry(root.to_path_buf()).or_default().clone()
-}
-
 /// Something built once, in `root`, and kept until its inputs change:
 /// `key` (a tool's version and options, say) and the paths and contents
 /// of `sources`. If the stamp in `root` matches and `output` is there,
 /// does nothing; else empties `root` and calls `build`, then stamps it,
 /// so a build that panics leaves no stamp.
 ///
-/// Calls for one root wait for each other, so tests in one process that
-/// want the same runtime at once neither empty `root` while another
-/// builds or uses it nor build it twice. Calls from other processes
-/// aren't: each root belongs to one backend's tests, which run in one
-/// test binary, and cargo runs a crate's test binaries one at a time.
+/// Calls for one root, from any threads or processes (two `cargo test`
+/// runs sharing a target directory, say), take turns under a lock on a
+/// file beside it, `root` plus `.lock`, so for each root and inputs
+/// `build` runs once and no call empties `root` while another builds.
+/// The lock is released on return: callers then use `output` unguarded,
+/// so a later call with other inputs for the same root may rebuild it
+/// under them.
 pub fn cached(
     root: &Path,
     key: impl Hash,
@@ -1345,15 +1336,29 @@ pub fn cached(
     }
     let stamp = format!("{:016x}\n", hasher.finish());
     let stamp_path = root.join("stamp");
-    let lock = root_lock(root);
-    // A build that panicked leaves no stamp, so the lock it poisoned
-    // guards nothing broken.
-    let _held = lock.lock().unwrap_or_else(|e| e.into_inner());
+    // Never deleted: a caller waiting on a removed lock file would hold
+    // it beside one that a newcomer creates. Each call opens its own
+    // handle, and separate handles block each other even in one process
+    // (flock on Unix, LockFileEx on Windows).
+    if let Some(parent) = root.parent() {
+        fs::create_dir_all(parent).unwrap();
+    }
+    let lock_path = root.with_added_extension("lock");
+    let lock = fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(&lock_path)
+        .unwrap_or_else(|e| panic!("{}: {e}", lock_path.display()));
+    lock.lock()
+        .unwrap_or_else(|e| panic!("{}: {e}", lock_path.display()));
     if fs::read_to_string(&stamp_path).ok().as_deref() == Some(&stamp) && output.exists() {
         return;
     }
     let _ = fs::remove_dir_all(root);
-    // In case `root` couldn't all go (a file in use on Windows, say).
+    // In case `root` couldn't all go (a file in use on Windows, say):
+    // a stale stamp left in a partly removed root could later match the
+    // remains of a build that failed.
     let _ = fs::remove_file(&stamp_path);
     fs::create_dir_all(root).unwrap();
     build();
@@ -1624,17 +1629,59 @@ pub fn assert_none(failures: &[String]) {
 #[cfg(test)]
 mod tests {
     use super::cached;
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
+    use std::process::Command;
     use std::sync::Barrier;
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    use std::{fs, panic, process, thread, time};
+    use std::{env, fs, panic, process, thread, time};
 
-    /// A fresh directory for one test's cache, under the system's temp
-    /// directory, since unit tests have no `CARGO_TARGET_TMPDIR`.
-    fn cold_root(name: &str) -> PathBuf {
-        let root = std::env::temp_dir().join(format!("temper-testkit-{name}-{}", process::id()));
-        let _ = fs::remove_dir_all(&root);
-        root
+    /// A fresh directory for one test, under the system's temp directory
+    /// (unit tests have no `CARGO_TARGET_TMPDIR`), removed on drop, so
+    /// even a failing test cleans up.
+    struct TempDir(PathBuf);
+
+    impl TempDir {
+        fn new(name: &str) -> TempDir {
+            let dir = env::temp_dir().join(format!("temper-testkit-{name}-{}", process::id()));
+            let _ = fs::remove_dir_all(&dir);
+            fs::create_dir_all(&dir).unwrap();
+            TempDir(dir)
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    /// A slow build into `output` that checks, as it goes and after,
+    /// that no other call empties the root under it, and counts itself
+    /// by appending a line to `log`.
+    fn build_slowly(root: &Path, log: &Path) {
+        let output = root.join("out");
+        cached(root, "key", &[], &output, || {
+            let mut line = fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(log)
+                .unwrap();
+            std::io::Write::write_all(&mut line, b"built\n").unwrap();
+            fs::create_dir_all(&output).unwrap();
+            for i in 0..20 {
+                let file = output.join(format!("{i}.txt"));
+                fs::write(&file, "built").unwrap();
+                thread::sleep(time::Duration::from_millis(5));
+                assert!(file.exists(), "{} gone mid-build", file.display());
+            }
+        });
+        for i in 0..20 {
+            let file = output.join(format!("{i}.txt"));
+            assert!(file.exists(), "{} gone after build", file.display());
+        }
+    }
+
+    fn builds(log: &Path) -> usize {
+        fs::read_to_string(log).unwrap_or_default().lines().count()
     }
 
     /// Many threads at once on a cold cache: one builds, and none sees
@@ -1642,41 +1689,67 @@ mod tests {
     /// a backend's tests each want its runtime.
     #[test]
     fn cached_builds_once_across_threads() {
-        let root = cold_root("cached-threads");
-        let output = root.join("out");
-        let builds = AtomicUsize::new(0);
+        let dir = TempDir::new("cached-threads");
+        let (root, log) = (dir.0.join("root"), dir.0.join("builds"));
         let threads = 16;
         let barrier = Barrier::new(threads);
         thread::scope(|scope| {
             for _ in 0..threads {
                 scope.spawn(|| {
                     barrier.wait();
-                    cached(&root, "key", &[], &output, || {
-                        builds.fetch_add(1, Ordering::SeqCst);
-                        fs::create_dir_all(&output).unwrap();
-                        for i in 0..20 {
-                            let file = output.join(format!("{i}.txt"));
-                            fs::write(&file, "built").unwrap();
-                            thread::sleep(time::Duration::from_millis(1));
-                            assert!(file.exists(), "{} gone mid-build", file.display());
-                        }
-                    });
-                    for i in 0..20 {
-                        let file = output.join(format!("{i}.txt"));
-                        assert!(file.exists(), "{} gone after build", file.display());
-                    }
+                    build_slowly(&root, &log);
                 });
             }
         });
-        assert_eq!(builds.load(Ordering::SeqCst), 1);
-        fs::remove_dir_all(&root).unwrap();
+        assert_eq!(builds(&log), 1);
+    }
+
+    /// Set in the children of [`cached_builds_once_across_processes`]
+    /// to the directory they share.
+    const CHILD_DIR: &str = "TEMPER_TESTKIT_CACHED_CHILD_DIR";
+
+    /// Several processes at once on a cold cache, as when two `cargo
+    /// test` runs share a target directory: this test runs its own test
+    /// binary as children, which each call [`cached`] on one root.
+    #[test]
+    fn cached_builds_once_across_processes() {
+        if let Some(dir) = env::var_os(CHILD_DIR) {
+            let dir = PathBuf::from(dir);
+            build_slowly(&dir.join("root"), &dir.join("builds"));
+            return;
+        }
+        let dir = TempDir::new("cached-processes");
+        let exe = env::current_exe().unwrap();
+        let children: Vec<_> = (0..4)
+            .map(|_| {
+                Command::new(&exe)
+                    .args(["--exact", "tests::cached_builds_once_across_processes"])
+                    .args(["--test-threads", "1", "--quiet"])
+                    .env(CHILD_DIR, &dir.0)
+                    .stdout(process::Stdio::piped())
+                    .stderr(process::Stdio::piped())
+                    .spawn()
+                    .unwrap()
+            })
+            .collect();
+        for child in children {
+            let out = child.wait_with_output().unwrap();
+            assert!(
+                out.status.success(),
+                "child failed:\n{}{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr),
+            );
+        }
+        assert_eq!(builds(&dir.0.join("builds")), 1);
     }
 
     /// A build that panics leaves no stamp, so the next call builds
     /// again rather than trusting half an output.
     #[test]
     fn cached_rebuilds_after_a_failed_build() {
-        let root = cold_root("cached-failed");
+        let dir = TempDir::new("cached-failed");
+        let root = dir.0.join("root");
         let output = root.join("out");
         let failed = panic::catch_unwind(|| {
             cached(&root, "key", &[], &output, || {
@@ -1692,6 +1765,5 @@ mod tests {
         });
         assert!(built);
         assert_eq!(fs::read_to_string(&output).unwrap(), "whole");
-        fs::remove_dir_all(&root).unwrap();
     }
 }
