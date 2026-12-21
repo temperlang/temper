@@ -116,7 +116,7 @@ jobs:
           fi
           echo "merge-base with $BASE: $sha"
           git -C head worktree add --detach ../base "$sha"
-      - uses: dtolnay/rust-toolchain@cfcaf53ba4c621917ec7f78a66bff7a8848ddad4 # 1.85.0 branch, 2026-10-16
+      - uses: dtolnay/rust-toolchain@fb72c7dba8678c49f2203198a77b99871dcab9f6 # 1.100.0 branch, 2026-12-16
       # Separate target directories for base and head: cargo identifies a
       # workspace's own crates by their path within the workspace, so in a
       # shared directory head's build can reuse base's compiled crates of
