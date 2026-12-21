@@ -1,12 +1,16 @@
 // The host half of `functional.rs`'s `expected_mixed`, built at a later
 // standard than `library.cpp`'s C++14: it reads the library's results
 // and checks both name the same `Expected`; and where `std::expected`
-// exists, converts results to it and back.
+// exists, converts results to it and back, with `to_std` and `from_std`
+// and with `Expected`'s own members.
 
 #include "mixed.hpp"
 
 #include <cstring>
 #include <iostream>
+#include <memory>
+#include <string>
+#include <type_traits>
 #include <typeinfo>
 #include <utility>
 #if defined(__has_include)
@@ -59,6 +63,125 @@ static void convert() {
               << "\n";
 }
 
+// A host function taking a `std::expected`, as host APIs do.
+static int32_t either(const std::expected<int32_t, int32_t>& result) {
+    return result.has_value() ? *result : result.error();
+}
+
+// A host function returning one, from a library result.
+static std::expected<int32_t, int32_t> hostPositive(int32_t n) {
+    return mixed::positive(n);
+}
+
+// `Expected`'s members: it converts implicitly to a `std::expected`, and
+// is made explicitly from one, copying an lvalue and moving an rvalue,
+// with values, errors, `void`, and `Never`; and its own copies, moves,
+// and deduction stay as they were.
+static void members() {
+    using namespace mixed;
+    using Int = core::Expected<int32_t, int32_t>;
+    using StdInt = std::expected<int32_t, int32_t>;
+    static_assert(std::is_convertible<Int, StdInt>::value, "implicit to std");
+    static_assert(std::is_convertible<const Int&, StdInt>::value, "implicit to std, copied");
+    static_assert(!std::is_convertible<StdInt, Int>::value, "explicit from std");
+    static_assert(std::is_constructible<Int, StdInt>::value, "from std");
+    static_assert(std::is_constructible<Int, const StdInt&>::value, "from std, copied");
+    static_assert(
+        std::is_convertible<Int, std::expected<int64_t, int64_t>>::value,
+        "to std, widened as std's own");
+    static_assert(
+        !std::is_convertible<core::Expected<void, int32_t>, StdInt>::value, "no value from void");
+    static_assert(
+        !std::is_convertible<Int, std::expected<void, int32_t>>::value, "no void from a value");
+    static_assert(
+        !std::is_constructible<core::Expected<int32_t, core::Never>, StdInt>::value,
+        "no Never from an error");
+    static_assert(
+        std::is_convertible<
+            core::Expected<std::string, core::Never>,
+            std::expected<std::string, std::string>>::value,
+        "Never to any error");
+    static_assert(
+        !std::is_convertible<Int, core::Expected<int64_t, int32_t>>::value,
+        "none between the runtime's own");
+    static_assert(
+        !std::is_constructible<core::Expected<int64_t, int32_t>, Int>::value,
+        "none between the runtime's own, explicitly");
+
+    // Its own copies, moves, assignments, and `auto` deduction.
+    auto yes = positive(3);
+    static_assert(std::is_same<decltype(yes), Int>::value, "auto deduces Expected");
+    Int copy(yes);
+    Int moved(std::move(copy));
+    auto again = moved;
+    static_assert(std::is_same<decltype(again), Int>::value, "auto copies Expected");
+    copy = positive(-1);
+    again = copy;
+    std::cout << "own " << *moved << " " << copy.error() << " " << again.error() << "\n";
+
+    // To `std::expected`: initialized, assigned, returned, passed, cast.
+    StdInt to = yes;
+    StdInt direct(positive(-2));
+    auto cast = static_cast<StdInt>(yes);
+    to = positive(-5);
+    std::cout << "to " << to.error() << " " << direct.error() << " " << *cast << " "
+              << *hostPositive(6) << " " << either(positive(7)) << " " << either(positive(-8))
+              << "\n";
+
+    // And back, explicitly.
+    Int back(to);
+    Int nine(StdInt(9));
+    auto deduced = Int(direct);
+    std::cout << "back " << back.error() << " " << *nine << " " << deduced.error() << " "
+              << to.error() << "\n";
+
+    // A `bool` value, copy-initialized or by `to_std`, never through
+    // `explicit operator bool`, which std's constructor would take given
+    // `std::expected<bool, int32_t>(flag)`.
+    core::Expected<bool, int32_t> flag = false;
+    std::expected<bool, int32_t> stdFlag = flag;
+    auto toStdFlag = core::to_std(flag);
+    core::Expected<bool, int32_t> flagBack(stdFlag);
+    std::cout << "bool " << stdFlag.has_value() << *stdFlag << " " << toStdFlag.has_value()
+              << *toStdFlag << " " << flagBack.has_value() << *flagBack << "\n";
+
+    // Copies and moves, by their use counts.
+    using Named = std::expected<std::string, std::shared_ptr<std::string>>;
+    auto bad = named(false);
+    Named copied = bad;
+    std::cout << "member copied " << *copied.error() << " " << bad.error().use_count() << "\n";
+    Named taken = std::move(bad);
+    std::cout << "member moved " << *taken.error() << " " << (bad.error() == nullptr) << " "
+              << taken.error().use_count() << "\n";
+    core::Expected<std::string, std::shared_ptr<std::string>> returned(std::move(taken));
+    core::Expected<std::string, std::shared_ptr<std::string>> recopied(copied);
+    std::cout << "member moved back " << *returned.error() << " " << (taken.error() == nullptr)
+              << " " << returned.error().use_count() << "\n";
+    core::Expected<std::shared_ptr<int>, int32_t> held = std::make_shared<int>(5);
+    std::expected<std::shared_ptr<int>, int32_t> out = std::move(held);
+    core::Expected<std::shared_ptr<int>, int32_t> in(std::move(out));
+    std::expected<std::shared_ptr<int>, int32_t> shared = in;
+    std::cout << "member moved value " << **in << " " << (*held == nullptr) << " "
+              << (*out == nullptr) << " " << in->use_count() << "\n";
+
+    // `void`, and `Never`, which only ever holds a value.
+    std::expected<void, int32_t> fine = checked(true);
+    std::expected<void, int32_t> failed = checked(false);
+    core::Expected<void, int32_t> fineBack(fine);
+    core::Expected<void, int32_t> failedBack(failed);
+    std::cout << "member void " << fine.has_value() << " " << failed.error() << " "
+              << fineBack.has_value() << " " << failedBack.error() << "\n";
+    std::expected<int32_t, core::Never> halved = half(9);
+    StdInt widened = half(9);
+    core::Expected<int32_t, core::Never> halvedBack(halved);
+    std::expected<std::string, std::string> text =
+        core::Expected<std::string, core::Never>(std::string("text"));
+    std::expected<void, core::Never> finished = done();
+    std::expected<void, std::string> finishedText = done();
+    std::cout << "member never " << *halved << " " << *widened << " " << *halvedBack << " "
+              << *text << " " << finished.has_value() << " " << finishedText.has_value() << "\n";
+}
+
 #endif
 
 int main() {
@@ -73,8 +196,10 @@ int main() {
     std::cout << "named " << *ok << " " << *bad.error() << "\n";
     const char* host = typeid(core::Expected<int32_t, int32_t>).name();
     std::cout << "same type " << (std::strcmp(host, libraryExpected()) == 0) << "\n";
+    std::cout << "shaped " << *shaped(3) << " " << shaped(-4).error() << "\n";
 #if defined(__cpp_lib_expected)
     convert();
+    members();
 #endif
     return 0;
 }

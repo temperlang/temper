@@ -92,8 +92,9 @@
 //!   `Failure`, built as C++14 and as C++23, strictly and under the
 //!   sanitizers, each printing the lines `std::expected` would.
 //! - `expected_mixed`: `expected_mixed/`, a C++14 library and a C++23
-//!   host agreeing on `Expected`, and the host converting results to
-//!   `std::expected` and back, which the library can't.
+//!   host agreeing on `Expected` (by `-flto -Wodr` too), and the host
+//!   converting results to `std::expected` and back, which the library
+//!   does only with a type shaped like it.
 //! - `errors_interop`: `host/errors.cpp`, host code using the
 //!   testkit's `errors-interop` program's declared errors, built with
 //!   its generated library as C++14 and as C++23, under the sanitizers.
@@ -2527,7 +2528,8 @@ fn expected_shim() {
 /// standard `g++` has. Return types aren't part of a function's mangled
 /// name, so if the two saw different `Expected`s, the build would link
 /// and then misread results; here they must agree, in values and in the
-/// type's run-time name.
+/// type's run-time name; and linked with `-flto`, so g++'s `-Wodr` checks
+/// the two saw `Expected` defined the same, token for token.
 #[test]
 fn expected_mixed() {
     let Some((gxx, _)) = find_gxx() else {
@@ -2572,6 +2574,7 @@ fn expected_mixed() {
         "positive 1 3 0 -4",
         "named named unnamed",
         "same type 1",
+        "shaped 3 -4",
     ]
     .map(String::from)
     .into();
@@ -2588,6 +2591,16 @@ fn expected_mixed() {
                 "moved value 5 1 1 1",
                 "void 1 7 1 7",
                 "never 4 4 1 1",
+                "own 3 -1 -1",
+                "to -5 -2 3 6 7 -8",
+                "back -5 9 -2 -5",
+                "bool 10 10 10",
+                "member copied unnamed 2",
+                "member moved unnamed 1 2",
+                "member moved back unnamed 1 3",
+                "member moved value 5 1 1 2",
+                "member void 1 7 1 7",
+                "member never 4 4 4 text 1 1",
             ]
             .map(String::from),
         );
@@ -2598,6 +2611,41 @@ fn expected_mixed() {
     }
     let mut failures = Vec::new();
     let label = format!("expected mixed (c++14 library, {host_std} host)");
+    run(&mut failures, &label, &exe, &[], &expected);
+    // Linked again with link-time optimization, whose `-Wodr` compares
+    // each class's definitions across the two standards: an `#if` in
+    // `Expected` that changed its members or layout would fail here.
+    let object = out.join("library-lto.o");
+    let mut command = Command::new(&gxx);
+    command
+        .args(STRICT)
+        .arg("-flto")
+        .arg("-isystem")
+        .arg(runtime_dir())
+        .arg("-c")
+        .arg(dir.join("library.cpp"))
+        .arg("-o")
+        .arg(&object);
+    check("g++ (c++14, -flto), expected_mixed/library.cpp", command);
+    let exe = out.join("mixed-lto");
+    let mut command = Command::new(&gxx);
+    command
+        .args(STRICT)
+        .arg(format!("-std={host_std}"))
+        .args(["-flto", "-Wodr"])
+        .arg("-isystem")
+        .arg(runtime_dir())
+        .arg(dir.join("host.cpp"))
+        .arg(&object)
+        .arg("-o")
+        .arg(&exe);
+    let built = check(
+        &format!("g++ ({host_std}, -flto -Wodr), expected_mixed/host.cpp"),
+        command,
+    );
+    let warned = String::from_utf8_lossy(&built.stderr);
+    assert!(!warned.contains("-Wodr"), "{warned}");
+    let label = format!("{label}, -flto");
     run(&mut failures, &label, &exe, &[], &expected);
     kit::assert_none(&failures);
     let _ = fs::remove_dir_all(&out);

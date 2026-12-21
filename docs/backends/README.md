@@ -144,15 +144,21 @@ C++20 code can `co_await` a Temper promise. A function that may fail
 returns `temper::core::Expected<T, std::shared_ptr<F>>` (C++23's
 `std::expected` in C++14, the same type at every standard, so a C++14
 library and a C++23 host agree), its error a `temper::core::Failure`, a
-`std::exception`; errors are values, never thrown. Where the host has
-`std::expected` (`__cpp_lib_expected`, C++23), `to_std` and `from_std`
-convert, copying an lvalue and moving an rvalue:
+`std::exception`; errors are values, never thrown. It converts
+implicitly to a C++23 `std::expected` (or any type shaped like one, as
+`tl::expected`), and explicitly from one, copying an lvalue and moving
+an rvalue; where the host has `std::expected`, `to_std` and `from_std`
+spell the same conversions out:
 
 ```cpp
-std::expected<int32_t, std::shared_ptr<NotFound>> found =
-    temper::core::to_std(lookup(key));
-auto back = temper::core::from_std(std::move(found)); // core::Expected
+std::expected<int32_t, std::shared_ptr<NotFound>> found = lookup(key);
+temper::core::Expected<int32_t, std::shared_ptr<NotFound>> back(std::move(found));
+auto again = temper::core::to_std(back); // std::expected, deduced
 ```
+
+A `bool` value converts by `=` or `to_std`, not by
+`std::expected<bool, E>(result)`, which std takes as a value made by
+`explicit operator bool`.
 
 When a program built by `temper run -b cpp` panics or lets an error
 reach its top level, it prints a stack trace of the generated

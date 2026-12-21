@@ -24,6 +24,9 @@ namespace mixed {
 
     core::Expected<void, core::Never> done();
 
+    // `positive(n)`, through a type shaped like `std::expected` and back.
+    core::Expected<int32_t, int32_t> shaped(int32_t n);
+
     // The run-time type name of `Expected<int32_t, int32_t>` as the
     // library sees it.
     const char* libraryExpected();
