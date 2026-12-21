@@ -810,10 +810,9 @@ impl Settle {
         // two files, as each says what it needs: either means the same.
         if kind == SymbolKind::TopLevel
             && !self.repl_scopes.contains(&scope)
-            && (self.scopes.get(scope).names.iter()).any(|&(n, b)| {
+            && self.scopes.named(scope, name).any(|b| {
                 let symbol = self.scopes.symbol(b);
-                n == name
-                    && matches!(symbol.kind, SymbolKind::TopLevel | SymbolKind::Namespace)
+                matches!(symbol.kind, SymbolKind::TopLevel | SymbolKind::Namespace)
                     && !symbol.decl.is_some_and(|d| self.same_import(d, let_node))
             })
         {

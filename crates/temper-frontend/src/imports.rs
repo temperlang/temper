@@ -270,17 +270,17 @@ impl Settle {
         // same module, though, which means the same thing.
         let module =
             self.scopes.get(scope).kind == ScopeKind::Module && !self.repl_scopes.contains(&scope);
-        let clash = (self.scopes.get(scope).names.iter()).any(|&(n, b)| {
-            n == text
-                && match self.scopes.symbol(b).kind {
-                    SymbolKind::TopLevel => true,
-                    SymbolKind::Namespace => self
-                        .scopes
-                        .namespace(b)
-                        .is_none_or(|other| other.scope != ns.scope),
-                    _ => false,
-                }
-        });
+        let clash = self
+            .scopes
+            .named(scope, text)
+            .any(|b| match self.scopes.symbol(b).kind {
+                SymbolKind::TopLevel => true,
+                SymbolKind::Namespace => self
+                    .scopes
+                    .namespace(b)
+                    .is_none_or(|other| other.scope != ns.scope),
+                _ => false,
+            });
         if module && clash {
             let message = Message::Redeclared(self.lib.names.get(text).to_string());
             let span = self.lib.tree.span(name);
