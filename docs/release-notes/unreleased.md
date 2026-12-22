@@ -32,6 +32,7 @@
 - [Classes' `==`](#classes-)
 - [Lua: `Int64` on LuaJIT and Lua 5.1](#lua-int64-on-luajit-and-lua-51)
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
+- [C++: list range-for from host code, and callbacks that reassign](#c-list-range-for-from-host-code-and-callbacks-that-reassign)
 - [C#: a bounded type parameter's `T?` is `T?`](#c-a-bounded-type-parameters-t-is-t)
 - [Java: nullness that null checkers read](#java-nullness-that-null-checkers-read)
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
@@ -778,6 +779,21 @@ C++ writes a `Float64` as the interpreter and Java do: plain from 1e-3 up
 to 1e7 (`-1500.0`, not `-1.5e+03`), and otherwise with one digit before
 the point and an `e+N` or `e-N` exponent (`1.0e+7`), in the fewest
 digits that read back as the same number.
+
+## C++: list range-for from host code, and callbacks that reassign
+
+Host C++ code can loop over a list a Temper function returns with
+`temper::core::List::items`, which keeps the list alive for the loop:
+`for (auto name : temper::core::List::items(lib::names()))`. It's for
+range-for only, with items taken as `auto` or `const auto&`; before
+C++23, a plain `for (auto x : *lib::names())` frees the list before the
+loop starts.
+
+Generated C++ also copies what a call could free while it runs: an
+argument or receiver read from a captured variable, a module `var`, or
+a `var` field that a callback reassigns, and a function value read from
+such storage before calling it. Before, a closure that reassigned the
+variable holding it, or the list being passed, could read freed memory.
 
 ## C#: a bounded type parameter's `T?` is `T?`
 
