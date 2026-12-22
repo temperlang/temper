@@ -357,6 +357,156 @@ fn goldens() {
     });
 }
 
+/// Host code that shows, by reflection, the access of the `libraries`
+/// program's private constructors, for `runs`: none is public, `Spelled`'s
+/// is `private`, as only its class calls it, and the rest are `internal`
+/// (`IsAssembly`), as a static field, a class declared in a static
+/// method, and a static field's function literal call them.
+const ACCESS: &str = r#"using System;
+using System.Linq;
+using System.Reflection;
+
+static class Access
+{
+    static void Main()
+    {
+        foreach (var type in new[] {
+            typeof(Libraries.Casing), typeof(Libraries.Loud),
+            typeof(Libraries.Penned), typeof(Libraries.Spelled) })
+        {
+            var ctor = type.GetConstructors(BindingFlags.NonPublic | BindingFlags.Instance).Single();
+            var parameter = ctor.GetParameters().Single().ParameterType.Name;
+            var access = ctor.IsPrivate ? "private" : ctor.IsAssembly ? "internal" : "other";
+            Console.WriteLine($"{type.Name}({parameter}) {access}, public {type.GetConstructors().Length}");
+        }
+    }
+}
+"#;
+
+/// A private constructor is C#'s `private`, but `internal` where code
+/// outside its class's file calls it: the module class's static
+/// constructor, which gives static fields their values, a function
+/// literal's too, and a class declared in one of its methods, a file of
+/// its own. Its parameters may then be of types the library doesn't
+/// export (C# rejects a `public` one's, CS0051).
+#[test]
+fn private_constructor_access() {
+    kit::with_stack(|| {
+        let text = "# Made
+
+    class Part(public n: Int) {}
+    export class Factory {
+      private part: Part;
+      private constructor(part: Part) { this.part = part; }
+      public static make(n: Int): Factory { new Factory(new Part(n)) }
+      public get next(): Factory { new Factory(new Part(part.n + 1)) }
+    }
+    export class Field {
+      public n: Int;
+      private constructor(n: Int) { this.n = n; }
+      public static zero: Field = new Field(0);
+    }
+    export @fun interface Maker(n: Int): Lambda;
+    export class Lambda {
+      public n: Int;
+      private constructor(n: Int) { this.n = n; }
+      public static maker: Maker = fn (n: Int): Lambda { new Lambda(n) };
+    }
+    export class Local {
+      public n: Int;
+      private constructor(n: Int) { this.n = n; }
+      public static make(n: Int): Local {
+        class Inner(public n: Int) { public local(): Local { new Local(n) } }
+        new Inner(n).local()
+      }
+    }
+    export class Deep {
+      public n: Int;
+      private constructor(n: Int) { this.n = n; }
+      public static make(n: Int): Deep {
+        class Outer(public n: Int) {
+          public deep(): Deep {
+            class Inner(public n: Int) { public deep(): Deep { new Deep(n) } }
+            new Inner(n).deep()
+          }
+        }
+        new Outer(n).deep()
+      }
+    }
+    export class Dflt {
+      public n: Int;
+      private constructor(n: Int = 3) { this.n = n; }
+      public static three: Dflt = new Dflt();
+    }
+    export class Bub {
+      public n: Int;
+      private constructor(n: Int) { this.n = n; }
+      public static parsed: Bub = new Bub(do { \"12\".toInt32() } orelse 0);
+    }
+    export class Counted {
+      public n: Int;
+      public static count: Int = 0;
+      private constructor(n: Int) { this.n = n; }
+      public static make(n: Int): Counted { new Counted(n) }
+    }
+    export class Helped {
+      public n: Int;
+      private constructor(n: Int) { this.n = n; }
+      public static make(n: Int): Helped {
+        class Helper(public n: Int) { public twice(): Int { n * 2 } }
+        new Helped(new Helper(n).twice())
+      }
+    }
+    export class Guarded {
+      public n: Int;
+      protected constructor(n: Int) { this.n = n; }
+      public static zero: Guarded = new Guarded(0);
+    }
+    export class Shielded {
+      public n: Int;
+      protected constructor(n: Int) { this.n = n; }
+      public static make(n: Int): Shielded { new Shielded(n) }
+    }
+";
+        let case = Case::inline("made", "made.temper.md", text, Vec::new());
+        let files = generate(&case);
+        // The access of the one line that starts the class's constructor.
+        let constructor = |class: &str| {
+            let file = (files.iter())
+                .find(|f| f.path.ends_with(&format!("/{class}.cs")))
+                .unwrap_or_else(|| panic!("no {class}.cs"));
+            let found: Vec<&str> = ["public", "internal", "protected", "private"]
+                .into_iter()
+                .filter(|access| {
+                    let start = format!("{access} {class}(");
+                    file.text
+                        .lines()
+                        .any(|l| l.trim_start().starts_with(&start))
+                })
+                .collect();
+            match found[..] {
+                [access] => access,
+                _ => panic!("not one constructor in {}", file.text),
+            }
+        };
+        assert_eq!(constructor("Factory"), "private");
+        assert_eq!(constructor("Field"), "internal");
+        assert_eq!(constructor("Lambda"), "internal");
+        assert_eq!(constructor("Local"), "internal");
+        assert_eq!(constructor("Deep"), "internal");
+        assert_eq!(constructor("Dflt"), "internal");
+        assert_eq!(constructor("Bub"), "internal");
+        // Not by the class's shape: a static field that doesn't construct
+        // it, or a local class that doesn't, leaves it `private`.
+        assert_eq!(constructor("Counted"), "private");
+        assert_eq!(constructor("Helped"), "private");
+        // Code may still declare a protected one, which is as a private
+        // one, never C#'s `protected`: no class extends a class.
+        assert_eq!(constructor("Guarded"), "internal");
+        assert_eq!(constructor("Shielded"), "private");
+    });
+}
+
 /// What only the `reach` program's tests reach is only in the tests'
 /// project, and what nothing reaches nowhere, as tmpl's
 /// `reach::partition` splits the program; `runs` builds the library
@@ -1146,6 +1296,41 @@ fn runs() {
                 .chain(host.map(String::from))
                 .collect();
             run("host interop", &interop, &[], &expected);
+        }
+        // Host code can't call a private constructor: none is public, and
+        // each is `private` or `internal` as `ACCESS` says. Reflection
+        // shows which, as csc refuses a call to either from another
+        // assembly with the same error as a wrong-arity call (CS1729).
+        if cases.iter().any(|c| c.key == "libraries") {
+            let source = out.join("Access.cs");
+            fs::write(&source, ACCESS).unwrap();
+            let access = bin.join("Access.dll");
+            let options = [
+                "-target:exe".to_string(),
+                "-nullable:enable".into(),
+                "-warn:9999".into(),
+                "-warnaserror+".into(),
+                format!("-out:{}", access.display()),
+            ];
+            let build = dotnet.csc(&options, &references, &[source]);
+            assert!(
+                build.status.success(),
+                "csc, Access.cs:\n{}",
+                String::from_utf8_lossy(&build.stdout)
+            );
+            fs::write(bin.join("Access.runtimeconfig.json"), RUNTIME_CONFIG).unwrap();
+            let expected = [
+                "Casing(String) internal, public 0",
+                "Loud(String) internal, public 0",
+                "Penned(String) internal, public 0",
+                "Spelled(Spelling) private, public 0",
+            ];
+            run(
+                "private constructors",
+                &access,
+                &[],
+                &expected.map(String::from),
+            );
         }
         // Each library with host code, strictly, host code and all, and its
         // `Program.cs`, in a directory of its own.

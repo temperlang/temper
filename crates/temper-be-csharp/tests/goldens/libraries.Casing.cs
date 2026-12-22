@@ -9,7 +9,7 @@ public class Casing
         return this.name == other.name;
     }
 
-    public Casing(string name)
+    internal Casing(string name)
     {
         this.name = name;
     }

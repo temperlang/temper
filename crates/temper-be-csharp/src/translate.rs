@@ -35,7 +35,9 @@
 //! with a `set` for a `var`; code in the class uses the field itself,
 //! and may on any instance of it. A getter and setter are a property, its
 //! access the wider of theirs. The constructor's parameters take the
-//! source's names, which C# callers may pass by name. A plain
+//! source's names, which C# callers may pass by name. A private or
+//! protected constructor is `private`, or `internal` where C# calls it
+//! from outside its class ([`constructed_outside`]). A plain
 //! `toString()` overrides `object.ToString`, so `$"{x}"` uses it. An
 //! interface's default member keeps its body in a
 //! `protected static` helper (`ADefault(IA @this)`), as Kotlin's, which
@@ -207,6 +209,10 @@ pub struct Translator<'a> {
     /// Each static field of the module's classes and interfaces, by the
     /// name of the module class's field that holds it.
     static_storage: HashMap<DeclId, String>,
+    /// The module's private and protected constructors that C# calls
+    /// from outside their classes ([`constructed_outside`]), which are
+    /// then `internal`.
+    built_outside: HashSet<DeclId>,
     /// Whether a class or interface takes the module's lock, which is then
     /// `internal`, not `private`.
     lock_shared: bool,
@@ -363,6 +369,7 @@ impl<'a> Translator<'a> {
             renamed: HashMap::new(),
             unassigned: HashSet::new(),
             static_storage: HashMap::new(),
+            built_outside: HashSet::new(),
             lock_shared: false,
             read_lets: None,
             types: Vec::new(),
@@ -890,6 +897,7 @@ impl<'a> Translator<'a> {
         self.test_parts = analysis::test_parts(p, module);
         self.test_class = format!("{}Tests", module_names(p, module.decl).1);
         self.in_tests = false;
+        self.built_outside = constructed_outside(p, module);
         // What the test parts use is a static too, for their class.
         let outside: HashSet<DeclId> = self.test_parts.used.iter().copied().collect();
         self.statics_class(module, &module.items, Some(module.init), &outside)
@@ -1470,7 +1478,21 @@ impl<'a> Translator<'a> {
                     let kids = params;
                     let (_, params, body) = self.callable(m, ctor, params, Some(body))?;
                     Self::push_doc(&mut out, self.fun_docs(ctor, kids, &params));
+                    // A private or protected one is `private` where only
+                    // its class calls it, so its parameters may be of
+                    // types the library doesn't export; else `internal`.
+                    // No class extends a class, so none is `protected`.
+                    let access = match self.member_access(ctor, false) {
+                        Some(Access::Private | Access::Protected) => {
+                            match self.built_outside.contains(&ctor) {
+                                true => Access::Internal,
+                                false => Access::Private,
+                            }
+                        }
+                        access => access.unwrap_or(Access::Public),
+                    };
                     out.push(Member::Constructor {
+                        access,
                         name: self.simple_type_name(decl),
                         params,
                         body: body.unwrap_or_default(),
@@ -4205,4 +4227,35 @@ fn no_effects(p: &Program, id: NodeId) -> bool {
         _ => false,
     };
     here && p.nodes.kids(id).iter().all(|&k| no_effects(p, k))
+}
+
+/// The private and protected constructors that C# calls from outside
+/// their own classes' files: from the module class's static constructor,
+/// which gives static fields their values (`first = new Casing("first")`,
+/// also inside a function literal there), and from a class declared in
+/// one of their methods, which is a file of its own. Temper lets only a
+/// class call these, so the rest are C#'s `private`.
+fn constructed_outside(p: &Program, module: &Module) -> HashSet<DeclId> {
+    fn visit(p: &Program, id: NodeId, class: Option<DeclId>, found: &mut HashSet<DeclId>) {
+        let class = match p.nodes.get(id) {
+            Node::Class { decl, .. } | Node::Interface { decl, .. } => Some(decl),
+            Node::New { ctor, .. } => {
+                let d = p.decls.get(ctor);
+                let hidden = d.facts.contains(Facts::PRIVATE) || d.facts.contains(Facts::PROTECTED);
+                if hidden && class != Some(d.owner) {
+                    found.insert(ctor);
+                }
+                class
+            }
+            _ => class,
+        };
+        for &kid in p.nodes.kids(id) {
+            visit(p, kid, class, found);
+        }
+    }
+    let mut found = HashSet::new();
+    for root in module.roots() {
+        visit(p, root, None, &mut found);
+    }
+    found
 }

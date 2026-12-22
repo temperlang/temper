@@ -641,6 +641,131 @@ export class Casing extends type() {
   }
 }
 
+class Shout extends type() {
+  /** @type {string} */
+  #text;
+
+  /** @param {string} text */
+  constructor(text) {
+    super();
+    this.#text = text;
+  }
+
+  /** @returns {string} */
+  get text() {
+    return this.#text;
+  }
+
+  /** @returns {Loud} */
+  raised() {
+    return new Loud(`${this.#text}!`);
+  }
+}
+
+export class Loud extends type() {
+  /** @type {string} */
+  #text;
+
+  /** @param {string} text */
+  constructor(text) {
+    super();
+    this.#text = text;
+  }
+
+  /** @returns {string} */
+  get text() {
+    return this.#text;
+  }
+
+  /**
+   * @param {string} text
+   * @returns {Loud}
+   */
+  static shouted(text) {
+    return new Shout(text).raised();
+  }
+}
+
+class Spelling extends type() {
+  /** @type {string} */
+  #text;
+
+  /** @param {string} text */
+  constructor(text) {
+    super();
+    this.#text = text;
+  }
+
+  /** @returns {string} */
+  get text() {
+    return this.#text;
+  }
+}
+
+export class Spelled extends type() {
+  /** @type {Spelling} */
+  #spelling;
+
+  /** @param {Spelling} spelling */
+  constructor(spelling) {
+    super();
+    this.#spelling = spelling;
+  }
+
+  /**
+   * @param {string} text
+   * @returns {Spelled}
+   */
+  static spell(text) {
+    return new Spelled(new Spelling(text));
+  }
+
+  /** @returns {Spelled} */
+  get louder() {
+    return new Spelled(new Spelling(`${this.#spelling.text}!`));
+  }
+
+  /** @returns {readonly Spelled[]} */
+  twice() {
+    return listedMap(/** @type {number[]} */ (Object.freeze([1, 2])), (n) => new Spelled(new Spelling(`${this.#spelling.text}${n}`)));
+  }
+
+  /** @returns {string} */
+  get text() {
+    return this.#spelling.text;
+  }
+}
+
+/** @type {PenMaker} */
+let Penned$maker;
+
+export class Penned extends type() {
+  /** @type {string} */
+  #text;
+
+  /** @returns {PenMaker} */
+  static get maker() {
+    return Penned$maker;
+  }
+
+  /** @param {string} text */
+  constructor(text) {
+    super();
+    this.#text = text;
+  }
+
+  /** @returns {string} */
+  get text() {
+    return this.#text;
+  }
+}
+
+/**
+ * @callback PenMaker
+ * @param {string} text
+ * @returns {Penned}
+ */
+
 export class Shape extends type() {
   /** @type {number} */
   size = /** @type {any} */ (undefined);
@@ -1040,6 +1165,7 @@ export class Quoting extends type(Escapes) {
 Casing$first = new Casing("first");
 Casing$last = Casing.named("last");
 Casing$mark = "#";
+Penned$maker = (text) => new Penned(text);
 let ticks = 0;
 /** @type {readonly number[]} */
 const extras = Object.freeze([1]);
@@ -1155,4 +1281,5 @@ const counter = new Ticks();
 const stepper = /** @type {Counting<string>} */ (/** @type {unknown} */ (counter));
 stepper.step();
 console.log(`${listedGet(/** @type {string[]} */ (stepper.step()), 0)} ${counter.count} ${new Names().take(new Tag("abc"))} ${/** @type {Escapes} */ (/** @type {unknown} */ (new Quoting())).escapeFlag(true)}`);
+console.log(`${Loud.shouted("hey").text} ${Spelled.spell("hi").louder.text} ${listedJoin(/** @type {Spelled[]} */ (Spelled.spell("ho").twice()), ",", (x) => x.text)} ${Penned.maker("lam").text}`);
 console.log(`${problem(0) ?? "none"} ${message(1) ?? "none"} ${message(2) ?? "none"} ${sumParsed(Object.freeze(["1", "x", "2"]))} ${backwards(Object.freeze([1, 2, 3]))}`);

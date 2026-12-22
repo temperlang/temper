@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using TemperLang.Core;
+using PenMaker = System.Func<string, Libraries.Penned>;
 
 namespace Libraries;
 
@@ -10,6 +11,7 @@ public static class LibrariesGlobal
     internal static readonly global::Libraries.Casing casingFirst;
     internal static readonly global::Libraries.Casing casingLast;
     internal static readonly string casingMark;
+    internal static readonly PenMaker pennedMaker;
     internal static volatile int ticks;
     internal static readonly IReadOnlyList<int> extras;
     private static readonly object moduleLock = new();
@@ -571,6 +573,7 @@ public static class LibrariesGlobal
         casingFirst = new global::Libraries.Casing("first");
         casingLast = global::Libraries.Casing.Named("last");
         casingMark = "#";
+        pennedMaker = (string text) => new Penned(text);
         ticks = 0;
         extras = Listed.CreateReadOnlyList<int>(1);
         Grid grid = new Grid(2, Listed.CreateReadOnlyList<double>(1.0, 2.0, 3.0, 4.0));
@@ -636,6 +639,7 @@ public static class LibrariesGlobal
         ICounting<string> stepper = counter;
         stepper.Step();
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{Listed.Get(stepper.Step(), 0)} {counter.Count} {new Names().Take(new Tag("abc"))} {((IEscapes)new Quoting()).EscapeFlag(true)}"));
+        console.Log(Loud.Shouted("hey").Text + " " + Spelled.Spell("hi").Louder.Text + " " + Listed.Join(Spelled.Spell("ho").Twice(), ",", (Spelled x) => x.Text) + " " + pennedMaker("lam").Text);
         string? subject4 = Problem(0);
         string? subject5 = Message(1);
         string? subject6 = Message(2);

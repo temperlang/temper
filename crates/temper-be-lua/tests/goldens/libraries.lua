@@ -4,7 +4,7 @@ local temper = require("temper-core")
 local ticks
 ---@type integer[]
 local extras
-local parseGrid
+local parseGrid, Loud
 
 ---Gives a class's instances a `__tostring` that calls their `toString`.
 ---@param class temper.Type
@@ -119,6 +119,114 @@ function Casing.get.marked(this)
 end
 
 with_tostring(Casing)
+
+---@class libraries.Shout
+---@field text string
+---@field raised fun(self: libraries.Shout): libraries.Loud
+
+---@class libraries.Shout.type: temper.Type
+---@operator call: libraries.Shout
+local Shout = temper.type("libraries.Shout")
+
+---@param this libraries.Shout
+---@param text string
+function Shout.constructor(this, text)
+  this.text = text
+end
+
+---@param this libraries.Shout
+---@return libraries.Loud
+function Shout.methods.raised(this)
+  return Loud(this.text .. "!")
+end
+
+---@class libraries.Loud
+---@field text string
+
+---@class libraries.Loud.type: temper.Type
+---@operator call: libraries.Loud
+Loud = temper.type("libraries.Loud")
+
+---@param this libraries.Loud
+---@param text string
+function Loud.constructor(this, text)
+  this.text = text
+end
+
+---@param text string
+---@return libraries.Loud
+function Loud.shouted(text)
+  return Shout(text):raised()
+end
+
+---@class libraries.Spelling
+---@field text string
+
+---@class libraries.Spelling.type: temper.Type
+---@operator call: libraries.Spelling
+local Spelling = temper.type("libraries.Spelling")
+
+---@param this libraries.Spelling
+---@param text string
+function Spelling.constructor(this, text)
+  this.text = text
+end
+
+---@class libraries.Spelled
+---@field spelling libraries.Spelling
+---@field louder libraries.Spelled
+---@field twice fun(self: libraries.Spelled): libraries.Spelled[]
+---@field text string
+
+---@class libraries.Spelled.type: temper.Type
+---@operator call: libraries.Spelled
+local Spelled = temper.type("libraries.Spelled")
+
+---@param this libraries.Spelled
+---@param spelling libraries.Spelling
+function Spelled.constructor(this, spelling)
+  this.spelling = spelling
+end
+
+---@param text string
+---@return libraries.Spelled
+function Spelled.spell(text)
+  return Spelled(Spelling(text))
+end
+
+---@param this libraries.Spelled
+---@return libraries.Spelled
+function Spelled.get.louder(this)
+  return Spelled(Spelling(this.spelling.text .. "!"))
+end
+
+---@param this libraries.Spelled
+---@return libraries.Spelled[]
+function Spelled.methods.twice(this)
+  return temper.listed_map({ 1, 2 }, function(n) return Spelled(Spelling(this.spelling.text .. n)) end)
+end
+
+---@param this libraries.Spelled
+---@return string
+function Spelled.get.text(this)
+  return this.spelling.text
+end
+
+---@class libraries.Penned
+---@field text string
+
+---@class libraries.Penned.type: temper.Type
+---@field maker libraries.PenMaker
+---@operator call: libraries.Penned
+local Penned = temper.type("libraries.Penned")
+
+---@param this libraries.Penned
+---@param text string
+function Penned.constructor(this, text)
+  this.text = text
+end
+
+---@alias libraries.PenMaker fun(text: string): libraries.Penned
 
 ---@class libraries.Shape
 ---@field size integer
@@ -919,6 +1027,7 @@ end
 Casing.first = Casing("first")
 Casing.last = Casing.named("last")
 Casing.mark = "#"
+Penned.maker = function(text) return Penned(text) end
 ticks = 0
 extras = { 1 }
 local grid = Grid(2, { 1.0, 2.0, 3.0, 4.0 })
@@ -981,6 +1090,7 @@ local counter = Ticks()
 local stepper = counter
 stepper:step()
 temper.log(temper.list_get(stepper:step(), 0) .. " " .. counter.count .. " " .. Names():take(Tag("abc")) .. " " .. Quoting():escapeFlag(true))
+temper.log(Loud.shouted("hey").text .. " " .. Spelled.spell("hi").louder.text .. " " .. temper.listed_join(Spelled.spell("ho"):twice(), ",", function(x) return x.text end) .. " " .. Penned.maker("lam").text)
 local subject4 = problem(0)
 local subject5 = message(1)
 local subject6 = message(2)
@@ -990,6 +1100,9 @@ return {
   Grid = Grid,
   parseGrid = parseGrid,
   Casing = Casing,
+  Loud = Loud,
+  Spelled = Spelled,
+  Penned = Penned,
   Shape = Shape,
   Dot = Dot,
   Line = Line,

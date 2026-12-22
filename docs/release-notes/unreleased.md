@@ -36,6 +36,7 @@
 - [Lua: faster sorting](#lua-faster-sorting)
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
 - [C#: a bounded type parameter's `T?` is `T?`](#c-a-bounded-type-parameters-t-is-t)
+- [C#: private constructors aren't public](#c-private-constructors-arent-public)
 - [Java: nullness that null checkers read](#java-nullness-that-null-checkers-read)
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
 - [Fixes on Windows](#fixes-on-windows)
@@ -885,6 +886,23 @@ the constraints, and a host struct implementing a Temper interface no
 longer satisfies a `T` bounded by it. A call whose type parameter only
 `null` or a left-out argument would give, as `Wrap<Tag>(null)` for
 `wrap<T extends Shown>(x: T? = null)`, names its type arguments.
+
+## C#: private constructors aren't public
+
+This breaks C# hosts that call a Temper private constructor: such a
+constructor was `public`, and isn't any more, so Hrefine's
+`new UrlPolicy(…)`, Ordable's `new Casing("…")`, or `new` of Argmas's
+enum-like classes, such as `Shell`, no longer compiles. Use the class's
+static factories or fields instead (`UrlPolicy.any`, `Shell.bash`), as
+hosts of other backends should.
+
+A private constructor is now C#'s `private`, so it may take a type
+the library doesn't export (C# rejected that with CS0051 while it was
+`public`). Where C# calls it from outside its class's file, from a
+static field's value or a class declared in one of the class's
+methods, it's `internal`: other assemblies can't call it, but the
+library's own test project can, as it sees the library's internals
+(`InternalsVisibleTo`).
 
 ## Java: nullness that null checkers read
 
