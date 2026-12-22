@@ -52,8 +52,7 @@ fn spelled(spelling: Spelling) -> Vec<String> {
 /// with pre-releases that aren't Temper's stages: each ecosystem sorts
 /// one before its release, though not every ecosystem sorts such
 /// pre-releases of one release among themselves as SemVer does
-/// (`temper_tmpl::spell_version`). Maven isn't checked: it sorts a
-/// qualifier it doesn't know after the release.
+/// (`temper_tmpl::spell_version`).
 fn library_spelled(spelling: Spelling) -> Vec<String> {
     let sequence = [
         "1.0.1",
@@ -74,8 +73,9 @@ fn library_spelled(spelling: Spelling) -> Vec<String> {
     match spelling {
         // A dash in an identifier would read as the revision's.
         Spelling::Rockspec => spelled.filter(|v| !v.contains("x-y")).collect(),
-        // Pre-releases outside Temper's stages are all `.dev0`, equal.
-        Spelling::Python => {
+        // Pre-releases outside Temper's stages are all `.dev0`, equal;
+        // for Maven, every pre-release of a release is its snapshot.
+        Spelling::Python | Spelling::Maven => {
             let mut all: Vec<String> = spelled.collect();
             all.dedup();
             all
@@ -243,14 +243,22 @@ fn maven_artifact() -> Option<PathBuf> {
 
 #[test]
 fn maven_comparable_version() {
+    maven_sorts("Maven", &spelled(Spelling::Maven));
+}
+
+#[test]
+fn maven_comparable_version_libraries() {
+    maven_sorts("Maven, libraries", &library_spelled(Spelling::Maven));
+}
+
+fn maven_sorts(name: &str, versions: &[String]) {
     let Some(jar) = maven_artifact() else {
-        return report("Maven", None);
+        return report(name, None);
     };
-    let versions = spelled(Spelling::SemVer);
     let out = Command::new(tool("JAVA", "java"))
         .arg("-jar")
         .arg(&jar)
-        .args(&versions)
+        .args(versions)
         .output();
     // Its main prints `a < b` (or `==`, `>`) for each version and the next.
     let output = out.ok().and_then(|out| {
@@ -270,7 +278,7 @@ fn maven_comparable_version() {
         lines.push("checked".into());
         Some(lines.join("\n"))
     });
-    report("Maven", output);
+    report(name, output);
 }
 
 fn nuget_versioning(dotnet: &str) -> Option<PathBuf> {

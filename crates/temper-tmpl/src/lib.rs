@@ -124,29 +124,39 @@ pub fn version_or_default(version: &str) -> &str {
 /// It reads a word right after another in the first's place, so a `0`
 /// goes between them.
 /// Build identifiers (`+…`) stay in SemVer's and Go's spellings and are
-/// left out of the others, which can't hold them. Text that isn't a
-/// semantic version is as it is.
+/// left out of the others, which can't hold them or, as Maven, sort by
+/// them. Maven's spelling makes any pre-release `X.Y.Z-SNAPSHOT`, which
+/// Maven sorts before its release and Maven Central won't publish as
+/// one. Text that isn't a semantic version is as it is.
 pub fn spell_version(text: &str, spelling: version::Spelling) -> String {
     use version::Spelling as S;
     let Ok(v) = text.parse::<temper_semver::SemVer>() else {
         return text.to_string();
     };
     let base = [v.major, v.minor, v.patch];
-    // The version without build identifiers: a release; one of Temper's
-    // own stages, which every spelling knows; or another pre-release.
-    let spelled = if v.pre.is_empty() {
-        version::Version::new(base, version::Stage::Release, 0).spell(spelling)
-    } else {
-        let semver = format!("{}.{}.{}-{}", base[0], base[1], base[2], Dotted(&v.pre));
-        match version::Version::parse(&semver) {
-            Some(staged) => staged.spell(spelling),
-            None => spell_pre_release(&semver, base, &v.pre, spelling),
-        }
+    let numbers = format!("{}.{}.{}", base[0], base[1], base[2]);
+    let release = || version::Version::new(base, version::Stage::Release, 0).spell(spelling);
+    // Build identifiers are informative: only SemVer's and Go's spellings
+    // keep them, as registries that take them don't sort by them.
+    let build = match spelling {
+        S::SemVer | S::Go if !v.build.is_empty() => format!("+{}", Dotted(&v.build)),
+        _ => String::new(),
     };
-    // Only SemVer's and Go's spellings can hold build identifiers.
-    match spelling {
-        S::SemVer | S::Go if !v.build.is_empty() => format!("{spelled}+{}", Dotted(&v.build)),
-        _ => spelled,
+    match (v.pre.is_empty(), spelling) {
+        (true, _) => format!("{}{build}", release()),
+        // Maven sorts a qualifier it doesn't know after the release, and
+        // Maven Central has no use for pre-releases, so a pre-release is
+        // a snapshot, which Maven sorts before its release, and which
+        // Central won't take as a release.
+        (false, S::Maven) => format!("{numbers}-SNAPSHOT"),
+        (false, _) => {
+            let semver = format!("{numbers}-{}", Dotted(&v.pre));
+            let spelled = match version::Version::parse(&semver) {
+                Some(staged) => staged.spell(spelling),
+                None => spell_pre_release(&semver, base, &v.pre, spelling),
+            };
+            format!("{spelled}{build}")
+        }
     }
 }
 
@@ -191,6 +201,8 @@ fn spell_pre_release(
             }
         }
         S::CMake => numbers,
+        // A pre-release is a snapshot ([`spell_version`]).
+        S::Maven => format!("{numbers}-SNAPSHOT"),
     }
 }
 
@@ -450,11 +462,13 @@ mod tests {
 
     #[test]
     fn library_versions_in_each_spelling() {
-        let all = [SemVer, Go, Python, LuaRocks, Rockspec, CMake];
-        let cases: [(&str, [&str; 6]); 8] = [
+        let all = [SemVer, Go, Python, LuaRocks, Rockspec, CMake, Maven];
+        let cases: [(&str, [&str; 7]); 8] = [
             (
                 "1.2.0",
-                ["1.2.0", "v1.2.0", "1.2.0", "1.2.0", "1.2.0-1", "1.2.0"],
+                [
+                    "1.2.0", "v1.2.0", "1.2.0", "1.2.0", "1.2.0-1", "1.2.0", "1.2.0",
+                ],
             ),
             (
                 "1.2.0-beta.1",
@@ -465,6 +479,7 @@ mod tests {
                     "1.2.0.beta.1",
                     "1.2.0.beta.1-1",
                     "1.2.0",
+                    "1.2.0-SNAPSHOT",
                 ],
             ),
             (
@@ -476,6 +491,7 @@ mod tests {
                     "1.2.0.rc.1",
                     "1.2.0.rc.1-1",
                     "1.2.0",
+                    "1.2.0-SNAPSHOT",
                 ],
             ),
             (
@@ -487,6 +503,7 @@ mod tests {
                     "1.0.2.pre.0.wip",
                     "1.0.2.pre.0.wip-1",
                     "1.0.2",
+                    "1.0.2-SNAPSHOT",
                 ],
             ),
             (
@@ -498,6 +515,7 @@ mod tests {
                     "1.0.2.beta",
                     "1.0.2.beta-1",
                     "1.0.2",
+                    "1.0.2-SNAPSHOT",
                 ],
             ),
             (
@@ -509,6 +527,7 @@ mod tests {
                     "1.0.2.pre.0.3.7",
                     "1.0.2.pre.0.3.7-1",
                     "1.0.2",
+                    "1.0.2-SNAPSHOT",
                 ],
             ),
             (
@@ -520,10 +539,11 @@ mod tests {
                     "1.0.2",
                     "1.0.2-1",
                     "1.0.2",
+                    "1.0.2",
                 ],
             ),
             // Not a version, so as it is.
-            ("1.0", ["1.0", "1.0", "1.0", "1.0", "1.0", "1.0"]),
+            ("1.0", ["1.0", "1.0", "1.0", "1.0", "1.0", "1.0", "1.0"]),
         ];
         for (text, expected) in cases {
             let got: Vec<String> = all

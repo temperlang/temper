@@ -50,9 +50,10 @@
 [semantic version](https://semver.org/), as `1.0.2-wip` or
 `1.0.2+build.5`; before, only `1.2.3` and pre-releases `alpha.N`,
 `beta.N`, and `rc.N` were allowed. Each backend spells it as its
-package tools take it: Python as `1.0.2.dev0` and LuaRocks as
-`1.0.2.pre.0.wip` for `1.0.2-wip`, without build identifiers
-([versions](../internals/detail/06-backends.md#versions-one-version-spelled-for-each-ecosystem)).
+package tools take it: Python as `1.0.2.dev0`, LuaRocks as
+`1.0.2.pre.0.wip`, and Maven as `1.0.2-SNAPSHOT`, which Maven Central
+won't publish, for `1.0.2-wip`, without build identifiers
+([the rules](../internals/detail/06-backends.md#library-version-rules)).
 Some registries can't then take every later version: PyPI, for one,
 takes only one pre-release of each release outside `alpha.N`, `beta.N`,
 and `rc.N`

@@ -48,9 +48,15 @@ pub struct Version {
 /// An ecosystem's spelling of a version ([`Version::spell`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Spelling {
-    /// SemVer 2.0, as npm, Cargo, NuGet, Maven, Gradle, vcpkg, and Conan
-    /// take it, and the canonical text: `0.7.0-alpha.0.123`.
+    /// SemVer 2.0, as npm, Cargo, NuGet, Gradle, vcpkg, and Conan take
+    /// it, and the canonical text: `0.7.0-alpha.0.123`.
     SemVer,
+    /// Maven's: Temper's own versions as SemVer spells them, which
+    /// Maven sorts the same way; a library's, as [`crate::spell_version`]
+    /// spells them for Maven, without build identifiers, which Maven
+    /// sorts by, and with any pre-release as `-SNAPSHOT`, which Maven
+    /// Central won't take as a release.
+    Maven,
     /// Go's module versions: SemVer with `v`.
     Go,
     /// PEP 440: `0.7.0.dev123`, `0.7.0a1`, `0.7.0a2.dev5`.
@@ -109,6 +115,7 @@ impl Version {
                 None => numbers,
             },
             Spelling::Go => format!("v{}", self.spell(Spelling::SemVer)),
+            Spelling::Maven => self.spell(Spelling::SemVer),
             Spelling::LuaRocks => match self.pre_release() {
                 Some(pre) => format!("{numbers}.{pre}"),
                 None => numbers,

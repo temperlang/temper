@@ -52,38 +52,51 @@ Getting started with each language is in the
 ## <a id="pre-releases"></a>Pre-releases and build identifiers on package registries
 
 A library's `version` may be any [semantic version](https://semver.org/),
-but each package registry keeps what it's given, and not every one can
-tell apart all the versions SemVer can. Before publishing a pre-release
-(`1.0.2-wip`) or a version with build identifiers (`1.0.2+b.7`) to a
-registry, know which later versions it will refuse. Anything that asks
-"this is a pre-release; publish it anyway?" links here.
+with pre-release identifiers (`1.0.2-rc.1`) and build identifiers
+(`1.0.2+b.7`). Temper doesn't narrow that to what every registry can
+hold; each backend spells the version for its registry, following
+[these rules](../internals/detail/06-backends.md#library-version-rules):
+
+- Build identifiers are informative, so they may be dropped. A version
+  that differs from a published one only in its build identifiers may
+  be refused as the same version.
+- Publishing a pre-release never makes it the registry's latest
+  version. Maven gets none: a pre-release's `pom.xml` names a
+  `-SNAPSHOT`, which Maven Central won't take as a release.
+- Releases sort as SemVer sorts them.
+
+Publish `alpha.N`, `beta.N`, and `rc.N` pre-releases: every registry
+that takes pre-releases keeps them distinct and sorts them the same
+way. Registries sort other
+pre-releases of one version inconsistently, and some can't tell them
+apart, so if you publish several, users of some registries may only
+ever see one. Keep words like `wip` for work you don't publish.
+
+<details><summary>How each registry takes <code>1.0.2-wip</code> and what follows it</summary>
 
 | Registry | `1.0.2-wip` is published as | then another pre-release, `1.0.2-x` | then the same with only build identifiers changed, `1.0.2-wip+b.8` |
 |---|---|---|---|
 | **PyPI** (Python) | `1.0.2.dev0` | **refused**: also `1.0.2.dev0` | **refused**: also `1.0.2.dev0` |
 | **LuaRocks** | `1.0.2.pre.0.wip-1` | `1.0.2.pre.0.x-1`, a different version | **refused**: also `1.0.2.pre.0.wip-1`, unless forced, which replaces the first for everyone |
-| **npm, crates.io, NuGet, Maven** | `1.0.2-wip` | `1.0.2-x`, a different version | expect it **refused**: SemVer gives build identifiers no weight, so registries treat it as the same version |
+| **npm, crates.io, NuGet** | `1.0.2-wip` | `1.0.2-x`, a different version | expect it **refused**: SemVer gives build identifiers no weight, so registries treat it as the same version |
+| **Maven Central** | not published: `pom.xml` names `1.0.2-SNAPSHOT` | not published | not published |
 
 - **PyPI never takes the same file name again,** even after the first
   is deleted, so a refused version is gone for good. Python's
   versions ([PEP 440](https://peps.python.org/pep-0440/)) have no
   pre-release words of a project's choosing: every pre-release of
-  `1.0.2` other than `alpha.N`, `beta.N`, and `rc.N` is `1.0.2.dev0`, so
-  only the first of them can be published.
-- **LuaRocks has no build identifiers,** so they're left out, and
-  `luarocks upload --force` overwrites a version that's there: whoever
-  installed the first gets the second under the same name.
-- **Only SemVer keeps build identifiers;** Python's and LuaRocks'
-  spellings, and CMake's, drop them.
-- **Maven sorts a qualifier it doesn't know after the release,** so its
-  ranges and "latest" take `1.0.2-wip` as newer than `1.0.2`.
+  `1.0.2` other than `alpha.N`, `beta.N`, and `rc.N` is `1.0.2.dev0`.
+- **LuaRocks has no build identifiers,** and `luarocks upload --force`
+  overwrites a version that's there: whoever installed the first gets
+  the second under the same name.
+- **Maven sorts a qualifier it doesn't know after the release,** and
+  sorts by build identifiers, so its spelling keeps neither: a
+  pre-release is a snapshot, and `1.0.2+b.7` is `1.0.2`.
 - **pip installs a pre-release only when asked** (`--pre`, or the exact
   version), as npm does for a range.
+- [How each is spelled](../internals/detail/06-backends.md#versions-one-version-spelled-for-each-ecosystem).
 
-`alpha.N`, `beta.N`, and `rc.N` are distinct, and sort the same way, on
-every registry ([how each is spelled](../internals/detail/06-backends.md#versions-one-version-spelled-for-each-ecosystem)),
-so they're the pre-releases to publish; keep others, such as `wip`, for
-work that isn't published.
+</details>
 
 ## <a id="config-rules"></a>Configuration
 
