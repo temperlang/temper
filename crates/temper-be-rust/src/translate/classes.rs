@@ -1090,19 +1090,30 @@ impl<'a> Translator<'a> {
 
     /// Each type parameter of `sub`, a direct subtype of sealed `iface`,
     /// with the place of `iface`'s type parameter it's given as, if it's
-    /// one of `iface`'s arguments and bound no further.
+    /// one of `iface`'s arguments and bound no further: its bounds, with
+    /// `sub`'s type parameters as `iface`'s, are that one's
+    /// (`RankOf<T extends Ranked<T>>` as `Ranks<T extends Ranked<T>>`).
     fn sealed_args(&self, iface: DeclId, sub: DeclId) -> Vec<(DeclId, Option<usize>)> {
         let p = self.p;
         let args = temper_tmpl::analysis::as_super(p, p.decls.get(sub).ty, iface);
         let params = p.decls.type_params(iface);
-        (p.decls.type_params(sub).iter())
-            .map(|&tp| {
-                let at = (args.iter().flatten())
-                    .position(|&a| a == p.decls.get(tp).ty)
-                    .filter(|&i| {
-                        let bounds = p.decls.supers(tp);
-                        bounds.is_empty() || bounds == p.decls.supers(params[i])
-                    });
+        let tps = p.decls.type_params(sub);
+        let ty = |tp: DeclId| p.decls.get(tp).ty;
+        let places: Vec<Option<usize>> = (tps.iter())
+            .map(|&tp| (args.iter().flatten()).position(|&a| a == ty(tp)))
+            .collect();
+        let from: Vec<TypeId> = tps.iter().map(|&tp| ty(tp)).collect();
+        let to: Vec<TypeId> = (tps.iter().zip(&places))
+            .map(|(&tp, at)| at.map_or(ty(tp), |i| ty(params[i])))
+            .collect();
+        (tps.iter().zip(places))
+            .map(|(&tp, at)| {
+                let at = at.filter(|&i| {
+                    let bounds = p.decls.supers(tp);
+                    let as_theirs = bounds.iter().map(|&b| p.types.substituted(b, &from, &to));
+                    bounds.is_empty()
+                        || as_theirs.eq(p.decls.supers(params[i]).iter().map(|&b| Some(b)))
+                });
                 (tp, at)
             })
             .collect()
@@ -1130,13 +1141,10 @@ impl<'a> Translator<'a> {
             (via, handle)
         };
         let variant = Expr::path(format!("{path}::{}", self.name(via))).call(vec![value]);
-        Ok(Some(Member::Fn {
-            vis: "",
-            name: "as_enum".into(),
-            params: vec!["&self".into()],
-            result: Some(format!("{path}{iargs}")),
-            body: Some(Block::of(variant)),
-        }))
+        Ok(Some(as_enum(
+            format!("{path}{iargs}"),
+            Some(Block::of(variant)),
+        )))
     }
 
     /// An interface: its trait, its handle, which implements the trait
@@ -1255,16 +1263,7 @@ impl<'a> Translator<'a> {
                 name: format!("{enum_name}{gdecl}"),
                 variants,
             });
-            trait_items.insert(
-                0,
-                Member::Fn {
-                    vis: "",
-                    name: "as_enum".into(),
-                    params: vec!["&self".into()],
-                    result: Some(format!("{enum_name}{guse}")),
-                    body: None,
-                },
-            );
+            trait_items.insert(0, as_enum(format!("{enum_name}{guse}"), None));
         }
         // A name ending in `_`, as `Color_` or an escaped `Self_`, makes
         // a trait's name that isn't camel case, `Color_Trait`.
@@ -1352,18 +1351,9 @@ impl<'a> Translator<'a> {
         };
         let mut items = Vec::new();
         if let Some((enum_name, _)) = self.sealed.get(&iface) {
-            items.push(Member::Fn {
-                vis: "",
-                name: "as_enum".into(),
-                params: vec!["&self".into()],
-                result: Some(format!(
-                    "{}{args}",
-                    self.path_beside(iface, enum_name.clone())?
-                )),
-                body: Some(Block::of(
-                    Expr::path(format!("{tpath}::as_enum")).call(vec![object()]),
-                )),
-            });
+            let path = self.path_beside(iface, enum_name.clone())?;
+            let call = Expr::path(format!("{tpath}::as_enum")).call(vec![object()]);
+            items.push(as_enum(format!("{path}{args}"), Some(Block::of(call))));
         }
         items.push(Member::Fn {
             vis: "",
@@ -2341,6 +2331,18 @@ impl<'a> Translator<'a> {
             }
         }
         out
+    }
+}
+
+/// A sealed interface's `as_enum`, giving its enum, `result`: a trait's
+/// with no body, an `impl`'s with one.
+fn as_enum(result: String, body: Option<Block>) -> Member {
+    Member::Fn {
+        vis: "",
+        name: "as_enum".into(),
+        params: vec!["&self".into()],
+        result: Some(result),
+        body,
     }
 }
 

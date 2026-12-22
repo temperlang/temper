@@ -1221,57 +1221,28 @@ impl<'a> Translator<'a> {
             let name = self.name(d);
             let ty = p.decls.get(d).ty;
             let mutable = self.assigned(item, d) >= 1;
-            if ty == TypeId::STRING && style != Params::Trait {
-                // As Kotlin's: callers may pass `&str` or `Arc<String>`.
-                self.uses.insert("temper_core::ToArcString");
-                ps.push(format!("{name}: impl ToArcString"));
+            let flexible = match style {
+                Params::Trait => None,
+                _ => self.flexible(p.types.non_null(ty))?,
+            };
+            if let Some((takes, method)) = flexible {
+                // Converted, or for a nullable one, an `Option`, mapped.
+                let (takes, value) = if p.types.is_nullable(ty) {
+                    let convert = Expr::Closure(
+                        vec!["x".into()],
+                        Block::of(Expr::path("x").method(method, Vec::new())),
+                    );
+                    let value = Expr::path(&name).method("map", vec![convert]);
+                    (format!("Option<{takes}>"), value)
+                } else {
+                    (takes, Expr::path(&name).method(method, Vec::new()))
+                };
+                ps.push(format!("{name}: {takes}"));
                 stmts.push(Stmt::Let {
                     name: name.clone(),
                     mutable,
                     ty: None,
-                    value: Some(Expr::path(&name).method("to_arc_string", Vec::new())),
-                });
-            } else if self.is_nullable_string(ty) && style != Params::Trait {
-                // As Kotlin's: `Option<impl ToArcString>`, mapped.
-                self.uses.insert("temper_core::ToArcString");
-                ps.push(format!("{name}: Option<impl ToArcString>"));
-                let to_arc = Expr::Closure(
-                    vec!["x".into()],
-                    Block::of(Expr::path("x").method("to_arc_string", Vec::new())),
-                );
-                stmts.push(Stmt::Let {
-                    name: name.clone(),
-                    mutable,
-                    ty: None,
-                    value: Some(Expr::path(&name).method("map", vec![to_arc])),
-                });
-            } else if let (Some(conv), false) = (self.list_param(ty), style == Params::Trait) {
-                // As Kotlin's: `impl temper_core::ToList<T>`, converted.
-                let elem = self.ty(self.p.types.args(ty)[0])?;
-                let (to, method) = conv;
-                ps.push(format!("{name}: impl temper_core::{to}<{elem}>"));
-                stmts.push(Stmt::Let {
-                    name: name.clone(),
-                    mutable,
-                    ty: None,
-                    value: Some(Expr::path(&name).method(method, Vec::new())),
-                });
-            } else if let (Some(conv), false) =
-                (self.nullable_list_param(ty), style == Params::Trait)
-            {
-                // As Kotlin's: `Option<impl temper_core::ToList<T>>`, mapped.
-                let elem = self.ty(self.p.types.args(self.p.types.non_null(ty))[0])?;
-                let (to, method) = conv;
-                ps.push(format!("{name}: Option<impl temper_core::{to}<{elem}>>"));
-                let convert = Expr::Closure(
-                    vec!["x".into()],
-                    Block::of(Expr::path("x").method(method, Vec::new())),
-                );
-                stmts.push(Stmt::Let {
-                    name: name.clone(),
-                    mutable,
-                    ty: None,
-                    value: Some(Expr::path(&name).method("map", vec![convert])),
+                    value: Some(value),
                 });
             } else {
                 let m = if mutable { "mut " } else { "" };
@@ -1281,20 +1252,44 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
+    /// What a parameter of this type takes instead of it, as Kotlin's,
+    /// and the method that converts that: `impl ToArcString` for a
+    /// `String`, so callers may pass `&str` or `Arc<String>`, and `impl
+    /// temper_core::ToList<T>` and the like for lists
+    /// ([`Self::list_param`]); a nullable one takes an `Option` of it.
+    fn flexible(&mut self, ty: TypeId) -> R<Option<(String, &'static str)>> {
+        if ty == TypeId::STRING {
+            self.uses.insert("temper_core::ToArcString");
+            return Ok(Some(("impl ToArcString".into(), "to_arc_string")));
+        }
+        let Some((_, to, method)) = self.list_param(ty) else {
+            return Ok(None);
+        };
+        let elem = self.ty(self.p.types.args(ty)[0])?;
+        Ok(Some((format!("impl temper_core::{to}<{elem}>"), method)))
+    }
+
     /// For a parameter of core's `List`, `Listed`, or `ListBuilder`, the
-    /// trait it takes instead and its conversion, as Kotlin's.
-    pub(crate) fn list_param(&self, ty: TypeId) -> Option<(&'static str, &'static str)> {
+    /// type's name, and the trait it takes instead and its conversion,
+    /// as Kotlin's.
+    pub(crate) fn list_param(
+        &self,
+        ty: TypeId,
+    ) -> Option<(&'static str, &'static str, &'static str)> {
         match self.type_qname(ty).as_str() {
-            "core.type List" => Some(("ToList", "to_list")),
-            "core.type Listed" => Some(("ToListed", "to_listed")),
-            "core.type ListBuilder" => Some(("ToListBuilder", "to_list_builder")),
+            "core.type List" => Some(("List", "ToList", "to_list")),
+            "core.type Listed" => Some(("Listed", "ToListed", "to_listed")),
+            "core.type ListBuilder" => Some(("ListBuilder", "ToListBuilder", "to_list_builder")),
             _ => None,
         }
     }
 
     /// [`Self::list_param`]'s for a nullable list's parameter, which takes
     /// an `Option` of the trait, as Kotlin's.
-    pub(crate) fn nullable_list_param(&self, ty: TypeId) -> Option<(&'static str, &'static str)> {
+    pub(crate) fn nullable_list_param(
+        &self,
+        ty: TypeId,
+    ) -> Option<(&'static str, &'static str, &'static str)> {
         let types = &self.p.types;
         if !types.is_nullable(ty) {
             return None;
@@ -1304,12 +1299,10 @@ impl<'a> Translator<'a> {
 
     /// Whether a parameter of this type takes something other than the
     /// type itself, which a closure must give concrete types: `impl
-    /// ToArcString` and the like, as Kotlin's.
+    /// ToArcString` and the like, as Kotlin's ([`Self::flexible`]).
     pub(crate) fn takes_flexibly(&self, ty: TypeId) -> bool {
-        ty == TypeId::STRING
-            || self.is_nullable_string(ty)
-            || self.list_param(ty).is_some()
-            || self.nullable_list_param(ty).is_some()
+        let ty = self.p.types.non_null(ty);
+        ty == TypeId::STRING || self.list_param(ty).is_some()
     }
 
     /// A body's statements as a function's block, ending in its value
@@ -2005,17 +1998,42 @@ impl<'a> Translator<'a> {
             } else {
                 Want::Owned
             };
-            // A list for an `impl ToListed` parameter needs no upcast.
-            if let (Some(&t), Node::Upcast { value }) = (params.get(i), self.p.nodes.get(a))
-                && self.list_param(t).is_some()
+            if let Some(&t) = params.get(i)
+                && let Some(e) = self.list_arg(t, a, want)?
             {
-                out.push(self.expr(value, want)?);
+                out.push(e);
                 continue;
             }
             let e = self.expr(a, want)?;
             out.push(self.nested_arg(call, params.get(i).copied(), a, e));
         }
         Ok(out)
+    }
+
+    /// An argument for a parameter that takes `impl ToListed<T>` or the
+    /// like, or an `Option` of one ([`Self::list_param`]), without its
+    /// upcast, which the trait does: the list, or `Some` of it for an
+    /// `Option`; `None` for another argument.
+    fn list_arg(&mut self, param: TypeId, a: NodeId, want: Want) -> R<Option<Expr>> {
+        let p = self.p;
+        let upcast = |n: NodeId| match p.nodes.get(n) {
+            Node::Upcast { value } => Some(value),
+            _ => None,
+        };
+        let value = if self.list_param(param).is_some() {
+            upcast(a)
+        } else if self.nullable_list_param(param).is_some() {
+            if let Node::AsNullable { value } = p.nodes.get(a)
+                && let Some(list) = upcast(value)
+            {
+                let list = self.expr(list, want)?;
+                return Ok(Some(Expr::path("Some").call(vec![list])));
+            }
+            upcast(a)
+        } else {
+            None
+        };
+        value.map(|v| self.expr(v, want)).transpose()
     }
 
     /// Whether a type is `String?`.
@@ -2036,12 +2054,7 @@ impl<'a> Translator<'a> {
             self.uses.insert("std::sync::Arc");
             return Some(Expr::path("None::<Arc<String>>"));
         }
-        let list = match self.type_qname(self.p.types.non_null(param)).as_str() {
-            "core.type List" => "List",
-            "core.type Listed" => "Listed",
-            "core.type ListBuilder" => "ListBuilder",
-            _ => return None,
-        };
+        let (list, ..) = self.list_param(self.p.types.non_null(param))?;
         Some(Expr::path(format!("None::<temper_core::{list}<_>>")))
     }
 

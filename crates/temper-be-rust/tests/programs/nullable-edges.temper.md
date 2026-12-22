@@ -11,7 +11,8 @@ ToList<T>>`, and `Option<impl ToListed<T>>` and `Option<impl
 ToListBuilder<T>>` for nullable ones, as Kotlin's did, so hosts pass
 `vec![…]` and `Some(vec![…])` (`tests/host/interop.rs`): given a list,
 a nullable list, null, and nothing, as a constructor's and as a
-function value's.
+function value's, and a `Listed?`'s given a `List`, a `List?`, and a
+`ListBuilder?`, which pass as they are.
 The log is what the interpreter gives.
 
     export class Label(public var text: String?) {
@@ -60,6 +61,10 @@ The log is what the interpreter gives.
       n
     }
 
+    export let passed(names: List<String>?, built: ListBuilder<String>?, plain: List<String>): Int {
+      counted(null, names) + counted(null, built) + counted(null, plain)
+    }
+
     export class Picks(public picks: List<Int>?) {
       public get count(): Int {
         let p = picks;
@@ -95,6 +100,9 @@ The log is what the interpreter gives.
     let grower(g: Grower): Int { g(built, null) }
     console.log("grown ${grown(built)} ${grown(built, null)} ${grown(built, extra)} ${grower(grown)}");
     console.log("picks ${new Picks([7]).count} ${new Picks(null).count} ${new Picks(maybe).count}");
+    let letters = new ListBuilder<String>();
+    letters.add("b");
+    console.log("passed ${passed(["a"], letters, ["c", "d"])} ${passed(null, null, [])}");
 
 ```log
 (none)
@@ -111,4 +119,5 @@ no code
 counted 12 3 0 20
 grown 1 2 4 5
 picks 1 -1 3
+passed 40 0
 ```

@@ -77,7 +77,8 @@ No enum where Rust couldn't build one: a type parameter no subtype
 passes on (`Unused<T>`, whose subtypes are an `Unused<Int>` and an
 `Unused<String>`), and a subtype that bounds it further (`Tight`, beside
 `Plain`). A sealed interface's own bound, which its subtypes repeat
-(`Bounded<T extends Named>`), is the enum's.
+(`Bounded<T extends Named>`), is the enum's, also where it names its
+own type parameter (`Ranks<T extends Ranked<T>>`).
 
     export interface Named { public get name(): String; }
     export class Nick(public name: String) extends Named {}
@@ -97,6 +98,14 @@ passes on (`Unused<T>`, whose subtypes are an `Unused<Int>` and an
     export sealed interface Bounded<T extends Named> {}
     export class Same<T extends Named>(public t: T) extends Bounded<T> {}
     export let same<T extends Named>(t: T): Bounded<T> { new Same<T>(t) }
+
+    export interface Ranked<T> { public rank(other: T): Int; }
+    export class Rank(public n: Int) extends Ranked<Rank> {
+      public rank(other: Rank): Int { n - other.n }
+    }
+    export sealed interface Ranks<T extends Ranked<T>> {}
+    export class RankOf<T extends Ranked<T>>(public t: T) extends Ranks<T> {}
+    export let ranks<T extends Ranked<T>>(t: T): Ranks<T> { new RankOf<T>(t) }
 
 A subtype the library doesn't export (`Space`), which hosts get no enum
 of; and one below a nested sealed interface (`Hidden`, under `Inner`),

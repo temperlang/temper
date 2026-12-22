@@ -1609,6 +1609,8 @@ sealed interface Something<T> {}
 // Each of a sealed type's direct subtypes' type parameters must be one of
 // the type arguments it gives the sealed type.
 class Subversive<T, U> extends Something<T> {}
+// As they are, not nested in one.
+class Nested<T> extends Something<List<T>> {}
 // Renamed is fine.
 interface Simple<V> extends Something<V> {}
 // Further down, they're fine: nothing can be cast to them anyway.
@@ -1622,8 +1624,9 @@ console.log("runs");
 (Block
   (Interface ^Something (TypeParam ^T))
   (Class ^Subversive (TypeParam ^T~2) (TypeParam ^U) (Call <> Something T~2))
+  (Class ^Nested (TypeParam ^T~3) (Call <> Something (Call <> List T~3)))
   (Interface ^Simple (TypeParam ^V) (Call <> Something V))
-  (Class ^Satisfying (TypeParam ^T~3) (TypeParam ^U~2) (Call <> Simple T~3))
+  (Class ^Satisfying (TypeParam ^T~4) (TypeParam ^U~2) (Call <> Simple T~4))
   (Interface ^Two (TypeParam ^A) (TypeParam ^B))
   (Class ^Swapped (TypeParam ^B~2) (TypeParam ^A~2) (Call <> Two A~2 B~2))
   (Class ^Fixed (TypeParam ^C) (Call <> Two C Int))
@@ -1631,6 +1634,7 @@ console.log("runs");
   (Call (Call . console \log) "runs")
   #void)
 error `U`#1: Cannot introduce type parameters in sealed subtype Subversive
+error `T`#4: Cannot introduce type parameters in sealed subtype Nested
 log runs
 
 === operators a class doesn't define name its type and the method to mark

@@ -45,12 +45,12 @@
 
 ## Rust: list builder and nullable list parameters take `vec![…]`
 
-As before, on the Rust backend, a function's or constructor's
-`ListBuilder` parameter takes `impl ToListBuilder<T>`, so Rust code
-passes a `Vec` or a `ListBuilder`, and a nullable `List`, `Listed`, or
-`ListBuilder` parameter takes `Option<impl ToList<T>>`, `Option<impl
-ToListed<T>>`, or `Option<impl ToListBuilder<T>>`, as a nullable
-`String` takes `Option<impl ToArcString>`, so Rust code passes
+As before, on the Rust backend, a function's, constructor's, method's,
+or static's `ListBuilder` parameter takes `impl ToListBuilder<T>`, so
+Rust code passes a `Vec` or a `ListBuilder`, and a nullable `List`,
+`Listed`, or `ListBuilder` parameter takes `Option<impl ToList<T>>`,
+`Option<impl ToListed<T>>`, or `Option<impl ToListBuilder<T>>`, as a
+nullable `String` takes `Option<impl ToArcString>`, so Rust code passes
 `Some(vec![1, 2])` where it had to build a `temper_core::List`. `None`
 needs a type for Rust to infer, as it did: `None::<Vec<i32>>`.
 
@@ -68,7 +68,7 @@ takes a `_` (`ColorEnum_`), as it does after another enum of that name,
 and it's `Clone`. A sealed interface with a subtype the library doesn't
 export gets none, where it used to get a crate-private enum nothing
 used, and so does one with a type parameter no subtype passes on, or
-that a subtype bounds further.
+that a subtype bounds further than the interface does.
 
 ## 🚨Breaking change: a module's top-level names are declared once
 

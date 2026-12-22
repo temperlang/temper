@@ -155,9 +155,9 @@ impl Facts {
     /// Marked `@keepTest`: kept for tests' host code, as `KEEP` is for the
     /// library's, so its name is claimed first too, and tests reach it.
     pub const KEEP_TEST: Facts = Facts(8192);
-    /// A `sealed` interface: only the library's own classes and
-    /// interfaces extend it, so a backend may give hosts what covers each
-    /// of those (Rust's enum of them).
+    /// A `sealed` interface: only classes and interfaces of its own
+    /// module extend it, so a backend may give hosts what covers each of
+    /// those (Rust's enum of them).
     pub const SEALED: Facts = Facts(16384);
 
     pub fn contains(self, other: Facts) -> bool {

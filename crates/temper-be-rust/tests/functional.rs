@@ -787,11 +787,11 @@ fn runs_and_lints() {
                         "sealed (1 + ('two' + 3)) true",
                         "sealed tree 38",
                         "sealed swap 1 a keep b 2 2 c",
-                        "sealed Al left both side inner open",
+                        "sealed Al 4 left both side inner open",
                         "sealed colors red BLUE green me 1",
                         "json [i32 1 f64 2.5 'x' true null object1 i64 12345678901]",
                         "regex capture part set or repeat sequence special",
-                        "nullable lists [12, 3, 0, 1, -1]",
+                        "nullable lists [12, 3, 0, 1, -1, 10]",
                         "list builders [3, 2, 5, 6] [0, 9, 2, 7, 8, 5]",
                     ]
                     .map(String::from),

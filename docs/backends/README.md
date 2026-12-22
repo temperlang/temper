@@ -430,13 +430,15 @@ closure in an `Arc`; its doc comment names its parameters. One with a
 type parameter its signature doesn't name, which a Rust alias can't
 have, and core's role names are the function type itself.
 
-A function's or constructor's `String` parameter takes `impl
-ToArcString`, so Rust code passes `"a"` or an `Arc<String>`, and a
-`List` or `Listed` one takes `impl ToList<T>` or `impl ToListed<T>`,
-so it passes a `Vec` or an array too, and a `ListBuilder` one `impl
-ToListBuilder<T>`, a `Vec` or a `ListBuilder`; a nullable one takes an
-`Option` of those, as Kotlin's Rust backend did: `Some(vec![1, 2])`,
-and `None` with a type for Rust to infer, `None::<Vec<i32>>`.
+A function's, constructor's, method's, or static's `String` parameter
+takes `impl ToArcString`, so Rust code passes `"a"` or an
+`Arc<String>`, and a `List` or `Listed` one takes `impl ToList<T>` or
+`impl ToListed<T>`, so it passes a `Vec` or an array too, and a
+`ListBuilder` one `impl ToListBuilder<T>`, a `Vec` or a `ListBuilder`;
+a nullable one takes an `Option` of those, as Kotlin's Rust backend
+did: `Some(vec![1, 2])`, and `None` with a type for Rust to infer,
+`None::<Vec<i32>>`. An interface's methods, which trait objects call,
+take the types themselves (`Arc<String>`, `temper_core::List<T>`).
 
 A generic class's statics are in an `impl` of their own, its type
 parameters given types that meet their bounds, `impl Box<()>`, so host
@@ -453,7 +455,16 @@ calls by trait (`LitTrait::as_enum(&lit)`). The enum is `Clone`, has
 the interface's type parameters and their bounds, and takes a `_` where
 a class or an enum declared before it has its name (`ColorEnum_`). A
 method named `asEnum` is `as_enum_`. A sealed interface gets no enum
-where a subtype isn't exported, where no subtype passes on one of its
-type parameters (`U<T>` with only a `U<Int>` and a `U<String>`), or
-where a subtype bounds one further than the interface does.
+where Rust couldn't build one:
+
+- a subtype isn't exported;
+- no subtype passes on one of its type parameters (`U<T>` with only a
+  `U<Int>` and a `U<String>`);
+- a subtype bounds one further than the interface does (`Tight<T
+  extends Named>`, a `Loose<T>`).
+
+Temper requires each of a subtype's type parameters to be one of the
+sealed interface's type arguments as it is, so `Extra<T, U>` as a
+`Box<T>`, or `Wrap<T>` as a `Holds<List<T>>`, is an error, not a
+subtype without an enum.
 

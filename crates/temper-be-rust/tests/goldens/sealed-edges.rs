@@ -1044,6 +1044,151 @@ pub fn same<T: NamedTrait + Clone + Send + Sync + 'static>(t: T) -> Bounded<T> {
     Bounded::new(Same::new(t.clone()))
 }
 
+pub trait RankedTrait<T: Clone + Send + Sync + 'static>:
+    temper_core::AsAnyValue + temper_core::AnyValueTrait + Send + Sync
+{
+    fn clone_boxed(&self) -> Ranked<T>;
+
+    fn rank(&self, other: T) -> i32;
+}
+
+#[derive(Clone)]
+pub struct Ranked<T: Clone + Send + Sync + 'static>(Arc<dyn RankedTrait<T>>);
+
+impl<T: Clone + Send + Sync + 'static> Ranked<T> {
+    pub fn new(selfish: impl RankedTrait<T> + 'static) -> Ranked<T> {
+        Ranked(Arc::new(selfish))
+    }
+}
+
+impl<T: Clone + Send + Sync + 'static> RankedTrait<T> for Ranked<T> {
+    fn clone_boxed(&self) -> Ranked<T> {
+        RankedTrait::clone_boxed(&*self.0)
+    }
+
+    fn rank(&self, other: T) -> i32 {
+        RankedTrait::rank(&*self.0, other)
+    }
+}
+
+temper_core::impl_any_value_trait_for_interface!(Ranked<T>);
+
+impl<T: Clone + Send + Sync + 'static> std::ops::Deref for Ranked<T> {
+    type Target = dyn RankedTrait<T>;
+
+    fn deref(&self) -> &Self::Target {
+        &*self.0
+    }
+}
+
+struct RankStruct {
+    n: i32,
+}
+
+#[derive(Clone)]
+pub struct Rank(Arc<RankStruct>);
+
+impl Rank {
+    pub fn new(n: i32) -> Rank {
+        Rank(Arc::new(RankStruct { n }))
+    }
+
+    pub fn rank(&self, other: Rank) -> i32 {
+        self.0.n.wrapping_sub(other.0.n)
+    }
+
+    pub fn n(&self) -> i32 {
+        self.0.n
+    }
+}
+
+impl RankedTrait<Rank> for Rank {
+    fn clone_boxed(&self) -> Ranked<Rank> {
+        Ranked::new(self.clone())
+    }
+
+    fn rank(&self, other: Rank) -> i32 {
+        self.rank(other)
+    }
+}
+
+temper_core::impl_any_value_trait!(Rank, [Ranked<Rank>]);
+
+#[derive(Clone)]
+pub enum RanksEnum<T: RankedTrait<T> + Clone + Send + Sync + 'static> {
+    RankOf(RankOf<T>),
+}
+
+pub trait RanksTrait<T: RankedTrait<T> + Clone + Send + Sync + 'static>:
+    temper_core::AsAnyValue + temper_core::AnyValueTrait + Send + Sync
+{
+    fn as_enum(&self) -> RanksEnum<T>;
+
+    fn clone_boxed(&self) -> Ranks<T>;
+}
+
+#[derive(Clone)]
+pub struct Ranks<T: RankedTrait<T> + Clone + Send + Sync + 'static>(Arc<dyn RanksTrait<T>>);
+
+impl<T: RankedTrait<T> + Clone + Send + Sync + 'static> Ranks<T> {
+    pub fn new(selfish: impl RanksTrait<T> + 'static) -> Ranks<T> {
+        Ranks(Arc::new(selfish))
+    }
+}
+
+impl<T: RankedTrait<T> + Clone + Send + Sync + 'static> RanksTrait<T> for Ranks<T> {
+    fn as_enum(&self) -> RanksEnum<T> {
+        RanksTrait::as_enum(&*self.0)
+    }
+
+    fn clone_boxed(&self) -> Ranks<T> {
+        RanksTrait::clone_boxed(&*self.0)
+    }
+}
+
+temper_core::impl_any_value_trait_for_interface!(Ranks<T> where T: RankedTrait<T>);
+
+impl<T: RankedTrait<T> + Clone + Send + Sync + 'static> std::ops::Deref for Ranks<T> {
+    type Target = dyn RanksTrait<T>;
+
+    fn deref(&self) -> &Self::Target {
+        &*self.0
+    }
+}
+
+struct RankOfStruct<T: RankedTrait<T> + Clone + Send + Sync + 'static> {
+    t: T,
+}
+
+#[derive(Clone)]
+pub struct RankOf<T: RankedTrait<T> + Clone + Send + Sync + 'static>(Arc<RankOfStruct<T>>);
+
+impl<T: RankedTrait<T> + Clone + Send + Sync + 'static> RankOf<T> {
+    pub fn new(t: T) -> RankOf<T> {
+        RankOf(Arc::new(RankOfStruct { t }))
+    }
+
+    pub fn t(&self) -> T {
+        self.0.t.clone()
+    }
+}
+
+impl<T: RankedTrait<T> + Clone + Send + Sync + 'static> RanksTrait<T> for RankOf<T> {
+    fn as_enum(&self) -> RanksEnum<T> {
+        RanksEnum::RankOf(self.clone())
+    }
+
+    fn clone_boxed(&self) -> Ranks<T> {
+        Ranks::new(self.clone())
+    }
+}
+
+temper_core::impl_any_value_trait!(RankOf<T>, [Ranks<T>] where T: RankedTrait<T>);
+
+pub fn ranks<T: RankedTrait<T> + Clone + Send + Sync + 'static>(t: T) -> Ranks<T> {
+    Ranks::new(RankOf::new(t.clone()))
+}
+
 pub trait TokenTrait: temper_core::AsAnyValue + temper_core::AnyValueTrait + Send + Sync {
     fn clone_boxed(&self) -> Token;
 

@@ -15,7 +15,7 @@ use sealed_edges::{
     Add, Both, BoundedEnum, BoundedTrait, ColorEnum_, ColorEnum__, ColorTrait, Color_Trait, Expr,
     ExprEnum, ExprTrait, Fork, HolderEnum, HolderTrait, HoldsEnum, HoldsTrait, Leaf, LitEnum,
     LitTrait, Nick, Num, Opened, OuterEnum, OuterTrait, PairEnum, PairTrait, PickedEnum,
-    PickedTrait, Pin, RightEnum, RightTrait, SelfEnum, Self_Trait, Side, Str, TopEnum, TopTrait,
+    PickedTrait, Pin, Rank, RanksEnum, RanksTrait, RightEnum, RightTrait, SelfEnum, Self_Trait, Side, Str, TopEnum, TopTrait,
     Tree, TreeEnum, TreeTrait, Uses, Vacant, VacantTrait,
 };
 use temper_core::{AsyncRunner, MappedTrait, SafeGenerator};
@@ -220,6 +220,10 @@ fn main() {
     let same = match sealed_edges::same(Nick::new("Al")).as_enum() {
         BoundedEnum::Same(same) => same.t().name(),
     };
+    // One whose bound names its own type parameter, which it keeps.
+    let ranked = match sealed_edges::ranks(Rank::new(4)).as_enum() {
+        RanksEnum::RankOf(rank) => rank.t().n(),
+    };
     // A diamond: `Both` is `Top`'s `Left`, the first breadth-first, and
     // `Right`'s `Both`; `Side` is `Top`'s own.
     let tops = [
@@ -255,7 +259,7 @@ fn main() {
     if let Some(vacant) = Uses::new(None, None).e() {
         absurd(&vacant)
     }
-    println!("sealed {same} {} {outer} {holder}", tops.join(" "));
+    println!("sealed {same} {ranked} {} {outer} {holder}", tops.join(" "));
     // `Color`'s enum, as a class is already `ColorEnum`, and `Color_`'s
     // after it; `Self`'s; and `Picked`'s, whose `asEnum` is `as_enum_`.
     let mut names: Vec<String> = (sealed_edges::colors().colors().iter())
@@ -332,6 +336,7 @@ fn main() {
         nullable_edges::counted(None::<Vec<i32>>, Some(Vec::<Arc<String>>::new())),
         nullable_edges::Picks::new(Some(vec![4])).count(),
         nullable_edges::Picks::new(None::<Vec<i32>>).count(),
+        nullable_edges::passed(Some(vec![Arc::new("a".to_string())]), None::<Vec<Arc<String>>>, vec![]),
     ];
     println!("nullable lists {counted:?}");
 

@@ -45,9 +45,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 "counted {} {} {} {}",
                 counted(
                     Some(Arc::new(vec![1, 2])),
-                    Some(temper_core::Listed::new(Arc::new(vec![Arc::new(
-                        "a".to_string(),
-                    )]))),
+                    Some(Arc::new(vec![Arc::new("a".to_string())])),
                 ),
                 counted(maybe.clone(), None::<temper_core::Listed<_>>),
                 counted(None::<temper_core::List<_>>, None::<temper_core::Listed<_>>),
@@ -80,6 +78,21 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 Picks::new(Some(Arc::new(vec![7]))).count(),
                 Picks::new(None::<temper_core::List<_>>).count(),
                 Picks::new(maybe.clone()).count()
+            );
+            let letters: temper_core::ListBuilder<Arc<String>> = temper_core::listed::new_builder();
+            temper_core::listed::add(&letters, Arc::new("b".to_string()), None);
+            println!(
+                "passed {} {}",
+                passed(
+                    Some(Arc::new(vec![Arc::new("a".to_string())])),
+                    Some(letters.clone()),
+                    Arc::new(vec![Arc::new("c".to_string()), Arc::new("d".to_string())]),
+                ),
+                passed(
+                    None::<temper_core::List<_>>,
+                    None::<temper_core::ListBuilder<_>>,
+                    Arc::new(vec![]),
+                )
             );
             Ok(())
         })
@@ -258,6 +271,19 @@ pub fn counted(
         n = n.wrapping_add(temper_core::ListedTrait::len(&**names).wrapping_mul(10));
     }
     n
+}
+
+pub fn passed(
+    names: Option<impl temper_core::ToList<Arc<String>>>,
+    built: Option<impl temper_core::ToListBuilder<Arc<String>>>,
+    plain: impl temper_core::ToList<Arc<String>>,
+) -> i32 {
+    let names = names.map(|x| x.to_list());
+    let built = built.map(|x| x.to_list_builder());
+    let plain = plain.to_list();
+    counted(None::<temper_core::List<_>>, names.clone())
+        .wrapping_add(counted(None::<temper_core::List<_>>, built.clone()))
+        .wrapping_add(counted(None::<temper_core::List<_>>, Some(plain.clone())))
 }
 
 struct PicksStruct {
