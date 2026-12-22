@@ -4301,6 +4301,18 @@ fn bundle_what_was_built() {
             meta(&edited)["parts"]["workroot-snapshot"],
             json["parts"]["workroot-snapshot"]
         );
+        // Build identifiers are the config's, in bundle.json, but don't
+        // name the bundle.
+        let with_build = format!("{unversioned}    export let version = \"1.0.0-rc.1+b.5\";\n");
+        fs::write(&config, &with_build).unwrap();
+        let (code, stdout, stderr) = tempest(&["bundle", "-w", dir, "-b", "js", "-o", &out]);
+        assert_eq!(code, 0, "{stderr}");
+        assert!(
+            stdout.trim_end().ends_with("/a-1.0.0-rc.1.tar.gz"),
+            "{stdout}"
+        );
+        let built = bundle_entries(&format!("{out}/a-1.0.0-rc.1.tar.gz"));
+        assert_eq!(meta(&built)["version"], "1.0.0-rc.1+b.5");
         // A config without a version is 0.0.0-unversioned.
         fs::write(&config, &unversioned).unwrap();
         let (code, stdout, stderr) = tempest(&["bundle", "-w", dir, "-b", "js", "-o", &out]);

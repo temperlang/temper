@@ -63,12 +63,20 @@ use std::fmt::Write as _;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use temper_file_names::{Rules, collisions, path_problem};
+pub use temper_semver::SemVer;
 
 /// The bundle format's version, `bundle.json`'s `format`.
 pub const FORMAT: u32 = 1;
 /// The version of a library whose config gives none: a pre-release of
 /// `0.0.0`, so before every version a library gives itself.
 pub const UNVERSIONED: &str = "0.0.0-unversioned";
+
+/// [`UNVERSIONED`], as a version.
+pub fn unversioned() -> SemVer {
+    UNVERSIONED
+        .parse()
+        .expect("0.0.0-unversioned is a semantic version")
+}
 
 /// `.tempermeta/bundle.json`.
 pub const BUNDLE_JSON: &str = ".tempermeta/bundle.json";
@@ -115,33 +123,6 @@ pub fn summary_lines(files: &Files) -> String {
 /// relative to the directory.
 pub fn dir_hash(files: &Files) -> String {
     sha256_hex(summary_lines(files).as_bytes())
-}
-
-/// Whether `text` is a semantic version (semver.org, 2.0.0): three
-/// numbers without leading zeros, then perhaps a `-` pre-release and a
-/// `+` build, each dot-separated identifiers of ASCII letters, digits,
-/// and `-`, with no leading zeros in a numeric pre-release identifier.
-pub fn is_semver(text: &str) -> bool {
-    let (rest, build) = match text.split_once('+') {
-        Some((rest, build)) => (rest, Some(build)),
-        None => (text, None),
-    };
-    let (core, pre) = match rest.split_once('-') {
-        Some((core, pre)) => (core, Some(pre)),
-        None => (rest, None),
-    };
-    let numeric = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
-    let number = |s: &str| numeric(s) && (s == "0" || !s.starts_with('0'));
-    let identifier =
-        |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
-    let numbers: Vec<&str> = core.split('.').collect();
-    numbers.len() == 3
-        && numbers.iter().all(|n| number(n))
-        && pre.is_none_or(|p| {
-            p.split('.')
-                .all(|i| identifier(i) && (!numeric(i) || number(i)))
-        })
-        && build.is_none_or(|b| b.split('.').all(identifier))
 }
 
 /// Why a bundle couldn't be made, as data, so a caller can report it as
@@ -242,7 +223,7 @@ pub fn check_names(part: &str, files: &Files) -> Vec<Problem> {
 #[derive(Clone, Debug)]
 pub struct Compiler {
     /// Its version, as `temper --version` gives it, without the commit.
-    pub version: String,
+    pub version: SemVer,
     /// The commit it was built from, SHA-1 or SHA-256 in lower-case hex,
     /// if its build knew: informative, since a build from that commit
     /// may have had other changes too.
@@ -258,8 +239,8 @@ pub struct Compiler {
 pub struct Bundle {
     /// The library's name, as its config gives it.
     pub name: String,
-    /// Its semantic version.
-    pub version: String,
+    /// Its version, build identifiers and all.
+    pub version: SemVer,
     /// The files the build read, as it read them, by their paths under
     /// the work root.
     pub snapshot: Files,
@@ -288,9 +269,13 @@ pub struct Bundle {
 }
 
 impl Bundle {
-    /// The version without build identifiers, which names the bundle.
-    pub fn version_named(&self) -> &str {
-        self.version.split('+').next().unwrap_or_default()
+    /// The version without build identifiers, which names the bundle:
+    /// they're informative, so they don't tell versions apart.
+    pub fn version_named(&self) -> SemVer {
+        SemVer {
+            build: Vec::new(),
+            ..self.version.clone()
+        }
     }
 
     /// The top directory, and the bundle's file name without `.tar.gz`:
@@ -357,7 +342,7 @@ impl Bundle {
         if let Some(sha256) = sha256 {
             temper.insert("sha256".into(), sha256.clone().into());
         }
-        temper.insert("version".into(), version.clone().into());
+        temper.insert("version".into(), version.to_string().into());
         let mut top = Map::new();
         top.insert("temper".into(), Value::Object(temper));
         pretty(top)
@@ -389,7 +374,7 @@ impl Bundle {
         if let Some(head) = &self.git_head {
             top.insert("source".into(), json!({ "gitCommit": head }));
         }
-        top.insert("version".into(), self.version.clone().into());
+        top.insert("version".into(), self.version.to_string().into());
         pretty(top)
     }
 
@@ -453,10 +438,14 @@ mod tests {
             .collect()
     }
 
+    fn v(text: &str) -> SemVer {
+        text.parse().unwrap()
+    }
+
     fn tiny() -> Bundle {
         Bundle {
             name: "tiny".into(),
-            version: "1.0.0".into(),
+            version: v("1.0.0"),
             snapshot: files(&[
                 ("README.md", b"# Tiny\n\nSays hello.\n"),
                 ("src/config.temper.md", b"cfg\n"),
@@ -467,7 +456,7 @@ mod tests {
             legalese: Files::new(),
             extras_parents: 0,
             compiler: Compiler {
-                version: "9.8.7-test".into(),
+                version: v("9.8.7-test"),
                 commit: Some("49701d18c1b2a1f9d6e3c0a7b8e5f4d3c2b1a090".into()),
                 sha256: Some(sha256_hex(b"temper")),
             },
@@ -571,7 +560,7 @@ mod tests {
     #[test]
     fn build_identifiers_inform_but_dont_name() {
         let mut b = tiny();
-        b.version = "1.0.0-rc.1+b.5".into();
+        b.version = v("1.0.0-rc.1+b.5");
         assert_eq!(b.top(), "tiny-1.0.0-rc.1");
         assert!(b.bundle_json().contains(r#""version": "1.0.0-rc.1+b.5""#));
         #[cfg(feature = "tarball")]
@@ -725,30 +714,6 @@ mod tests {
         let found =
             (entries(&bytes).iter()).any(|(n, _)| *n == format!("tiny-1.0.0/temper.out/js/{long}"));
         assert!(found);
-    }
-
-    #[test]
-    fn semantic_versions() {
-        for good in [
-            "0.0.0",
-            "1.0.0",
-            "0.0.0-unversioned",
-            "1.2.3-rc.1+build.5",
-            "10.20.30",
-        ] {
-            assert!(is_semver(good), "{good}");
-        }
-        for bad in [
-            "1.0",
-            "01.0.0",
-            "1.0.0-01",
-            "1.0.0-",
-            "1.0.0+",
-            "v1.0.0",
-            "1.0.0-a..b",
-        ] {
-            assert!(!is_semver(bad), "{bad}");
-        }
     }
 
     #[test]

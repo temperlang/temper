@@ -590,6 +590,7 @@ dependencies = [
  "sha2",
  "tar",
  "temper-file-names",
+ "temper-semver",
 ]
 
 [[package]]

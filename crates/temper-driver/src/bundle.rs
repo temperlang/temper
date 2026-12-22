@@ -48,7 +48,7 @@ use crate::git::GitTool;
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use temper_bundle::{Bundle, Compiler, Files, UNVERSIONED, is_semver, sha256_hex};
+use temper_bundle::{Bundle, Compiler, Files, SemVer, sha256_hex, unversioned};
 use temper_frontend::library_tests::problem;
 use temper_frontend::log::{LogFormat, Value, quoted};
 use temper_frontend::project::{CONFIG_FILE, LibrarySources, find_libraries};
@@ -389,20 +389,29 @@ fn write_all(
 }
 
 /// A library's version: only its config's, which is in the snapshot, so
-/// the source's digest covers it; or [`UNVERSIONED`] where it gives none;
-/// or none, having said it isn't a semantic version.
-fn version(library: &LibrarySources, problems: &mut Problems) -> Option<String> {
+/// the source's digest covers it; or [`temper_bundle::UNVERSIONED`] where
+/// it gives none; or none, having said it isn't a semantic version.
+fn version(library: &LibrarySources, problems: &mut Problems) -> Option<SemVer> {
     let name = &library.config.name;
-    match library.config.get("version") {
-        None => Some(UNVERSIONED.to_string()),
-        Some(v) if !is_semver(v) => {
+    let Some(given) = library.config.get("version") else {
+        return Some(unversioned());
+    };
+    match given.parse::<SemVer>() {
+        Ok(version) => Some(version),
+        Err(e) => {
+            // temper-semver says why, naming the text.
+            let why = e.to_string();
             let config = format!("{}/{CONFIG_FILE}", library.root);
-            let text = format!("{config}: {name}'s version, {v}, isn't a semantic version");
-            let values = [config.into(), name.as_str().into(), v.into()];
+            let text = format!("{config}: {name}'s version: {why}");
+            let values = [
+                config.into(),
+                name.as_str().into(),
+                given.into(),
+                why.into(),
+            ];
             problems.say("NotSemVer", &text, &values);
             None
         }
-        Some(v) => Some(v.to_string()),
     }
 }
 
@@ -413,7 +422,7 @@ fn library_bundle(
     built: &build::Built,
     root: &str,
     library: &LibrarySources,
-    version: String,
+    version: SemVer,
     extras: Placed,
     request: &Request,
     problems: &mut Problems,
@@ -535,13 +544,20 @@ fn library_bundle(
         legalese: extras.legalese,
         extras_parents: extras.parents,
         compiler: Compiler {
-            version: crate::version::built().to_string(),
+            version: compiler_version(),
             commit: crate::version::commit_full().map(str::to_string),
             sha256: (std::env::current_exe().ok()).and_then(|exe| executable_sha256(&exe)),
         },
         outputs,
         name,
     })
+}
+
+/// This compiler's version, as `temper --version` spells it, which is
+/// always a semantic version.
+fn compiler_version() -> SemVer {
+    let text = crate::version::built().to_string();
+    (text.parse()).unwrap_or_else(|_| panic!("the compiler's version, {text}, isn't SemVer"))
 }
 
 /// An extras file: where it is, absolute and simplified ([`lexical`]),
