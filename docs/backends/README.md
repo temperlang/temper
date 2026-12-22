@@ -433,9 +433,10 @@ have, and core's role names are the function type itself.
 A function's or constructor's `String` parameter takes `impl
 ToArcString`, so Rust code passes `"a"` or an `Arc<String>`, and a
 `List` or `Listed` one takes `impl ToList<T>` or `impl ToListed<T>`,
-so it passes a `Vec` or an array too; a nullable one takes an `Option`
-of those, as Kotlin's Rust backend did: `Some(vec![1, 2])`, and `None`
-with a type for Rust to infer, `None::<Vec<i32>>`.
+so it passes a `Vec` or an array too, and a `ListBuilder` one `impl
+ToListBuilder<T>`, a `Vec` or a `ListBuilder`; a nullable one takes an
+`Option` of those, as Kotlin's Rust backend did: `Some(vec![1, 2])`,
+and `None` with a type for Rust to infer, `None::<Vec<i32>>`.
 
 A generic class's statics are in an `impl` of their own, its type
 parameters given types that meet their bounds, `impl Box<()>`, so host

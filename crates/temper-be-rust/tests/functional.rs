@@ -766,7 +766,8 @@ fn runs_and_lints() {
         // updates a class's `var` from four threads at once, and fails an
         // update under the lock, and reads one through another reference;
         // then it matches on sealed interfaces' enums, `sealed-edges'` and
-        // std's json and regex ones, and passes nullable lists.
+        // std's json and regex ones, and passes lists, nullable ones, and list
+        // builders.
         if let Some(case) = cases.iter().find(|c| c.key == "async-turns") {
             let expected: Vec<String> = (case.expected.iter().cloned())
                 .chain(
@@ -791,6 +792,7 @@ fn runs_and_lints() {
                         "json [i32 1 f64 2.5 'x' true null object1 i64 12345678901]",
                         "regex capture part set or repeat sequence special",
                         "nullable lists [12, 3, 0, 1, -1]",
+                        "list builders [3, 2, 5, 6] [0, 9, 2, 7, 8, 5]",
                     ]
                     .map(String::from),
                 )

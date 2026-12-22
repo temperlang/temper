@@ -58,6 +58,23 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     },
                 ))
             );
+            BUILT
+                .set(temper_core::listed::new_builder())
+                .unwrap_or_else(|_| panic!());
+            let extra: temper_core::ListBuilder<i32> =
+                temper_core::ListedTrait::to_list_builder(&Arc::new(vec![9]));
+            println!(
+                "grown {} {} {} {}",
+                grown(built(), None::<temper_core::ListBuilder<_>>),
+                grown(built(), None::<temper_core::ListBuilder<_>>),
+                grown(built(), Some(extra.clone())),
+                grower(Arc::new(
+                    move |b: temper_core::ListBuilder<i32>,
+                          more: Option<temper_core::ListBuilder<i32>>| {
+                        grown(b.clone(), more.clone())
+                    },
+                ))
+            );
             println!(
                 "picks {} {} {}",
                 Picks::new(Some(Arc::new(vec![7]))).count(),
@@ -272,6 +289,26 @@ impl Picks {
 
 temper_core::impl_any_value_trait!(Picks, []);
 
+pub fn grown(
+    b: impl temper_core::ToListBuilder<i32>,
+    more: Option<impl temper_core::ToListBuilder<i32>>,
+) -> i32 {
+    let b = b.to_list_builder();
+    let more = more.map(|x| x.to_list_builder());
+    temper_core::listed::add(&b, temper_core::ListedTrait::len(&b), None);
+    if let Some(more) = &more {
+        temper_core::listed::add_all(&b, temper_core::Listed::new(more.clone()), None);
+    }
+    temper_core::ListedTrait::len(&b)
+}
+
+/// Parameters: `b`, `more`.
+pub(crate) type Grower = Arc<
+    dyn Fn(temper_core::ListBuilder<i32>, Option<temper_core::ListBuilder<i32>>) -> i32
+        + Send
+        + Sync,
+>;
+
 /// Parameters: `ints`, `names`.
 pub(crate) type Counter = Arc<
     dyn Fn(Option<temper_core::List<i32>>, Option<temper_core::Listed<Arc<String>>>) -> i32
@@ -287,4 +324,14 @@ pub(crate) fn counter(c: Counter) -> i32 {
             Arc::new("c".to_string()),
         ]))),
     )
+}
+
+static BUILT: OnceLock<temper_core::ListBuilder<i32>> = OnceLock::new();
+
+pub(crate) fn built() -> temper_core::ListBuilder<i32> {
+    crate::support::initialized(|| BUILT.get()).clone()
+}
+
+pub(crate) fn grower(g: Grower) -> i32 {
+    g(built(), None)
 }

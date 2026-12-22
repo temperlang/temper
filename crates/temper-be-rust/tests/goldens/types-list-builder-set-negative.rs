@@ -24,6 +24,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
         .clone()
 }
 
-pub(crate) fn put(builder: temper_core::ListBuilder<i32>, i: i32, value: i32) {
+pub(crate) fn put(builder: impl temper_core::ToListBuilder<i32>, i: i32, value: i32) {
+    let builder = builder.to_list_builder();
     temper_core::listed::set(&builder, i, value);
 }

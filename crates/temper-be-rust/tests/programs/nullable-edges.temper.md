@@ -5,11 +5,13 @@ What's particular to Rust's `Option`s: a nullable string field that's
 nullable value; an `orelse` whose body has statements, also as a
 function's last value; an `orelse` whose fallback bubbles and whose
 body takes lines, held in a local that a parameter's name mustn't
-clash with; a nullable class value narrowed and called; and nullable
-list parameters, which take `Option<impl ToList<T>>` and `Option<impl
-ToListed<T>>`, as Kotlin's did, so hosts pass `Some(vec![…])`
-(`tests/host/interop.rs`): given a list, a nullable list, null, and
-nothing, as a constructor's and as a function value's.
+clash with; a nullable class value narrowed and called; and list
+parameters, which take `impl ToListBuilder<T>`, `Option<impl
+ToList<T>>`, and `Option<impl ToListed<T>>` and `Option<impl
+ToListBuilder<T>>` for nullable ones, as Kotlin's did, so hosts pass
+`vec![…]` and `Some(vec![…])` (`tests/host/interop.rs`): given a list,
+a nullable list, null, and nothing, as a constructor's and as a
+function value's.
 The log is what the interpreter gives.
 
     export class Label(public var text: String?) {
@@ -65,6 +67,14 @@ The log is what the interpreter gives.
       }
     }
 
+    export let grown(b: ListBuilder<Int>, more: ListBuilder<Int>? = null): Int {
+      b.add(b.length);
+      if (more != null) { b.addAll(more); }
+      b.length
+    }
+
+    @fun interface Grower(b: ListBuilder<Int>, more: ListBuilder<Int>?): Int;
+
     @fun interface Counter(ints: List<Int>?, names: Listed<String>?): Int;
 
     let label = new Label(null);
@@ -80,6 +90,10 @@ The log is what the interpreter gives.
     let maybe: List<Int>? = if (label.shown() == "hi") { [4, 5, 6] } else { null };
     let counter(c: Counter): Int { c(null, ["b", "c"]) }
     console.log("counted ${counted([1, 2], ["a"])} ${counted(maybe, null)} ${counted(null)} ${counter(counted)}");
+    let built = new ListBuilder<Int>();
+    let extra = [9].toListBuilder();
+    let grower(g: Grower): Int { g(built, null) }
+    console.log("grown ${grown(built)} ${grown(built, null)} ${grown(built, extra)} ${grower(grown)}");
     console.log("picks ${new Picks([7]).count} ${new Picks(null).count} ${new Picks(maybe).count}");
 
 ```log
@@ -95,5 +109,6 @@ trying x
 no code
 97 -1
 counted 12 3 0 20
+grown 1 2 4 5
 picks 1 -1 3
 ```

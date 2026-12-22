@@ -1126,9 +1126,10 @@ impl<T: Clone + Send + Sync + 'static> Bundle<T> {
 temper_core::impl_any_value_trait!(Bundle<T>, []);
 
 pub(crate) fn join_effects<T: Clone + Send + Sync + 'static>(
-    into: temper_core::ListBuilder<Effect<T>>,
+    into: impl temper_core::ToListBuilder<Effect<T>>,
     more: impl temper_core::ToList<Effect<T>>,
 ) -> i32 {
+    let into = into.to_list_builder();
     let more = more.to_list();
     {
         let length = temper_core::ListedTrait::len(&more);

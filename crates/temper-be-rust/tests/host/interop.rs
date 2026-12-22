@@ -2,7 +2,7 @@
 //! `class-edges`' builder for a generic class and a class's `var`
 //! updated from threads at once, `sealed-edges`' and std's enums of
 //! sealed interfaces' subtypes, matched with no wildcard, and
-//! `nullable-edges`' nullable list parameters, given `Some(vec![…])`,
+//! `nullable-edges`' list parameters, given `vec![…]` and `Some(vec![…])`,
 //! for `functional.rs`'s `runs_and_lints`: it prints a line per check,
 //! which the test compares with what it expects. Clippy lints it with the
 //! generated crates.
@@ -27,6 +27,11 @@ use temper_std::regex::{
     begin, Capture, CodePoints, CodeRange, CodeSet, CodePart, Or, RegexNode, RegexNodeEnum,
     RegexNodeTrait, Repeat, Sequence,
 };
+
+/// A `ListBuilder` of the values, as host code makes one.
+fn built_from(values: &[i32]) -> temper_core::ListBuilder<i32> {
+    Arc::new(std::sync::RwLock::new(values.to_vec()))
+}
 
 /// Runs a future to its end on this thread, with nothing but std, letting
 /// the Temper runner take its turns while the future waits: one way to
@@ -329,4 +334,16 @@ fn main() {
         nullable_edges::Picks::new(None::<Vec<i32>>).count(),
     ];
     println!("nullable lists {counted:?}");
+
+    // `ListBuilder` parameters take `impl ToListBuilder<T>`, as Kotlin's
+    // did: a `Vec`, or a `ListBuilder`, which the function then grows,
+    // and in an `Option` where they're nullable.
+    let built = built_from(&[]);
+    let grown = [
+        nullable_edges::grown(vec![1, 2], None::<Vec<i32>>),
+        nullable_edges::grown(built.clone(), Some(vec![9])),
+        nullable_edges::grown(built.clone(), Some(built_from(&[7, 8]))),
+        nullable_edges::grown(built.clone(), None::<temper_core::ListBuilder<i32>>),
+    ];
+    println!("list builders {grown:?} {:?}", built.read().unwrap());
 }

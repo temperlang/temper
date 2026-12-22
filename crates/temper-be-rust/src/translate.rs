@@ -1281,12 +1281,13 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
-    /// For a parameter of core's `List` or `Listed`, the trait it takes
-    /// instead and its conversion, as Kotlin's.
+    /// For a parameter of core's `List`, `Listed`, or `ListBuilder`, the
+    /// trait it takes instead and its conversion, as Kotlin's.
     pub(crate) fn list_param(&self, ty: TypeId) -> Option<(&'static str, &'static str)> {
         match self.type_qname(ty).as_str() {
             "core.type List" => Some(("ToList", "to_list")),
             "core.type Listed" => Some(("ToListed", "to_listed")),
+            "core.type ListBuilder" => Some(("ToListBuilder", "to_list_builder")),
             _ => None,
         }
     }
@@ -2025,7 +2026,8 @@ impl<'a> Translator<'a> {
     /// `None` for a parameter that takes an `Option<impl …>`, typed, as
     /// Rust can't infer which type it is: `None::<Arc<String>>` for an
     /// `Option<impl ToArcString>`, and `None::<temper_core::List<_>>` for
-    /// an `Option<impl ToList<T>>`, whose `T` it infers.
+    /// an `Option<impl ToList<T>>` (and the like for `ToListed` and
+    /// `ToListBuilder`), whose `T` it infers.
     pub(crate) fn typed_none(&mut self, param: TypeId) -> Option<Expr> {
         if !self.p.types.is_nullable(param) {
             return None;
@@ -2037,6 +2039,7 @@ impl<'a> Translator<'a> {
         let list = match self.type_qname(self.p.types.non_null(param)).as_str() {
             "core.type List" => "List",
             "core.type Listed" => "Listed",
+            "core.type ListBuilder" => "ListBuilder",
             _ => return None,
         };
         Some(Expr::path(format!("None::<temper_core::{list}<_>>")))
