@@ -75,7 +75,14 @@ fn main() {
                     e.to_string()
                 );
             }
-            Err(SignError::EmptyText(e)) => println!("sign EmptyText: {e}"),
+            Err(SignError::EmptyText(e)) => {
+                println!("sign EmptyText: {e}");
+                println!(
+                    "EmptyText message {}, to_string {}",
+                    e.message(),
+                    e.to_string()
+                );
+            }
             Ok(n) => println!("sign {n}"),
         }
     }

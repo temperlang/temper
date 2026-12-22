@@ -61,6 +61,7 @@ end
 
 ---@class errors-interop.EmptyText: errors-interop.SignError
 ---@field message string
+---@field toString fun(self: errors-interop.EmptyText): string
 
 ---@class errors-interop.EmptyText.type: temper.Type
 ---@operator call: errors-interop.EmptyText
@@ -74,6 +75,12 @@ end
 ---@return string
 function EmptyText.get.message(this)
   return "no text"
+end
+
+---@param this errors-interop.EmptyText
+---@return string
+function EmptyText.methods.toString(this)
+  return "EmptyText()"
 end
 
 ---@class errors-interop.LookupFailed: errors-interop.ErrorsInteropError

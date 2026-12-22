@@ -1,6 +1,7 @@
 package interop;
 
 import errors_interop.BadSign;
+import errors_interop.EmptyText;
 import errors_interop.ErrorsInteropException;
 import errors_interop.ErrorsInteropGlobal;
 import errors_interop.LookupFailed;
@@ -70,6 +71,8 @@ public final class ErrorsInterop {
                     // Its own `toString()` overrides `Throwable`'s; the
                     // message stays.
                     System.out.println("BadSign message " + e.getMessage() + ", toString " + e);
+                } else if (e instanceof EmptyText) {
+                    System.out.println("EmptyText message " + e.getMessage() + ", toString " + e);
                 }
             }
         }

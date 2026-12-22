@@ -16,4 +16,9 @@ public sealed class EmptyText : SignException
             return "no text";
         }
     }
+
+    public override string ToString()
+    {
+        return "EmptyText()";
+    }
 }

@@ -124,6 +124,7 @@ print("by name", option.describe(), option.clamp(12))
 # their own types, the root, or a sealed interface's.
 from errors_interop import (  # noqa: E402
     BadSign,
+    EmptyText,
     ErrorsInteropError,
     LookupFailed,
     NotFound,
@@ -166,6 +167,8 @@ for text in ["x", ""]:
             assert e.text == "x"
             # `str(e)` is the message; its own `toString()` is a method.
             print(f"BadSign message {e.message}, to_string {e.to_string()}")
+        elif isinstance(e, EmptyText):
+            print(f"EmptyText message {e.message}, to_string {e.to_string()}")
 
 try:
     setting("port")

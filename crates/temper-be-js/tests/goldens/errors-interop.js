@@ -306,6 +306,11 @@ export class EmptyText extends SignError {
   get message() {
     return "no text";
   }
+
+  /** @returns {string} */
+  toString() {
+    return "EmptyText()";
+  }
 }
 
 export class LookupFailed extends ErrorsInteropError {

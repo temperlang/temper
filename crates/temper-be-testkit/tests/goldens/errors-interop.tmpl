@@ -54,6 +54,9 @@ module `errors-interop` {
     get message~4(): String {
       return "no text";
     }
+    method toString~3(): String {
+      return "EmptyText()";
+    }
   }
 
   export class LookupFailed extends ErrorsInteropError {

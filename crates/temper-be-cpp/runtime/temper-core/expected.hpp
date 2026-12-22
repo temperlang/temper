@@ -24,10 +24,13 @@
 // A value is held in place, so the success path allocates nothing.
 //
 // So it converts to and from `std::expected` without naming it: to any
-// type shaped like it (declaring `value_type` and `unexpected_type`, as
-// std's and tl::expected do), implicitly, and from one, explicitly,
+// type shaped like it (declaring `value_type`, `error_type`, and
+// `unexpected_type`, with `has_value()`, as std's and tl::expected do),
+// implicitly, where its value and error convert to that type's, as
+// std's own conversions are implicit only then; and from one, explicitly,
 // copying an lvalue and moving an rvalue; `Expected<T, Never>` converts
-// to one with any error. Its tokens are the same in every translation
+// to one with any error. As with std's, a value type that takes anything
+// (`std::any`) takes a whole `Expected` as its value. Its tokens are the same in every translation
 // unit, at every standard, so the class has no `#if`. Where
 // `std::expected` exists (`__cpp_lib_expected`, as in C++23),
 // `to_std(result)` and `from_std(result)` spell the same conversions out,
@@ -116,24 +119,33 @@ namespace temper {
             struct is_own<Expected<T, E>> : std::true_type {};
 
             // Whether `X` is shaped like `std::expected`, declaring
-            // `value_type` and `unexpected_type` (as std's and
-            // tl::expected do), and isn't this file's `Expected`.
+            // `value_type`, `error_type`, and `unexpected_type`, with
+            // `has_value()` (as std's and tl::expected do), and isn't this
+            // file's `Expected`.
             template<class X, class = void>
             struct is_other : std::false_type {};
 
             template<class X>
             struct is_other<
                 X,
-                typename voider<typename X::value_type, typename X::unexpected_type>::type>
+                typename voider<
+                    typename X::value_type,
+                    typename X::error_type,
+                    typename X::unexpected_type,
+                    decltype(std::declval<const X&>().has_value())>::type>
                 : std::integral_constant<bool, !is_own<X>::value> {};
 
-            // Whether an `X` can be made from a value of `V`, or with none
-            // where `V` is `void`.
+            // Whether an `X` can be made implicitly from a value of `V`, or
+            // with none where `V` is `void`: `V` converts to its value
+            // type, not just constructs one, as std's own conversion is
+            // explicit otherwise (a `size_t` makes a `std::vector` of that
+            // many).
             template<class X, class V, bool = std::is_void<V>::value>
             struct makes_value
                 : std::integral_constant<
                       bool,
                       !std::is_void<typename X::value_type>::value
+                          && std::is_convertible<V, typename X::value_type>::value
                           && std::is_constructible<X, V>::value> {};
 
             template<class X, class V>
@@ -146,15 +158,17 @@ namespace temper {
             template<class G>
             using is_never = std::is_same<typename std::decay<G>::type, Never>;
 
-            // Whether an `X` can be made from an error of `G`: always for
-            // `Never`, which is never made, and otherwise through
-            // `X::unexpected_type`.
+            // Whether an `X` can be made implicitly from an error of `G`:
+            // always for `Never`, which is never made, and otherwise
+            // through `X::unexpected_type`, where `G` converts to its
+            // error type, as for values.
             template<class X, class G>
             struct makes_error
                 : std::integral_constant<
                       bool,
                       is_never<G>::value
-                          || (std::is_constructible<typename X::unexpected_type, G>::value
+                          || (std::is_convertible<G, typename X::error_type>::value
+                              && std::is_constructible<typename X::unexpected_type, G>::value
                               && std::is_constructible<X, typename X::unexpected_type>::value)> {
             };
 

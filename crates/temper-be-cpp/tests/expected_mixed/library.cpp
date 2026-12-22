@@ -55,9 +55,37 @@ namespace mixed {
             E error_;
         };
 
+        // `Shaped` without `has_value()`, which isn't shaped like
+        // `std::expected`, so `Expected` doesn't convert to or from it.
+        template<class T, class E>
+        class Hollow {
+        public:
+            using value_type = T;
+            using error_type = E;
+            using unexpected_type = ShapedError<E>;
+
+            Hollow(T value) : value_(value) {}
+
+            Hollow(unexpected_type failure) : value_(failure.error) {}
+
+            const T& operator*() const {
+                return value_;
+            }
+
+            const E& error() const {
+                return value_;
+            }
+
+        private:
+            T value_;
+        };
+
     }
 
     using Int = core::Expected<int32_t, int32_t>;
+
+    static_assert(!std::is_convertible<Int, Hollow<int32_t, int32_t>>::value, "none to Hollow");
+    static_assert(!std::is_constructible<Int, Hollow<int32_t, int32_t>>::value, "none from it");
 
     static_assert(!HasToStd<Int>::value, "no to_std without std::expected");
     static_assert(std::is_convertible<Int, Shaped<int32_t, int32_t>>::value, "implicit to Shaped");

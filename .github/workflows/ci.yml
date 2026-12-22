@@ -431,10 +431,14 @@ jobs:
       - name: C#
         if: ${{ !cancelled() && contains(matrix.backends, 'csharp') }}
         run: cargo test --locked -p temper-be-csharp
-      # All but `strict`, the next step.
+      # All but `strict`, the next step. clang++ builds the runtime's
+      # `Expected` tests too (`expected_shim`, `expected_mixed`), required
+      # here, as the container has none.
       - name: C++
         if: ${{ !cancelled() && contains(matrix.backends, 'cpp') }}
         run: cargo test --locked -p temper-be-cpp -- --exact --skip strict
+        env:
+          TEMPER_CLANG_CXX: clang++
       # `strict`: all generated C++ built at -O2, every warning an
       # error, as other people's release builds might, here by clang++
       # alone, which the container lacks, so only CI checks it; the

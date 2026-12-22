@@ -538,3 +538,8 @@ parameters given types that meet their bounds, `impl Box<()>`, so host
 code calls `Box::wrap(14)` with no type arguments, which Rust couldn't
 infer (E0283); `Box::<i32>::wrap(14)` doesn't compile.
 
+A declared error's `Display` (so `format!("{e}")` and `ToString`) is
+its message, but one with its own `toString()` has an inherent
+`e.to_string()`, which Rust calls first: Temper's `toString()`, an
+`Arc<String>`, not the message.
+

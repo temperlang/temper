@@ -90,11 +90,13 @@
 //!   has no coroutines.
 //! - `expected_shim`: `expected.cpp`, the runtime's `Expected` and
 //!   `Failure`, built as C++14 and as C++23, strictly and under the
-//!   sanitizers, each printing the lines `std::expected` would.
+//!   sanitizers, each printing the lines `std::expected` would; and by
+//!   clang++ ([`find_clang`]), strictly, where there's one.
 //! - `expected_mixed`: `expected_mixed/`, a C++14 library and a C++23
 //!   host agreeing on `Expected` (by `-flto -Wodr` too), and the host
 //!   converting results to `std::expected` and back, which the library
-//!   does only with a type shaped like it.
+//!   does only with a type shaped like it; and by clang++ too, without
+//!   `-flto`, where there's one.
 //! - `errors_interop`: `host/errors.cpp`, host code using the
 //!   testkit's `errors-interop` program's declared errors, built with
 //!   its generated library as C++14 and as C++23, under the sanitizers.
@@ -796,6 +798,24 @@ fn goldens() {
 /// `g++`, or `CXX`, and its version, if it runs.
 fn find_gxx() -> Option<(String, String)> {
     kit::tool_with("CXX", "g++", "--version")
+}
+
+/// `clang++`, or `TEMPER_CLANG_CXX`, if it runs, for the runtime's own
+/// C++ tests that clang++ builds too ([`expected_shim`],
+/// [`expected_mixed`]). Skipped, with a message, where there's none
+/// (the container has none); one that's named and doesn't run is
+/// [`kit::missing`], which fails with `TEMPER_REQUIRE_CHECKERS`, as in
+/// CI.
+fn find_clang() -> Option<String> {
+    let named = env::var("TEMPER_CLANG_CXX").ok();
+    let name = named.clone().unwrap_or_else(|| "clang++".into());
+    let runs = (Command::new(&name).arg("--version").output()).is_ok_and(|o| o.status.success());
+    match (runs, named) {
+        (true, _) => return Some(name),
+        (false, Some(_)) => kit::missing(&format!("{name} (TEMPER_CLANG_CXX)")),
+        (false, None) => eprintln!("skipped: clang++ builds (no clang++)"),
+    }
+    None
 }
 
 /// Whether `g++` finds libcurl's headers, for std `net`'s default client
@@ -2439,26 +2459,26 @@ const EXPECTED_LINES: &[&str] = &[
 ];
 
 /// The standards [`expected_shim`] and [`errors_interop`] build with:
-/// C++14, and the newest `g++` has, if later, where `Expected` must still
-/// be the runtime's own.
-fn expected_standards(gxx: &str, out: &Path) -> Vec<&'static str> {
+/// C++14, and the newest that `cxx` has, if later, where `Expected` must
+/// still be the runtime's own.
+fn expected_standards(cxx: &str, out: &Path) -> Vec<&'static str> {
     let mut standards = vec!["c++14"];
-    let newest = newest_standard(gxx, out);
+    let newest = newest_standard(cxx, out);
     if newest != "c++14" {
         standards.push(newest);
     }
     standards
 }
 
-/// The newest of C++23, C++20, and C++17 that `g++` takes, for host code
-/// built at a later standard than the C++14 a library builds as.
-fn newest_standard(gxx: &str, out: &Path) -> &'static str {
+/// The newest of C++23, C++20, and C++17 that `cxx` takes, for host
+/// code built at a later standard than the C++14 a library builds as.
+fn newest_standard(cxx: &str, out: &Path) -> &'static str {
     let probe = out.join("standard-probe.cpp");
     fs::write(&probe, "int main() { return 0; }\n").unwrap();
     ["c++23", "c++20", "c++17"]
         .into_iter()
         .find(|std| {
-            let mut command = Command::new(gxx);
+            let mut command = Command::new(cxx);
             command
                 .arg(format!("-std={std}"))
                 .arg("-fsyntax-only")
@@ -2468,13 +2488,13 @@ fn newest_standard(gxx: &str, out: &Path) -> &'static str {
         .unwrap_or("c++14")
 }
 
-/// Whether `g++` at `std` has `std::expected` (`__cpp_lib_expected`), for
-/// the runtime's conversions to it, which exist only there.
-fn has_std_expected(gxx: &str, std: &str, out: &Path) -> bool {
+/// Whether `cxx` at `std` has `std::expected` (`__cpp_lib_expected`),
+/// for the runtime's conversions to it, which exist only there.
+fn has_std_expected(cxx: &str, std: &str, out: &Path) -> bool {
     let probe = out.join("std-expected-probe.cpp");
     let text = "#include <version>\n#ifndef __cpp_lib_expected\n#error\n#endif\n";
     fs::write(&probe, text).unwrap();
-    let mut command = Command::new(gxx);
+    let mut command = Command::new(cxx);
     command
         .arg(format!("-std={std}"))
         .arg("-fsyntax-only")
@@ -2518,6 +2538,25 @@ fn expected_shim() {
             &[],
             &expected,
         );
+    }
+    // And by clang++, strictly as it names the warnings, unsanitized.
+    if let Some(clang) = find_clang() {
+        for name in expected_standards(&clang, &out) {
+            let exe = out.join(format!("clang-{name}"));
+            let mut command = Command::new(&clang);
+            command
+                .args(CLANG_STRICT)
+                .arg(format!("-std={name}"))
+                .arg("-O1")
+                .arg("-isystem")
+                .arg(runtime_dir())
+                .arg(&source)
+                .arg("-o")
+                .arg(&exe);
+            check(&format!("clang++ ({name}), expected.cpp"), command);
+            let label = format!("expected (clang++, {name})");
+            run(&mut failures, &label, &exe, &[], &expected);
+        }
     }
     kit::assert_none(&failures);
     let _ = fs::remove_dir_all(&out);
@@ -2569,46 +2608,7 @@ fn expected_mixed() {
         &format!("g++ ({host_std}), expected_mixed/host.cpp"),
         command,
     );
-    let mut expected: Vec<String> = [
-        "half 4",
-        "positive 1 3 0 -4",
-        "named named unnamed",
-        "same type 1",
-        "shaped 3 -4",
-    ]
-    .map(String::from)
-    .into();
-    // The host's conversions to `std::expected` and back, where it has one.
-    let has_std = has_std_expected(&gxx, host_std, &out);
-    if has_std {
-        expected.extend(
-            [
-                "to_std 3 -4 -4",
-                "from_std -4 8 -4",
-                "copied unnamed 2",
-                "moved unnamed 1 2",
-                "moved back unnamed 1 2",
-                "moved value 5 1 1 1",
-                "void 1 7 1 7",
-                "never 4 4 1 1",
-                "own 3 -1 -1",
-                "to -5 -2 3 6 7 -8",
-                "back -5 9 -2 -5",
-                "bool 10 10 10 10",
-                "member copied unnamed 2",
-                "member moved unnamed 1 2",
-                "member moved back unnamed 1 3",
-                "member moved value 5 1 1 2",
-                "member void 1 7 1 7",
-                "member never 4 4 4 text 1 1",
-            ]
-            .map(String::from),
-        );
-    } else if host_std == "c++23" {
-        kit::missing("std::expected at c++23, for conversions to it");
-    } else {
-        eprintln!("skipped: conversions to std::expected (none at {host_std})");
-    }
+    let expected = mixed_lines(&gxx, host_std, &out);
     let mut failures = Vec::new();
     let label = format!("expected mixed (c++14 library, {host_std} host)");
     run(&mut failures, &label, &exe, &[], &expected);
@@ -2647,8 +2647,90 @@ fn expected_mixed() {
     assert!(!warned.contains("-Wodr"), "{warned}");
     let label = format!("{label}, -flto");
     run(&mut failures, &label, &exe, &[], &expected);
+    // And both halves by clang++, strictly as it names the warnings,
+    // unsanitized, so its overload resolution sees the conversions too.
+    if let Some(clang) = find_clang() {
+        let object = out.join("library-clang.o");
+        let mut command = Command::new(&clang);
+        command
+            .args(CLANG_STRICT)
+            .arg("-O1")
+            .arg("-isystem")
+            .arg(runtime_dir())
+            .arg("-c")
+            .arg(dir.join("library.cpp"))
+            .arg("-o")
+            .arg(&object);
+        check("clang++ (c++14), expected_mixed/library.cpp", command);
+        let host_std = newest_standard(&clang, &out);
+        let exe = out.join("mixed-clang");
+        let mut command = Command::new(&clang);
+        command
+            .args(CLANG_STRICT)
+            .arg(format!("-std={host_std}"))
+            .arg("-O1")
+            .arg("-isystem")
+            .arg(runtime_dir())
+            .arg(dir.join("host.cpp"))
+            .arg(&object)
+            .arg("-o")
+            .arg(&exe);
+        check(
+            &format!("clang++ ({host_std}), expected_mixed/host.cpp"),
+            command,
+        );
+        let expected = mixed_lines(&clang, host_std, &out);
+        let label = format!("expected mixed (clang++, c++14 library, {host_std} host)");
+        run(&mut failures, &label, &exe, &[], &expected);
+    }
     kit::assert_none(&failures);
     let _ = fs::remove_dir_all(&out);
+}
+
+/// What [`expected_mixed`]'s host prints, built by `cxx` at `host_std`:
+/// its conversions to `std::expected` and back only where it has one.
+fn mixed_lines(cxx: &str, host_std: &str, out: &Path) -> Vec<String> {
+    let mut expected: Vec<String> = [
+        "half 4",
+        "positive 1 3 0 -4",
+        "named named unnamed",
+        "same type 1",
+        "shaped 3 -4",
+    ]
+    .map(String::from)
+    .into();
+    if has_std_expected(cxx, host_std, out) {
+        expected.extend(
+            [
+                "to_std 3 -4 -4",
+                "from_std -4 8 -4",
+                "copied unnamed 2",
+                "moved unnamed 1 2",
+                "moved back unnamed 1 2",
+                "moved value 5 1 1 1",
+                "void 1 7 1 7",
+                "never 4 4 1 1",
+                "own 3 -1 -1",
+                "to -5 -2 3 6 7 -8",
+                "back -5 9 -2 -5",
+                "bool 10 10 10 10",
+                "member copied unnamed 2",
+                "member moved unnamed 1 2",
+                "member moved back unnamed 1 3",
+                "member moved value 5 1 1 2",
+                "member void 1 7 1 7",
+                "member never 4 4 4 text 1 1",
+            ]
+            .map(String::from),
+        );
+    } else if host_std == "c++23" {
+        kit::missing(&format!(
+            "std::expected at c++23 in {cxx}, for conversions to it"
+        ));
+    } else {
+        eprintln!("skipped: conversions to std::expected (none at {host_std} in {cxx})");
+    }
+    expected
 }
 
 /// `tests/stack_trace.cpp`: the runtime's traces of stacks as each
@@ -2736,6 +2818,7 @@ fn errors_interop() {
                     "sign BadSign x: bad sign (text: x)",
                     "BadSign message bad sign (text: x), toString BadSign(x)",
                     "sign EmptyText: no text",
+                    "EmptyText message no text, toString EmptyText()",
                     "LookupFailed lookup failed (name: port), caused by not found (key: port), \
                      a NotFound cause 1, what lookup failed (name: port)",
                     "made before lookup failed (name: early)",

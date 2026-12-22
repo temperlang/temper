@@ -95,8 +95,10 @@ int main() {
             // `what()` is the message; its own `toString()` is a method.
             std::cout << "BadSign message " << bad->get_message().str() << ", toString "
                       << bad->toString().str() << "\n";
-        } else if (std::dynamic_pointer_cast<lib::EmptyText>(e)) {
+        } else if (auto empty = std::dynamic_pointer_cast<lib::EmptyText>(e)) {
             std::cout << "sign EmptyText: " << e->get_message().str() << "\n";
+            std::cout << "EmptyText message " << empty->get_message().str() << ", toString "
+                      << empty->toString().str() << "\n";
         }
     }
 

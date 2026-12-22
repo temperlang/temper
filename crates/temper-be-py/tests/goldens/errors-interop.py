@@ -89,6 +89,9 @@ class EmptyText(SignError):
     def message(self, /) -> str:
         return 'no text'
 
+    def to_string(self, /) -> str:
+        return 'EmptyText()'
+
 
 class LookupFailed(ErrorsInteropError):
     __slots__ = ('_name',)

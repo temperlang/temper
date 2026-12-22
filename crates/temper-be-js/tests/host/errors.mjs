@@ -9,6 +9,7 @@
 // Its top-level code logs.
 import {
   BadSign,
+  EmptyText,
   ErrorsInteropError,
   LookupFailed,
   NotFound,
@@ -54,6 +55,8 @@ for (const text of ["x", ""]) {
       if (e.text !== "x") throw new Error("text");
       // Its own `toString()` is its string form; `message` stays.
       console.log(`BadSign message ${e.message}, String ${String(e)}`);
+    } else if (e instanceof EmptyText) {
+      console.log(`EmptyText message ${e.message}, String ${String(e)}`);
     }
   }
 }

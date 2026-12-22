@@ -13,6 +13,7 @@
 #include <type_traits>
 #include <typeinfo>
 #include <utility>
+#include <vector>
 #if defined(__has_include)
 #if __has_include(<version>)
 #include <version>
@@ -89,6 +90,29 @@ static void members() {
     static_assert(
         std::is_convertible<Int, std::expected<int64_t, int64_t>>::value,
         "to std, widened as std's own");
+    // Only where std's own would be implicit: its value and error each
+    // convert, not just construct, as a `size_t` makes a `std::vector`
+    // of that many, and a raw pointer a `std::unique_ptr` that owns it.
+    static_assert(
+        !std::is_convertible<
+            core::Expected<std::size_t, int32_t>,
+            std::expected<std::vector<int32_t>, int32_t>>::value,
+        "no explicit value constructor, implicitly");
+    static_assert(
+        !std::is_convertible<
+            core::Expected<int32_t*, int32_t>,
+            std::expected<std::unique_ptr<int32_t>, int32_t>>::value,
+        "no ownership taken implicitly");
+    static_assert(
+        !std::is_convertible<
+            core::Expected<int32_t, std::size_t>,
+            std::expected<int32_t, std::vector<int32_t>>>::value,
+        "no explicit error constructor, implicitly");
+    static_assert(
+        !std::is_convertible<
+            const core::Expected<int32_t, int32_t*>&,
+            std::expected<int32_t, std::unique_ptr<int32_t>>>::value,
+        "no error's ownership taken implicitly, copied");
     static_assert(
         !std::is_convertible<core::Expected<void, int32_t>, StdInt>::value, "no value from void");
     static_assert(

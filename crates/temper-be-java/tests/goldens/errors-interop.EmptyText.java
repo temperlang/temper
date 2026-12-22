@@ -7,4 +7,8 @@ public final class EmptyText extends SignException {
     public String getMessage() {
         return "no text";
     }
+
+    public String toString() {
+        return "EmptyText()";
+    }
 }

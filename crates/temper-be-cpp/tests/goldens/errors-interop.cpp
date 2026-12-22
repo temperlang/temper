@@ -44,6 +44,7 @@ struct BadSign : public virtual SignError {
 struct EmptyText : public virtual SignError {
   static std::shared_ptr<EmptyText> make();
   temper::core::Str get_message() const override;
+  temper::core::Str toString() const;
 };
 
 struct LookupFailed : public virtual ErrorsInteropError {
@@ -127,6 +128,10 @@ std::shared_ptr<EmptyText> EmptyText::make() {
 
 core::Str EmptyText::get_message() const {
   return TEMPER_STR("no text");
+}
+
+core::Str EmptyText::toString() const {
+  return TEMPER_STR("EmptyText()");
 }
 
 std::shared_ptr<LookupFailed> LookupFailed::make(core::Str const & name) {

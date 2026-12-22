@@ -820,6 +820,7 @@ fn runs_and_lints() {
                         "sign BadSign x: bad sign (text: x)",
                         "BadSign message bad sign (text: x), to_string BadSign(x)",
                         "sign EmptyText: no text",
+                        "EmptyText message no text, to_string EmptyText()",
                         "LookupFailed lookup failed (name: port), caused by not found (key: port), a NotFound cause true",
                         "made before lookup failed (name: early)",
                         "thrown again lookup failed (name: first), caused by not found (key: first)",

@@ -162,6 +162,7 @@ change or go away without notice; users' settings are in
 | `TEMPER_JAVA_NULL_CHECKS` | `0` or empty turns NullAway off in the Java backend's tests; `1` turns it on in `temper test` and `temper run -b java` ([Java nullness](#java-nullness)) |
 | `TEMPER_STRICT_WARNINGS` | `temper test -b csharp` and `-b java` fail on compiler warnings in std, the libraries, and their tests |
 | `TEMPER_STRICT_CXX="g++-14 clang++"` | The compilers C++'s `strict` tests use, instead of `g++-12` and `g++-14` |
+| `TEMPER_CLANG_CXX=clang++` | The clang++ that C++'s `expected_shim` and `expected_mixed` also build with, required (otherwise `clang++` where it runs) |
 | `TEMPER_CXXFLAGS` | C++'s functional tests add these options to every build but ThreadSanitizer's |
 | `TEMPER_REQUIRE_STD_STACKTRACE` | The CLI's C++ stack trace test fails, instead of passing without them, where frames lack files and lines from `std::stacktrace` ([CI](ci.md)) |
 | `TEMPER_CPP_BULK=0`, `TEMPER_PY_BULK=0` | C++'s and Python's functional tests build or run each case alone, not in a batch |

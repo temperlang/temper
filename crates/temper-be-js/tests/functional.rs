@@ -1457,6 +1457,7 @@ fn errors_interop(
                 "sign BadSign: bad sign (text: x)",
                 "BadSign message bad sign (text: x), String BadSign(x)",
                 "sign EmptyText: no text",
+                "EmptyText message no text, String EmptyText()",
                 "LookupFailed port lookup failed (name: port), caused by NotFound not found (key: port)",
                 "made before lookup failed (name: early)",
                 "thrown again lookup failed (name: first), caused by not found (key: first)",

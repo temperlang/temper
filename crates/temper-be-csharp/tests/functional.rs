@@ -1214,6 +1214,7 @@ fn runs() {
                         "sign BadSign: bad sign (text: x)",
                         "BadSign message bad sign (text: x), ToString BadSign(x)",
                         "sign EmptyText: no text",
+                        "EmptyText message no text, ToString EmptyText()",
                         "LookupFailed lookup failed (name: port), inner NotFound not found (key: port)",
                         "wrapped outer, inner NotFound; inner, inner none",
                         "retry r 2, inner not found (key: r); made by host 1 none",

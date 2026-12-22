@@ -147,6 +147,10 @@ impl EmptyText {
     pub fn message(&self) -> Arc<String> {
         Arc::new("no text".to_string())
     }
+
+    pub fn to_string(&self) -> Arc<String> {
+        Arc::new("EmptyText()".to_string())
+    }
 }
 
 temper_core::impl_failure!(EmptyText, message, cause);

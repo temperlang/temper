@@ -44,7 +44,9 @@ for _, text in ipairs({ "x", "" }) do
     -- `tostring(e)` is the message; its own `toString()` is a method.
     print("BadSign message " .. e.message .. ", toString " .. e:toString())
   else
+    ---@cast e errors-interop.EmptyText
     print("sign EmptyText: " .. tostring(e))
+    print("EmptyText message " .. e.message .. ", toString " .. e:toString())
   end
 end
 

@@ -9,8 +9,9 @@ causes (the error being handled where one was thrown); and sees a
 panic pass, as none of them. What's particular to one language is here
 too, valid on every backend: a member named as one of JS `Error`'s
 (`name`), a `catch` whose handler jumps (Rust, C++, and Lua), and an
-error's own `toString()`, which is the host's string form where that
-isn't the message (C#, Java, and JS) and a plain method elsewhere.
+error's own `toString()`, beside a field's message and a getter's,
+which is the host's string form where that isn't the message (C#,
+Java, and JS) and a plain method elsewhere.
 `error-causes` has errors made among a thrown one's arguments and a
 constructor's parameter named `cause`, which C#'s host code reads too.
 
@@ -24,6 +25,7 @@ constructor's parameter named `cause`, which C#'s host code reads too.
     }
     export class EmptyText extends SignError {
       public get message(): String { "no text" }
+      public toString(): String { "EmptyText()" }
     }
 
     export class LookupFailed(public name: String) extends ErrorsInteropError {}

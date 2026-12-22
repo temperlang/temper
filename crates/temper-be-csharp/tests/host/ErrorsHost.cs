@@ -80,6 +80,10 @@ static class ErrorsHost
                     // message stays.
                     Console.WriteLine($"BadSign message {bad.Message}, ToString {bad}");
                 }
+                else if (e is EmptyText empty)
+                {
+                    Console.WriteLine($"EmptyText message {empty.Message}, ToString {empty}");
+                }
             }
         }
 
