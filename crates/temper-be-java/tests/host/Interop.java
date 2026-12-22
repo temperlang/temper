@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 import nullable_generics.Box;
 import nullable_generics.Cell;
 import nullable_generics.IntMaybe;
+import nullable_generics.Making;
 import nullable_generics.Mixed;
 import nullable_generics.NullableGenericsGlobal;
 import nullable_generics.Pile;
@@ -239,5 +240,10 @@ public final class Interop {
         List<Integer> holey = Arrays.asList(null, 2);
         System.out.println("checks " + NullableGenericsGlobal.firstIsNull(holey) + " "
             + NullableGenericsGlobal.anyNull(holey));
+
+        // A generic {@code @fun} interface's result is an {@code Integer}
+        // too, so a check of it stays.
+        Making<Integer> unmade = () -> holey.get(0);
+        System.out.println("made " + NullableGenericsGlobal.madeNull(unmade));
     }
 }

@@ -14,12 +14,14 @@
 //!
 //! Either way, a condition that's such an outcome is reduced
 //! ([`reduce`]): an `if` on one is its taken branch, a `while` on a false
-//! one nothing, `!`, `&&`, and `||` on one what they then always are,
-//! each after the statements that ran the check's value, as hosts reject
-//! code that never runs (C#'s CS0162 under `-warnaserror+`, Java's
-//! "unreachable statement"). So are what they leave: statements after a
-//! `while (true)` with no `break`, a `do` on a false condition, and `a
-//! || true` or `a && false`, as `a`'s effects and the constant.
+//! one nothing, on a true one `while (true)`, `!`, `&&`, and `||` on one
+//! what they then always are, each after the statements that ran the
+//! check's value, as hosts reject code that never runs (C#'s CS0162 under
+//! `-warnaserror+`, Java's "unreachable statement"). So are what they
+//! leave: statements after a `while (true)` with no `break`, a `do` on a
+//! false condition, and `a || true` or `a && false`, as `a`'s effects and
+//! the constant, where the constant runs nothing first (what it runs
+//! first runs only where `a` doesn't decide, so that stays).
 
 use crate::analysis::PureCore;
 use crate::ids::NodeId;
@@ -202,7 +204,9 @@ impl Reducer<'_, '_> {
                 // `a && true` and `a || false` are `a`; and `a && false`
                 // and `a || true` their outcome, after what of `a` must
                 // run, as hosts' linters reject `if a { true } else {
-                // true }` (clippy's `needless_bool`).
+                // true }` (clippy's `needless_bool`). A right side that
+                // runs statements first runs them only where `a` doesn't
+                // decide, so it stays.
                 let and = nodes.kind(id) == Kind::And;
                 match (self.outcome(left), self.outcome(right)) {
                     (Some((stmts, value)), _) if value != and => self.outcome_at(id, stmts, value),
@@ -210,9 +214,8 @@ impl Reducer<'_, '_> {
                     (None, Some((stmts, value))) if stmts.is_empty() && value == and => {
                         self.value_at(id, stmts, left)
                     }
-                    (None, Some((stmts, value))) if value != and => {
-                        let mut runs = self.runs(id, left);
-                        runs.extend(stmts);
+                    (None, Some((stmts, value))) if stmts.is_empty() => {
+                        let runs = self.runs(id, left);
                         self.outcome_at(id, runs, value)
                     }
                     _ => {}
@@ -285,13 +288,29 @@ impl Reducer<'_, '_> {
                     self.changed = true;
                 }
             }
-            Node::While { cond, .. } => {
-                // `while (true)` stays, and its checked value runs each
-                // time round.
-                if let Some((stmts, false)) = self.outcome(cond) {
-                    self.stmts_at(id, &stmts);
+            // `while (true)` stays, and one whose checked value runs
+            // first, `while ({ s; true }) b`, is `while (true) { s; b }`,
+            // which hosts see as endless, as they don't `while ({ s;
+            // true })` (Java's "missing return statement" for what
+            // follows it), and runs `s` each time round still, a
+            // `continue` too.
+            Node::While { label, cond, body } => match self.outcome(cond) {
+                Some((stmts, false)) => self.stmts_at(id, &stmts),
+                Some((mut stmts, true)) if !stmts.is_empty() => {
+                    let span = nodes.span(id);
+                    match nodes.get(body) {
+                        Node::Block { stmts: inner } => stmts.extend_from_slice(nodes.list(inner)),
+                        _ => stmts.push(body),
+                    }
+                    let lit = self.made(span, |b| b.bool_lit(true));
+                    self.known.insert(lit);
+                    let body = self.made(span, |b| b.block(&stmts));
+                    let made = self.made(span, |b| b.while_loop(label, lit, body));
+                    self.b.replace_with(id, made);
+                    self.changed = true;
                 }
-            }
+                _ => {}
+            },
             // `do { b } while (false)` is `b` once, but where `b` breaks
             // or continues it.
             Node::DoWhile { label, body, cond } => {
@@ -332,11 +351,14 @@ impl Reducer<'_, '_> {
 
     /// Whether `stmt` is a `while` on a folded check's `true` that
     /// nothing breaks out of, so never ends but by a `return` or a throw.
+    /// Not where statements run before the `true`, which hosts don't see
+    /// as endless, though none do once the `while` is reduced.
     fn endless(&self, stmt: NodeId) -> bool {
         let Node::While { label, cond, body } = self.b.program().nodes.get(stmt) else {
             return false;
         };
-        matches!(self.outcome(cond), Some((_, true))) && !self.breaks(body, label)
+        matches!(self.outcome(cond), Some((stmts, true)) if stmts.is_empty())
+            && !self.breaks(body, label)
     }
 
     /// Whether something under `body` breaks out of the loop `label`.

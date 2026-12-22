@@ -33,9 +33,11 @@ pub enum Connection {
 /// The connected members whose defaulted parameters this backend writes
 /// in a way that can't take null, so a call passing a computed nullable
 /// there is a choice of calls (`temper_tmpl::defaults::lower_for`):
-/// those that take an `int`, as `Core.ConvertToString(n, radix)`;
-/// `Listed.Add`, `AddAll`, and `Splice` take `int?`s.
+/// those that take an `int`, as `Core.ConvertToString(n, radix)`, and
+/// `getConsole`'s name, a `string` category, whose default is the
+/// namespace; `Listed.Add`, `AddAll`, and `Splice` take `int?`s.
 pub const NON_NULL_DEFAULTS: &[&str] = &[
+    "core.getConsole()",
     "core.type Int32.toString()",
     "core.type Int64.toString()",
     "core.type String.indexOf()",

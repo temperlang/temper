@@ -40,8 +40,10 @@ pub enum Connection {
 /// The connected members whose defaulted parameters this backend writes
 /// in a way that can't take null, so a call passing a computed nullable
 /// there is a choice of calls (`temper_tmpl::defaults::lower_for`):
-/// none: the runtime's helpers and `str.find` take `None`.
-pub const NON_NULL_DEFAULTS: &[&str] = &[];
+/// `getConsole`'s name, whose default is the module's `__name__`, where
+/// `getLogger(None)` is the root logger; the runtime's other helpers and
+/// `str.find` take `None`.
+pub const NON_NULL_DEFAULTS: &[&str] = &["core.getConsole()"];
 
 /// Sorted by qname.
 pub const TABLE: &[(&str, Connection)] = &[

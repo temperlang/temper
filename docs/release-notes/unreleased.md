@@ -75,7 +75,7 @@ never nested ([nullable type formals](../language/types.md#nullable-type-formals
   or declare the non-nullable type. A parameter with a default still
   takes any nullable argument, as null, computed or not, gives the
   default, even one of a non-nullable type in core, as `radix` in
-  `toString(radix)`, and a generic call infers its type argument from
+  `toString(radix)` or `getConsole`'s name, and a generic call infers its type argument from
   such an argument's non-null part.
 - A null check on a value of a formal's type, a `U`'s or a checked
   `V`'s, or on a literal, translates to its one outcome. One on any
@@ -85,9 +85,10 @@ never nested ([nullable type formals](../language/types.md#nullable-type-formals
   `Boolean`, or string index in C++ and C#, a `String` in C++, and a
   `Date` in C#; in Java, such a value only where Java holds it as a
   primitive, as a local, parameter, field, or operator's result, not a
-  list's item, a generic call's result, or the parameter of a callback
-  whose interface boxes it, as `Comparator<Integer>`'s, all of which a
-  host may give as null; and in Rust, which can't pass null there.
+  list's item, a generic call's result, or the parameter or result of a
+  callback whose interface boxes it, as `Comparator<Integer>`'s or a
+  generic `@fun` interface's `R apply()`, all of which a host may give
+  as null; and in Rust, which can't pass null there.
 - A bound that's another formal, as `W` in `<T, W extends T>`, now
   reaches host signatures: Rust's `W: … + Into<T>`, C#'s `where W :
   T`, and Java's `<W extends T>`; Python types such a `w` as `object`.

@@ -122,6 +122,58 @@ public static class FlatOptionsGlobal
         return true;
     }
 
+    internal static bool Yes()
+    {
+        console.Log("yes");
+        return true;
+    }
+
+    internal static bool No()
+    {
+        console.Log("no");
+        return false;
+    }
+
+    internal static bool OrCounted()
+    {
+        if (Yes())
+        {
+            return true;
+        }
+        else
+        {
+            Counted();
+            return true;
+        }
+    }
+
+    internal static bool AndCounted()
+    {
+        if (No())
+        {
+            Counted();
+            return false;
+        }
+        else
+        {
+            return false;
+        }
+    }
+
+    internal static int CountedPast(int n)
+    {
+        int i = 0;
+        while (true)
+        {
+            Counted();
+            i = i + 1;
+            if (i > n)
+            {
+                return i * 2;
+            }
+        }
+    }
+
     internal static string Indexed(string s, int si)
     {
         int sio = si;
@@ -500,8 +552,34 @@ public static class FlatOptionsGlobal
         }
     }
 
+    internal static double? MaybeTolerance(int n)
+    {
+        if (n > 0)
+        {
+            return 0.1;
+        }
+        else
+        {
+            return null;
+        }
+    }
+
+    internal static string? MaybeName(int n)
+    {
+        if (n > 0)
+        {
+            return "flat";
+        }
+        else
+        {
+            return null;
+        }
+    }
+
     internal static string Others(int n)
     {
+        string? name = MaybeName(n);
+        (name == null ? Support.Logging.LoggingConsoleFactory.CreateConsole("FlatOptions") : Support.Logging.LoggingConsoleFactory.CreateConsole(name)).Log("named " + (name == null ? "none" : name));
         IList<int> b = new List<int>();
         b.Add(1);
         Listed.AddAll(b, Listed.CreateReadOnlyList<int>(5, 6), MaybeInt(n));
@@ -534,7 +612,8 @@ public static class FlatOptionsGlobal
         int? maybeStart = MaybeStart(s, n);
         found = maybeStart == null ? StringUtil.IndexOf(s, "a") : StringUtil.IndexOf(s, "a", maybeStart.Value);
         int at = found >= 0 ? StringUtil.CountBetween(s, 0, found) : -1;
-        return string.Create(CultureInfo.InvariantCulture, $"{Listed.Join(Listed.ToReadOnlyList(b), ",", (int i) => i.ToString(CultureInfo.InvariantCulture))} {r64} {p32} {p64} {at}");
+        bool near = Float64.Near(1.0, 1.05, MaybeTolerance(n), MaybeTolerance(n - 1));
+        return string.Create(CultureInfo.InvariantCulture, $"{Listed.Join(Listed.ToReadOnlyList(b), ",", (int i) => i.ToString(CultureInfo.InvariantCulture))} {r64} {p32} {p64} {at} {(near ? "true" : "false")}");
     }
 
     internal static int? EitherInt(int? a, int? b)
@@ -649,7 +728,7 @@ public static class FlatOptionsGlobal
         console.Log(Branched(new Named("b")));
         console.Log((new Keep<int>(1).Has() ? "true" : "false") + " " + new Keep<int>(1).Or(2).ToString(CultureInfo.InvariantCulture) + " " + Checked(1, 2) + " " + Checked(true, false) + " " + Checked(1.5, 2.5));
         console.Log(HeldName(new Named("t")) + " " + KeptName(new Named("v"), "v") + " " + KeptName(new Named("w"), "x"));
-        console.Log(Guarded("g") + " " + SumOr(1, 2).ToString(CultureInfo.InvariantCulture) + " " + (IsCounted() ? "true" : "false"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{Guarded("g")} {SumOr(1, 2)} {(IsCounted() ? "true" : "false")} {(OrCounted() ? "true" : "false")} {(AndCounted() ? "true" : "false")} {CountedPast(1)}"));
         console.Log(Indexed("ab", 0) + " " + Reads(new Named("r"), 1, 2L, 2.5, true) + " " + Looped(1, 1.5).ToString(CultureInfo.InvariantCulture));
         string? part3 = Optional.OrNull<string>(EitherOr<string>(Optional<string>.None, Optional.Of<string>("b")));
         string? part4 = Optional.OrNull<string>(EitherOr(Optional.Of<string>("a"), Optional.Of<string>("b")));

@@ -890,8 +890,8 @@ function temper.float64_round(x) end
 ---Whether two floats are close, as Python's `math.isclose`.
 ---@param x number
 ---@param y number
----@param rel_tol? number
----@param abs_tol? number
+---@param rel_tol? number|temper.Null
+---@param abs_tol? number|temper.Null
 ---@return boolean
 function temper.float64_near(x, y, rel_tol, abs_tol) end
 

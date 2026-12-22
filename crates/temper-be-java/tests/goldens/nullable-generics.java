@@ -410,6 +410,10 @@ public final class NullableGenericsGlobal {
         return Core.listFilterInt(ls, x -> false).size();
     }
 
+    public static boolean madeNull(Making<Integer> m) {
+        return m.apply() == null;
+    }
+
     static {
         Console console = Core.getConsole(Logger.getLogger("nullable_generics"));
         List<String> strings = List.<String>of("a", "b");
@@ -628,6 +632,6 @@ public final class NullableGenericsGlobal {
         @Nullable String part5 = heldNow(stored);
         console.log(t12 + (part5 == null ? "null" : part5));
         List<Integer> some = List.<Integer>of(3, 1, 2);
-        console.log(firstIsNull(some) + " " + anyNull(some) + " " + countNulls(some));
+        console.log(firstIsNull(some) + " " + anyNull(some) + " " + countNulls(some) + " " + madeNull(() -> 1));
     }
 }

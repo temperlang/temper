@@ -557,10 +557,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             let some: temper_core::List<i32> = Arc::new(vec![3, 1, 2]);
             println!(
-                "{} {} {}",
+                "{} {} {} {}",
                 first_is_null(some.clone()),
                 any_null(some.clone()),
-                count_nulls(some.clone())
+                count_nulls(some.clone()),
+                made_null(Arc::new(move || 1))
             );
             Ok(())
         })
@@ -1580,6 +1581,15 @@ pub fn any_null(ls: impl temper_core::ToList<i32>) -> bool {
 pub fn count_nulls(ls: impl temper_core::ToList<i32>) -> i32 {
     let ls = ls.to_list();
     temper_core::ListedTrait::len(&temper_core::listed::filter(&ls, &(|_x: i32| false)))
+}
+
+pub type Making<R> = Arc<dyn Fn() -> R + Send + Sync>;
+
+pub fn made_null(m: Making<i32>) -> bool {
+    {
+        m();
+        false
+    }
 }
 
 pub mod builders {

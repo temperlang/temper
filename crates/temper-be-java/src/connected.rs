@@ -36,8 +36,11 @@ pub enum Connection {
 /// in a way that can't take null, so a call passing a computed nullable
 /// there is a choice of calls (`temper_tmpl::defaults::lower_for`):
 /// those that take an `int`, as `Integer.toString(n, radix)` and
-/// `Core.listAdd(ls, v, at)`; `Core.listSplice` takes `@Nullable Integer`s.
+/// `Core.listAdd(ls, v, at)`, and `getConsole`'s name, whose
+/// `Logger.getLogger(name)` takes no null; `Core.listSplice` takes
+/// `@Nullable Integer`s.
 pub const NON_NULL_DEFAULTS: &[&str] = &[
+    "core.getConsole()",
     "core.type Int32.toString()",
     "core.type Int64.toString()",
     "core.type ListBuilder.add()",

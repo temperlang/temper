@@ -696,6 +696,7 @@ fn runs() {
                     .map(String::from),
                 )
                 .chain(kit::host_nullables_expected(ng, true))
+                .chain(["made true".to_string()])
                 .collect();
             run("host interop", at, "interop.Interop", &expected);
         }

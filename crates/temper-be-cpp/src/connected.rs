@@ -633,18 +633,20 @@ pub fn lookup_type(qname: &str) -> Option<&'static str> {
 }
 
 /// `core::Console::get_console()`, which logs to `std::cout`, as
-/// Kotlin's; it takes no name.
+/// Kotlin's, or with a name, which it runs but logs the same with.
 fn get_console(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    match args {
-        [] => {}
-        [n] if matches!(t.node(*n), Node::Omitted {}) => {}
+    let name = match args {
+        [] => None,
+        [n] if matches!(t.node(*n), Node::Omitted {}) => None,
+        [n] => Some(t.expr(*n)?),
         _ => {
             return Err(NotYet {
-                what: "`getConsole` with a name".into(),
+                what: "`getConsole` with more than a name".into(),
             });
         }
-    }
-    Ok(t.core("Console::get_console").call(Vec::new()))
+    };
+    Ok(t.core("Console::get_console")
+        .call(name.into_iter().collect()))
 }
 
 /// `s.empty()`, where Kotlin's is `core::String::isEmpty(s)`.

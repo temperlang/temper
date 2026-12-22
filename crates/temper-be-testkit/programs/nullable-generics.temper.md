@@ -471,8 +471,10 @@ pass null for it: an item of a host's list, which Java's `List<Integer>`
 and the dynamic hosts can hold, so each backend's host test passes one
 where its lists can hold null; and a callback's parameter that its
 host's interface boxes, as Java's `Predicate<Integer>` for generic
-code's `Predicate<T>`. One held as a primitive, as Java's
-`IntPredicate`'s for `filter`, can't be null.
+code's `Predicate<T>`, or a result that its host's interface boxes,
+as Java's `Making<Integer>`'s for a `@fun` interface's generic result.
+One held as a primitive, as Java's `IntPredicate`'s for `filter`,
+can't be null.
 
     export let firstIsNull(ls: List<Int>): Boolean { ls[0] == null }
     let someOf<T>(ls: List<T>, p: Predicate<T>): Boolean {
@@ -487,10 +489,12 @@ code's `Predicate<T>`. One held as a primitive, as Java's
     export let countNulls(ls: List<Int>): Int {
       ls.filter(fn (x: Int): Boolean { x == null }).length
     }
+    @fun export interface Making<R>(): R;
+    export let madeNull(m: Making<Int>): Boolean { m() == null }
 
     let some = [3, 1, 2];
-    console.log("${firstIsNull(some)} ${anyNull(some)} ${countNulls(some)}");
+    console.log("${firstIsNull(some)} ${anyNull(some)} ${countNulls(some)} ${madeNull(fn (): Int { 1 })}");
 
 ```log
-false false 0
+false false 0 false
 ```

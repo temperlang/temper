@@ -834,6 +834,14 @@ module `nullable-generics` {
     }): Predicate<Int32>).length();
   }
 
+  export fun interface Making<R> {
+    abstract method apply~11(): R;
+  }
+
+  export fn madeNull(m: Making<Int32>): Boolean {
+    return isNull((asNullable(m())): Int32?);
+  }
+
   let some: List<Int32>;
 
   init {
@@ -1000,6 +1008,8 @@ module `nullable-generics` {
     stored.held~3 = (asNullable("c")): String?;
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat((value { let ~part: String? = eitherOr<String>(noString, (asNullable("b")): String?); (if (isNull(~part)) "null" else (nonNull(~part)): String): String }): String, " "), (value { let ~part~2: String? = eitherOr<String>((asNullable("a")): String?, (asNullable("b")): String?); (if (isNull(~part~2)) "null" else (nonNull(~part~2)): String): String }): String), " "), (value { let ~part~3: String? = eitherOr<String>(noString, noString); (if (isNull(~part~3)) "null" else (nonNull(~part~3)): String): String }): String), " "), (value { let ~part~4: String? = wasHeld; (if (isNull(~part~4)) "null" else (nonNull(~part~4)): String): String }): String), " "), (value { let ~part~5: String? = heldNow(stored); (if (isNull(~part~5)) "null" else (nonNull(~part~5)): String): String }): String));
     init some = (list(3, 1, 2)): List<Int32>;
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(firstIsNull(some).toString(), " "), anyNull(some).toString()), " "), countNulls(some).toString~2(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(firstIsNull(some).toString(), " "), anyNull(some).toString()), " "), countNulls(some).toString~2(omitted)), " "), madeNull((fn ~fn~4(): Int32 {
+      return 1;
+    }): Making<Int32>).toString()));
   }
 }

@@ -1,6 +1,7 @@
 import {
   adaptAwaiter,
   empty,
+  float64Near,
   listBuilderAdd,
   listBuilderAddAll,
   listBuilderSplice,
@@ -171,6 +172,52 @@ function counted() {
 /** @returns {boolean} */
 function isCounted() {
   return counted() != null;
+}
+
+/** @returns {boolean} */
+function yes() {
+  console.log("yes");
+  return true;
+}
+
+/** @returns {boolean} */
+function no() {
+  console.log("no");
+  return false;
+}
+
+/** @returns {boolean} */
+function orCounted() {
+  if (yes()) {
+    return true;
+  } else {
+    return counted() != null;
+  }
+}
+
+/** @returns {boolean} */
+function andCounted() {
+  if (no()) {
+    return counted() == null;
+  } else {
+    return false;
+  }
+}
+
+/**
+ * @param {number} n
+ * @returns {number}
+ */
+function countedPast(n) {
+  let i = 0;
+  while (counted() != null) {
+    i = (i + 1) | 0;
+    if (i > n) {
+      return Math.imul(i, 2);
+    }
+  }
+  console.log("past");
+  return -1;
 }
 
 /**
@@ -719,9 +766,35 @@ function maybeStart(s, n) {
 
 /**
  * @param {number} n
+ * @returns {number | null}
+ */
+function maybeTolerance(n) {
+  if (n > 0) {
+    return 0.1;
+  } else {
+    return null;
+  }
+}
+
+/**
+ * @param {number} n
+ * @returns {string | null}
+ */
+function maybeName(n) {
+  if (n > 0) {
+    return "flat";
+  } else {
+    return null;
+  }
+}
+
+/**
+ * @param {number} n
  * @returns {string}
  */
 function others(n) {
+  const name = maybeName(n);
+  console.log(`named ${name == null ? "none" : name}`);
   /** @type {number[]} */
   const b = [];
   b.push(1);
@@ -757,7 +830,8 @@ function others(n) {
   }
   const found = t$8;
   const at = found >= 0 ? stringCountBetween(s, 0, /** @type {number} */ (/** @type {unknown} */ (found))) : -1;
-  return `${listedJoin(/** @type {number[]} */ (listBuilderToList(b)), ",", (i) => i.toString())} ${r64} ${p32} ${p64.toString()} ${at}`;
+  const near = float64Near(1.0, 1.05, maybeTolerance(n), maybeTolerance((n - 1) | 0));
+  return `${listedJoin(/** @type {number[]} */ (listBuilderToList(b)), ",", (i) => i.toString())} ${r64} ${p32} ${p64.toString()} ${at} ${near}`;
 }
 
 /**
@@ -1171,7 +1245,7 @@ console.log(`${notNull(new Named("n"))} ${nameOr(new Named("o"), new Named("p"))
 console.log(branched(new Named("b")));
 console.log(`${new Keep(1).has()} ${new Keep(1).or(2)} ${checked(1, 2)} ${checked(true, false)} ${checked(1.5, 2.5)}`);
 console.log(`${heldName(new Named("t"))} ${keptName(new Named("v"), "v")} ${keptName(new Named("w"), "x")}`);
-console.log(`${guarded("g")} ${sumOr(1, 2)} ${isCounted()}`);
+console.log(`${guarded("g")} ${sumOr(1, 2)} ${isCounted()} ${orCounted()} ${andCounted()} ${countedPast(1)}`);
 console.log(`${indexed("ab", 0)} ${reads(new Named("r"), 1, 2n, 2.5, true)} ${looped(1, 1.5)}`);
 console.log(`${eitherOr(/** @type {string | null} */ (null), "b") ?? "null"} ${eitherOr("a", "b") ?? "null"} ${eitherOr(/** @type {number | null} */ (null), /** @type {number | null} */ (null)) ?? -1}`);
 console.log(`${isNull(/** @type {string | null} */ (null))} ${isNull("a")} ${isNull("a")}`);

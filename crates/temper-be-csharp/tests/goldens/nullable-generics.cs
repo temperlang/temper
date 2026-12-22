@@ -544,6 +544,13 @@ public static class NullableGenericsGlobal
         return Listed.Filter(ls, (int x) => false).Count;
     }
 
+    /// <param name="m"><c>int Making&lt;int&gt;()</c></param>
+    public static bool MadeNull(Func<int> m)
+    {
+        m();
+        return false;
+    }
+
     static NullableGenericsGlobal()
     {
         ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("NullableGenerics");
@@ -785,6 +792,6 @@ public static class NullableGenericsGlobal
         string? part5 = HeldNow(stored);
         console.Log((part == null ? "null" : part) + " " + (part2 == null ? "null" : part2) + " " + (part3 == null ? "null" : part3) + " " + (part4 == null ? "null" : part4) + " " + (part5 == null ? "null" : part5));
         IReadOnlyList<int> some = Listed.CreateReadOnlyList<int>(3, 1, 2);
-        console.Log((FirstIsNull(some) ? "true" : "false") + " " + (AnyNull(some) ? "true" : "false") + " " + CountNulls(some).ToString(CultureInfo.InvariantCulture));
+        console.Log((FirstIsNull(some) ? "true" : "false") + " " + (AnyNull(some) ? "true" : "false") + " " + CountNulls(some).ToString(CultureInfo.InvariantCulture) + " " + (MadeNull(() => 1) ? "true" : "false"));
     }
 }

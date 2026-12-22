@@ -366,3 +366,57 @@ fn lowers_only_picked_defaulted_args() {
     assert!(!written.contains("let "), "{written}");
     assert!(temper_tmpl::defaults::lower(&program, &|_, _, _| false).is_none());
 }
+
+const RUNS_FIRST: &str = "tmpl 1 model 1 library runs 0.1.0
+
+module runs#0 {
+  fn tick#1(): Int32 {
+    return 1;
+  }
+
+  fn spinCall#2(n#3: Int32): Int32 {
+    loop#4: while (%Boolean.not(isNull((asNullable(tick#1())): Int32?))) {
+      if (%Int32.lt(n#3, 3)) {
+        return 1;
+      }
+    }
+    return 7;
+  }
+
+  fn orCall#5(f#6: Boolean): Boolean {
+    return f#6 || %Boolean.not(isNull((asNullable(tick#1())): Int32?));
+  }
+
+  fn andCall#7(f#8: Boolean): Boolean {
+    return f#8 && isNull((asNullable(tick#1())): Int32?);
+  }
+
+  init {}
+}
+";
+
+/// A folded check whose value still runs, a call's: a `while` on its
+/// `true` is a `while (true)` that runs the call first each time round,
+/// so hosts see it as endless, and what follows goes (Java's "missing
+/// return statement" for a `while` on `{ tick(); true }`); and `a || it`
+/// and `a && it` run the call only where `a` doesn't decide, so they
+/// stay.
+#[test]
+fn keeps_what_checks_that_run_calls_decide() {
+    let program = text::read(RUNS_FIRST).unwrap();
+    let problems = validate(&program, &Profile::full());
+    assert!(problems.is_empty(), "{problems:#?}");
+    let folded =
+        temper_tmpl::null_checks::fold_where(&program, &|_, _| true).expect("checks to fold");
+    let problems = validate(&folded, &Profile::full());
+    assert!(problems.is_empty(), "{problems:#?}");
+    let written = text::write(&folded);
+    assert!(
+        written.contains("loop#4: while (true) {\n      tick#1();\n      if"),
+        "{written}"
+    );
+    assert!(!written.contains("return 7;"), "{written}");
+    assert!(written.contains("f#6 ||"), "{written}");
+    assert!(written.contains("f#8 &&"), "{written}");
+    assert_eq!(written.matches("tick#1()").count(), 4, "{written}");
+}

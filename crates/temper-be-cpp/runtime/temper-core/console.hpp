@@ -31,6 +31,13 @@ namespace temper {
                 }));
             }
 
+            // A named one, a string or null for the default, which logs the
+            // same: the name says nothing on `std::cout`.
+            template <class Name>
+            inline std::shared_ptr<Type> get_console(const Name&) {
+                return get_console();
+            }
+
         }
 
     }

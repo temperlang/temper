@@ -1041,8 +1041,9 @@ impl Interp<'_> {
             (Ignore, [_]) => Ok(Val::Void),
             (Empty, []) => Ok(Val::Empty),
             (DoneResult, []) => Ok(Val::DoneResult),
-            // Every console logs alike here, whatever its name.
-            (GetConsole, [] | [Val::Str(_)]) => Ok(Val::Console),
+            // Every console logs alike here, whatever its name, and null
+            // for it takes the default.
+            (GetConsole, [] | [Val::Str(_) | Val::Null]) => Ok(Val::Console),
             (Cmp, [a, b]) => {
                 let ordering = compare(a, b).ok_or_else(|| fail("Can't compare these"))?;
                 Ok(Val::Int(ordering as i32))

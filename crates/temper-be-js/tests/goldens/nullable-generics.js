@@ -627,6 +627,14 @@ export function countNulls(ls) {
   return listedFilter(/** @type {number[]} */ (ls), (x) => x == null).length;
 }
 
+/**
+ * @param {Making<number>} m
+ * @returns {boolean}
+ */
+export function madeNull(m) {
+  return m() == null;
+}
+
 /** @template T */
 export class Slot extends type() {
   /** @type {T} */
@@ -1052,6 +1060,12 @@ export class Cell extends type() {
   }
 }
 
+/**
+ * @template R
+ * @callback Making
+ * @returns {R}
+ */
+
 /** @type {readonly string[]} */
 const strings = Object.freeze(["a", "b"]);
 /** @type {readonly string[]} */
@@ -1286,4 +1300,4 @@ stored.held = "c";
 console.log(`${eitherOr(noString, "b") ?? "null"} ${eitherOr("a", "b") ?? "null"} ${eitherOr(noString, noString) ?? "null"} ${wasHeld ?? "null"} ${heldNow(stored) ?? "null"}`);
 /** @type {readonly number[]} */
 const some = Object.freeze([3, 1, 2]);
-console.log(`${firstIsNull(some)} ${anyNull(some)} ${countNulls(some)}`);
+console.log(`${firstIsNull(some)} ${anyNull(some)} ${countNulls(some)} ${madeNull(() => 1)}`);

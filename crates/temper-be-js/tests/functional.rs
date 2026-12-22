@@ -326,7 +326,8 @@ fn expected_source(generated: &str) -> Option<&'static [&'static str]> {
         ("while (", &["while", "for"]),
         ("do ", &["do"]),
         ("if (", &["if"]),
-        ("console.log(", &["console.log("]),
+        // The module's console, or a named one, which JS erases.
+        ("console.log(", &["console.log(", "getConsole("]),
         ("break", &["break"]),
         ("continue", &["continue"]),
     ];

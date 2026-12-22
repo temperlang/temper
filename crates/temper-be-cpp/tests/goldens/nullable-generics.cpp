@@ -68,6 +68,8 @@ template <class T>
 using Make = std::function<T(int32_t i)>;
 template <class T>
 using OnOr = std::function<temper::core::NullableParam<int32_t>(T f)>;
+template <class R>
+using Making = std::function<R()>;
 
 template <class T>
 struct Slot : public std::enable_shared_from_this<Slot<T>> {
@@ -215,6 +217,7 @@ int32_t callOr(temper::core::NullableParam<IntMaybe> f, int32_t x);
 bool firstIsNull(std::shared_ptr<std::vector<int32_t>> const & ls);
 bool anyNull(std::shared_ptr<std::vector<int32_t>> const & ls);
 int32_t countNulls(std::shared_ptr<std::vector<int32_t>> const & ls);
+bool madeNull(Making<int32_t> const & m);
 
 template <class T>
 temper::core::Nullable<T> firstOrNull(std::shared_ptr<std::vector<T>> const & ls) {
@@ -890,6 +893,12 @@ int32_t countNulls(std::shared_ptr<std::vector<int32_t>> const & ls) {
   return core::List::length<int32_t>(core::List::filter(ls, [](int32_t) -> bool { return false; }));
 }
 
+bool madeNull(Making<int32_t> const & m) {
+  global_init_init();
+  m();
+  return false;
+}
+
 void global_init_init() {
   core::init_once([] {
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
@@ -1152,7 +1161,8 @@ void global_init_init() {
     std::shared_ptr<std::vector<int32_t>> some = core::List::make<int32_t>(3, 1, 2);
     bool boolean = nullable_generics::firstIsNull(some);
     bool value50 = nullable_generics::anyNull(some);
-    core::Console::log(console, core::Boolean::toString(boolean) + " " + core::Boolean::toString(value50) + " " + std::to_string(nullable_generics::countNulls(some)));
+    int32_t value51 = nullable_generics::countNulls(some);
+    core::Console::log(console, core::Boolean::toString(boolean) + " " + core::Boolean::toString(value50) + " " + std::to_string(value51) + " " + core::Boolean::toString(nullable_generics::madeNull([]() -> int32_t { return 1; })));
   });
 }
 

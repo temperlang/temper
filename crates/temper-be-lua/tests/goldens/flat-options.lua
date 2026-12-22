@@ -183,6 +183,50 @@ local function isCounted()
   return not temper.is_null(counted())
 end
 
+---@return boolean
+local function yes()
+  temper.log("yes")
+  return true
+end
+
+---@return boolean
+local function no()
+  temper.log("no")
+  return false
+end
+
+---@return boolean
+local function orCounted()
+  if yes() then
+    return true
+  else
+    return not temper.is_null(counted())
+  end
+end
+
+---@return boolean
+local function andCounted()
+  if no() then
+    return temper.is_null(counted())
+  else
+    return false
+  end
+end
+
+---@param n integer
+---@return integer
+local function countedPast(n)
+  local i = 0
+  while not temper.is_null(counted()) do
+    i = temper.int32_add(i, 1)
+    if i > n then
+      return temper.int32_mul(i, 2)
+    end
+  end
+  temper.log("past")
+  return -1
+end
+
 ---@param s string
 ---@param si integer
 ---@return string
@@ -704,8 +748,30 @@ local function maybeStart(s, n)
 end
 
 ---@param n integer
+---@return number|temper.Null
+local function maybeTolerance(n)
+  if n > 0 then
+    return 0.1
+  else
+    return temper.null
+  end
+end
+
+---@param n integer
+---@return string|temper.Null
+local function maybeName(n)
+  if n > 0 then
+    return "flat"
+  else
+    return temper.null
+  end
+end
+
+---@param n integer
 ---@return string
 local function others(n)
+  local name = maybeName(n)
+  temper.log("named " .. (temper.is_null(name) and "none" or (name --[[@as string]])))
   local b = temper.listbuilder_constructor()
   temper.listbuilder_add(b, 1)
   temper.listbuilder_addall(b, { 5, 6 }, maybeInt(n))
@@ -728,7 +794,8 @@ local function others(n)
   local s = "abab"
   local found = temper.string_indexof(s, "a", maybeStart(s, n))
   local at = found >= 1 and temper.string_countbetween(s, 1, found --[[@as integer]]) or -1
-  return temper.listed_join(temper.listbuilder_tolist(b), ",", function(i) return tostring(i) end) .. " " .. r64 .. " " .. p32 .. " " .. temper.int64_tostring(p64) .. " " .. at
+  local near = temper.float64_near(1.0, 1.05, maybeTolerance(n), maybeTolerance(temper.int32_sub(n, 1)))
+  return temper.listed_join(temper.listbuilder_tolist(b), ",", function(i) return tostring(i) end) .. " " .. r64 .. " " .. p32 .. " " .. temper.int64_tostring(p64) .. " " .. at .. " " .. tostring(near)
 end
 
 ---@class flat-options.Cell
@@ -757,7 +824,7 @@ end
 ---@param a integer|temper.Null
 ---@param b integer|temper.Null
 ---@return integer|temper.Null
-local function eitherInt(a, b)
+function module.eitherInt(a, b)
   if temper.is_null(a) then
     return b
   else
@@ -770,7 +837,7 @@ end
 ---@param k string
 ---@param fallback V|temper.Null
 ---@return V|temper.Null
-local function lookup(m, k, fallback)
+function module.lookup(m, k, fallback)
   return temper.mapped_getor(m, k, fallback)
 end
 
@@ -781,7 +848,7 @@ end
 ---@param a V|temper.Null
 ---@param b V|temper.Null
 ---@return V|temper.Null
-local function picked(p, a, b)
+function module.picked(p, a, b)
   return p(a, b)
 end
 
@@ -1006,7 +1073,7 @@ temper.log(string_ .. (temper.is_null(subject5) and "none" or (subject5 --[[@as 
 temper.log(branched(Named("b")))
 temper.log(tostring(Keep(1):has()) .. " " .. Keep(1):or_(2) .. " " .. checked(1, 2) .. " " .. checked(true, false) .. " " .. checked(1.5, 2.5))
 temper.log(heldName(Named("t")) .. " " .. keptName(Named("v"), "v") .. " " .. keptName(Named("w"), "x"))
-temper.log(guarded("g") .. " " .. sumOr(1, 2) .. " " .. tostring(isCounted()))
+temper.log(guarded("g") .. " " .. sumOr(1, 2) .. " " .. tostring(isCounted()) .. " " .. tostring(orCounted()) .. " " .. tostring(andCounted()) .. " " .. countedPast(1))
 temper.log(indexed("ab", 1) .. " " .. reads(Named("r"), 1, int64_2, 2.5, true) .. " " .. looped(1, 1.5))
 local part3 = eitherOr(temper.null, "b")
 local part4 = eitherOr("a", "b")
@@ -1115,19 +1182,19 @@ temper.log(string_5 .. temper.int32_tostring(temper.is_null(subject24) and 0 or 
 temper.log(added(0) .. " " .. added(1))
 temper.log(spliced(1, -1, 1) .. " " .. spliced(-1, 1, 1) .. " " .. spliced(1, 1, -1) .. " " .. spliced(2, 0, 1))
 temper.log(others(0) .. " " .. others(1))
-local cells = { Cell(temper.null), Cell(1) }
-temper.list_get(cells, 0).held = temper.null
-local old = temper.list_get(cells, 1):swap(temper.null)
-local heldNow = temper.listed_map(cells, function(c) return c.held end)
-local string_6 = (temper.is_null(old) and -1 or (old --[[@as integer]])) .. " "
-local subject25 = temper.list_get(cells, 1).held
-local subject26 = eitherInt(temper.null, 3)
+module.cells = { Cell(temper.null), Cell(1) }
+temper.list_get(module.cells, 0).held = temper.null
+module.old = temper.list_get(module.cells, 1):swap(temper.null)
+module.heldNow = temper.listed_map(module.cells, function(c) return c.held end)
+local string_6 = (temper.is_null(module.old) and -1 or (module.old --[[@as integer]])) .. " "
+local subject25 = temper.list_get(module.cells, 1).held
+local subject26 = module.eitherInt(temper.null, 3)
 local subject27 = lastOf(listOf2(2, temper.null))
-temper.log(string_6 .. (temper.is_null(subject25) and -1 or (subject25 --[[@as integer]])) .. " " .. temper.list_length(heldNow) .. " " .. (temper.is_null(subject26) and -1 or (subject26 --[[@as integer]])) .. " " .. (temper.is_null(subject27) and -1 or (subject27 --[[@as integer]])))
+temper.log(string_6 .. (temper.is_null(subject25) and -1 or (subject25 --[[@as integer]])) .. " " .. temper.list_length(module.heldNow) .. " " .. (temper.is_null(subject26) and -1 or (subject26 --[[@as integer]])) .. " " .. (temper.is_null(subject27) and -1 or (subject27 --[[@as integer]])))
 module.byKey = temper.map_constructor({ temper.pair_constructor("a", temper.null), temper.pair_constructor("b", "x") })
-module.fromA = lookup(module.byKey, "a", "f")
-module.fromB = lookup(module.byKey, "b", temper.null)
-module.fromC = lookup(module.byKey, "c", "f")
+module.fromA = module.lookup(module.byKey, "a", "f")
+module.fromB = module.lookup(module.byKey, "b", temper.null)
+module.fromC = module.lookup(module.byKey, "c", "f")
 
 ---@param a string|temper.Null
 ---@param b string|temper.Null
@@ -1141,9 +1208,9 @@ local function fn5(a, b)
 end
 
 module.firstOf = fn5
-module.picked1 = picked(module.firstOf, temper.null, "y")
-module.picked2 = picked(module.firstOf, "z", temper.null)
-module.picked3 = picked(module.firstOf, temper.null, temper.null)
+module.picked1 = module.picked(module.firstOf, temper.null, "y")
+module.picked2 = module.picked(module.firstOf, "z", temper.null)
+module.picked3 = module.picked(module.firstOf, temper.null, temper.null)
 local part6 = module.fromA
 local part7 = module.fromB
 local part8 = module.fromC

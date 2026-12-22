@@ -10,6 +10,7 @@ from temper_core import (
     Pair as _Pair,
     adapt_generator_factory as _adapt_generator_factory,
     boolean_to_string as _boolean_to_string,
+    float64_near as _float64_near,
     int_add as _int_add,
     int_mul as _int_mul,
     int_sub as _int_sub,
@@ -165,6 +166,40 @@ def _counted() -> int:
 
 def _is_counted() -> bool:
     return _counted() is not None  # pyright: ignore[reportUnnecessaryComparison]
+
+
+def _yes() -> bool:
+    _console.log('yes')
+    return True
+
+
+def _no() -> bool:
+    _console.log('no')
+    return False
+
+
+def _or_counted() -> bool:
+    if _yes():
+        return True
+    else:
+        return _counted() is not None  # pyright: ignore[reportUnnecessaryComparison]
+
+
+def _and_counted() -> bool:
+    if _no():
+        return _counted() is None  # pyright: ignore[reportUnnecessaryComparison]
+    else:
+        return False
+
+
+def _counted_past(n: int, /) -> int:
+    i = 0
+    while _counted() is not None:  # pyright: ignore[reportUnnecessaryComparison]
+        i = _int_add(i, 1)
+        if i > n:
+            return _int_mul(i, 2)
+    _console.log('past')
+    return -1
 
 
 def _indexed(s: str, si: int, /) -> str:
@@ -484,7 +519,23 @@ def _maybe_start(s: str, n: int, /) -> int | None:
         return None
 
 
+def _maybe_tolerance(n: int, /) -> float | None:
+    if n > 0:
+        return 0.1
+    else:
+        return None
+
+
+def _maybe_name(n: int, /) -> str | None:
+    if n > 0:
+        return 'flat'
+    else:
+        return None
+
+
 def _others(n: int, /) -> str:
+    name: str | None = _maybe_name(n)
+    (_LoggingConsole(__name__) if name is None else _LoggingConsole(name)).log(f"named {'none' if name is None else name}")
     b: _MutableSequence[int] = []
     b.append(1)
     _list_builder_add_all(b, (5, 6), _maybe_int(n))
@@ -501,7 +552,8 @@ def _others(n: int, /) -> str:
     s = 'abab'
     found = s.find('a', _maybe_start(s, n))
     at = _string_count_between(s, 0, found) if found >= 0 else -1
-    return f"{_list_join(tuple(b), ',', lambda i: str(i))} {r64} {p32} {str(p64)} {at}"
+    near = _float64_near(1.0, 1.05, _maybe_tolerance(n), _maybe_tolerance(_int_sub(n, 1)))
+    return f"{_list_join(tuple(b), ',', lambda i: str(i))} {r64} {p32} {str(p64)} {at} {_boolean_to_string(near)}"
 
 
 class _Cell(_Generic[_V]):
@@ -688,7 +740,7 @@ _console.log(f"{_not_null(Named('n'))} {_name_or(Named('o'), Named('p'))} {'none
 _console.log(_branched(Named('b')))
 _console.log(f'{_boolean_to_string(Keep(1).has())} {Keep(1).or_(2)} {_checked(1, 2)} {_checked(True, False)} {_checked(1.5, 2.5)}')
 _console.log(f"{_held_name(Named('t'))} {_kept_name(Named('v'), 'v')} {_kept_name(Named('w'), 'x')}")
-_console.log(f"{_guarded('g')} {_sum_or(1, 2)} {_boolean_to_string(_is_counted())}")
+_console.log(f"{_guarded('g')} {_sum_or(1, 2)} {_boolean_to_string(_is_counted())} {_boolean_to_string(_or_counted())} {_boolean_to_string(_and_counted())} {_counted_past(1)}")
 _console.log(f"{_indexed('ab', 0)} {_reads(Named('r'), 1, 2, 2.5, True)} {_looped(1, 1.5)}")
 _console.log(f"{'null' if (_part3 := _either_or(None, 'b')) is None else _part3} {'null' if (_part4 := _either_or('a', 'b')) is None else _part4} {-1 if (_subject6 := _either_or(None, None)) is None else _subject6}")
 _console.log(f"{_boolean_to_string(_is_null(None))} {_boolean_to_string(_is_null('a'))} {_boolean_to_string(_is_null('a'))}")

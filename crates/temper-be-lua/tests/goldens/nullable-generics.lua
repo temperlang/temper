@@ -838,6 +838,14 @@ function module.countNulls(ls)
   return temper.list_length(temper.listed_filter(ls, function(x) return temper.is_null(x) end))
 end
 
+---@alias nullable-generics.Making<R> fun(): R
+
+---@param m nullable-generics.Making<integer>
+---@return boolean
+function module.madeNull(m)
+  return temper.is_null(m())
+end
+
 local strings = { "a", "b" }
 local noStrings = {}
 local ints = { 1, 2 }
@@ -1048,7 +1056,7 @@ local part4 = module.wasHeld
 local part5 = module.heldNow(module.stored)
 temper.log((temper.is_null(part) and "null" or (part --[[@as string]])) .. " " .. (temper.is_null(part2) and "null" or (part2 --[[@as string]])) .. " " .. (temper.is_null(part3) and "null" or (part3 --[[@as string]])) .. " " .. (temper.is_null(part4) and "null" or (part4 --[[@as string]])) .. " " .. (temper.is_null(part5) and "null" or (part5 --[[@as string]])))
 module.some = { 3, 1, 2 }
-temper.log(tostring(module.firstIsNull(module.some)) .. " " .. tostring(module.anyNull(module.some)) .. " " .. module.countNulls(module.some))
+temper.log(tostring(module.firstIsNull(module.some)) .. " " .. tostring(module.anyNull(module.some)) .. " " .. module.countNulls(module.some) .. " " .. tostring(module.madeNull(function() return 1 end)))
 
 return {
   firstOrNull = firstOrNull,
@@ -1077,4 +1085,5 @@ return {
   firstIsNull = module.firstIsNull,
   anyNull = module.anyNull,
   countNulls = module.countNulls,
+  madeNull = module.madeNull,
 }

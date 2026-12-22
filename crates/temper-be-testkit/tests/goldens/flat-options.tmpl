@@ -77,13 +77,16 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method toList(): List<T>;
     connected method addAll(newValues: Listed<T>, at?: Int32): Void;
   }
+  connected fn getConsole(name?: String): Console;
   class Int64 {
     connected method toString~3(radix?: Int32): String;
+  }
+  class Float64 {
+    connected method near(other: Float64, relTol?: Float64, absTol?: Float64): Boolean;
   }
   class Pair<K, V> {
     connected constructor constructor~4(key: K, value: V): Pair<K, V>;
   }
-  connected fn getConsole(name?: String): Console;
 }
 
 module `flat-options` {
@@ -199,6 +202,44 @@ module `flat-options` {
 
   fn isCounted(): Boolean {
     return %Boolean.not(isNull((asNullable(counted())): Int32?));
+  }
+
+  fn yes(): Boolean {
+    ~console.log("yes");
+    return true;
+  }
+
+  fn no(): Boolean {
+    ~console.log("no");
+    return false;
+  }
+
+  fn orCounted(): Boolean {
+    if (yes()) {
+      return true;
+    } else {
+      return %Boolean.not(isNull((asNullable(counted())): Int32?));
+    }
+  }
+
+  fn andCounted(): Boolean {
+    if (no()) {
+      return isNull((asNullable(counted())): Int32?);
+    } else {
+      return false;
+    }
+  }
+
+  fn countedPast(n: Int32): Int32 {
+    var i: Int32 = 0;
+    ~loop: while (%Boolean.not(isNull((asNullable(counted())): Int32?))) {
+      i = %Int32.add(i, 1);
+      if (%Int32.gt(i, n)) {
+        return %Int32.mul(i, 2);
+      }
+    }
+    ~console.log("past");
+    return %Int32.neg(1);
   }
 
   fn indexed(s: String, si: StringIndex): String {
@@ -587,7 +628,25 @@ module `flat-options` {
     }
   }
 
+  fn maybeTolerance(n: Int32): Float64? {
+    if (%Int32.gt(n, 0)) {
+      return (asNullable(0.1)): Float64?;
+    } else {
+      return (null): Float64?;
+    }
+  }
+
+  fn maybeName(n: Int32): String? {
+    if (%Int32.gt(n, 0)) {
+      return (asNullable("flat")): String?;
+    } else {
+      return (null): String?;
+    }
+  }
+
   fn others(n: Int32): String {
+    let name~2: String? = maybeName(n);
+    getConsole(name~2).log(%String.cat("named ", (if (isNull(name~2)) "none" else (nonNull(name~2)): String): String));
     let b: ListBuilder<Int32> = new constructor~3<Int32>();
     b.add(1, omitted);
     b.addAll((upcast((list(5, 6)): List<Int32>)): Listed<Int32>, maybeInt(n));
@@ -598,9 +657,10 @@ module `flat-options` {
     let s: String = "abab";
     let found: StringIndexOption = s.indexOf("a", maybeStart(s, n));
     let at: Int32 = (if (is(found, StringIndex)) s.countBetween(begin, (downcast(found)): StringIndex) else %Int32.neg(1)): Int32;
-    return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(b.toList().join(",", (fn ~fn(i: Int32): String {
+    let near~2: Boolean = (1.0).near(1.05, maybeTolerance(n), maybeTolerance(%Int32.sub(n, 1)));
+    return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(b.toList().join(",", (fn ~fn(i: Int32): String {
       return i.toString(omitted);
-    }): Mapper<Int32, String>), " "), r64), " "), p32.toString(omitted)), " "), p64.toString~3(omitted)), " "), at.toString(omitted));
+    }): Mapper<Int32, String>), " "), r64), " "), p32.toString(omitted)), " "), p64.toString~3(omitted)), " "), at.toString(omitted)), " "), near~2.toString~2());
   }
 
   class Cell<V extends AnyValue> {
@@ -811,7 +871,7 @@ module `flat-options` {
     ~console.log(branched<Named>(new constructor~5("b")));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(new constructor~6<Int32>(1).has().toString~2(), " "), new constructor~6<Int32>(1).or(2).toString(omitted)), " "), checked<Int32>(1, 2)), " "), checked<Boolean>(true, false)), " "), checked<Float64>(1.5, 2.5)));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(heldName<Named>(new constructor~5("t")), " "), keptName<Named>(new constructor~5("v"), "v")), " "), keptName<Named>(new constructor~5("w"), "x")));
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(guarded("g"), " "), sumOr(1, 2).toString(omitted)), " "), isCounted().toString~2()));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(guarded("g"), " "), sumOr(1, 2).toString(omitted)), " "), isCounted().toString~2()), " "), orCounted().toString~2()), " "), andCounted().toString~2()), " "), countedPast(1).toString(omitted)));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(indexed("ab", begin), " "), reads(new constructor~5("r"), 1, 2i64, 2.5, true)), " "), looped(1, 1.5).toString(omitted)));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat((value { let ~part~3: String? = eitherOr<String>((null): String?, (asNullable("b")): String?); (if (isNull(~part~3)) "null" else (nonNull(~part~3)): String): String }): String, " "), (value { let ~part~4: String? = eitherOr<String>((asNullable("a")): String?, (asNullable("b")): String?); (if (isNull(~part~4)) "null" else (nonNull(~part~4)): String): String }): String), " "), ((value { let subject~6: Int32? = eitherOr<Int32>((null): Int32?, (null): Int32?); (if (isNull(subject~6)) %Int32.neg(1) else (nonNull(subject~6)): Int32): Int32 }): Int32).toString(omitted)));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(isNull<String>((null): String?).toString~2(), " "), isNull<String>((asNullable("a")): String?).toString~2()), " "), isNull<String>((asNullable("a")): String?).toString~2()));

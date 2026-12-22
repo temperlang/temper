@@ -116,18 +116,38 @@ as a `String`'s or an `Int`'s, stays as written, as a host may pass
 null where Temper says it can't. Where a backend can't compare the
 value with null, as an `Int` in C++, C#, or Java, or a `String` in
 C++, it has its one outcome there, after the value, which still runs
-where it does more than read.
+where it does more than read, but only where it would have: past a
+`||` or `&&` that decides first, not at all, and in a `while`'s
+condition, first each time round of what's then a `while (true)`,
+which only its `return` ends.
 
     let guarded(s: String): String { if (s == null) { "was null" } else { s } }
     let sumOr(i: Int, j: Int): Int { i ?? j }
     let counted(): Int { console.log("counted"); 1 }
     let isCounted(): Boolean { counted() != null }
+    let yes(): Boolean { console.log("yes"); true }
+    let no(): Boolean { console.log("no"); false }
+    let orCounted(): Boolean { yes() || counted() != null }
+    let andCounted(): Boolean { no() && counted() == null }
+    let countedPast(n: Int): Int {
+      var i = 0;
+      while (counted() != null) {
+        i += 1;
+        if (i > n) { return i * 2; }
+      }
+      console.log("past");
+      -1
+    }
 
-    console.log("${guarded("g")} ${sumOr(1, 2)} ${isCounted()}");
+    console.log("${guarded("g")} ${sumOr(1, 2)} ${isCounted()} ${orCounted()} ${andCounted()} ${countedPast(1)}");
 
 ```log
 counted
-g 1 true
+yes
+no
+counted
+counted
+g 1 true true false 4
 ```
 
 So it is for string indices, which some hosts write as `int`; for a
@@ -451,7 +471,8 @@ new values, alone or together, and arguments still run once, in order.
 Each backend passes it through where its host takes null for the
 default, else chooses between calls, so each member with a default is
 here: `addAll`'s index, `Int64`'s `toString` radix, `toInt32`'s and
-`toInt64`'s radix, and `indexOf`'s start.
+`toInt64`'s radix, `indexOf`'s start, `near`'s tolerances, and
+`getConsole`'s name.
 
     let maybeInt(n: Int): Int? { if (n > 0) { n } else { null } }
     let logged(i: Int?, what: String): Int? { console.log(what); i }
@@ -479,7 +500,11 @@ here: `addAll`'s index, `Int64`'s `toString` radix, `toInt32`'s and
     let maybeStart(s: String, n: Int): StringIndex? {
       if (n > 0) { s.next(String.begin) } else { null }
     }
+    let maybeTolerance(n: Int): Float64? { if (n > 0) { 0.1 } else { null } }
+    let maybeName(n: Int): String? { if (n > 0) { "flat" } else { null } }
     let others(n: Int): String {
+      let name = maybeName(n);
+      getConsole(name).log("named ${name ?? "none"}");
       let b = new ListBuilder<Int>();
       b.add(1);
       b.addAll([5, 6], maybeInt(n));
@@ -493,7 +518,8 @@ here: `addAll`'s index, `Int64`'s `toString` radix, `toInt32`'s and
         is StringIndex -> s.countBetween(String.begin, found);
         else -> -1;
       };
-      "${b.toList().join(",") { (i: Int): String => i.toString() }} ${r64} ${p32} ${p64} ${at}"
+      let near = (1.0).near(1.05, maybeTolerance(n), maybeTolerance(n - 1));
+      "${b.toList().join(",") { (i: Int): String => i.toString() }} ${r64} ${p32} ${p64} ${at} ${near}"
     }
 
     console.log("${radixed(0)} ${radixed(2)} ${(logged(5, "receiver") ?? 0).toString(logged(null, "radix"))}");
@@ -511,7 +537,9 @@ value
 at
 1,2,9,7 1,8,9,2,7
 1,8/2 8,2,3/1 1,3/1 1,2,8/1
-1,5,6 255 11 11 0 1,5,6 ff 3 3 2
+named none
+named flat
+1,5,6 255 11 11 0 false 1,5,6 ff 3 3 2 true
 ```
 
 ## Nested

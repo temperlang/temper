@@ -69,7 +69,15 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 kept_name(Named::new("v"), "v"),
                 kept_name(Named::new("w"), "x")
             );
-            println!("{} {} {}", guarded("g"), sum_or(1, 2), is_counted());
+            println!(
+                "{} {} {} {} {} {}",
+                guarded("g"),
+                sum_or(1, 2),
+                is_counted(),
+                or_counted(),
+                and_counted(),
+                counted_past(1)
+            );
             println!(
                 "{} {} {}",
                 indexed("ab", 0usize),
@@ -757,6 +765,49 @@ pub(crate) fn is_counted() -> bool {
     }
 }
 
+pub(crate) fn yes() -> bool {
+    println!("yes");
+    true
+}
+
+pub(crate) fn no() -> bool {
+    println!("no");
+    false
+}
+
+pub(crate) fn or_counted() -> bool {
+    if yes() {
+        true
+    } else {
+        {
+            counted();
+            true
+        }
+    }
+}
+
+pub(crate) fn and_counted() -> bool {
+    if no() {
+        {
+            counted();
+            false
+        }
+    } else {
+        false
+    }
+}
+
+pub(crate) fn counted_past(n: i32) -> i32 {
+    let mut i: i32 = 0;
+    loop {
+        counted();
+        i = i.wrapping_add(1);
+        if i > n {
+            return i.wrapping_mul(2);
+        }
+    }
+}
+
 pub(crate) fn indexed(s: impl ToArcString, si: usize) -> Arc<String> {
     let s = s.to_arc_string();
     let _sio = Some(si);
@@ -1404,7 +1455,28 @@ pub(crate) fn maybe_start(s: impl ToArcString, n: i32) -> Option<usize> {
     }
 }
 
+pub(crate) fn maybe_tolerance(n: i32) -> Option<f64> {
+    if n > 0 {
+        Some(0.1)
+    } else {
+        None
+    }
+}
+
+pub(crate) fn maybe_name(n: i32) -> Option<Arc<String>> {
+    if n > 0 {
+        Some(Arc::new("flat".to_string()))
+    } else {
+        None
+    }
+}
+
 pub(crate) fn others(n: i32) -> Arc<String> {
+    let name = maybe_name(n);
+    println!(
+        "named {}",
+        name.clone().unwrap_or_else(|| Arc::new("none".to_string()))
+    );
     let b: temper_core::ListBuilder<i32> = temper_core::listed::new_builder();
     temper_core::listed::add(&b, 1, None);
     temper_core::listed::add_all(
@@ -1424,8 +1496,14 @@ pub(crate) fn others(n: i32) -> Arc<String> {
     } else {
         -1
     };
+    let near = temper_core::float64::near(
+        1.0,
+        1.05,
+        maybe_tolerance(n),
+        maybe_tolerance(n.wrapping_sub(1)),
+    );
     Arc::new(format!(
-        "{} {r64} {p32} {p64} {at}",
+        "{} {r64} {p32} {p64} {at} {near}",
         temper_core::listed::join(
             &temper_core::ListedTrait::to_list(&b),
             Arc::new(",".to_string()),

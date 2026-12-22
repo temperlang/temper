@@ -2170,7 +2170,10 @@ impl<'a> Translator<'a> {
                 let mut args: Vec<Expr> = kids.iter().map(|&a| self.expr(a)).collect::<R<_>>()?;
                 // Two boxes compare by reference: unbox one.
                 if let (Spelling::Bin(Bin::Eq | Bin::Ne), [a, b]) = (spelling, kids) {
-                    if let (Some((_, unbox)), Some(_)) = (unboxed(p, *a), unboxed(p, *b)) {
+                    let qnames = &self.whole.qnames;
+                    if let (Some((_, unbox)), Some(_)) =
+                        (unboxed(p, qnames, *a), unboxed(p, qnames, *b))
+                    {
                         let a = std::mem::replace(&mut args[0], Expr::Bool(false));
                         args[0] = a.method(unbox, Vec::new());
                     }
@@ -2473,10 +2476,12 @@ fn boxed(p: &Program, ty: TypeId) -> Option<(&'static str, &'static str)> {
 }
 
 /// For a scalar's value that Java keeps boxed, its box and the method
-/// that unboxes it: a nullable one's known not to be null, or a value of
+/// that unboxes it: a nullable one's known not to be null, a value of
 /// a type parameter's (a generic call's result, a generic field's, or a
-/// list's or map's item).
-fn unboxed(p: &Program, id: NodeId) -> Option<(&'static str, &'static str)> {
+/// list's or map's item), or a function value's result that its
+/// interface gives boxed ([`functions::primitive_result`]), as a
+/// generic `@fun` interface's.
+fn unboxed(p: &Program, qnames: &QNames, id: NodeId) -> Option<(&'static str, &'static str)> {
     let generic = |decl: DeclId| {
         let declared = match p.decls.get(decl).kind {
             DeclKind::Field => p.decls.get(decl).ty,
@@ -2493,6 +2498,11 @@ fn unboxed(p: &Program, id: NodeId) -> Option<(&'static str, &'static str)> {
         | Node::CallMethod { method: d, .. }
         | Node::GetField { field: d, .. }
             if generic(d) =>
+        {
+            boxed(p, p.nodes.ty(id))
+        }
+        Node::CallValue { callee, .. }
+            if !functions::primitive_result(p, qnames, p.nodes.ty(callee)) =>
         {
             boxed(p, p.nodes.ty(id))
         }
@@ -2835,8 +2845,9 @@ fn java_bound_fits(p: &Program, tp: DeclId, to: TypeId) -> bool {
 /// Whether Java holds a value as a primitive, so it can't be null and
 /// a null check of it is its one outcome (`temper_tmpl::null_checks`):
 /// one of a primitive type ([`is_primitive`]), but not where Java keeps
-/// it boxed ([`unboxed`]), as a generic call's result, a list's item, or
-/// a generic field's, nor a lambda's parameter that its interface boxes
+/// it boxed ([`unboxed`]), as a generic call's result, a list's item, a
+/// generic field's, or a generic `@fun` interface's result, nor a
+/// lambda's parameter that its interface boxes
 /// (`lambdas`, [`functions::primitive_lambda_params`]), whose hosts may
 /// pass null.
 pub(crate) fn holds_primitive(
@@ -2850,7 +2861,7 @@ pub(crate) fn holds_primitive(
     }
     match p.nodes.get(n) {
         Node::Local { local } => lambdas.get(&local).copied().unwrap_or(true),
-        _ => unboxed(p, n).is_none(),
+        _ => unboxed(p, qnames, n).is_none(),
     }
 }
 

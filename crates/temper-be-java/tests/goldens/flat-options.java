@@ -102,6 +102,45 @@ public final class FlatOptionsGlobal {
         return true;
     }
 
+    static boolean yes() {
+        console.log("yes");
+        return true;
+    }
+
+    static boolean no() {
+        console.log("no");
+        return false;
+    }
+
+    static boolean orCounted() {
+        if (yes()) {
+            return true;
+        } else {
+            counted();
+            return true;
+        }
+    }
+
+    static boolean andCounted() {
+        if (no()) {
+            counted();
+            return false;
+        } else {
+            return false;
+        }
+    }
+
+    static int countedPast(int n) {
+        int i = 0;
+        while (true) {
+            counted();
+            i = i + 1;
+            if (i > n) {
+                return i * 2;
+            }
+        }
+    }
+
     static String indexed(String s, int si) {
         int sio = si;
         return false + " " + true + " " + Core.stringCountBetween(s, si, s.length());
@@ -432,7 +471,25 @@ public final class FlatOptionsGlobal {
         }
     }
 
+    static @Nullable Double maybeTolerance(int n) {
+        if (n > 0) {
+            return 0.1;
+        } else {
+            return null;
+        }
+    }
+
+    static @Nullable String maybeName(int n) {
+        if (n > 0) {
+            return "flat";
+        } else {
+            return null;
+        }
+    }
+
     static String others(int n) {
+        @Nullable String name = maybeName(n);
+        (name == null ? Core.getConsole(Logger.getLogger("flat_options")) : Core.getConsole(Logger.getLogger(name))).log("named " + (name == null ? "none" : name));
         List<Integer> b = new ArrayList<>();
         b.add(1);
         {
@@ -465,7 +522,8 @@ public final class FlatOptionsGlobal {
         @Nullable Integer stringIndex = maybeStart(s, n);
         int found = stringIndex == null ? s.indexOf("a") : s.indexOf("a", stringIndex);
         int at = found >= 0 ? Core.stringCountBetween(s, 0, found) : -1;
-        return Core.listJoinInt(List.copyOf(b), ",", i -> Integer.toString(i)) + " " + r64 + " " + p32 + " " + Long.toString(p64) + " " + at;
+        boolean near = Core.float64Near(1.0, 1.05, maybeTolerance(n), maybeTolerance(n - 1));
+        return Core.listJoinInt(List.copyOf(b), ",", i -> Integer.toString(i)) + " " + r64 + " " + p32 + " " + Long.toString(p64) + " " + at + " " + near;
     }
 
     static @Nullable Integer eitherInt(@Nullable Integer a, @Nullable Integer b) {
@@ -549,7 +607,7 @@ public final class FlatOptionsGlobal {
         console.log(branched(new Named("b")));
         console.log(new Keep<Integer>(1).has() + " " + new Keep<Integer>(1).or(2) + " " + checked(1, 2) + " " + checked(true, false) + " " + checked(1.5, 2.5));
         console.log(heldName(new Named("t")) + " " + keptName(new Named("v"), "v") + " " + keptName(new Named("w"), "x"));
-        console.log(guarded("g") + " " + sumOr(1, 2) + " " + isCounted());
+        console.log(guarded("g") + " " + sumOr(1, 2) + " " + isCounted() + " " + orCounted() + " " + andCounted() + " " + countedPast(1));
         console.log(indexed("ab", 0) + " " + reads(new Named("r"), 1, 2L, 2.5, true) + " " + looped(1, 1.5));
         @Nullable String part3 = FlatOptionsGlobal.<String>eitherOr(null, "b");
         String t5 = (part3 == null ? "null" : part3) + " ";

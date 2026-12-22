@@ -233,6 +233,20 @@ fn variant(
 /// synthesized for it. A nullable type's interface is generic
 /// ([`Translator::form`]), and a type parameter's boxed.
 pub(crate) fn primitive_params(p: &Program, qnames: &temper_tmpl::QNames, ty: TypeId) -> Vec<bool> {
+    primitive_slots(p, qnames, ty).0
+}
+
+/// Whether a function value's type's interface gives its result as a
+/// primitive, as [`primitive_params`] decides for its parameters, so a
+/// call of the value can't be null: `IntUnaryOperator`'s `applyAsInt`
+/// for `Mapper<Int, Int>`, but not a generic `@fun` interface's `R
+/// apply()` for `Maker<Int>`, an `Integer`, which a host may make null.
+pub(crate) fn primitive_result(p: &Program, qnames: &temper_tmpl::QNames, ty: TypeId) -> bool {
+    primitive_slots(p, qnames, ty).1
+}
+
+/// [`primitive_params`] and [`primitive_result`].
+fn primitive_slots(p: &Program, qnames: &temper_tmpl::QNames, ty: TypeId) -> (Vec<bool>, bool) {
     let primitive = |t: TypeId| super::boxed(p, t).is_some();
     if let TypeData::Nominal { decl, args } = p.types.get(ty) {
         if p.decls.get(decl).facts.contains(Facts::FUN) {
@@ -240,35 +254,51 @@ pub(crate) fn primitive_params(p: &Program, qnames: &temper_tmpl::QNames, ty: Ty
             let qname = qnames.get(decl).map(|q| q.to_string()).unwrap_or_default();
             if let Some(role) = ROLES.iter().find(|r| r.0 == qname) {
                 let kinds: Vec<char> = args.iter().map(|&t| prim(p, t)).collect();
+                // The JDK names a method giving a primitive for it, as
+                // `applyAsInt` and `getAsDouble`; `test`'s and `compare`'s
+                // are a `boolean` and an `int`.
+                let gives = |m: &str| {
+                    matches!(m, "test" | "compare")
+                        || m.starts_with("applyAs")
+                        || m.starts_with("getAs")
+                };
                 return match variant(role, &kinds) {
-                    Some((pattern, ..)) => pattern.chars().map(|c| c != 'o').collect(),
-                    None => Vec::new(),
+                    Some((pattern, _, method)) => {
+                        (pattern.chars().map(|c| c != 'o').collect(), gives(method))
+                    }
+                    None => (Vec::new(), gives(role.2)),
                 };
             }
             if !temper_tmpl::qname::is_external(p, decl)
                 || temper_tmpl::qname::library_of(p, decl) != "core"
             {
                 let apply = temper_tmpl::analysis::fun_apply(p, decl);
-                return (apply.and_then(|a| p.signature(a)))
-                    .map(|s| s.params.iter().map(|&t| primitive(t)).collect())
-                    .unwrap_or_default();
+                return match apply.and_then(|a| p.signature(a)) {
+                    Some(s) => (
+                        s.params.iter().map(|&t| primitive(t)).collect(),
+                        primitive(s.result),
+                    ),
+                    None => (Vec::new(), false),
+                };
             }
         }
     }
     let Some(s) = temper_tmpl::analysis::fun_signature(p, ty).and_then(|s| p.types.signature(s))
     else {
-        return Vec::new();
+        return (Vec::new(), false);
     };
     let mut code: String = s.params.iter().map(|&t| kind(p, t, false)).collect();
-    code.push(kind(p, s.result, true));
-    match STANDARD.iter().any(|(_, c, _)| *c == code) {
+    let result = kind(p, s.result, true);
+    code.push(result);
+    let params = match STANDARD.iter().any(|(_, c, _)| *c == code) {
         true => code
             .chars()
             .map(|c| matches!(c, 'i' | 'd'))
             .take(s.params.len())
             .collect(),
         false => s.params.iter().map(|&t| primitive(t)).collect(),
-    }
+    };
+    (params, matches!(result, 'b' | 'd' | 'i'))
 }
 
 /// For each function literal's parameter, whether Java holds it as a

@@ -61,6 +61,8 @@ __all__ = (
     'first_is_null',
     'any_null',
     'count_nulls',
+    'Making',
+    'made_null',
 )
 
 _T = _TypeVar('_T')
@@ -72,6 +74,7 @@ _W = _TypeVar('_W')
 _V = _TypeVar('_V')
 _U = _TypeVar('_U')
 _U_2 = _TypeVar('_U_2', bound='Named')
+_R = _TypeVar('_R')
 
 
 def first_or_null(ls: _Sequence[_T], /) -> _T | None:
@@ -680,6 +683,13 @@ def count_nulls(ls: _Sequence[int], /) -> int:
     return len(_list_filter(ls, lambda x: x is None))  # pyright: ignore[reportUnnecessaryComparison]
 
 
+Making: _TypeAlias = _Callable[[], _R]
+
+
+def made_null(m: Making[int], /) -> bool:
+    return m() is None  # pyright: ignore[reportUnnecessaryComparison]
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _strings: _Sequence[str] = ('a', 'b')
 _no_strings: _Sequence[str] = ()
@@ -845,4 +855,4 @@ _was_held: str | None = _stored.held
 _stored.held = 'c'
 _console.log(f"{'null' if (_part := either_or(_no_string, 'b')) is None else _part} {'null' if (_part2 := either_or('a', 'b')) is None else _part2} {'null' if (_part3 := either_or(_no_string, _no_string)) is None else _part3} {'null' if (_part4 := _was_held) is None else _part4} {'null' if (_part5 := _held_now(_stored)) is None else _part5}")
 _some: _Sequence[int] = (3, 1, 2)
-_console.log(f'{_boolean_to_string(first_is_null(_some))} {_boolean_to_string(any_null(_some))} {count_nulls(_some)}')
+_console.log(f'{_boolean_to_string(first_is_null(_some))} {_boolean_to_string(any_null(_some))} {count_nulls(_some)} {_boolean_to_string(made_null(lambda: 1))}')
