@@ -947,15 +947,16 @@ fn wildcard_ambiguity_where_used() {
             [other.clone(), other, (foo, "Foo".to_string())],
             "{values}"
         );
-        // `extends` and `is`, past what follows from the first `Foo`.
+        // `extends` and `is`, with nothing following from either `Foo`,
+        // which is then no type at all, rather than the first module's.
         let (errors, _, _) = wildcard_case(&[(
             "app/n/n.temper",
             &format!(
                 "{both}\nclass Z() extends Foo {{}}\nlet t(x: AnyValue): Boolean {{ x is Foo }}"
             ),
         )]);
-        let errors: Vec<_> = (errors.into_iter()).filter(|e| e.0 == m_m2).collect();
-        assert_eq!(errors.len(), 2, "{errors:?}");
+        let foo = (m_m2.clone(), "Foo".to_string());
+        assert_eq!(errors, [foo.clone(), foo]);
         // Locals and parameters of the name shadow it.
         let shadowed = "let { ... } = import(\"../m\");\nlet { ... } = import(\"../m3\");\n\
                         let f(other: Int): Int { other + 1 }\n\
@@ -991,6 +992,67 @@ fn wildcard_ambiguity_where_used() {
         let (errors, _, _) = wildcard_case(&[r, ("app/n/n.temper", &chained)]);
         let message = message("both ../m and ../r", "other");
         assert_eq!(errors, [(message, "other".to_string())]);
+    });
+}
+
+/// Two wildcard imports of different exports under one name are
+/// ambiguous where the name is used indirectly too: an instance
+/// extension's call, `x.name()`, and an object literal without a class
+/// whose names only that class's constructor takes. An explicit name
+/// still settles each.
+#[test]
+fn wildcard_ambiguity_without_the_name_written() {
+    with_stack(|| {
+        let none = Vec::<(String, String)>::new;
+        let message = |paths: &str, name: &str| {
+            format!(
+                "{name} is imported by `let {{ ... }}` from {paths}; \
+                 import it by name, or declare it, to say which"
+            )
+        };
+        let shout = |tag: &str| {
+            format!(
+                "@extension(\"shout\")\nexport let shout(s: String): String {{ \"{tag} ${{s}}\" }}"
+            )
+        };
+        let (e1, e2) = (shout("e1"), shout("e2"));
+        let extensions = [("app/e1/e1.temper", &e1[..]), ("app/e2/e2.temper", &e2[..])];
+        let both = "let { ... } = import(\"../e1\");\nlet { ... } = import(\"../e2\");";
+        let called = format!("{both}\nconsole.log(\"x\".shout());");
+        let (errors, _, _) =
+            wildcard_case(&[extensions[0], extensions[1], ("app/n/n.temper", &called)]);
+        let e1_e2 = message("both ../e1 and ../e2", "shout");
+        assert_eq!(errors, [(e1_e2, "shout".to_string())]);
+        let named = format!("let {{ shout }} = import(\"../e2\");\n{called}");
+        let (errors, output, _) =
+            wildcard_case(&[extensions[0], extensions[1], ("app/n/n.temper", &named)]);
+        assert_eq!((errors, output), (none(), vec!["e2 x".to_string()]));
+        // An object literal, `m2`'s `Foo` and `q`'s each taking `y`.
+        let q = ("app/q/q.temper", "export class Foo(public y: Int) {}");
+        let literal = "let o = { y: 1 };\nconsole.log(o.y.toString());";
+        for (first, second) in [("m2", "q"), ("q", "m2")] {
+            let text = format!(
+                "let {{ ... }} = import(\"../{first}\");\n\
+                 let {{ ... }} = import(\"../{second}\");\n{literal}"
+            );
+            let (errors, _, _) = wildcard_case(&[q, ("app/n/n.temper", &text)]);
+            let paths = format!("both ../{first} and ../{second}");
+            assert_eq!(
+                errors,
+                [(message(&paths, "Foo"), "{ y: 1 }".to_string())],
+                "{text}"
+            );
+        }
+        // With the type written, the error is the type's alone.
+        let typed = "let { ... } = import(\"../m2\");\nlet { ... } = import(\"../q\");\n\
+                     let o: Foo = { y: 1 };";
+        let (errors, _, _) = wildcard_case(&[q, ("app/n/n.temper", typed)]);
+        let m2_q = message("both ../m2 and ../q", "Foo");
+        assert_eq!(errors, [(m2_q, "Foo".to_string())]);
+        let settled =
+            format!("let {{ Foo }} = import(\"../q\");\n{typed}\nconsole.log(o.y.toString());");
+        let (errors, output, _) = wildcard_case(&[q, ("app/n/n.temper", &settled)]);
+        assert_eq!((errors, output), (none(), vec!["1".to_string()]));
     });
 }
 

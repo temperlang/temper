@@ -203,8 +203,9 @@ impl Settle {
             imports: Vec::new(),
             import_lets: HashSet::new(),
             wildcard_lets: HashMap::new(),
+            wildcards: Vec::new(),
             ambiguous: HashMap::new(),
-            ambiguous_uses: HashSet::new(),
+            ambiguous_uses: HashMap::new(),
             overloads: HashMap::new(),
             tests: Vec::new(),
             test_runners: Vec::new(),
@@ -421,17 +422,20 @@ pub(crate) struct Settle {
     /// ([`Settle::same_import`]).
     pub(crate) import_lets: HashSet<NodeId>,
     /// Those that `...` stands for, in `let { ... } = import(…)`, each
-    /// with the scope of the module it imports and the path that names
-    /// it. Any explicit declaration of the name at the module's top level
-    /// beats one, which is then withdrawn and dropped
-    /// ([`Settle::declare`]).
-    pub(crate) wildcard_lets: HashMap<NodeId, (ScopeId, String)>,
+    /// with its import's index in [`Settle::wildcards`]. Any explicit
+    /// declaration of the name at the module's top level beats one, which
+    /// is then withdrawn and dropped ([`Settle::declare`]).
+    pub(crate) wildcard_lets: HashMap<NodeId, usize>,
+    /// Each `let { ... } = import(…)`'s module: its scope and the path
+    /// that names it.
+    pub(crate) wildcards: Vec<(ScopeId, String)>,
     /// The names that wildcard imports of different exports both bring
     /// to a module, with no explicit declaration yet, by scope and name:
-    /// the modules imported, each once, for the error where one is used.
-    ambiguous: HashMap<(ScopeId, NameId), Vec<(ScopeId, String)>>,
-    /// The uses reported as ambiguous, each once.
-    ambiguous_uses: HashSet<NodeId>,
+    /// the imports, one per module, for the error where one is used.
+    ambiguous: HashMap<(ScopeId, NameId), Vec<usize>>,
+    /// The uses reported as ambiguous, each once, with its report's
+    /// index ([`Settle::report_ambiguous`]).
+    ambiguous_uses: HashMap<NodeId, u32>,
     /// Each module's tests, by their `let`s' names, and the name its
     /// `runTestCases` is imported as (`testing`).
     pub(crate) tests: Vec<(ModuleId, NodeId)>,
@@ -943,7 +947,7 @@ impl Settle {
     /// `other` declares the name already, yields to it. If `other` is
     /// another wildcard import's, of a different export, the name is
     /// ambiguous, unless something explicit declares it too
-    /// ([`Settle::lookup`] reports a use).
+    /// ([`Settle::report_ambiguous`] reports a use).
     fn wildcard_yields(&mut self, let_node: NodeId, b: SymbolId, other: SymbolId) {
         self.withdraw_wildcard(b);
         let Some(other_decl) = self.wildcard_decl(other) else {
@@ -953,12 +957,42 @@ impl Settle {
             return;
         }
         let Symbol { owner, name, .. } = *self.scopes.symbol(b);
-        let first = self.wildcard_lets[&other_decl].clone();
-        let path = self.wildcard_lets[&let_node].clone();
-        let modules = self.ambiguous.entry((owner, name)).or_insert(vec![first]);
-        if !modules.iter().any(|m| m.0 == path.0) {
-            modules.push(path);
+        let first = self.wildcard_lets[&other_decl];
+        let import = self.wildcard_lets[&let_node];
+        let wildcards = &self.wildcards;
+        let imports = self.ambiguous.entry((owner, name)).or_insert(vec![first]);
+        if !imports
+            .iter()
+            .any(|&i| wildcards[i].0 == wildcards[import].0)
+        {
+            imports.push(import);
         }
+    }
+
+    /// Reports a use at `node` of `b`, if `b` is a wildcard import's
+    /// declaration of a name that wildcard imports of other exports bring
+    /// too ([`Settle::wildcard_yields`]), once per use, returning the
+    /// report's index. Every way of finding a symbol for a use checks
+    /// here: a name, an instance extension's call, and an object
+    /// literal's class.
+    pub(crate) fn report_ambiguous(&mut self, b: SymbolId, node: NodeId) -> Option<u32> {
+        self.wildcard_decl(b)?;
+        if let Some(&index) = self.ambiguous_uses.get(&node) {
+            return Some(index);
+        }
+        let Symbol { owner, name, .. } = *self.scopes.symbol(b);
+        let imports = self.ambiguous.get(&(owner, name))?;
+        let message = Message::AmbiguousWildcard {
+            name: self.lib.names.get(name).to_string(),
+            paths: (imports.iter())
+                .map(|&i| self.wildcards[i].1.clone())
+                .collect(),
+        };
+        let index = self
+            .lib
+            .report(Level::Error, message, self.lib.tree.span(node));
+        self.ambiguous_uses.insert(node, index);
+        Some(index)
     }
 
     /// The wildcard import's `let` that declares `b`, if one does.
@@ -1096,15 +1130,7 @@ impl Settle {
             if settles && !self.scopes.get(owner).complete {
                 self.passed.entry((owner, name)).or_default().push(span);
             }
-            if let Some(modules) = self.ambiguous.get(&(owner, name))
-                && self.ambiguous_uses.insert(node)
-            {
-                let message = Message::AmbiguousWildcard {
-                    name: self.lib.names.get(name).to_string(),
-                    paths: modules.iter().map(|m| m.1.clone()).collect(),
-                };
-                self.lib.report(Level::Error, message, span);
-            }
+            self.report_ambiguous(b, node);
         }
         if let Lookup::Found(b) = result
             && let Some(decl) = self.scopes.symbol(b).decl
@@ -1274,7 +1300,12 @@ impl Settle {
         }
         let name = self.lib.name(node).unwrap();
         match self.lookup(scope, name, node, false, forced) {
-            Lookup::Found(b) => self.scopes.resolve(node, b),
+            // An ambiguous name is no symbol, so nothing follows from
+            // whichever module's came first.
+            Lookup::Found(b) => match self.report_ambiguous(b, node) {
+                Some(index) => self.rewrite(node, NodeKind::Error, index, &[]),
+                None => self.scopes.resolve(node, b),
+            },
             Lookup::Wait(s) => return Err(Fact::ScopeComplete(s)),
             Lookup::Missing => match self.core_binding(node, name) {
                 Some(b) => self.scopes.resolve(node, b),

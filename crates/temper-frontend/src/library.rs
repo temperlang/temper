@@ -558,10 +558,13 @@ impl Message {
             }
             Message::Redeclared(n) => format!("{n} is already declared in this module"),
             Message::AmbiguousWildcard { name, paths } => {
-                let paths = match paths.as_slice() {
-                    [a, b] => format!("both {a} and {b}"),
-                    [rest @ .., last] => format!("{}, and {last}", rest.join(", ")),
-                    [] => String::new(),
+                // Only names two or more modules bring are ambiguous.
+                debug_assert!(paths.len() >= 2, "{paths:?}");
+                let (last, rest) = paths.split_last().unwrap_or((name, &[]));
+                let rest = rest.join(", ");
+                let paths = match paths.len() {
+                    2 => format!("both {rest} and {last}"),
+                    _ => format!("{rest}, and {last}"),
                 };
                 format!(
                     "{name} is imported by `let {{ ... }}` from {paths}; \

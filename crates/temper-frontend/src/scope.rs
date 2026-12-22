@@ -355,7 +355,8 @@ impl Scopes {
 
     /// Takes a symbol out of its scope's lookups ([`Scopes::named`]),
     /// keeping its slot: a wildcard import's, which an explicit
-    /// declaration of its name beats.
+    /// declaration of its name beats. A withdrawn symbol leaves every
+    /// chain for good.
     pub fn withdraw(&mut self, id: SymbolId) {
         let Symbol { owner, name, .. } = *self.symbol(id);
         let rest: Vec<SymbolId> = self.named(owner, name).filter(|&b| b != id).collect();

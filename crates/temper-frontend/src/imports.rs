@@ -198,6 +198,10 @@ impl Settle {
         self.imports.extend(imported.edge);
         let span = self.lib.tree.span(decl);
         let mut statements = Vec::with_capacity(each.len());
+        let wildcard = self.wildcards.len();
+        if named < each.len() {
+            self.wildcards.push((imported.scope, shown.clone()));
+        }
         for (i, (name, target_name, ty)) in each.into_iter().enumerate() {
             let at = self.lib.tree.span(target_name);
             let value = match self.scopes.exported(imported.scope, name, &self.lib.names) {
@@ -212,8 +216,7 @@ impl Settle {
             let statement = self.make_let(target_name, ty, Some(value), 0, span, decl);
             self.import_lets.insert(statement);
             if i >= named {
-                self.wildcard_lets
-                    .insert(statement, (imported.scope, shown.clone()));
+                self.wildcard_lets.insert(statement, wildcard);
             }
             statements.push(statement);
         }
