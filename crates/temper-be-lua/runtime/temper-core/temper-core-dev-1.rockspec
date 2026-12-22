@@ -16,8 +16,6 @@ build = {
         ["temper-core"] = "init.lua",
         ["temper-core.intnew"] = "intnew.lua",
         ["temper-core.intold"] = "intold.lua",
-        ["temper-core.powersort"] = "powersort/init.lua",
-        ["temper-core.powersort.init-internal"] = "powersort/init-internal.lua",
         ["temper-core.regex.runtime"] = "regex/runtime.lua"
     }
 }

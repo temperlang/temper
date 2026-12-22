@@ -127,6 +127,37 @@ module state in "state" {
 
   export let firstId: Int32;
 
+  export data class Spot {
+    let x~6: Int32;
+    let y: Int32;
+    constructor constructor~5(x~7: Int32, y~2: Int32): Spot {
+      this.x~6 = x~7;
+      this.y = y~2;
+    }
+  }
+
+  export data class Tag {
+    let name: String?;
+    let size: Int32;
+    constructor constructor~6(name~2: String?, size~2?: Int32?): Tag {
+      let size~3: Int32 = (coalesce(size~2, 1)): Int32;
+      this.name = name~2;
+      this.size = size~3;
+    }
+    method with(n~7: Int32): Int32 {
+      return %Int32.add(this.size, n~7);
+    }
+  }
+
+  export data class Both<T> {
+    let first: T;
+    let second: T;
+    constructor constructor~7(first~2: T, second~2: T): Both<T> {
+      this.first = first~2;
+      this.second = second~2;
+    }
+  }
+
   init {
     init firstId = 1;
   }
@@ -158,26 +189,34 @@ module modules {
   let calls~2: Int32;
 
   class Engine~2 {
-    let name: String;
-    constructor constructor~5(name~2: String): Engine~2 {
-      this.name = name~2;
+    let name~3: String;
+    constructor constructor~8(name~4: String): Engine~2 {
+      this.name~3 = name~4;
     }
   }
 
   let base~2: Int32;
 
-  export fn sum(n~7: Int32): Int32 {
-    return %Int32.add(%Int32.add(twice(n~7), base), base~2);
+  export fn sum(n~8: Int32): Int32 {
+    return %Int32.add(%Int32.add(twice(n~8), base), base~2);
   }
 
-  export fn ruled(n~8: Int32): Int32 {
-    let rule~2: Rule = (fn ~fn~2(x~6: Int32): Int32 {
-      return %Int32.add(x~6, 3);
+  export fn ruled(n~9: Int32): Int32 {
+    let rule~2: Rule = (fn ~fn~2(x~8: Int32): Int32 {
+      return %Int32.add(x~8, 3);
     }): Rule;
-    return applied(rule~2, n~8);
+    return applied(rule~2, n~9);
   }
 
   let half: Ratio;
+
+  let moved: Spot;
+
+  let tag: Tag;
+
+  let both: Both<String?>;
+
+  let names: String;
 
   init {
     init ~console~2 = getConsole(omitted);
@@ -186,7 +225,7 @@ module modules {
     ~console~2.log(greet("modules"));
     ~console~2.log(%String.cat("sum ", sum(3).toString(omitted)));
     ~console~2.log(%String.cat(%String.cat(%String.cat("share ", share(7, 2).toString(omitted)), " "), intDoubled(21).toString(omitted)));
-    ~console~2.log(%String.cat(%String.cat(new constructor~5("own").name, ", "), describe()));
+    ~console~2.log(%String.cat(%String.cat(new constructor~8("own").name~3, ", "), describe()));
     bump();
     bump();
     ~console~2.log(%String.cat("calls ", calls~2.toString(omitted)));
@@ -194,12 +233,17 @@ module modules {
     ~console~2.log(%String.cat("ruled ", ruled(4).toString(omitted)));
     init half = new constructor(1, 2);
     ~console~2.log(%String.cat(%String.cat(%String.cat(%String.cat(half.eq(new constructor(2, 4)).toString~2(), " "), ((value { let ~left: Ratio? = ratioOf(3, 6); (if (isNull(~left)) false else ((nonNull(~left)): Ratio).eq(half)): Boolean }): Boolean).toString~2()), " "), %Boolean.not((value { let ~left~2: Ratio = half; let ~right: Ratio? = ratioOf(1, 0); (if (isNull(~right)) false else ~left~2.eq((nonNull(~right)): Ratio)): Boolean }): Boolean).toString~2()));
+    init moved = (value { let spread: Spot = new constructor~5(1, 2); new constructor~5(copy(spread.x~6), 5) }): Spot;
+    init tag = (value { let spread~2: Tag = new constructor~6((asNullable("t")): String?, omitted); new constructor~6(copy(spread~2.name), (asNullable(3)): Int32?) }): Tag;
+    init both = (value { let spread~3: Both<String?> = new constructor~7<String?>((null): String?, (asNullable("b")): String?); new constructor~7<String?>(copy(spread~3.first), (asNullable("c")): String?) }): Both<String?>;
+    init names = %String.cat(%String.cat(%String.cat(%String.cat((value { let subject: String? = tag.name; (if (isNull(subject)) "-" else (nonNull(subject)): String): String }): String, " "), (value { let subject~2: String? = both.first; (if (isNull(subject~2)) "-" else (nonNull(subject~2)): String): String }): String), " "), (value { let subject~3: String? = both.second; (if (isNull(subject~3)) "-" else (nonNull(subject~3)): String): String }): String);
+    ~console~2.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("spot ", moved.x~6.toString(omitted)), " "), moved.y.toString(omitted)), " "), names), " "), tag.with(1).toString(omitted)));
   }
 }
 
 module client in "client" {
-  export fn sumTwice(n~9: Int32): Int32 {
-    return %Int32.mul(sum(n~9), 2);
+  export fn sumTwice(n~10: Int32): Int32 {
+    return %Int32.mul(sum(n~10), 2);
   }
 
   init {}

@@ -20,7 +20,9 @@
 //!   Kotlin's: a setter per parameter, then `build()`, which throws
 //!   `IllegalStateException` naming those not set. Kotlin's checks only
 //!   primitive ones; this checks every one, a nullable one by a flag, as
-//!   null is a value it may be given.
+//!   null is a value it may be given, as is a type parameter's. A `@data`
+//!   class's also has `Builder.from(old)` ([`Translator::copied_fields`]),
+//!   a spread's host form.
 //! - Static fields are `static final` with their values given by the
 //!   class's own initializer, as Kotlin's, where the value can't tell
 //!   when it runs: it reads no module state, calls nothing that could,
@@ -55,7 +57,7 @@ use std::collections::HashSet;
 use temper_tmpl::analysis::{ancestors, nominal_decl, walk};
 use temper_tmpl::host::uses_host;
 use temper_tmpl::qname::{is_external, library_of};
-use temper_tmpl::{DeclId, DeclKind, Facts, Module, Node, NodeId, Program, TypeId};
+use temper_tmpl::{DeclId, DeclKind, Facts, Module, Node, NodeId, Program, TypeData, TypeId};
 
 /// Whether a declaration is a class or interface.
 pub(super) fn is_type(p: &Program, decl: DeclId) -> bool {
@@ -475,6 +477,21 @@ impl Translator<'_> {
             .collect()
     }
 
+    /// Whether each parameter may be given null: a nullable one, or a
+    /// type parameter's, which may be bound to a nullable type.
+    fn nullable(&self, params: temper_tmpl::Kids) -> Vec<bool> {
+        let p = self.p;
+        (p.nodes.list(params).iter())
+            .map(|&param| match p.nodes.get(param) {
+                Node::Param { decl } => matches!(
+                    p.types.get(p.decls.get(decl).ty),
+                    TypeData::Nullable(_) | TypeData::TypeParam { .. }
+                ),
+                _ => false,
+            })
+            .collect()
+    }
+
     /// A member's parameters, as types and names.
     fn params(&mut self, params: temper_tmpl::Kids) -> R<Vec<(String, String)>> {
         let p = self.p;
@@ -658,9 +675,14 @@ impl Translator<'_> {
                             [] => String::new(),
                             _ => format!("<{}>", uses.join(", ")),
                         };
-                        let optional = self.optional(params);
-                        let (class, nullable) =
-                            builder_class(&name, (&generics, &uses), &ps, &optional);
+                        let (optional, nullables) = (self.optional(params), self.nullable(params));
+                        let copied = self.copied_fields(decl, m, &ps);
+                        let (class, nullable) = builder_class(
+                            &name,
+                            (&generics, &uses),
+                            (&ps, &optional, &nullables),
+                            copied.as_deref(),
+                        );
                         if nullable {
                             self.import("temper.core.Nullable");
                         }
@@ -998,31 +1020,83 @@ impl Translator<'_> {
     }
 }
 
+impl Translator<'_> {
+    /// The fields a `@data` class's `Builder.from(old)`, a spread's host
+    /// form, copies, by its constructor `ctor`'s parameters `params`
+    /// (`spread_fields`): none for another class, or where a parameter
+    /// named `from` has a setter of that name. Provisional: host-facing
+    /// forms are to be revisited (RFC 676).
+    fn copied_fields(
+        &self,
+        class: DeclId,
+        ctor: DeclId,
+        params: &[(String, String)],
+    ) -> Option<Vec<String>> {
+        let p = self.p;
+        if !p.decls.get(class).facts.contains(Facts::DATA)
+            || params.iter().any(|(_, n)| n == "from")
+        {
+            return None;
+        }
+        let nodes: Vec<NodeId> = members(self, class).into_iter().map(|(_, n)| n).collect();
+        let fields = temper_tmpl::analysis::spread_fields(p, &nodes, ctor)?;
+        Some(fields.into_iter().map(|f| self.name(f)).collect())
+    }
+}
+
 /// A constructor's `Builder`, as Kotlin's: a field and setter per
-/// parameter, a flag for each primitive or nullable one, and `build()`,
-/// which names the class's type arguments (`new Value<T>(…)`), where a
-/// diamond had NullAway infer `T` nullable from a nullable field; and
-/// whether it uses `@Nullable`, which a field that's null until set
-/// has, as `build()` checks it.
+/// parameter, a flag for each primitive, nullable, or type parameter's
+/// one, and `build()`, which names the class's type arguments (`new
+/// Value<T>(…)`), where a diamond had NullAway infer `T` nullable from a
+/// nullable field; for a `@data` class, `copied`, the fields its
+/// parameters store, a static `from(old)`, a builder set to `old`'s
+/// properties, so host code changes some and builds:
+/// `Point.Builder.from(p).x(3).build()`; and whether it uses
+/// `@Nullable`, which a field that's null until set has, as `build()`
+/// checks it.
 fn builder_class(
     class: &str,
     (generics, uses): (&str, &str),
-    params: &[(String, String)],
-    optional: &[bool],
+    (params, optional, nullables): (&[(String, String)], &[bool], &[bool]),
+    copied: Option<&[String]>,
 ) -> (String, bool) {
     let mut out = format!("    public static final class Builder{generics} {{\n");
+    if let Some(fields) = copied {
+        let set: Vec<String> = (params.iter().zip(fields))
+            .map(|((_, param), field)| format!(".{param}(old.{field})"))
+            .collect();
+        let generics = if generics.is_empty() {
+            String::new()
+        } else {
+            format!(" {generics}")
+        };
+        out.push_str(&format!(
+            "        public static{generics} Builder{uses} from({class}{uses} old) {{\n            return new Builder{uses}(){};\n        }}\n\n",
+            set.join("")
+        ));
+    }
     let mut missing = Vec::new();
     let mut nullable = false;
+    // Whether a type parameter's field is flagged: `@Nullable T` till
+    // set, which `build()` passes on as a `T` once its flag says so.
+    let mut late_type_param = false;
     for (i, (ty, name)) in params.iter().enumerate() {
         // A nullable one may be set to null, so it has a flag too, as
-        // Kotlin's; an optional one may be left out.
+        // Kotlin's, and so does a type parameter's, which may be bound
+        // to a nullable type; an optional one may be left out.
         let optional = optional.get(i).copied().unwrap_or(false);
-        let flagged =
-            !optional && (PRIMITIVES.contains(&ty.as_str()) || ty.starts_with("@Nullable "));
+        let flagged = !optional
+            && (PRIMITIVES.contains(&ty.as_str()) || nullables.get(i).copied().unwrap_or(false));
         if optional {
             out.push_str(&format!("        {ty} {name};\n"));
         } else if flagged {
-            out.push_str(&format!("        {ty} {name};\n"));
+            if PRIMITIVES.contains(&ty.as_str()) || ty.starts_with("@Nullable ") {
+                out.push_str(&format!("        {ty} {name};\n"));
+            } else {
+                out.push_str(&format!("        @Nullable {ty} {name};\n"));
+                nullable = true;
+                late_type_param = true;
+            }
             out.push_str(&format!("        boolean {name}__set;\n"));
             missing.push((format!("!{name}__set"), name));
         } else {
@@ -1049,6 +1123,11 @@ fn builder_class(
         return (out, false);
     }
     let any: Vec<&str> = missing.iter().map(|(c, _)| c.as_str()).collect();
+    if late_type_param {
+        // Null there only where `T` allows, once set; NullAway doesn't
+        // follow the flags, as the runtime's `mappedGet` says too.
+        out.push_str("        @SuppressWarnings(\"NullAway\")\n");
+    }
     out.push_str(&format!(
         "        public {class}{uses} build() {{\n            if ({}) {{\n                StringBuilder _message = new StringBuilder(\"Missing required fields:\");\n",
         any.join(" || ")

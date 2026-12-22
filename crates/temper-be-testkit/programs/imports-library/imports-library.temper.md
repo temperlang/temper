@@ -45,6 +45,13 @@ and in a list, whose types backends write by its name there.
     );
     console.log(b.print());
 
+A spread of another library's `@data` class, which C++ builds by its
+`make`, as it does any class of another library's.
+
+    let { Spot } = import("modules/state");
+    let far = { ...new Spot(3, 4), x: 9 };
+    console.log("spot far ${far.x} ${far.y}");
+
 ```log
 hello, helpers from deep
 hello, modules from deep
@@ -55,6 +62,7 @@ calls 0
 calls now 3
 ruled 7
 true true true
+spot 1 5 t - c 4
 both 29
 ratio true true false
 viaRule 5
@@ -62,4 +70,5 @@ ruleOf 3 4
 renamed 6 5 3
 builtins 4 5 6 6 #4 40 41
 print 7
+spot far 9 4
 ```

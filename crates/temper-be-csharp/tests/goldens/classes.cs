@@ -8,6 +8,7 @@ namespace Classes;
 
 public static class ClassesGlobal
 {
+    internal static readonly ILoggingConsole console;
     internal static readonly Rect rectUnit;
 
     internal static Loose? MaybeLoose(int n)
@@ -25,6 +26,24 @@ public static class ClassesGlobal
     internal static IShape Shape(IShape x)
     {
         return x;
+    }
+
+    internal static Theme Picked(Theme t, string why)
+    {
+        console.Log(why);
+        return t;
+    }
+
+    internal static string Noted(string s)
+    {
+        console.Log(s);
+        return s;
+    }
+
+    internal static string Renamed(Tally t, string name)
+    {
+        t.Count = t.Count + 10;
+        return name;
     }
 
     /// <param name="eq"><c>bool LooseEq(Loose? a, Loose? b)</c></param>
@@ -103,7 +122,7 @@ public static class ClassesGlobal
 
     static ClassesGlobal()
     {
-        ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("Classes");
+        console = Support.Logging.LoggingConsoleFactory.CreateConsole("Classes");
         rectUnit = new Rect(1, 1);
         Rect r = new Rect(2, 3);
         console.Log(r.ToString());
@@ -133,12 +152,12 @@ public static class ClassesGlobal
         console.Log((new Point(1, 2).Eq(new Point(1, 2)) ? "true" : "false") + " " + (!new Point(1, 2).Eq(new Point(2, 1)) ? "true" : "false"));
         console.Log(new Holder(new Loose(3), "a").Eq(new Holder(new Loose(-3), "a")) ? "true" : "false");
         Loose loose = new Loose(2);
-        string @string = (loose.Mirrors(new Loose(-2)) ? "true" : "false") + " ";
+        string @string2 = (loose.Mirrors(new Loose(-2)) ? "true" : "false") + " ";
         Loose? left = MaybeLoose(-2);
         Loose left2 = loose;
         Loose? right = MaybeLoose(0);
         Loose? left3 = MaybeLoose(0);
-        console.Log(@string + ((left == null ? false : left.Eq(loose)) ? "true" : "false") + " " + ((right == null ? false : left2.Eq(right)) ? "true" : "false") + " " + (!(left3 == null ? false : left3.Eq(loose)) ? "true" : "false"));
+        console.Log(@string2 + ((left == null ? false : left.Eq(loose)) ? "true" : "false") + " " + ((right == null ? false : left2.Eq(right)) ? "true" : "false") + " " + (!(left3 == null ? false : left3.Eq(loose)) ? "true" : "false"));
         string matched;
         Loose? subject = MaybeLoose(-2);
         matched = (subject == null ? false : subject.Eq(loose)) ? "loose" : "other";
@@ -157,6 +176,25 @@ public static class ClassesGlobal
         Stock st = new Stock(Listed.CreateReadOnlyList<int>(4, 5));
         st.Items = Listed.CreateReadOnlyList<int>(1, 2, 3);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{st.Count} {st.Size} {st.SizeNow()} {st.Items.Count}"));
+        Theme plain = new Theme("black", "white", 12, false);
+        Theme loud = new Theme(plain.Fg, plain.Bg, 20, true, "!");
+        Theme dark = new Theme(plain.Bg, plain.Fg, loud.Size, loud.Bold, loud.Note);
+        console.Log(plain.ToString() + " | " + loud.ToString() + " | " + dark.ToString());
+        Theme mixed;
+        Theme spread = Picked(dark, "old");
+        string arg = spread.Bg;
+        string arg2 = Noted("red");
+        bool arg3 = spread.Bold;
+        string? arg4 = spread.Note;
+        mixed = new Theme(arg2, arg, 9, arg3, arg4);
+        console.Log(mixed.ToString());
+        Theme ordered;
+        Theme spread2 = Picked(plain, "first");
+        ordered = new Theme(Noted("second"), Noted("third"), spread2.Size, spread2.Bold, spread2.Note);
+        console.Log(ordered.ToString());
+        Tally first = new Tally(1, "a");
+        Tally second = new Tally(first.Count, Renamed(first, "b"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{first.Count} {second.Count} {second.Name}"));
         console.Log(Compared((Loose? a, Loose? b) => a == null ? b == null : b == null ? false : a.Eq(b)));
         console.Log(Compared((Loose? a, Loose? b) => !(a == null ? b == null : b == null ? false : a.Eq(b))));
         console.Log(Compared((Loose? a, Loose? b) => b == null ? a == null : a == null ? false : b.Eq(a)));

@@ -2963,6 +2963,768 @@ error `a is Pred`#1: @fun interfaces cannot be targeted with is or as runtime ty
 error `a is Pred?`: @fun interfaces cannot be targeted with is or as runtime type checks, because backends may make them plain function types: <[Pred]> from AnyValue
 error `a as Pred`: @fun interfaces cannot be targeted with is or as runtime type checks, because backends may make them plain function types: <[Pred]> from AnyValue
 
+=== a spread copies the properties it doesn't give
+// `{ ...old, a: e }` is the object literal of old's class, a `@data`
+// class, with every constructor parameter given, those not written read
+// from `old`, held in a temporary that runs first unless it's a name
+// nothing can reassign (`base`, `this`); then the given values run in the
+// order written. A method (`big`) is worked out again by the
+// new object, and a nullable property is copied as it is, or given null.
+// `class: Style` may name old's class, and a method may spread `this`.
+@imu @data
+class Style(public color: String, public size: Int, public label: String? = null) {
+  public big(): Boolean { size > 20 }
+  public renamed(c: String): Style { { ...this, color: c } }
+  public toString(): String { "${color} ${size} ${label ?? "-"} ${big()}" }
+}
+let say(s: String): String { console.log(s); s }
+let make(): Style { console.log("old"); { color: "red", size: 30, label: "x" } }
+let base: Style = { color: "blue", size: 12 };
+let bigger = { ...base, size: 25 };
+console.log("${base} / ${bigger}");
+console.log("${{ ...make(), label: say("2"), color: say("1") }}");
+console.log("${{ class: Style, ...make() }}");
+let unlabeled: Style = { ...make(), label: null };
+console.log("${unlabeled} ${base.renamed("green")}");
+--- settled
+(Block
+  (Class
+    ^Style
+    (Param ^color String)
+    (Param ^size Int)
+    (Param ^label (Call ? String) null)
+    (Method ^big (Fn Boolean (Block (Call > size 20))))
+    (Method
+      ^renamed
+      (Fn
+        (Let ^c String)
+        Style
+        (Block (Call new Style c (Call . this#1 \size) (Call . this#1 \label)))))
+    (Method
+      ^toString
+      (Fn
+        String
+        (Block
+          (Call
+            cat
+            color
+            " "
+            size
+            " "
+            (Block
+              (Let ^subject#1 label)
+              (If (Call == subject#1 #null) "-" subject#1))
+            " "
+            (Call big))))))
+  (Let
+    ^say
+    (Fn (Let ^s String) String (Block (Call (Call . console \log) s) s)))
+  (Let
+    ^make
+    (Fn
+      Style
+      (Block (Call (Call . console \log) "old") (Call new Style "red" 30 "x"))))
+  (Let ^base Style (Call new Style "blue" 12))
+  (Let ^bigger (Call new Style (Call . base \color) 25 (Call . base \label)))
+  (Call (Call . console \log) (Call cat base " / " bigger))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Block
+        (Let ^spread#1 (Call make))
+        (Let ^arg#1 (Call . spread#1 \size))
+        (Let ^arg#2 (Call say "2"))
+        (Let ^arg#3 (Call say "1"))
+        (Call new Style arg#3 arg#1 arg#2))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Block
+        (Let ^spread#2 (Call make))
+        (Call
+          new
+          Style
+          (Call . spread#2 \color)
+          (Call . spread#2 \size)
+          (Call . spread#2 \label)))))
+  (Let
+    ^unlabeled
+    Style
+    (Block
+      (Let ^spread#3 (Call make))
+      (Call new Style (Call . spread#3 \color) (Call . spread#3 \size) null)))
+  (Call
+    (Call . console \log)
+    (Call cat unlabeled " " (Call (Call . base \renamed) "green")))
+  #void)
+log blue 12 - false / blue 25 - true
+log old
+log 2
+log 1
+log 1 30 2 true
+log old
+log red 30 x true
+log old
+log red 30 - true green 12 - false
+
+=== a spread reads each copy at its parameter's place
+// Copies are read where their parameters come, among the given values,
+// as the written-out literal reads them: a given value that sets a `var`
+// of `old` first (`bump`) is seen by the copies after it, whether `old`
+// is a name read directly (`w`) or a call held in a temporary (`get`).
+// A spread evaluates `old` once, where `...old` is written, and copies
+// from that value: a `var` (`x`) is held in a temporary, so a given value
+// that assigns it another object (`swap`) doesn't change what's copied.
+@data class W(public m: Int, public var n: Int) {}
+let w = new W(1, 2);
+let bump(): Int { w.n = w.n + 3; 0 }
+let get(): W { w }
+let v = { ...w, m: bump() };
+let u = { ...get(), m: bump() };
+console.log("${v.m} ${v.n} ${u.n}");
+var x = new W(7, 7);
+let swap(): Int { x = new W(9, 9); 0 }
+let y = { ...x, m: swap() };
+console.log("${y.m} ${y.n}");
+--- settled
+(Block
+  (Class ^W (Param ^m Int) (Param var ^n Int))
+  (Let ^w (Call new W 1 2))
+  (Let ^bump (Fn Int (Block (Assign (Call . w \n) (Call + (Call . w \n) 3)) 0)))
+  (Let ^get (Fn W (Block w)))
+  (Let ^v (Call new W (Call bump) (Call . w \n)))
+  (Let
+    ^u
+    (Block
+      (Let ^spread#1 (Call get))
+      (Call new W (Call bump) (Call . spread#1 \n))))
+  (Call
+    (Call . console \log)
+    (Call cat (Call . v \m) " " (Call . v \n) " " (Call . u \n)))
+  (Var ^x (Call new W 7 7))
+  (Let ^swap (Fn Int (Block (Assign x (Call new W 9 9)) 0)))
+  (Let
+    ^y
+    (Block (Let ^spread#2 x) (Call new W (Call swap) (Call . spread#2 \n))))
+  (Call (Call . console \log) (Call cat (Call . y \m) " " (Call . y \n)))
+  #void)
+log 0 5 8
+log 0 7
+
+=== a spread of a checked name keeps a temporary
+// A name narrowed by a check, `!= null` or `is`, is held in a temporary
+// of the narrowed type, so its copies read it as that type.
+@data class P(public n: Int, public m: Int) {}
+let f(maybe: P?, any: AnyValue): Int {
+  var total = 0;
+  if (maybe != null) { total += { ...maybe, m: 1 }.n; }
+  if (any is P) { total += { ...any, n: 2 }.m; }
+  total
+}
+console.log(f(new P(1, 2), new P(3, 4)).toString());
+--- settled
+(Block
+  (Class ^P (Param ^n Int) (Param ^m Int))
+  (Let
+    ^f
+    (Fn
+      (Let ^maybe (Call ? P))
+      (Let ^any AnyValue)
+      Int
+      (Block
+        (Var ^total 0)
+        (If
+          (Call != maybe null)
+          (Block
+            (Assign
+              total
+              (Call
+                +
+                total
+                (Call
+                  .
+                  (Block
+                    (Let ^spread#1 maybe)
+                    (Call new P (Call . spread#1 \n) 1))
+                  \n)))
+            #void)
+          (Block))
+        (If
+          (Call is any P)
+          (Block
+            (Assign
+              total
+              (Call
+                +
+                total
+                (Call
+                  .
+                  (Block
+                    (Let ^spread#2 any)
+                    (Call new P 2 (Call . spread#2 \m)))
+                  \m)))
+            #void)
+          (Block))
+        total)))
+  (Call
+    (Call . console \log)
+    (Call (Call . (Call f (Call new P 1 2) (Call new P 3 4)) \toString)))
+  #void)
+log 5
+
+=== a spread that gives every property still reads old
+// It's still read where `...old` is written, so an `old` that may not be
+// assigned yet is an error, as any read of it is.
+@data class P(public n: Int, public m: Int) {}
+let c(): Boolean { true }
+let x: P;
+if (c()) { x = new P(1, 2); }
+let y = { ...x, n: 3, m: 4 };
+--- settled
+(Block
+  (Class ^P (Param ^n Int) (Param ^m Int))
+  (Let ^c (Fn Boolean (Block true)))
+  (Let ^x P)
+  (If (Call c) (Block (Assign x (Call new P 1 2)) #void) (Block))
+  (Let ^y (Block (Let ^spread#1 x) (Call new P 3 4)))
+  #void)
+error `x`#3: x is not initialized along branches
+Failed: x is not initialized along branches
+
+=== spreads report what they can't copy
+// Only one spread, written first; of a `@data` class, not an interface,
+// a nullable value, or a class without `@data`. It builds old's class,
+// which `class:` may only name: the type wanted doesn't change it, so
+// `h` is a `Sq`, which isn't an `Other`.
+interface Shape { public get area(): Int; }
+class Square(public side: Int) extends Shape {
+  public get area(): Int { side * side }
+}
+@data class Sq(public side: Int) {}
+@data class Other(public side: Int) {}
+let shape: Shape = new Square(2);
+let maybe: Sq? = new Sq(3);
+let sq = new Sq(4);
+let a = { ...sq, ...sq };
+let b = { side: 1, ...sq };
+let c = { ...shape };
+let d = { ...maybe };
+let e = { class: Other, ...sq };
+let f = { ...new Square(1), side: 2 };
+let g = { ...sq, nope: 1 };
+let h: Other = { ...sq };
+--- settled
+(Block
+  (Interface ^Shape (Get ^area (Signature Int)))
+  (Class
+    ^Square
+    Shape
+    (Param ^side Int)
+    (Get ^area~2 (Fn Int (Block (Call * side side)))))
+  (Class ^Sq (Param ^side~2 Int))
+  (Class ^Other (Param ^side~3 Int))
+  (Let ^shape Shape (Call new Square 2))
+  (Let ^maybe (Call ? Sq) (Call new Sq 3))
+  (Let ^sq (Call new Sq 4))
+  (Let ^a (Error))
+  (Let ^b (Error))
+  (Let ^c (Error))
+  (Let ^d (Error))
+  (Let ^e (Error))
+  (Let ^f (Error))
+  (Let ^g (Error))
+  (Let ^h Other (Call new Sq (Call . sq \side)))
+  #void)
+error `{ ...sq, ...sq }`: Only one spread, written first, is supported in an object literal for now
+error `{ side: 1, ...sq }`: Only one spread, written first, is supported in an object literal for now
+error `{ ...shape }`: A spread needs a value of a class type, not Shape
+error `{ ...maybe }`: A spread needs a value of a class type, not Sq?
+error `{ class: Other, ...sq }`: A spread of Sq builds Sq, so class: may name only Sq, not Other
+error `{ ...new Square(1), side: 2 }`: Spreads need a @data class; Square isn't one
+error `nope`: Sq has no property `nope`; it has `side`
+error `{ ...sq }`: Cannot assign to Other from Sq
+Failed: Only one spread, written first, is supported in an object literal for now
+
+=== @data classes keep to their rules
+// `@data` promises a class is plain data: each constructor parameter a
+// public property, no other instance property (field, getter, or
+// setter), no constructor of its own, no default but null where a
+// property can hold null (below), no `var` if it's also `@imu`, and not
+// `@connected`. Methods, statics, supertypes, and `var`s are fine.
+// Each rule broken is an error, and a class that breaks one but the
+// default rule isn't `@data` to a spread.
+interface Named { public name(): String; }
+@data class Fine(public n: Int, public var m: Int, public note: String? = null) extends Named {
+  public name(): String { "fine ${n} ${m} ${note ?? "-"}" }
+  public static make(): Fine { { n: 1, m: 2 } }
+}
+@data interface Face {}
+@data class Input(@noProperty n: Int, public m: Int) {}
+@data class Field(public n: Int) { public twice: Int = n * 2; }
+@data class Static(public n: Int) { public static zero: Int = 0; }
+@data class Getter(public n: Int) { public get twice(): Int { n * 2 } }
+@data class Setter(public var n: Int) { public set twice(x: Int) { n = x / 2; } }
+@data class Made { public n: Int; public constructor(n: Int) { this.n = n; } }
+@data class Hidden(private n: Int, protected m: Int) {}
+@data class Defaulted(public var n: Int? = 1) {}
+@imu @data class Frozen(public var n: Int) {}
+@connected @data class Hosted(public n: Int) {}
+let fine = { ...Fine.make(), m: 5 };
+let field = { ...new Field(1) };
+--- settled
+(Block
+  (Interface ^Named (Method ^name (Signature String)))
+  (Class
+    ^Fine
+    Named
+    (Param ^n Int)
+    (Param var ^m Int)
+    (Param ^note (Call ? String) null)
+    (Method
+      ^name~2
+      (Fn
+        String
+        (Block
+          (Call
+            cat
+            "fine "
+            n
+            " "
+            m
+            " "
+            (Block
+              (Let ^subject#1 note)
+              (If (Call == subject#1 #null) "-" subject#1))))))
+    (Method static ^make (Fn Fine (Block (Call new Fine 1 2)))))
+  (Interface ^Face)
+  (Class ^Input (Param private ^n~2 Int) (Param ^m~2 Int))
+  (Class ^Field (Param ^n~3 Int) (Let ^twice Int (Call * n~3 2)))
+  (Class ^Static (Param ^n~4 Int) (Let static ^zero Int 0))
+  (Class
+    ^Getter
+    (Param ^n~5 Int)
+    (Get ^twice~2 (Fn Int (Block (Call * n~5 2)))))
+  (Class
+    ^Setter
+    (Param var ^n~6 Int)
+    (Set ^twice~3 (Fn (Let ^x Int) (Block (Assign n~6 (Call / x 2)) #void))))
+  (Class
+    ^Made
+    (Let ^n~7 Int)
+    (Constructor
+      ^constructor
+      (Fn (Let ^n~8 Int) (Block (Assign (Call . this#1 \n) n~8) #void))))
+  (Class ^Hidden (Param private ^n~9 Int) (Param ^m~3 Int))
+  (Class ^Defaulted (Param var ^n~10 (Call ? Int) 1))
+  (Class ^Frozen (Param var ^n~11 Int))
+  (Class ^Hosted (Param ^n~12 Int))
+  (Let
+    ^fine
+    (Block
+      (Let ^spread#1 (Call (Call . Fine \make)))
+      (Call new Fine (Call . spread#1 \n) 5 (Call . spread#1 \note))))
+  (Let ^field (Error))
+  #void)
+error `Face`: @data applies only to classes, not interface Face
+error `n`#4: @data class Input's constructor parameter n must be a property
+error `twice: Int`: @data class Field may declare only its constructor's properties, methods, and statics, not property twice
+error `twice`#2: @data class Getter may declare only its constructor's properties, methods, and statics, not getter twice
+error `twice`#3: @data class Setter may declare only its constructor's properties, methods, and statics, not setter twice
+error `n`#12: @data class Made may declare only its constructor's properties, methods, and statics, not property n
+error `constructor`#3: @data class Made may declare only its constructor's properties, methods, and statics, not a constructor
+error `n`#16: @data class Hidden's property n must be public
+error `m`#5: @data class Hidden's property m must be public
+error `n`#18: @data class Frozen's property n can't be a var, as the class is @imu
+error `Hosted`: @data class Hosted can't be @connected
+error `{ ...new Field(1) }`: Spreads need a @data class; Field isn't one
+error `n`#17: @data class Defaulted's property n can hold null, so it may default only to null: rebuilding a Defaulted from its properties would turn its null into the default
+Failed: Spreads need a @data class; Field isn't one
+
+=== a @data class's statics are the class's, not its objects'
+// Static properties, `let` or `var`, and static methods are fine on a
+// `@data` class: they belong to the class, so a spread, which copies an
+// object by its constructor's parameters, never touches them.
+@data class Counted(public n: Int, public tag: String) {
+  public static zero: Int = 0;
+  public static var label: String = "c";
+  public static one(): Counted { { n: 1, tag: Counted.label } }
+}
+let copied = { ...Counted.one(), n: Counted.zero };
+console.log("${copied.n} ${copied.tag} ${Counted.label}");
+--- settled
+(Block
+  (Class
+    ^Counted
+    (Param ^n Int)
+    (Param ^tag String)
+    (Let static ^zero Int 0)
+    (Var static ^label String "c")
+    (Method static
+      ^one
+      (Fn Counted (Block (Call new Counted 1 (Call . Counted \label))))))
+  (Let
+    ^copied
+    (Block
+      (Let ^spread#1 (Call (Call . Counted \one)))
+      (Call new Counted (Call . Counted \zero) (Call . spread#1 \tag))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call . copied \n)
+      " "
+      (Call . copied \tag)
+      " "
+      (Call . Counted \label)))
+  #void)
+log 0 c c
+
+=== a @data property that can hold null may default only to null
+// A `@data` object round-trips: made again from its own properties, it
+// has the same values. Passing null gives a parameter's default, so a
+// property that can hold null may default only to null: a nullable `var`
+// (`Reset`, which may be set to null) or a `var` of a type parameter
+// (`Twin`), or a property whose default may give null (`Maybe`, and
+// `Pair`, as `T` may be bound to a nullable type). Each is an error, at
+// the property.
+@data class Reset(public var n: Int? = 5) {}
+@data class Maybe(public n: Int? = Maybe.pick()) {
+  public static pick(): Int? { null }
+}
+@data class Pair<T>(public a: T, public b: T = a) {}
+@data class Twin<T>(public var a: T? = null, public var b: T? = a) {}
+--- settled
+(Block
+  (Class ^Reset (Param var ^n (Call ? Int) 5))
+  (Class
+    ^Maybe
+    (Param ^n~2 (Call ? Int) (Call (Call . Maybe \pick)))
+    (Method static ^pick (Fn (Call ? Int) (Block null))))
+  (Class ^Pair (TypeParam ^T) (Param ^a T) (Param ^b T a))
+  (Class
+    ^Twin
+    (TypeParam ^T~2)
+    (Param var ^a~2 (Call ? T~2) null)
+    (Param var ^b~2 (Call ? T~2) a~2)))
+error `n`#1: @data class Reset's property n can hold null, so it may default only to null: rebuilding a Reset from its properties would turn its null into the default
+error `n`#2: @data class Maybe's property n can hold null, so it may default only to null: rebuilding a Maybe from its properties would turn its null into the default
+error `b`#1: @data class Pair's property b can hold null, so it may default only to null: rebuilding a Pair from its properties would turn its null into the default
+error `b`#2: @data class Twin's property b can hold null, so it may default only to null: rebuilding a Twin from its properties would turn its null into the default
+
+=== @data defaults that can't give null are fine
+// A property that can't hold null may default to anything: one that
+// isn't nullable (a `var` too), or one that's nullable but not a `var`,
+// with a default that can't give null. A spread copies each as it is,
+// not made again, as writing every property out from `old` does.
+@data class Dial(
+  public var level: Int = 5,
+  public var count: Int = 0,
+  public note: String? = "n",
+  public twice: Int = level * 2,
+  public var tag: String? = null,
+) {}
+let dial = new Dial(1, null);
+dial.level = 4;
+dial.count = 2;
+let turned = { ...dial };
+let named = { ...turned, level: 3, note: "m" };
+console.log("${turned.level} ${turned.count} ${turned.note ?? "-"} ${turned.twice}");
+console.log("${named.level} ${named.note ?? "-"} ${named.twice} ${named.tag ?? "-"}");
+--- settled
+(Block
+  (Class
+    ^Dial
+    (Param var ^level Int 5)
+    (Param var ^count Int 0)
+    (Param ^note (Call ? String) "n")
+    (Param ^twice Int (Call * level 2))
+    (Param var ^tag (Call ? String) null))
+  (Let ^dial (Call new Dial 1 null))
+  (Assign (Call . dial \level) 4)
+  (Assign (Call . dial \count) 2)
+  (Let
+    ^turned
+    (Call
+      new
+      Dial
+      (Call . dial \level)
+      (Call . dial \count)
+      (Call . dial \note)
+      (Call . dial \twice)
+      (Call . dial \tag)))
+  (Let
+    ^named
+    (Call
+      new
+      Dial
+      3
+      (Call . turned \count)
+      "m"
+      (Call . turned \twice)
+      (Call . turned \tag)))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call . turned \level)
+      " "
+      (Call . turned \count)
+      " "
+      (Block
+        (Let ^subject#1 (Call . turned \note))
+        (If (Call == subject#1 #null) "-" subject#1))
+      " "
+      (Call . turned \twice)))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call . named \level)
+      " "
+      (Block
+        (Let ^subject#2 (Call . named \note))
+        (If (Call == subject#2 #null) "-" subject#2))
+      " "
+      (Call . named \twice)
+      " "
+      (Block
+        (Let ^subject#3 (Call . named \tag))
+        (If (Call == subject#3 #null) "-" subject#3))))
+  #void)
+log 4 2 n 2
+log 3 m 2 -
+
+=== @data properties are public by default
+// A `@data` class's constructor parameters without a visibility are
+// public properties, as interface members need none; an explicit
+// `public` is fine too. They read and spread from outside the class.
+@data class Point(x: Int, y: Int) {
+  public sum(): Int { x + y }
+}
+@imu @data class Tag(public name: String, count: Int, note: String? = null) {}
+let p = new Point(1, 2);
+let q = { ...p, y: 5 };
+let t: Tag = { name: "a", count: 3 };
+let u = { ...t, note: "n" };
+console.log("${p.x} ${q.y} ${q.sum()} ${t.name} ${u.count} ${u.note ?? "-"}");
+--- settled
+(Block
+  (Class
+    ^Point
+    (Param ^x Int)
+    (Param ^y Int)
+    (Method ^sum (Fn Int (Block (Call + x y)))))
+  (Class
+    ^Tag
+    (Param ^name String)
+    (Param ^count Int)
+    (Param ^note (Call ? String) null))
+  (Let ^p (Call new Point 1 2))
+  (Let ^q (Call new Point (Call . p \x) 5))
+  (Let ^t Tag (Call new Tag "a" 3))
+  (Let ^u (Call new Tag (Call . t \name) (Call . t \count) "n"))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call . p \x)
+      " "
+      (Call . q \y)
+      " "
+      (Call (Call . q \sum))
+      " "
+      (Call . t \name)
+      " "
+      (Call . u \count)
+      " "
+      (Block
+        (Let ^subject#1 (Call . u \note))
+        (If (Call == subject#1 #null) "-" subject#1))))
+  #void)
+log 1 5 6 a 3 n
+
+=== @data methods and hidden properties still need their visibility
+// Only a `@data` class's constructor parameters default to public: its
+// methods need a visibility, as every class's do, and a `private` or
+// `protected` property is still an error.
+@data class Loose(n: Int, private m: Int) {
+  twice(): Int { n * 2 }
+}
+--- settled
+(Block
+  (Class
+    ^Loose
+    (Param ^n Int)
+    (Param private ^m Int)
+    (Method ^twice (Fn Int (Block (Call * n 2))))))
+error `twice(): Int { n * 2 }`: Members of class Loose require explicit visibility: [.twice(...)]
+error `m`: @data class Loose's property m must be public
+
+=== a spread of a value whose type is unknown reports only why
+// An undeclared name is reported once, without a second error for the
+// spread. A value that may fail spreads what it gives in the end.
+@data class P(public x: Int) {}
+let f(): P throws Bubble { bubble() }
+let p = new P(1);
+let a = { ...nope, x: 1 };
+let b = { ...(f() orelse p) };
+console.log(b.x.toString());
+--- settled
+(Block
+  (Class ^P (Param ^x Int))
+  (Let ^f (Fn (Call throws P Bubble) (Block (Fail))))
+  (Let ^p (Call new P 1))
+  (Let ^a (Error))
+  (Let
+    ^b
+    (Block
+      (Let ^spread#1 (Orelse (Call f) p))
+      (Call new P (Call . spread#1 \x))))
+  (Call (Call . console \log) (Call (Call . (Call . b \x) \toString)))
+  #void)
+error `nope`: nope has not been declared
+Failed: nope has not been declared
+
+=== @data applies only to classes
+// `@data` on a function or a `let` is an error, as on an interface.
+@data let f(): Int { 1 }
+@data let v = 1;
+@data var w = 2;
+--- settled
+(Block (Let ^f (Fn Int (Block 1))) (Let ^v 1) (Var ^w 2) #void)
+error `data`#2: @data applies only to classes
+error `data`#3: @data applies only to classes
+error `data`#4: @data applies only to classes
+
+=== spreads with other decorators and shapes
+// `@json`, `@auto("==")`, and `@imu` in either order work beside
+// `@data`. A generic `@data` class spreads with its type arguments from
+// `old`, in a generic function too. A class with no properties spreads
+// to a new object; a nullable property needs no default; a pun may
+// follow a spread; a key given twice is an error, as without a spread.
+@auto("==") @data class Eq(public n: Int) {}
+@data @imu class Late(public n: Int) {}
+@data class Two<T>(public a: T, public b: T) {}
+let swap<T>(x: Two<T>): Two<T> { { ...x, a: x.b, b: x.a } }
+@data class E {}
+@data class N(public s: String?, public n: Int) {}
+let e = new E();
+let copy = { ...e };
+let t: Two<Int> = { a: 1, b: 2 };
+let u = { ...t, b: 5 };
+let w = swap(u);
+let n = { ...new N(null, 1), n: 2 };
+let s = "set";
+let m = { ...n, s };
+let late = { ...new Late(1), n: 2 };
+console.log("${{ ...new Eq(1) } == new Eq(1)} ${u.a}${u.b} ${w.a}${w.b} ${n.s ?? "-"} ${m.s ?? "-"} ${late.n} ${copy is E}");
+let d = { ...n, n: 3, n: 4 };
+--- settled
+(Block
+  (Class
+    ^Eq
+    (Param ^n Int)
+    (Method
+      ^eq
+      (Fn
+        (Let ^other Eq)
+        Boolean
+        (Block (Call == (Call . this#1 \n) (Call . other \n))))))
+  (Class ^Late (Param ^n~2 Int))
+  (Class ^Two (TypeParam ^T) (Param ^a T) (Param ^b T))
+  (Let
+    ^swap
+    (Fn
+      (TypeParam ^T~2)
+      (Let ^x (Call <> Two T~2))
+      (Call <> Two T~2)
+      (Block
+        (Block (Let ^spread#1 x) (Call new Two (Call . x \b) (Call . x \a))))))
+  (Class ^E)
+  (Class ^N (Param ^s (Call ? String)) (Param ^n~3 Int))
+  (Let ^e (Call new E))
+  (Let ^copy (Block (Let ^spread#2 e) (Call new E)))
+  (Let ^t (Call <> Two Int) (Call new Two 1 2))
+  (Let ^u (Call new Two (Call . t \a) 5))
+  (Let ^w (Call swap u))
+  (Let
+    ^n~4
+    (Block
+      (Let ^spread#3 (Call new N null 1))
+      (Call new N (Call . spread#3 \s) 2)))
+  (Let ^s~2 "set")
+  (Let ^m (Call new N s~2 (Call . n~4 \n)))
+  (Let ^late (Block (Let ^spread#4 (Call new Late 1)) (Call new Late 2)))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call
+        ==
+        (Block
+          (Let ^spread#5 (Call new Eq 1))
+          (Call new Eq (Call . spread#5 \n)))
+        (Call new Eq 1))
+      " "
+      (Call . u \a)
+      (Call . u \b)
+      " "
+      (Call . w \a)
+      (Call . w \b)
+      " "
+      (Block
+        (Let ^subject#1 (Call . n~4 \s))
+        (If (Call == subject#1 #null) "-" subject#1))
+      " "
+      (Block
+        (Let ^subject#2 (Call . m \s))
+        (If (Call == subject#2 #null) "-" subject#2))
+      " "
+      (Call . late \n)
+      " "
+      (Call is copy E)))
+  (Let ^d (Error))
+  #void)
+error `{ ...n, n: 3, n: 4 }`: No signature matches
+hint `copy is E`: Unnecessary type check to E from expression with type E which is a subtype
+log true 15 51 - set 2 true
+Failed: No signature matches
+
+=== a spread that doesn't fit the type wanted reports as its literal does
+// Spread or written out, `T` is bound from the type wanted, and the
+// arguments are what don't fit. (Where `T` would be bound two ways, as in
+// `{ ...words, second: 1 }`, generic calls in general miss the error.)
+@data class Two<T>(public first: T, public second: T) {}
+let words: Two<String> = { first: "a", second: "b" };
+let a: Two<Int> = { ...words, second: "c" };
+let b: Two<Int> = { first: words.first, second: "c" };
+--- settled
+(Block
+  (Class ^Two (TypeParam ^T) (Param ^first T) (Param ^second T))
+  (Let ^words (Call <> Two String) (Call new Two "a" "b"))
+  (Let ^a (Call <> Two Int) (Call new Two (Call . words \first) "c"))
+  (Let ^b (Call <> Two Int) (Call new Two (Call . words \first) "c"))
+  #void)
+error `{ ...words, second: "c"`: Actual arguments do not match signature: <T extends AnyValue>(T, T) -> Two<T> expected [Int32, Int32], but got [String, String]
+error `words.first, second: "c"`: Actual arguments do not match signature: <T extends AnyValue>(T, T) -> Two<T> expected [Int32, Int32], but got [String, String]
+
+=== a spread names its class only as old's
+// `class: G<Int>` isn't old's class's name, which is all `class:` may
+// be in a spread. (Nor does `{ class: G<Int>, t: 1 }` work for now.)
+@data class G<T>(public t: T) {}
+let g = new G(1);
+let h = { class: G<Int>, ...g };
+--- settled
+(Block
+  (Class ^G (TypeParam ^T) (Param ^t T))
+  (Let ^g (Call new G 1))
+  (Let ^h (Error))
+  #void)
+error `{ class: G<Int>, ...g }`: A spread of G builds G, so class: may name only G, not G<Int>
+Failed: A spread of G builds G, so class: may name only G, not G<Int>
+
 === a function literal needs a type wanted
 // A function literal takes its type from the type wanted, so one that
 // initializes a `var` without a declared type is an error (g); Kotlin

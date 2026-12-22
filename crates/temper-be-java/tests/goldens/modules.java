@@ -7,6 +7,9 @@ import modules.helpers.HelpersGlobal;
 import modules.helpers.Rule;
 import modules.helpers.deep.DeepGlobal;
 import modules.machine.MachineGlobal;
+import modules.state.Both;
+import modules.state.Spot;
+import modules.state.Tag;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Nullable;
@@ -45,5 +48,18 @@ public final class ModulesGlobal {
         Ratio left2 = half;
         @Nullable Ratio right = CoreGlobal.ratioOf(1, 0);
         console.log(t2 + !(right == null ? false : left2.eq(right)));
+        Spot spread = new Spot(1, 2);
+        Spot moved = new Spot(spread.x, 5);
+        Tag spread2 = new Tag("t");
+        Tag tag = new Tag(spread2.name, 3);
+        Both<@Nullable String> spread3 = new Both<@Nullable String>(null, "b");
+        Both<@Nullable String> both = new Both<@Nullable String>(spread3.first, "c");
+        @Nullable String subject = tag.name;
+        String t3 = (subject == null ? "-" : subject) + " ";
+        @Nullable String subject2 = both.first;
+        String t4 = t3 + (subject2 == null ? "-" : subject2) + " ";
+        @Nullable String subject3 = both.second;
+        String names = t4 + (subject3 == null ? "-" : subject3);
+        console.log("spot " + moved.x + " " + moved.y + " " + names + " " + tag.with_(1));
     }
 }

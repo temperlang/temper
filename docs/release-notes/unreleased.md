@@ -10,6 +10,7 @@
 - [🚨Breaking change: type parameter variance removed](#breaking-change-type-parameter-variance-removed)
 - [🚨Breaking change: Multiline string syntax (yes, again)](#breaking-change-multiline-string-syntax-yes-again)
 - [🆕 Bitwise operators](#-bitwise-operators)
+- [🆕 Object spread and `@data`](#-object-spread-and-data)
 - [🚨Breaking change: Details of rules for `<` ambiguity have changed](#breaking-change-details-of-rules-for--ambiguity-have-changed)
 - [🚨Breaking change: Python parameters keep builtins' names](#breaking-change-python-parameters-keep-builtins-names)
 - [🚨Breaking change: backend settings are typed config values](#breaking-change-backend-settings-are-typed-config-values)
@@ -33,6 +34,7 @@
 - [🚨Breaking change: stricter checks of generic types and arguments](#breaking-change-stricter-checks-of-generic-types-and-arguments)
 - [Classes' `==`](#classes-)
 - [Lua: `Int64` on LuaJIT and Lua 5.1](#lua-int64-on-luajit-and-lua-51)
+- [Lua: faster sorting](#lua-faster-sorting)
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
 - [C#: a bounded type parameter's `T?` is `T?`](#c-a-bounded-type-parameters-t-is-t)
 - [Java: nullness that null checkers read](#java-nullness-that-null-checkers-read)
@@ -511,6 +513,43 @@ Negative integers have defined semantics for shifting, as per their
 left into the most significant bit produces a negative integer again
 per 2's complement.
 
+## 🆕 Object spread and `@data`
+
+An object literal may start with a spread, to copy an object with a few
+properties changed:
+
+```temper
+@data class Point(x: Int, y: Int, label: String) {}
+let p = new Point(1, 2, "a");
+let q = { ...p, x: 3 };
+console.log("${q.x} ${q.y} ${q.label}"); //!outputs "3 2 a"
+// ✅
+```
+
+It's the object literal that gives every constructor parameter, those
+not written read from the old object, so the constructor runs, and the
+copy is shallow: a `ListBuilder` property is shared, not copied. For now,
+there's one spread, written first, of a `@data` class's value, building
+that same class.
+
+`@data` is new too: a checked promise that a class is plain data. Each
+constructor parameter is a public property, and the class has no other
+instance properties and no constructor of its own (and no `var`
+properties if it's `@imu`); methods and statics are fine. A `@data`
+object round-trips, built again from its own properties with the same
+values, so a property that can hold null (a nullable `var`, or one
+whose default may give null) may default only to `null`. Its
+properties are public by default, as interface members are, so they
+need no `public`; its methods still need a visibility. Some
+backends may copy a `@data` object natively for a spread, as an
+optimization. Java and JavaScript host code can copy one too, with
+`C.Builder.from(old)` and `old.with(changes)`; these forms are
+provisional ([backends](../backends/README.md)).
+
+Any property's value in an object literal may now use `orelse`, as in
+`{ ...p, x: f() orelse -1 }`; before, only the first property's could,
+and a later one needed parentheses.
+
 ## 🚨Breaking change: Details of rules for `<` ambiguity have changed
 
 The previous parsing rules for determining when a `<` token is an
@@ -822,6 +861,17 @@ there, as on Lua 5.3 and later, instead of giving NaN or an infinity;
 works, and base 36 writes `x`. Each `Int64` constant is made once, as
 its module loads, so a loop's `Int64` literals don't call the runtime
 each time round.
+
+## Lua: faster sorting
+
+`ListBuilder.sort` and `sorted` use a merge sort of the runtime's own,
+in place of the generated powersort: still stable, 2 to 12 times as
+fast on Lua 5.4, and on LuaJIT 1 to 2 times as fast on shuffled input
+and up to 5 times on sorted or reversed input. Input already in a few
+long runs sorts about as fast as before on LuaJIT, at times a little
+slower. A comparison that fails now leaves the list as it was, instead
+of partly sorted. The runtime no longer has a `temper-core/powersort`
+module.
 
 ## C++: `Float64.toString` as on the JVM
 

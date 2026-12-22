@@ -241,6 +241,70 @@ module classes {
 
   let st: Stock;
 
+  data class Theme {
+    let fg: String;
+    let bg: String;
+    let size~2: Int32;
+    let bold: Boolean;
+    let note: String?;
+    constructor constructor~11(fg~2: String, bg~2: String, size~3: Int32, bold~2: Boolean, note~2?: String?): Theme {
+      let note~3: String? = (coalesce(note~2, (null): String?)): String?;
+      this.fg = fg~2;
+      this.bg = bg~2;
+      this.size~2 = size~3;
+      this.bold = bold~2;
+      this.note = note~3;
+    }
+    method weight(): String {
+      if (this.bold) {
+        return "bold";
+      } else {
+        return "plain";
+      }
+    }
+    method toString~4(): String {
+      return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(this.fg, "/"), this.bg), " "), this.size~2.toString(omitted)), " "), this.weight()), (value { let subject: String? = this.note; (if (isNull(subject)) "" else (nonNull(subject)): String): String }): String);
+    }
+  }
+
+  let plain: Theme;
+
+  let loud: Theme;
+
+  let dark: Theme;
+
+  fn picked(t: Theme, why: String): Theme {
+    ~console.log(why);
+    return t;
+  }
+
+  fn noted(s~2: String): String {
+    ~console.log(s~2);
+    return s~2;
+  }
+
+  let mixed: Theme;
+
+  let ordered: Theme;
+
+  data class Tally {
+    var count~5: Int32;
+    let name: String;
+    constructor constructor~12(count~6: Int32, name~2: String): Tally {
+      this.count~5 = count~6;
+      this.name = name~2;
+    }
+  }
+
+  let first: Tally;
+
+  fn renamed(t~2: Tally, name~3: String): String {
+    t~2.count~5 = %Int32.add(t~2.count~5, 10);
+    return name~3;
+  }
+
+  let second: Tally;
+
   fun interface LooseEq {
     abstract method apply~2(a: Loose?, b: Loose?): Boolean;
   }
@@ -265,8 +329,8 @@ module classes {
         }
       }
     }
-    return out.join("", (fn ~fn(s~2: String): String {
-      return s~2;
+    return out.join("", (fn ~fn(s~3: String): String {
+      return s~3;
     }): Mapper<String, String>);
   }
 
@@ -288,8 +352,8 @@ module classes {
     }
   }
 
-  fn same~2(t: Type): Type {
-    return t;
+  fn same~2(t~3: Type): Type {
+    return t~3;
   }
 
   let favorite: Type;
@@ -298,11 +362,11 @@ module classes {
 
   class Sql {
     private let parts: ListBuilder<String>;
-    constructor constructor~11(): Sql {
+    constructor constructor~13(): Sql {
       this.parts = new constructor<String>();
     }
-    method appendSafe(s~3: String): Void {
-      this.parts.add(s~3, omitted);
+    method appendSafe(s~4: String): Void {
+      this.parts.add(s~4, omitted);
     }
     method appendString(x~4: String?): Void {
       this.parts.add((if (isNull(x~4)) "NULL" else %String.cat(%String.cat("'", (nonNull(x~4)): String), "'")): String, omitted);
@@ -334,7 +398,7 @@ module classes {
 
   export class Stepper extends Limited {
     let limit: Int32;
-    constructor constructor~12(limit~2: Int32): Stepper {
+    constructor constructor~14(limit~2: Int32): Stepper {
       this.limit = limit~2;
     }
     method next~2(n~6: Int32): Int32 {
@@ -354,14 +418,14 @@ module classes {
   }
 
   class IntFailing extends Failing<Int32> {
-    constructor constructor~13(): IntFailing {}
+    constructor constructor~15(): IntFailing {}
     method fail~2(): Never<Int32> {
       (panic()): Void;
     }
   }
 
   class AnyFailing<T~7> extends Failing<T~7> {
-    constructor constructor~14(): AnyFailing<T~7> {}
+    constructor constructor~16(): AnyFailing<T~7> {}
     method fail~3(): Never<T~7> {
       (panic()): Void;
     }
@@ -403,7 +467,7 @@ module classes {
     ~console.log(new constructor~8(new constructor~6(3), "a").eq~4(new constructor~8(new constructor~6(%Int32.neg(3)), "a")).toString~2());
     init loose~3 = new constructor~6(2);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(loose~3.mirrors(new constructor~6(%Int32.neg(2))).toString~2(), " "), ((value { let ~left: Loose? = maybeLoose(%Int32.neg(2)); (if (isNull(~left)) false else ((nonNull(~left)): Loose).eq~2(loose~3)): Boolean }): Boolean).toString~2()), " "), ((value { let ~left~2: Loose = loose~3; let ~right: Loose? = maybeLoose(0); (if (isNull(~right)) false else ~left~2.eq~2((nonNull(~right)): Loose)): Boolean }): Boolean).toString~2()), " "), %Boolean.not((value { let ~left~3: Loose? = maybeLoose(0); (if (isNull(~left~3)) false else ((nonNull(~left~3)): Loose).eq~2(loose~3)): Boolean }): Boolean).toString~2()));
-    init matched = (value { let subject: Loose? = maybeLoose(%Int32.neg(2)); (if ((if (isNull(subject)) false else ((nonNull(subject)): Loose).eq~2(loose~3)): Boolean) "loose" else "other"): String }): String;
+    init matched = (value { let subject~2: Loose? = maybeLoose(%Int32.neg(2)); (if ((if (isNull(subject~2)) false else ((nonNull(subject~2)): Loose).eq~2(loose~3)): Boolean) "loose" else "other"): String }): String;
     ~console.log(matched);
     init b1 = new constructor~7<String>("x", 1);
     init b3 = new constructor~7<String>("z", 2);
@@ -418,6 +482,17 @@ module classes {
     init st = new constructor~10((list(4, 5)): List<Int32>, omitted);
     st.items~2((list(1, 2, 3)): List<Int32>);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(st.count~2.toString(omitted), " "), st.size.toString(omitted)), " "), st.sizeNow().toString(omitted)), " "), st.items().length().toString(omitted)));
+    init plain = new constructor~11("black", "white", 12, false, omitted);
+    init loud = new constructor~11(copy(plain.fg), copy(plain.bg), 20, true, (asNullable("!")): String?);
+    init dark = new constructor~11(plain.bg, plain.fg, copy(loud.size~2), copy(loud.bold), copy(loud.note));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(plain.toString~4(), " | "), loud.toString~4()), " | "), dark.toString~4()));
+    init mixed = (value { let spread: Theme = picked(dark, "old"); let arg: String = spread.bg; let arg~2: String = noted("red"); let arg~3: Boolean = spread.bold; let arg~4: String? = spread.note; new constructor~11(arg~2, arg, 9, arg~3, arg~4) }): Theme;
+    ~console.log(mixed.toString~4());
+    init ordered = (value { let spread~2: Theme = picked(plain, "first"); new constructor~11(noted("second"), noted("third"), copy(spread~2.size~2), copy(spread~2.bold), copy(spread~2.note)) }): Theme;
+    ~console.log(ordered.toString~4());
+    init first = new constructor~12(1, "a");
+    init second = new constructor~12(copy(first.count~5), renamed(first, "b"));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(first.count~5.toString(omitted), " "), second.count~5.toString(omitted)), " "), second.name));
     ~console.log(compared((fn ~fn~3(a~3: Loose?, b~3: Loose?): Boolean {
       return (if (isNull(a~3)) isNull(b~3) else (if (isNull(b~3)) false else ((nonNull(a~3)): Loose).eq~2((nonNull(b~3)): Loose)): Boolean): Boolean;
     }): LooseEq));
@@ -447,7 +522,7 @@ module classes {
       }
     }
     ~console.log(%String.cat(named.toString(omitted), " types"));
-    init sql = new constructor~11();
+    init sql = new constructor~13();
     sql.appendString((asNullable("it")): String?);
     sql.appendString((null): String?);
     sql.appendInt(3);
@@ -455,9 +530,9 @@ module classes {
     sql.appendRect(new constructor~2(1, 2));
     ~console.log(sql.accumulated());
     init seven = 7;
-    ~console.log((value { let accumulator: Sql = new constructor~11(); { accumulator.appendSafe("SELECT "); accumulator.appendInt(seven); accumulator.appendSafe(", "); accumulator.appendString((asNullable("x")): String?); accumulator.appendSafe(" FROM "); accumulator.appendRect(new constructor~2(2, 2)); } accumulator.accumulated() }): String);
-    init stepper = (upcast(new constructor~12(3))): Limited;
+    ~console.log((value { let accumulator: Sql = new constructor~13(); { accumulator.appendSafe("SELECT "); accumulator.appendInt(seven); accumulator.appendSafe(", "); accumulator.appendString((asNullable("x")): String?); accumulator.appendSafe(" FROM "); accumulator.appendRect(new constructor~2(2, 2)); } accumulator.accumulated() }): String);
+    init stepper = (upcast(new constructor~14(3))): Limited;
     ~console.log(%String.cat("next ", stepper.next(1).toString(omitted)));
-    ~console.log(%String.cat(%String.cat(orFail<Int32>(true, 4, (upcast(new constructor~13())): Failing<Int32>).toString(omitted), " "), orFail<String>(true, "s", (upcast(new constructor~14<String>())): Failing<String>)));
+    ~console.log(%String.cat(%String.cat(orFail<Int32>(true, 4, (upcast(new constructor~15())): Failing<Int32>).toString(omitted), " "), orFail<String>(true, "s", (upcast(new constructor~16<String>())): Failing<String>)));
   }
 }
