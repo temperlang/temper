@@ -237,3 +237,12 @@ print(
     shown([either_or(None, None), was_held]),
     cell.held,
 )
+
+# A host's list may hold `None` where Temper says `Int`, so checks of its
+# items stay.
+from typing import cast  # noqa: E402
+
+from nullable_generics import any_null, first_is_null  # noqa: E402
+
+holey = cast(list[int], [None, 2])
+print("checks", str(first_is_null(holey)).lower(), str(any_null(holey)).lower())

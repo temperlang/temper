@@ -194,6 +194,15 @@ void nullables() {
         cell->get_held() == nullptr ? "null" : cell->get_held().value.c_str()
     );
 
+    // A `List<Int>` is `int32_t`s, which can't be null, so no host
+    // passes one.
+    auto two = std::make_shared<std::vector<int32_t>>(std::vector<int32_t>{2});
+    std::printf(
+        "checks %s %s\n",
+        ng::firstIsNull(two) ? "true" : "false",
+        ng::anyNull(two) ? "true" : "false"
+    );
+
     // An empty `std::function` is no function, where a nullable one goes.
     ng::IntMaybe empty;
     core::NullableParam<ng::IntMaybe> none = empty;

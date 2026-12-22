@@ -341,6 +341,11 @@ impl<'a> Translator<'a> {
         self.p.nodes.ty(id)
     }
 
+    /// Whether a node's type is nullable.
+    pub(crate) fn p_nullable(&self, id: NodeId) -> bool {
+        self.p.types.is_nullable(self.p.nodes.ty(id))
+    }
+
     pub(crate) fn node(&self, id: NodeId) -> Node {
         self.p.nodes.get(id)
     }
@@ -2178,6 +2183,13 @@ impl<'a> Translator<'a> {
                 let [receiver] = args else {
                     return not_yet(format!("{qname} with arguments"));
                 };
+                // A literal as one of the type, `255i64`, as clippy's
+                // `unnecessary_cast` wants.
+                if let (Node::Int32Lit { value: value @ 0.. }, "i64" | "f64") =
+                    (self.p.nodes.get(*receiver), ty)
+                {
+                    return Ok(Expr::Lit(format!("{value}{ty}")));
+                }
                 Ok(self.expr(*receiver, Want::Owned)?.cast(ty))
             }
             Connection::Erased => not_yet(format!("{qname}'s result as a value")),
@@ -2225,8 +2237,9 @@ impl<'a> Translator<'a> {
     /// A connected call's arguments after its first, in order, as
     /// `decl`'s last parameters take them (a method's signature leaves
     /// out its receiver; a static's has its first argument's too): one
-    /// left out as `None`, an optional one as `Some(…)`, a function as
-    /// `&dyn Fn`.
+    /// left out as `None`, an optional one as `Some(…)`, or as it is
+    /// where it's nullable, whose `None` takes the default, a function
+    /// as `&dyn Fn`.
     fn connected_args(&mut self, decl: DeclId, rest: &[NodeId], out: &mut Vec<Expr>) -> R<()> {
         let (optional, params, skip) = match self.p.signature(decl) {
             Some(s) => (
@@ -2249,6 +2262,7 @@ impl<'a> Translator<'a> {
             out.push(match self.p.nodes.get(a) {
                 Node::Omitted {} if listed => Expr::path("None::<temper_core::Listed<_>>"),
                 Node::Omitted {} => Expr::path("None"),
+                _ if opt && self.p_nullable(a) => self.expr(a, Want::Owned)?,
                 _ if opt => Expr::path("Some").call(vec![self.expr(a, Want::Owned)?]),
                 // Connected members take functions as `&dyn Fn`.
                 _ if self.takes_fn(decl, i) => self.fn_arg(a)?,

@@ -448,6 +448,10 @@ g h 1 i 2
 A computed null takes the default of a host's member too, as
 `toString`'s radix, `add`'s index, and `splice`'s index, count, and
 new values, alone or together, and arguments still run once, in order.
+Each backend passes it through where its host takes null for the
+default, else chooses between calls, so each member with a default is
+here: `addAll`'s index, `Int64`'s `toString` radix, `toInt32`'s and
+`toInt64`'s radix, and `indexOf`'s start.
 
     let maybeInt(n: Int): Int? { if (n > 0) { n } else { null } }
     let logged(i: Int?, what: String): Int? { console.log(what); i }
@@ -472,9 +476,30 @@ new values, alone or together, and arguments still run once, in order.
       "${joined}/${removed.length}"
     }
 
+    let maybeStart(s: String, n: Int): StringIndex? {
+      if (n > 0) { s.next(String.begin) } else { null }
+    }
+    let others(n: Int): String {
+      let b = new ListBuilder<Int>();
+      b.add(1);
+      b.addAll([5, 6], maybeInt(n));
+      let big: Int64 = 255.toInt64();
+      let r64 = big.toString(maybeInt(n * 16));
+      let p32 = "11".toInt32(maybeInt(n * 2)) orelse -1;
+      let p64: Int64 = "11".toInt64(maybeInt(n * 2)) orelse big;
+      let s = "abab";
+      let found = s.indexOf("a", maybeStart(s, n));
+      let at = when (found) {
+        is StringIndex -> s.countBetween(String.begin, found);
+        else -> -1;
+      };
+      "${b.toList().join(",") { (i: Int): String => i.toString() }} ${r64} ${p32} ${p64} ${at}"
+    }
+
     console.log("${radixed(0)} ${radixed(2)} ${(logged(5, "receiver") ?? 0).toString(logged(null, "radix"))}");
     console.log("${added(0)} ${added(1)}");
     console.log("${spliced(1, -1, 1)} ${spliced(-1, 1, 1)} ${spliced(1, 1, -1)} ${spliced(2, 0, 1)}");
+    console.log("${others(0)} ${others(1)}");
 
 ```log
 receiver
@@ -486,6 +511,7 @@ value
 at
 1,2,9,7 1,8,9,2,7
 1,8/2 8,2,3/1 1,3/1 1,2,8/1
+1,5,6 255 11 11 0 1,5,6 ff 3 3 2
 ```
 
 ## Nested

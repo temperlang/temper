@@ -138,7 +138,7 @@ function temper.str_cmp(a, b) end
 function temper.bool_cmp(a, b) end
 
 ---@param n integer
----@param radix integer
+---@param radix? integer|temper.Null
 ---@return string
 function temper.int32_tostring(n, radix) end
 
@@ -265,7 +265,7 @@ function temper.int64_tofloat64unsafe(n) end
 function temper.int64_toint32unsafe(n) end
 
 ---@param n integer
----@param radix? integer
+---@param radix? integer|temper.Null
 ---@return string
 function temper.int64_tostring(n, radix) end
 
@@ -274,12 +274,12 @@ function temper.int64_tostring(n, radix) end
 function temper.string_tofloat64(s) end
 
 ---@param s string
----@param radix? integer
+---@param radix? integer|temper.Null
 ---@return integer
 function temper.string_toint32(s, radix) end
 
 ---@param s string
----@param radix? integer
+---@param radix? integer|temper.Null
 ---@return integer
 function temper.string_toint64(s, radix) end
 
@@ -533,14 +533,14 @@ function temper.listbuilder_constructor() end
 ---@generic T
 ---@param builder T[]
 ---@param obj T
----@param at integer?
+---@param at? integer|temper.Null
 function temper.listbuilder_add(builder, obj, at) end
 
 ---Adds items, at the end or at a place.
 ---@generic T
 ---@param builder T[]
 ---@param from T[]
----@param at integer?
+---@param at? integer|temper.Null
 function temper.listbuilder_addall(builder, from, at) end
 
 ---Removes every item.
@@ -558,9 +558,9 @@ function temper.listbuilder_removelast(builder) end
 ---in their place, giving those removed.
 ---@generic T
 ---@param builder T[]
----@param at integer?
----@param remove integer?
----@param new T[]?
+---@param at? integer|temper.Null
+---@param remove? integer|temper.Null
+---@param new? T[]|temper.Null
 ---@return T[]
 function temper.listbuilder_splice(builder, at, remove, new) end
 
@@ -743,7 +743,7 @@ function temper.string_split(s, separator) end
 
 ---@param s string
 ---@param target string
----@param start? integer
+---@param start? integer|temper.Null
 ---@return integer
 function temper.string_indexof(s, target, start) end
 

@@ -58,8 +58,9 @@ module checks#0 {
 fn folds_checks_and_reduces_what_they_decide() {
     let program = text::read(CHECKS).unwrap();
     assert!(validate(&program, &Profile::full()).is_empty());
-    let folded = temper_tmpl::null_checks::fold_where(&program, &|t| t == TypeId::INT32)
-        .expect("checks to fold");
+    let folded =
+        temper_tmpl::null_checks::fold_where(&program, &|p, n| p.nodes.ty(n) == TypeId::INT32)
+            .expect("checks to fold");
     let problems = validate(&folded, &Profile::full());
     assert!(problems.is_empty(), "{problems:#?}");
     let written = text::write(&folded);
@@ -97,7 +98,7 @@ fn folds_checks_and_reduces_what_they_decide() {
         "{written}"
     );
     // Nothing picked, nothing new.
-    assert!(temper_tmpl::null_checks::fold_where(&program, &|_| false).is_none());
+    assert!(temper_tmpl::null_checks::fold_where(&program, &|_, _| false).is_none());
 }
 
 const DEFAULTS: &str = "tmpl 1 model 1 library defaults 0.1.0
@@ -132,7 +133,7 @@ fn chooses_calls_for_nullable_defaulted_args() {
     let program = text::read(DEFAULTS).unwrap();
     let problems = validate(&program, &Profile::full());
     assert!(problems.is_empty(), "{problems:#?}");
-    let lowered = temper_tmpl::defaults::lower(&program).expect("calls to lower");
+    let lowered = temper_tmpl::defaults::lower(&program, &|_, _, _| true).expect("calls to lower");
     let problems = validate(&lowered, &Profile::full());
     assert!(problems.is_empty(), "{problems:#?}");
     let written = text::write(&lowered);
@@ -164,7 +165,7 @@ fn chooses_calls_for_nullable_defaulted_args() {
         .replace("put#6(maybe#4());", "put#6(1);")
         .replace("shown#1(2, m#9);", "shown#1(2, 3);")
         .replace("shown#1(tick#5(), m#9)", "shown#1(tick#5(), 2)");
-    assert!(temper_tmpl::defaults::lower(&text::read(&plain).unwrap()).is_none());
+    assert!(temper_tmpl::defaults::lower(&text::read(&plain).unwrap(), &|_, _, _| true).is_none());
 }
 
 const NARROWS: &str = "tmpl 1 model 1 library narrows 0.1.0
@@ -233,4 +234,135 @@ module chain#0 {{
     let written = text::write(&folded);
     assert!(!written.contains("isNull"), "{written}");
     assert!(!written.contains("Int32?"), "{written}");
+}
+
+/// The predicate decides by the checked value, not only its type, as
+/// Java's `int` local is a primitive but a generic call's `Integer`
+/// result isn't: only the local's check folds here.
+#[test]
+fn folds_where_the_value_is_picked() {
+    let program = text::read(CHECKS).unwrap();
+    let local =
+        |p: &temper_tmpl::Program, n| matches!(p.nodes.get(n), temper_tmpl::Node::Local { .. });
+    let folded = temper_tmpl::null_checks::fold_where(&program, &local).expect("checks to fold");
+    let problems = validate(&folded, &Profile::full());
+    assert!(problems.is_empty(), "{problems:#?}");
+    let written = text::write(&folded);
+    assert!(!written.contains("isNull((asNullable(i#3))"), "{written}");
+    assert!(!written.contains("isNull((asNullable(i#11))"), "{written}");
+    assert!(
+        written.contains("isNull((asNullable(tick#1()))"),
+        "{written}"
+    );
+}
+
+const REDUCES: &str = "tmpl 1 model 1 library reduces 0.1.0
+
+module reduces#0 {
+  fn tick#1(): Int32 {
+    return 1;
+  }
+
+  fn spin#2(i#3: Int32): Int32 {
+    loop#4: while (%Boolean.not(isNull((asNullable(i#3)): Int32?))) {
+      if (%Int32.lt(tick#1(), 3)) {
+        return 1;
+      }
+    }
+    return 2;
+  }
+
+  fn spinBreak#5(i#6: Int32): Int32 {
+    loop#7: while (%Boolean.not(isNull((asNullable(i#6)): Int32?))) {
+      if (%Int32.lt(tick#1(), 3)) {
+        break loop#7;
+      }
+    }
+    return 3;
+  }
+
+  fn absorbs#8(f#9: Boolean, i#10: Int32): Int32 {
+    var n#11: Int32 = 0;
+    if (f#9 || %Boolean.not(isNull((asNullable(i#10)): Int32?))) {
+      n#11 = 4;
+    }
+    if (%Int32.lt(tick#1(), 2) && isNull((asNullable(i#10)): Int32?)) {
+      n#11 = 5;
+    }
+    loop#12: do {
+      n#11 = %Int32.add(n#11, 6);
+    } while (isNull((asNullable(i#10)): Int32?));
+    return n#11;
+  }
+
+  init {}
+}
+";
+
+/// What a folded check decides, reduced so hosts' linters see no dead
+/// code: statements after a `while (true)` that nothing breaks out of
+/// dropped (rustc's `unreachable_code`), but kept after one with a
+/// `break`; `a || true` and `a && false` their outcome after what of `a`
+/// must run (clippy's `needless_bool`); and `do … while (false)` its
+/// body.
+#[test]
+fn reduces_dead_code_after_folds() {
+    let program = text::read(REDUCES).unwrap();
+    let problems = validate(&program, &Profile::full());
+    assert!(problems.is_empty(), "{problems:#?}");
+    let folded =
+        temper_tmpl::null_checks::fold_where(&program, &|_, _| true).expect("checks to fold");
+    let problems = validate(&folded, &Profile::full());
+    assert!(problems.is_empty(), "{problems:#?}");
+    let written = text::write(&folded);
+    assert!(!written.contains("return 2;"), "{written}");
+    assert!(written.contains("return 3;"), "{written}");
+    assert!(written.contains("n#11 = 4;"), "{written}");
+    assert!(!written.contains("n#11 = 5;"), "{written}");
+    assert!(!written.contains("||"), "{written}");
+    assert!(!written.contains("&&"), "{written}");
+    assert!(!written.contains("do {"), "{written}");
+    assert!(written.contains("n#11 = %Int32.add(n#11, 6);"), "{written}");
+    // `tick()` still runs, once in each loop and once for the `&&`, and
+    // is declared.
+    assert_eq!(written.matches("tick#1()").count(), 4, "{written}");
+}
+
+const PICKED_DEFAULTS: &str = "tmpl 1 model 1 library picked 0.1.0
+
+uses `temper-core`#10 0.1.0 {
+  connected fn native#1(a: Int32?, at?: Int32): Int32;
+  connected fn helper#2(at?: Int32): Int32;
+}
+
+module picked#0 {
+  fn calls#8(m#9: Int32?, k#3: Int32): Int32 {
+    return %Int32.add(native#1((asNullable(k#3)): Int32?, m#9), helper#2(m#9));
+  }
+
+  init {}
+}
+";
+
+/// Only the calls the target's predicate names are lowered, as one
+/// whose host takes null for the defaulted argument passes it through;
+/// and a value made nullable or upcast from a settled one is settled too,
+/// so read again in each choice, not held.
+#[test]
+fn lowers_only_picked_defaulted_args() {
+    let program = text::read(PICKED_DEFAULTS).unwrap();
+    let problems = validate(&program, &Profile::full());
+    assert!(problems.is_empty(), "{problems:#?}");
+    let native = |p: &temper_tmpl::Program, callee, _: usize| p.name(callee) == "native";
+    let lowered = temper_tmpl::defaults::lower(&program, &native).expect("calls to lower");
+    let problems = validate(&lowered, &Profile::full());
+    assert!(problems.is_empty(), "{problems:#?}");
+    let written = text::write(&lowered);
+    assert!(written.contains("helper#2(m#9)"), "{written}");
+    assert!(
+        written.contains("native#1((asNullable(k#3)): Int32?, omitted)"),
+        "{written}"
+    );
+    assert!(!written.contains("let "), "{written}");
+    assert!(temper_tmpl::defaults::lower(&program, &|_, _, _| false).is_none());
 }

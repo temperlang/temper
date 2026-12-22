@@ -218,6 +218,11 @@ static class Interop
         cell.Held = "c";
         Console.WriteLine(
             $"nullable formals {either.OrNull()} {NullableGenericsGlobal.EitherOr<string>("a", "b").OrNull()} {Shown(new[] { neither, wasHeld })} {cell.Held.OrNull()}");
+
+        // A `List<Int>` is `int`s, which can't be null, so no host passes
+        // one.
+        Console.WriteLine(
+            $"checks {Lower(NullableGenericsGlobal.FirstIsNull(new[] { 2 }))} {Lower(NullableGenericsGlobal.AnyNull(new[] { 2 }))}");
     }
 
     // A host's implementation of an interface with a `T?` in a type

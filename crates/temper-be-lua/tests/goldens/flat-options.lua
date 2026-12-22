@@ -88,7 +88,6 @@ local function branched(u)
   while true do
     return s .. "~"
   end
-  return s
 end
 
 ---@class flat-options.Keep
@@ -116,10 +115,7 @@ end
 ---@param o any
 ---@return any
 function Keep.methods.or_(this, o)
-  do
-    local subject = this.u
-    return subject
-  end
+  return this.u
 end
 
 ---@generic U
@@ -656,8 +652,7 @@ end
 ---@param n integer
 ---@return string
 local function radixed(n)
-  local int32 = maybeInt(n)
-  return temper.is_null(int32) and tostring(5) or temper.int32_tostring(5, int32 --[[@as integer]])
+  return temper.int32_tostring(5, maybeInt(n))
 end
 
 ---@param n integer
@@ -676,32 +671,10 @@ local function added(n)
   local b = temper.listbuilder_constructor()
   temper.listbuilder_add(b, 1)
   temper.listbuilder_add(b, 2)
-  do
-    local int32 = maybeInt(n)
-    if temper.is_null(int32) then
-      temper.listbuilder_add(b, 9)
-    else
-      temper.listbuilder_add(b, 9, int32 --[[@as integer]])
-    end
-  end
-  do
-    local subject = logged(7, "value")
-    local int32 = temper.is_null(subject) and 0 or (subject --[[@as integer]])
-    local value = logged(temper.null, "at")
-    if temper.is_null(value) then
-      temper.listbuilder_add(b, int32)
-    else
-      temper.listbuilder_add(b, int32, value --[[@as integer]])
-    end
-  end
-  do
-    local listed = maybeList(n)
-    if temper.is_null(listed) then
-      temper.listbuilder_splice(b, 1, 0)
-    else
-      temper.listbuilder_splice(b, 1, 0, listed --[=[@as integer[]]=])
-    end
-  end
+  temper.listbuilder_add(b, 9, maybeInt(n))
+  local subject = logged(7, "value")
+  temper.listbuilder_add(b, temper.is_null(subject) and 0 or (subject --[[@as integer]]), logged(temper.null, "at"))
+  temper.listbuilder_splice(b, 1, 0, maybeList(n))
   return temper.listed_join(temper.listbuilder_tolist(b), ",", function(i) return tostring(i) end)
 end
 
@@ -714,12 +687,48 @@ local function spliced(at, count, adding)
   temper.listbuilder_add(b, 1)
   temper.listbuilder_add(b, 2)
   temper.listbuilder_add(b, 3)
-  local int32 = maybeInt(at)
-  local value = maybeInt(count)
-  local listed = maybeList(adding)
-  local removed = temper.is_null(int32) and (temper.is_null(value) and (temper.is_null(listed) and temper.listbuilder_splice(b) or temper.listbuilder_splice(b, nil, nil, listed --[=[@as integer[]]=])) or (temper.is_null(listed) and temper.listbuilder_splice(b, nil, value --[[@as integer]]) or temper.listbuilder_splice(b, nil, value --[[@as integer]], listed --[=[@as integer[]]=]))) or (temper.is_null(value) and (temper.is_null(listed) and temper.listbuilder_splice(b, int32 --[[@as integer]]) or temper.listbuilder_splice(b, int32 --[[@as integer]], nil, listed --[=[@as integer[]]=])) or (temper.is_null(listed) and temper.listbuilder_splice(b, int32 --[[@as integer]], value --[[@as integer]]) or temper.listbuilder_splice(b, int32 --[[@as integer]], value --[[@as integer]], listed --[=[@as integer[]]=])))
+  local removed = temper.listbuilder_splice(b, maybeInt(at), maybeInt(count), maybeList(adding))
   local joined = temper.listed_join(temper.listbuilder_tolist(b), ",", function(i) return tostring(i) end)
   return joined .. "/" .. temper.list_length(removed)
+end
+
+---@param s string
+---@param n integer
+---@return integer|temper.Null
+local function maybeStart(s, n)
+  if n > 0 then
+    return temper.string_next(s, 1)
+  else
+    return temper.null
+  end
+end
+
+---@param n integer
+---@return string
+local function others(n)
+  local b = temper.listbuilder_constructor()
+  temper.listbuilder_add(b, 1)
+  temper.listbuilder_addall(b, { 5, 6 }, maybeInt(n))
+  local big = temper.int32_toint64(255)
+  local r64 = temper.int64_tostring(big, maybeInt(temper.int32_mul(n, 16)))
+  ---@type integer
+  local p32
+  if not temper.pcall(function()
+    p32 = temper.string_toint32("11", maybeInt(temper.int32_mul(n, 2)))
+  end) then
+    p32 = -1
+  end
+  ---@type integer
+  local p64
+  if not temper.pcall(function()
+    p64 = temper.string_toint64("11", maybeInt(temper.int32_mul(n, 2)))
+  end) then
+    p64 = big
+  end
+  local s = "abab"
+  local found = temper.string_indexof(s, "a", maybeStart(s, n))
+  local at = found >= 1 and temper.string_countbetween(s, 1, found --[[@as integer]]) or -1
+  return temper.listed_join(temper.listbuilder_tolist(b), ",", function(i) return tostring(i) end) .. " " .. r64 .. " " .. p32 .. " " .. temper.int64_tostring(p64) .. " " .. at
 end
 
 ---@class flat-options.Cell
@@ -780,7 +789,7 @@ end
 ---@field get fun(self: flat-options.Holder): any
 
 ---@class flat-options.Holder.type: temper.Type
-local Holder = temper.type("flat-options.Holder")
+module.Holder = temper.type("flat-options.Holder")
 
 ---@class flat-options.C5: flat-options.Holder
 ---@field w any|temper.Null
@@ -788,17 +797,17 @@ local Holder = temper.type("flat-options.Holder")
 
 ---@class flat-options.C5.type: temper.Type
 ---@operator call: flat-options.C5
-local C5 = temper.type("flat-options.C5", Holder)
+module.C5 = temper.type("flat-options.C5", module.Holder)
 
 ---@param this flat-options.C5
 ---@param w any|temper.Null
-function C5.constructor(this, w)
+function module.C5.constructor(this, w)
   this.w = w
 end
 
 ---@param this flat-options.C5
 ---@return any|temper.Null
-function C5.methods.get(this)
+function module.C5.methods.get(this)
   return this.w
 end
 
@@ -1022,10 +1031,10 @@ local forwards = forward(3, 4, noInt)
 local written = sides(noInt, noInt, 5)
 local inferred = sides(noInt, noInt, 6)
 local nulled = sides(temper.null, noInt, 7)
-local string_2 = temper.list_length(chained) .. " "
+local value = temper.list_length(chained) .. " "
 local subject9 = temper.list_get(chained, 0)
 local subject10 = temper.list_get(forwards, 2)
-temper.log(string_2 .. (temper.is_null(subject9) and -1 or (subject9 --[[@as integer]])) .. " " .. (temper.is_null(subject10) and -1 or (subject10 --[[@as integer]])) .. " " .. written .. " " .. inferred .. " " .. nulled)
+temper.log(value .. (temper.is_null(subject9) and -1 or (subject9 --[[@as integer]])) .. " " .. (temper.is_null(subject10) and -1 or (subject10 --[[@as integer]])) .. " " .. written .. " " .. inferred .. " " .. nulled)
 local words = { "a", temper.null, "c" }
 
 ---@param w string|temper.Null
@@ -1064,18 +1073,18 @@ temper.log(step1 .. " " .. step2 .. " " .. step3)
 temper.log(folded(Named("n")))
 temper.log(shownLoud(Named("s"), true))
 local maybes = listOf2(temper.null, "a")
-local string_3 = temper.list_length(maybes) .. " "
+local string_2 = temper.list_length(maybes) .. " "
 local subject11 = lastOf(maybes)
 local subject12 = lastOf(listOf2(1, temper.null))
-temper.log(string_3 .. (temper.is_null(subject11) and "null" or (subject11 --[[@as string]])) .. " " .. (temper.is_null(subject12) and -1 or (subject12 --[[@as integer]])) .. " " .. lastOf(listOf2(2, 3)))
+temper.log(string_2 .. (temper.is_null(subject11) and "null" or (subject11 --[[@as string]])) .. " " .. (temper.is_null(subject12) and -1 or (subject12 --[[@as integer]])) .. " " .. lastOf(listOf2(2, 3)))
 local empties = listOf2(temper.empty(), temper.empty())
 local maybeEmpty = eitherOr(temper.null, temper.empty())
 temper.log(temper.list_length(empties) .. " " .. tostring(not temper.is_null(maybeEmpty)) .. " " .. tostring(temper.is_null(firstOrNull({}))) .. " " .. tostring(isNull(temper.empty())))
 local firsts = listOf2(firstOrNull({ "p" }), firstOrNull({}))
-local string_4 = temper.list_length(firsts) .. " "
+local string_3 = temper.list_length(firsts) .. " "
 local subject13 = relay(temper.list_get(firsts, 0))
 local subject14 = relay(temper.list_get(firsts, 1))
-temper.log(string_4 .. (temper.is_null(subject13) and "null" or (subject13 --[[@as string]])) .. " " .. (temper.is_null(subject14) and "null" or (subject14 --[[@as string]])) .. " " .. tostring(temper.is_null(temper.list_get(firsts, 1))))
+temper.log(string_3 .. (temper.is_null(subject13) and "null" or (subject13 --[[@as string]])) .. " " .. (temper.is_null(subject14) and "null" or (subject14 --[[@as string]])) .. " " .. tostring(temper.is_null(temper.list_get(firsts, 1))))
 local subject15 = eitherOr(firstOrNull({}), firstOrNull({ "q" }))
 temper.log(temper.is_null(subject15) and "null" or (subject15 --[[@as string]]))
 local boxed = Box(temper.null)
@@ -1096,26 +1105,25 @@ local dd = pairWith("d")
 local de = pairWith("d", "e")
 local df = pairWith("f", temper.null)
 local dg = pairWith("f", noString)
-local string_5 = temper.list_get(dd, 0) .. temper.list_get(dd, 1) .. " " .. temper.list_get(de, 0) .. temper.list_get(de, 1) .. " " .. temper.list_get(df, 0) .. temper.list_get(df, 1) .. " " .. temper.list_get(dg, 0) .. temper.list_get(dg, 1) .. " "
+local string_4 = temper.list_get(dd, 0) .. temper.list_get(dd, 1) .. " " .. temper.list_get(de, 0) .. temper.list_get(de, 1) .. " " .. temper.list_get(df, 0) .. temper.list_get(df, 1) .. " " .. temper.list_get(dg, 0) .. temper.list_get(dg, 1) .. " "
 local subject23 = withDefault("v", noString)
-temper.log(string_5 .. (temper.is_null(subject23) and "null" or (subject23 --[[@as string]])))
+temper.log(string_4 .. (temper.is_null(subject23) and "null" or (subject23 --[[@as string]])))
 temper.log(maybeWith("g") .. " " .. maybeWith("g", "h") .. " " .. maybeWith(1, temper.null) .. " " .. ignoring("i") .. " " .. ignoring(2, 3))
-local string_6 = radixed(0) .. " " .. radixed(2) .. " "
+local string_5 = radixed(0) .. " " .. radixed(2) .. " "
 local subject24 = logged(5, "receiver")
-local int32 = temper.is_null(subject24) and 0 or (subject24 --[[@as integer]])
-local value = logged(temper.null, "radix")
-temper.log(string_6 .. (temper.is_null(value) and tostring(int32) or temper.int32_tostring(int32, value --[[@as integer]])))
+temper.log(string_5 .. temper.int32_tostring(temper.is_null(subject24) and 0 or (subject24 --[[@as integer]]), logged(temper.null, "radix")))
 temper.log(added(0) .. " " .. added(1))
 temper.log(spliced(1, -1, 1) .. " " .. spliced(-1, 1, 1) .. " " .. spliced(1, 1, -1) .. " " .. spliced(2, 0, 1))
+temper.log(others(0) .. " " .. others(1))
 local cells = { Cell(temper.null), Cell(1) }
 temper.list_get(cells, 0).held = temper.null
 local old = temper.list_get(cells, 1):swap(temper.null)
 local heldNow = temper.listed_map(cells, function(c) return c.held end)
-local string_7 = (temper.is_null(old) and -1 or (old --[[@as integer]])) .. " "
+local string_6 = (temper.is_null(old) and -1 or (old --[[@as integer]])) .. " "
 local subject25 = temper.list_get(cells, 1).held
 local subject26 = eitherInt(temper.null, 3)
 local subject27 = lastOf(listOf2(2, temper.null))
-temper.log(string_7 .. (temper.is_null(subject25) and -1 or (subject25 --[[@as integer]])) .. " " .. temper.list_length(heldNow) .. " " .. (temper.is_null(subject26) and -1 or (subject26 --[[@as integer]])) .. " " .. (temper.is_null(subject27) and -1 or (subject27 --[[@as integer]])))
+temper.log(string_6 .. (temper.is_null(subject25) and -1 or (subject25 --[[@as integer]])) .. " " .. temper.list_length(heldNow) .. " " .. (temper.is_null(subject26) and -1 or (subject26 --[[@as integer]])) .. " " .. (temper.is_null(subject27) and -1 or (subject27 --[[@as integer]])))
 module.byKey = temper.map_constructor({ temper.pair_constructor("a", temper.null), temper.pair_constructor("b", "x") })
 module.fromA = lookup(module.byKey, "a", "f")
 module.fromB = lookup(module.byKey, "b", temper.null)
@@ -1143,15 +1151,15 @@ local part9 = module.picked1
 local part10 = module.picked2
 local part11 = module.picked3
 temper.log((temper.is_null(part6) and "null" or (part6 --[[@as string]])) .. " " .. (temper.is_null(part7) and "null" or (part7 --[[@as string]])) .. " " .. (temper.is_null(part8) and "null" or (part8 --[[@as string]])) .. " " .. (temper.is_null(part9) and "null" or (part9 --[[@as string]])) .. " " .. (temper.is_null(part10) and "null" or (part10 --[[@as string]])) .. " " .. (temper.is_null(part11) and "null" or (part11 --[[@as string]])))
-temper.log(module.nameHeld(C5(temper.null)) .. " " .. module.nameHeld(C5(Named("w"))) .. " " .. module.nameHeld(C5(Named("v"))))
+temper.log(module.nameHeld(module.C5(temper.null)) .. " " .. module.nameHeld(module.C5(Named("w"))) .. " " .. module.nameHeld(module.C5(Named("v"))))
 module.fixedNone = module.Fixed(temper.null)
 module.fixedA = module.Fixed(Named("a"))
 temper.log(module.sourceName(module.fixedNone) .. " " .. module.sourceName(module.fixedA) .. " " .. module.fixedNone:put(temper.null) .. " " .. module.fixedA:put(Named("b")))
 module.picker = module.Picker()
-local string_8 = module.sourceName(module.Passing(temper.null)) .. " " .. module.sourceName(module.Passing(Named("c"))) .. " "
+local string_7 = module.sourceName(module.Passing(temper.null)) .. " " .. module.sourceName(module.Passing(Named("c"))) .. " "
 local subject28 = module.picker:pick(temper.null, 1)
 local part12 = module.picker:pick("d", "e")
-temper.log(string_8 .. (temper.is_null(subject28) and -1 or (subject28 --[[@as integer]])) .. " " .. (temper.is_null(part12) and "null" or (part12 --[[@as string]])))
+temper.log(string_7 .. (temper.is_null(subject28) and -1 or (subject28 --[[@as integer]])) .. " " .. (temper.is_null(part12) and "null" or (part12 --[[@as string]])))
 module.noTitled = module.upTitled(temper.null)
 module.titled = module.upTitled(Crate())
 local subject29 = module.upFormal(temper.null)
@@ -1185,11 +1193,11 @@ do
     i = temper.int32_add(i, 1)
   end
 end
-local string_9 = module.slotted .. " "
+local string_8 = module.slotted .. " "
 local subject35 = module.slot.value
 local subject36 = module.shout("a")
 local subject37 = module.shout("")
-temper.log(string_9 .. (temper.is_null(subject35) and -1 or (subject35 --[[@as integer]])) .. " " .. (temper.is_null(subject36) and "null" or (subject36 --[[@as string]])) .. " " .. (temper.is_null(subject37) and "null" or (subject37 --[[@as string]])))
+temper.log(string_8 .. (temper.is_null(subject35) and -1 or (subject35 --[[@as integer]])) .. " " .. (temper.is_null(subject36) and "null" or (subject36 --[[@as string]])) .. " " .. (temper.is_null(subject37) and "null" or (subject37 --[[@as string]])))
 module.nothing = { temper.null }
 temper.log("before")
 temper.log(firstNonNull(module.nothing))

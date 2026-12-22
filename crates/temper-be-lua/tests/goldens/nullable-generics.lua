@@ -803,6 +803,41 @@ function module.heldNow(c)
   return c.held
 end
 
+---@param ls integer[]
+---@return boolean
+function module.firstIsNull(ls)
+  return temper.is_null(temper.list_get(ls, 0))
+end
+
+---@generic T
+---@param ls T[]
+---@param p fun(arg0: T): boolean
+---@return boolean
+function module.someOf(ls, p)
+  do
+    local i = 0
+    while i < temper.list_length(ls) do
+      if p(temper.list_get(ls, i)) then
+        return true
+      end
+      i = temper.int32_add(i, 1)
+    end
+  end
+  return false
+end
+
+---@param ls integer[]
+---@return boolean
+function module.anyNull(ls)
+  return module.someOf(ls, function(x) return temper.is_null(x) end)
+end
+
+---@param ls integer[]
+---@return integer
+function module.countNulls(ls)
+  return temper.list_length(temper.listed_filter(ls, function(x) return temper.is_null(x) end))
+end
+
 local strings = { "a", "b" }
 local noStrings = {}
 local ints = { 1, 2 }
@@ -1012,6 +1047,8 @@ local part3 = module.eitherOr(module.noString, module.noString)
 local part4 = module.wasHeld
 local part5 = module.heldNow(module.stored)
 temper.log((temper.is_null(part) and "null" or (part --[[@as string]])) .. " " .. (temper.is_null(part2) and "null" or (part2 --[[@as string]])) .. " " .. (temper.is_null(part3) and "null" or (part3 --[[@as string]])) .. " " .. (temper.is_null(part4) and "null" or (part4 --[[@as string]])) .. " " .. (temper.is_null(part5) and "null" or (part5 --[[@as string]])))
+module.some = { 3, 1, 2 }
+temper.log(tostring(module.firstIsNull(module.some)) .. " " .. tostring(module.anyNull(module.some)) .. " " .. module.countNulls(module.some))
 
 return {
   firstOrNull = firstOrNull,
@@ -1037,4 +1074,7 @@ return {
   callOr = module.callOr,
   eitherOr = module.eitherOr,
   Cell = module.Cell,
+  firstIsNull = module.firstIsNull,
+  anyNull = module.anyNull,
+  countNulls = module.countNulls,
 }

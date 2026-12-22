@@ -2036,7 +2036,7 @@ fn co_await_interop() {
                 ]
                 .map(String::from),
             )
-            .chain(kit::host_nullables_expected(nullables))
+            .chain(kit::host_nullables_expected(nullables, false))
             .chain(["empty function -2 -2".to_string()])
             .collect();
         run(

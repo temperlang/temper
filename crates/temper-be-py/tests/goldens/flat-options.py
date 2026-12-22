@@ -11,9 +11,11 @@ from temper_core import (
     adapt_generator_factory as _adapt_generator_factory,
     boolean_to_string as _boolean_to_string,
     int_add as _int_add,
+    int_mul as _int_mul,
     int_sub as _int_sub,
     int_to_string as _int_to_string,
     list_builder_add as _list_builder_add,
+    list_builder_add_all as _list_builder_add_all,
     list_builder_splice as _list_builder_splice,
     list_filter as _list_filter,
     list_get as _list_get,
@@ -22,6 +24,9 @@ from temper_core import (
     listed_reduce_from as _listed_reduce_from,
     map_constructor as _map_constructor,
     string_count_between as _string_count_between,
+    string_next as _string_next,
+    string_to_int32 as _string_to_int32,
+    string_to_int64 as _string_to_int64,
 )
 from types import MappingProxyType as _MappingProxyType
 from typing import (
@@ -100,7 +105,6 @@ def _branched(u: Named, /) -> str:
     s = f'{s}!'
     while True:
         return f'{s}~'
-    return s
 
 
 class Keep(_Generic[_U]):
@@ -118,8 +122,7 @@ class Keep(_Generic[_U]):
         return True
 
     def or_(self, o: _U, /) -> _U:
-        subject = self._u
-        return subject
+        return self._u
 
 
 def _checked(u: _U, o: _U, /) -> str:
@@ -444,7 +447,7 @@ def _logged(i: int | None, what: str, /) -> int | None:
 
 
 def _radixed(n: int, /) -> str:
-    return str(5) if (maybe_int := _maybe_int(n)) is None else _int_to_string(5, maybe_int)
+    return _int_to_string(5, _maybe_int(n))
 
 
 def _maybe_list(n: int, /) -> _Sequence[int] | None:
@@ -458,22 +461,9 @@ def _added(n: int, /) -> str:
     b: _MutableSequence[int] = []
     b.append(1)
     b.append(2)
-    maybe_int: int | None = _maybe_int(n)
-    if maybe_int is None:
-        b.append(9)
-    else:
-        _list_builder_add(b, 9, maybe_int)
-    int32 = 0 if (subject := _logged(7, 'value')) is None else subject
-    logged: int | None = _logged(None, 'at')
-    if logged is None:
-        b.append(int32)
-    else:
-        _list_builder_add(b, int32, logged)
-    listed: _Sequence[int] | None = _maybe_list(n)
-    if listed is None:
-        _list_builder_splice(b, 1, 0)
-    else:
-        _list_builder_splice(b, 1, 0, listed)
+    _list_builder_add(b, 9, _maybe_int(n))
+    _list_builder_add(b, 0 if (subject := _logged(7, 'value')) is None else subject, _logged(None, 'at'))
+    _list_builder_splice(b, 1, 0, _maybe_list(n))
     return _list_join(tuple(b), ',', lambda i: str(i))
 
 
@@ -482,12 +472,36 @@ def _spliced(at: int, count: int, adding: int, /) -> str:
     b.append(1)
     b.append(2)
     b.append(3)
-    maybe_int: int | None = _maybe_int(at)
-    int32: int | None = _maybe_int(count)
-    listed: _Sequence[int] | None = _maybe_list(adding)
-    removed = ((_list_builder_splice(b) if listed is None else _list_builder_splice(b, None, None, listed)) if int32 is None else _list_builder_splice(b, None, int32) if listed is None else _list_builder_splice(b, None, int32, listed)) if maybe_int is None else (_list_builder_splice(b, maybe_int) if listed is None else _list_builder_splice(b, maybe_int, None, listed)) if int32 is None else _list_builder_splice(b, maybe_int, int32) if listed is None else _list_builder_splice(b, maybe_int, int32, listed)
+    removed = _list_builder_splice(b, _maybe_int(at), _maybe_int(count), _maybe_list(adding))
     joined = _list_join(tuple(b), ',', lambda i: str(i))
     return f'{joined}/{len(removed)}'
+
+
+def _maybe_start(s: str, n: int, /) -> int | None:
+    if n > 0:
+        return _string_next(s, 0)
+    else:
+        return None
+
+
+def _others(n: int, /) -> str:
+    b: _MutableSequence[int] = []
+    b.append(1)
+    _list_builder_add_all(b, (5, 6), _maybe_int(n))
+    big = 255
+    r64 = _int_to_string(big, _maybe_int(_int_mul(n, 16)))
+    try:
+        p32 = _string_to_int32('11', _maybe_int(_int_mul(n, 2)))
+    except Exception:
+        p32 = -1
+    try:
+        p64 = _string_to_int64('11', _maybe_int(_int_mul(n, 2)))
+    except Exception:
+        p64 = big
+    s = 'abab'
+    found = s.find('a', _maybe_start(s, n))
+    at = _string_count_between(s, 0, found) if found >= 0 else -1
+    return f"{_list_join(tuple(b), ',', lambda i: str(i))} {r64} {p32} {str(p64)} {at}"
 
 
 class _Cell(_Generic[_V]):
@@ -747,13 +761,10 @@ _df: _Sequence[str] = _pair_with('f', None)
 _dg: _Sequence[str] = _pair_with('f', _no_string)
 _console.log(f"{_list_get(_dd, 0)}{_list_get(_dd, 1)} {_list_get(_de, 0)}{_list_get(_de, 1)} {_list_get(_df, 0)}{_list_get(_df, 1)} {_list_get(_dg, 0)}{_list_get(_dg, 1)} {'null' if (_subject23 := _with_default('v', _no_string)) is None else _subject23}")
 _console.log(f"{_maybe_with('g')} {_maybe_with('g', 'h')} {_maybe_with(1, None)} {_ignoring('i')} {_ignoring(2, 3)}")
-_t_1 = _radixed(0)
-_t_0 = _radixed(2)
-_int32 = 0 if (_subject24 := _logged(5, 'receiver')) is None else _subject24
-_value: int | None = _logged(None, 'radix')
-_console.log(f'{_t_1} {_t_0} {str(_int32) if _value is None else _int_to_string(_int32, _value)}')
+_console.log(f"{_radixed(0)} {_radixed(2)} {_int_to_string(0 if (_subject24 := _logged(5, 'receiver')) is None else _subject24, _logged(None, 'radix'))}")
 _console.log(f'{_added(0)} {_added(1)}')
 _console.log(f'{_spliced(1, -1, 1)} {_spliced(-1, 1, 1)} {_spliced(1, 1, -1)} {_spliced(2, 0, 1)}')
+_console.log(f'{_others(0)} {_others(1)}')
 _cells: _Sequence[_Cell[int]] = (_cast('_Cell[int]', _Cell(None)), _Cell(1))
 _list_get(_cells, 0).held = None
 _old: int | None = _list_get(_cells, 1).swap(None)

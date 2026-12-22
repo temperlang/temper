@@ -1,6 +1,7 @@
 import {
   listBuilderSet,
   listBuilderToList,
+  listedFilter,
   listedGet,
   listedJoin,
   listedSlice,
@@ -581,6 +582,49 @@ export function eitherOr(a, b) {
  */
 function heldNow(c) {
   return c.held;
+}
+
+/**
+ * @param {readonly number[]} ls
+ * @returns {boolean}
+ */
+export function firstIsNull(ls) {
+  return listedGet(/** @type {number[]} */ (ls), 0) == null;
+}
+
+/**
+ * @template T
+ * @param {readonly T[]} ls
+ * @param {(arg0: T) => boolean} p
+ * @returns {boolean}
+ */
+function someOf(ls, p) {
+  {
+    let i = 0;
+    while (i < ls.length) {
+      if (p(listedGet(/** @type {T[]} */ (ls), i))) {
+        return true;
+      }
+      i = (i + 1) | 0;
+    }
+  }
+  return false;
+}
+
+/**
+ * @param {readonly number[]} ls
+ * @returns {boolean}
+ */
+export function anyNull(ls) {
+  return someOf(ls, (x) => x == null);
+}
+
+/**
+ * @param {readonly number[]} ls
+ * @returns {number}
+ */
+export function countNulls(ls) {
+  return listedFilter(/** @type {number[]} */ (ls), (x) => x == null).length;
 }
 
 /** @template T */
@@ -1240,3 +1284,6 @@ const stored = new Cell(/** @type {string | null} */ (null));
 const wasHeld = stored.held;
 stored.held = "c";
 console.log(`${eitherOr(noString, "b") ?? "null"} ${eitherOr("a", "b") ?? "null"} ${eitherOr(noString, noString) ?? "null"} ${wasHeld ?? "null"} ${heldNow(stored) ?? "null"}`);
+/** @type {readonly number[]} */
+const some = Object.freeze([3, 1, 2]);
+console.log(`${firstIsNull(some)} ${anyNull(some)} ${countNulls(some)}`);

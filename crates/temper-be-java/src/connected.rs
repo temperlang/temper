@@ -32,6 +32,21 @@ pub enum Connection {
     StdStatic(&'static str, &'static str),
 }
 
+/// The connected members whose defaulted parameters this backend writes
+/// in a way that can't take null, so a call passing a computed nullable
+/// there is a choice of calls (`temper_tmpl::defaults::lower_for`):
+/// those that take an `int`, as `Integer.toString(n, radix)` and
+/// `Core.listAdd(ls, v, at)`; `Core.listSplice` takes `@Nullable Integer`s.
+pub const NON_NULL_DEFAULTS: &[&str] = &[
+    "core.type Int32.toString()",
+    "core.type Int64.toString()",
+    "core.type ListBuilder.add()",
+    "core.type ListBuilder.addAll()",
+    "core.type String.indexOf()",
+    "core.type String.toInt32()",
+    "core.type String.toInt64()",
+];
+
 /// Sorted by qname.
 pub const TABLE: &[(&str, Connection)] = &[
     ("core.async()", Connection::Translate(run_async)),

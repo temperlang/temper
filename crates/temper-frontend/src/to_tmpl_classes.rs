@@ -748,16 +748,17 @@ impl Translator<'_> {
         (formal || literal).then_some(value)
     }
 
-    /// [`Self::never_null`], and also a block whose value is never null,
-    /// as `u?.name` is for a `U` whose `u` is a call's result held first,
-    /// remade to end in that value, of its type.
-    pub(super) fn never_null_valued(&mut self, value: NodeId) -> Option<NodeId> {
+    /// [`Self::never_null`] where it's of type `want`, and also a block
+    /// whose value is never null, as `u?.name` is for a `U` whose `u` is a
+    /// call's result held first, remade to end in that value, of its type.
+    pub(super) fn never_null_valued(&mut self, value: NodeId, want: TypeId) -> Option<NodeId> {
+        let of_want = |t: &Self, v: NodeId| t.b.program().nodes.ty(v) == want;
         let Node::BlockValue { stmts, value: last } = self.b.program().nodes.get(value) else {
-            return self.never_null(value);
+            return self.never_null(value).filter(|&v| of_want(self, v));
         };
-        let inner = self.never_null_valued(last)?;
+        let inner = self.never_null_valued(last, want)?;
         if inner == last {
-            return self.never_null(value);
+            return self.never_null(value).filter(|&v| of_want(self, v));
         }
         let p = self.b.program();
         let (stmts, ty, span) = (

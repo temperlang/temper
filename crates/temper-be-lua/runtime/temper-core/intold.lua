@@ -335,7 +335,7 @@ end
 local all_digits = "0123456789abcdefghijklmnopqrstuvwxyz"
 
 function temper.int64_tostring(a, base)
-    base = base or 10
+    base = temper.null_to_nil(base) or 10
     assert(base >= 2 and base <= 36, "base must be 2..36")
     local hi, lo = a.hi, a.lo
     -- two's-complement negative

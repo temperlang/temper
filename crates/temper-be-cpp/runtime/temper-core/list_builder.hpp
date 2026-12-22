@@ -99,11 +99,12 @@ namespace temper {
                     list->begin() + start,
                     list->begin() + start + deleteCount
                 );
+                // Null items, a computed null for the default, are none.
                 std::vector<Elem> copied;
                 if (list == items) {
                     copied = *items;
                 }
-                const std::vector<Elem>& values = list == items ? copied : *items;
+                const std::vector<Elem>& values = list == items || !items ? copied : *items;
                 typename std::vector<Elem>::iterator it = list->erase(
                     list->begin() + start,
                     list->begin() + start + deleteCount

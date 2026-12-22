@@ -177,6 +177,12 @@ cell.held = "c"
 print("nullable formals " .. tostring(either) .. " " .. tostring(ng.eitherOr("a", "b")) .. " "
   .. shown({ ng.eitherOr(temper.null, temper.null), wasHeld }) .. " " .. tostring(cell.held))
 
+-- A host's list may hold `temper.null` where Temper says `Int`, so checks
+-- of its items stay.
+---@type any
+local holey = { temper.null, 2 }
+print("checks " .. tostring(ng.firstIsNull(holey)) .. " " .. tostring(ng.anyNull(holey)))
+
 -- Generated code reads `nil` as null too, as no function and as a
 -- callback's result, though its annotations name only `temper.null`.
 ---@diagnostic disable-next-line: param-type-mismatch, return-type-mismatch

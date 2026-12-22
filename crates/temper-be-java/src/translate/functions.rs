@@ -29,7 +29,7 @@
 
 use super::{R, Translator, not_yet};
 use crate::tree::{Expr, Stmt};
-use temper_tmpl::{DeclId, Facts, Kids, Node, NodeId, Scalar, TypeData, TypeId};
+use temper_tmpl::{DeclId, Facts, Kids, Node, NodeId, Program, Scalar, TypeData, TypeId};
 
 /// `java.util.function`'s interfaces (and `Runnable`), as Kotlin's
 /// `JavaTypes.kt` lists them: each by its signature's kinds, its
@@ -187,6 +187,156 @@ const ROLES: &[Role] = &[
     ),
 ];
 
+/// A parameter's or result's kind, as `JavaTypes.kt`'s `simpleType`: a
+/// boolean parameter is an object.
+fn kind(p: &Program, ty: TypeId, result: bool) -> char {
+    match p.types.get(ty) {
+        TypeData::Scalar(Scalar::Void) if result => 'v',
+        TypeData::Scalar(Scalar::Boolean) if result => 'b',
+        TypeData::Scalar(Scalar::Int32) => 'i',
+        TypeData::Scalar(Scalar::Float64) => 'd',
+        _ => 'o',
+    }
+}
+
+/// A role's type argument's kind: `b` boolean, `d` double, `i` int, `l`
+/// long, or `o` an object.
+fn prim(p: &Program, ty: TypeId) -> char {
+    match p.types.get(ty) {
+        TypeData::Scalar(Scalar::Boolean) => 'b',
+        TypeData::Scalar(Scalar::Float64) => 'd',
+        TypeData::Scalar(Scalar::Int32) => 'i',
+        TypeData::Scalar(Scalar::Int64) => 'l',
+        _ => 'o',
+    }
+}
+
+/// The primitive specialization of a role that fits its type arguments'
+/// `kinds`, if any: its pattern, interface, and method.
+fn variant(
+    role: &Role,
+    kinds: &[char],
+) -> Option<&'static (&'static str, &'static str, &'static str)> {
+    let fits = |pattern: &str| {
+        (pattern.chars().zip(kinds)).all(|(want, &have)| want == 'o' || want == have)
+    };
+    role.4.iter().find(|(pattern, ..)| fits(pattern))
+}
+
+/// Which of a function value's parameters its type's interface
+/// ([`Translator::sam`]) takes as primitives, where a lambda's are then
+/// primitives too: a role's primitive specialization's, whose
+/// parameters are its first type arguments in order (`IntPredicate`
+/// for `Predicate<Int>`, not `java.util.Comparator<Integer>`'s); a `@fun`
+/// interface's own `apply`'s, as declared; or for a function type, the
+/// `java.util.function` interface's that fits its kinds, or the one
+/// synthesized for it. A nullable type's interface is generic
+/// ([`Translator::form`]), and a type parameter's boxed.
+pub(crate) fn primitive_params(p: &Program, qnames: &temper_tmpl::QNames, ty: TypeId) -> Vec<bool> {
+    let primitive = |t: TypeId| super::boxed(p, t).is_some();
+    if let TypeData::Nominal { decl, args } = p.types.get(ty) {
+        if p.decls.get(decl).facts.contains(Facts::FUN) {
+            let args = p.types.list(args);
+            let qname = qnames.get(decl).map(|q| q.to_string()).unwrap_or_default();
+            if let Some(role) = ROLES.iter().find(|r| r.0 == qname) {
+                let kinds: Vec<char> = args.iter().map(|&t| prim(p, t)).collect();
+                return match variant(role, &kinds) {
+                    Some((pattern, ..)) => pattern.chars().map(|c| c != 'o').collect(),
+                    None => Vec::new(),
+                };
+            }
+            if !temper_tmpl::qname::is_external(p, decl)
+                || temper_tmpl::qname::library_of(p, decl) != "core"
+            {
+                let apply = temper_tmpl::analysis::fun_apply(p, decl);
+                return (apply.and_then(|a| p.signature(a)))
+                    .map(|s| s.params.iter().map(|&t| primitive(t)).collect())
+                    .unwrap_or_default();
+            }
+        }
+    }
+    let Some(s) = temper_tmpl::analysis::fun_signature(p, ty).and_then(|s| p.types.signature(s))
+    else {
+        return Vec::new();
+    };
+    let mut code: String = s.params.iter().map(|&t| kind(p, t, false)).collect();
+    code.push(kind(p, s.result, true));
+    match STANDARD.iter().any(|(_, c, _)| *c == code) {
+        true => code
+            .chars()
+            .map(|c| matches!(c, 'i' | 'd'))
+            .take(s.params.len())
+            .collect(),
+        false => s.params.iter().map(|&t| primitive(t)).collect(),
+    }
+}
+
+/// For each function literal's parameter, whether Java holds it as a
+/// primitive ([`primitive_params`]): by the literal's own type, and
+/// where it's passed to a function or method of the program's, also by
+/// the parameter's declared type, which Java types the lambda by, so
+/// that `Mapper<T, R>`'s at `Int` is a `Function<Integer, Integer>`;
+/// made nullable, never. Connected callees' helpers are specialized
+/// by the kinds the literal's own type has, as `listFilterInt`.
+pub(crate) fn primitive_lambda_params(
+    p: &Program,
+    qnames: &temper_tmpl::QNames,
+) -> std::collections::HashMap<DeclId, bool> {
+    let mut out = std::collections::HashMap::new();
+    // Where it's seen first, as a call's argument, before itself, wins.
+    let mut mark = |lit: NodeId, held: Option<Vec<bool>>| {
+        let Node::FunctionLiteral { params, .. } = p.nodes.get(lit) else {
+            return;
+        };
+        let own = primitive_params(p, qnames, p.nodes.ty(lit));
+        for (i, &param) in p.nodes.list(params).iter().enumerate() {
+            if let Node::Param { decl } = p.nodes.get(param) {
+                let at = |v: &Vec<bool>| v.get(i).copied().unwrap_or(false);
+                out.entry(decl)
+                    .or_insert(at(&own) && held.as_ref().is_none_or(at));
+            }
+        }
+    };
+    for m in &p.modules {
+        for &root in (m.items.iter().chain(&m.test_items).chain(&m.tests))
+            .chain([&m.init])
+            .chain(&m.test_init)
+        {
+            temper_tmpl::analysis::walk(p, root, &mut |n| match p.nodes.get(n) {
+                Node::FunctionLiteral { .. } => mark(n, None),
+                Node::AsNullable { value } => mark(value, Some(Vec::new())),
+                Node::CallFunction {
+                    callee: d, args, ..
+                }
+                | Node::CallMethod {
+                    method: d, args, ..
+                }
+                | Node::New { ctor: d, args, .. }
+                    if !p.decls.get(d).facts.contains(Facts::CONNECTED) =>
+                {
+                    let Some(sig) = p.signature(d) else {
+                        return;
+                    };
+                    let args = p.nodes.list(args);
+                    // Parameters line up from the end, past any `this`.
+                    let skip = sig.params.len().saturating_sub(args.len());
+                    for (i, &a) in args.iter().enumerate() {
+                        if let Some(&d) = sig.params.get(skip + i) {
+                            let held = match p.types.get(d) {
+                                TypeData::Nominal { .. } => primitive_params(p, qnames, d),
+                                _ => Vec::new(),
+                            };
+                            mark(a, Some(held));
+                        }
+                    }
+                }
+                _ => {}
+            });
+        }
+    }
+    out
+}
+
 /// A functional interface: its type as written, its simple name, and its
 /// method.
 #[derive(Clone, Debug, PartialEq)]
@@ -200,46 +350,30 @@ impl Translator<'_> {
     /// A parameter's or result's kind, as `JavaTypes.kt`'s
     /// `simpleType`: a boolean parameter is an object.
     fn kind(&self, ty: TypeId, result: bool) -> char {
-        match self.p.types.get(ty) {
-            TypeData::Scalar(Scalar::Void) if result => 'v',
-            TypeData::Scalar(Scalar::Boolean) if result => 'b',
-            TypeData::Scalar(Scalar::Int32) => 'i',
-            TypeData::Scalar(Scalar::Float64) => 'd',
-            _ => 'o',
-        }
+        kind(self.p, ty, result)
     }
 
     /// A role's type argument's kind: `b` boolean, `d` double, `i` int,
     /// `l` long, or `o` an object.
     fn prim(&self, ty: TypeId) -> char {
-        match self.p.types.get(ty) {
-            TypeData::Scalar(Scalar::Boolean) => 'b',
-            TypeData::Scalar(Scalar::Float64) => 'd',
-            TypeData::Scalar(Scalar::Int32) => 'i',
-            TypeData::Scalar(Scalar::Int64) => 'l',
-            _ => 'o',
-        }
+        prim(self.p, ty)
     }
 
     /// A core role's interface for its type arguments: the primitive
     /// specialization that fits `kinds`, its type arguments' as written
     /// ([`Self::prim`]), or its generic interface ([`ROLES`]).
     fn role_sam(&mut self, role: &Role, args: &[TypeId], kinds: &[char]) -> R<Sam> {
-        let &(qname, generic, generic_method, picks, variants) = role;
+        let &(qname, generic, generic_method, picks, _) = role;
         if let Some(&t) = picks.iter().find(|&&i| i >= args.len()) {
             return not_yet(format!("{qname} without its type argument {t}"));
         }
-        let fits = |pattern: &str| {
-            (pattern.chars().zip(kinds)).all(|(want, &have)| want == 'o' || want == have)
+        let (class, method, picks): (_, _, Vec<usize>) = match variant(role, kinds) {
+            Some(&(pattern, class, method)) => {
+                let objects = pattern.char_indices().filter(|&(_, c)| c == 'o');
+                (class, method, objects.map(|(i, _)| i).collect())
+            }
+            None => (generic, generic_method, picks.to_vec()),
         };
-        let (class, method, picks): (_, _, Vec<usize>) =
-            match variants.iter().find(|(pattern, ..)| fits(pattern)) {
-                Some(&(pattern, class, method)) => {
-                    let objects = pattern.char_indices().filter(|&(_, c)| c == 'o');
-                    (class, method, objects.map(|(i, _)| i).collect())
-                }
-                None => (generic, generic_method, picks.to_vec()),
-            };
         let mut texts = Vec::new();
         for i in picks {
             texts.push(self.type_arg(args[i])?);

@@ -10,6 +10,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method slice(begin: Int32, end: Int32): List<T~2>;
     connected method get~2(index: Int32): T~2;
     connected method join(separator: String, stringify: Mapper<T~2, String>): String;
+    connected method filter(predicate: Predicate<T~2>): List<T~2>;
   }
   fun interface Mapper<T~3, R> {
     method apply(item: T~3): R;
@@ -38,6 +39,9 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected constructor constructor~4(): MapBuilder<K~4, V~4>;
     connected method set~2(key: K~4, newValue: V~4): Void;
   }
+  fun interface Predicate<T~5> {
+    method apply~2(item: T~5): Boolean;
+  }
   interface Console {
     connected method log(message: String): Void;
   }
@@ -48,7 +52,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method toString~2(radix?: Int32): String;
   }
   fun interface EntryConsumer<K~5, V~5> {
-    method apply~2(key: K~5, value: V~5): Void;
+    method apply~3(key: K~5, value: V~5): Void;
   }
   connected fn getConsole(name?: String): Console;
 }
@@ -56,24 +60,24 @@ uses `temper-core` 0.0.0-alpha.0.0 {
 module `nullable-generics` {
   let ~console: Console;
 
-  export fn firstOrNull<T~5 extends AnyValue>(ls: List<T~5>): T~5? {
+  export fn firstOrNull<T~6 extends AnyValue>(ls: List<T~6>): T~6? {
     if (ls.isEmpty()) {
-      return (null): T~5?;
+      return (null): T~6?;
     } else {
-      return (asNullable(ls.get(0))): T~5?;
+      return (asNullable(ls.get(0))): T~6?;
     }
   }
 
-  export class Slot<T~6 extends AnyValue> {
-    let value~2: T~6;
-    constructor constructor~5(value~3: T~6): Slot<T~6> {
+  export class Slot<T~7 extends AnyValue> {
+    let value~2: T~7;
+    constructor constructor~5(value~3: T~7): Slot<T~7> {
       this.value~2 = value~3;
     }
-    method kept(keep: Boolean): T~6? {
+    method kept(keep: Boolean): T~7? {
       if (keep) {
-        return (asNullable(this.value~2)): T~6?;
+        return (asNullable(this.value~2)): T~7?;
       } else {
-        return (null): T~6?;
+        return (null): T~7?;
       }
     }
   }
@@ -105,8 +109,8 @@ module `nullable-generics` {
 
   let n: Named?;
 
-  export fn withDefault<T~7 extends AnyValue>(x: T~7, y?: T~7?): T~7 {
-    let y~2: T~7 = (coalesce(y, x)): T~7;
+  export fn withDefault<T~8 extends AnyValue>(x: T~8, y?: T~8?): T~8 {
+    let y~2: T~8 = (coalesce(y, x)): T~8;
     return y~2;
   }
 
@@ -114,8 +118,8 @@ module `nullable-generics` {
     return new constructor<A, B?>(a~2, (null): B?);
   }
 
-  fn known<T~8 extends AnyValue>(x~2: T~8?): T~8 throws Bubble {
-    return (as(x~2)^): T~8;
+  fn known<T~9 extends AnyValue>(x~2: T~9?): T~9 throws Bubble {
+    return (as(x~2)^): T~9;
   }
 
   fn positive(n~2: Int32): Int32? {
@@ -134,35 +138,35 @@ module `nullable-generics` {
 
   let minus: Int32;
 
-  export fn pick<T~9 extends AnyValue>(x~3: T~9, ls~2: List<T~9?>): T~9 {
+  export fn pick<T~10 extends AnyValue>(x~3: T~10, ls~2: List<T~10?>): T~10 {
     {
-      let subject: T~9? = ls~2.get(0);
+      let subject: T~10? = ls~2.get(0);
       if (isNull(subject)) {
         return x~3;
       } else {
-        return (nonNull(subject)): T~9;
+        return (nonNull(subject)): T~10;
       }
     }
   }
 
-  export fn tryMap<T~10 extends AnyValue>(x~4: T~10, f: Mapper<T~10, T~10?>): T~10 {
+  export fn tryMap<T~11 extends AnyValue>(x~4: T~11, f: Mapper<T~11, T~11?>): T~11 {
     {
-      let subject~2: T~10? = f(x~4);
+      let subject~2: T~11? = f(x~4);
       if (isNull(subject~2)) {
         return x~4;
       } else {
-        return (nonNull(subject~2)): T~10;
+        return (nonNull(subject~2)): T~11;
       }
     }
   }
 
-  export class Box<T~11 extends AnyValue> {
-    let item: T~11;
-    constructor constructor~7(item~2: T~11): Box<T~11> {
+  export class Box<T~12 extends AnyValue> {
+    let item: T~12;
+    constructor constructor~7(item~2: T~12): Box<T~12> {
       this.item = item~2;
     }
-    method all(): List<T~11?> {
-      return (list((asNullable(this.item)): T~11?, (null): T~11?)): List<T~11?>;
+    method all(): List<T~12?> {
+      return (list((asNullable(this.item)): T~12?, (null): T~12?)): List<T~12?>;
     }
   }
 
@@ -170,16 +174,16 @@ module `nullable-generics` {
     return new constructor<TA, TB?>(a~3, (asNullable(b~2)): TB?);
   }
 
-  export fn compact<T~12 extends AnyValue>(ls~3: List<T~12?>): List<T~12> {
-    let b~3: ListBuilder<T~12> = new constructor~2<T~12>();
+  export fn compact<T~13 extends AnyValue>(ls~3: List<T~13?>): List<T~13> {
+    let b~3: ListBuilder<T~13> = new constructor~2<T~13>();
     {
       let ~length: Int32 = ls~3.length();
       var ~i: Int32 = 0;
       ~loop: while (%Int32.lt(~i, ~length)) {
-        let x~5: T~12? = ls~3.get(~i);
+        let x~5: T~13? = ls~3.get(~i);
         ~i = %Int32.add(~i, 1);
         if (%Boolean.not(isNull(x~5))) {
-          b~3.add((nonNull(x~5)): T~12, omitted);
+          b~3.add((nonNull(x~5)): T~13, omitted);
         }
       }
     }
@@ -245,8 +249,8 @@ module `nullable-generics` {
 
   let gotA: Int32;
 
-  interface Holder<T~13> {
-    abstract method get~3(): T~13;
+  interface Holder<T~14> {
+    abstract method get~3(): T~14;
     method name~3(): String {
       return "h";
     }
@@ -254,12 +258,12 @@ module `nullable-generics` {
 
   interface Mid<V~6> extends Holder<V~6> {}
 
-  interface Valued<T~14> {
-    abstract get value~4(): T~14;
+  interface Valued<T~15> {
+    abstract get value~4(): T~15;
   }
 
-  interface Sink<T~15> {
-    abstract method put(x~6: T~15): Void;
+  interface Sink<T~16> {
+    abstract method put(x~6: T~16): Void;
   }
 
   class Held<U extends AnyValue> extends Holder<U?> {
@@ -326,24 +330,24 @@ module `nullable-generics` {
     }
   }
 
-  export interface Pile<T~16 extends AnyValue> {
-    abstract method all~3(): List<T~16?>;
+  export interface Pile<T~17 extends AnyValue> {
+    abstract method all~3(): List<T~17?>;
   }
 
-  export class Labeled<T~17 extends AnyValue> extends Pile<T~17> {
-    let top: T~17;
-    let label: T~17;
-    constructor constructor~15(top~2: T~17, label~2: T~17): Labeled<T~17> {
+  export class Labeled<T~18 extends AnyValue> extends Pile<T~18> {
+    let top: T~18;
+    let label: T~18;
+    constructor constructor~15(top~2: T~18, label~2: T~18): Labeled<T~18> {
       this.top = top~2;
       this.label = label~2;
     }
-    method all~4(): List<T~17?> {
-      return (list((asNullable(this.top)): T~17?, (null): T~17?)): List<T~17?>;
+    method all~4(): List<T~18?> {
+      return (list((asNullable(this.top)): T~18?, (null): T~18?)): List<T~18?>;
     }
   }
 
-  export fn present<T~18 extends AnyValue>(p: Pile<T~18>): Int32 {
-    return compact<T~18>(p.all~3()).length();
+  export fn present<T~19 extends AnyValue>(p: Pile<T~19>): Int32 {
+    return compact<T~19>(p.all~3()).length();
   }
 
   fn take(h: Holder<Int32?>): Int32 {
@@ -414,11 +418,11 @@ module `nullable-generics` {
   let below: Int32;
 
   export fun interface IntMaybe {
-    abstract method apply~3(i~2: Int32): Int32?;
+    abstract method apply~4(i~2: Int32): Int32?;
   }
 
   export fun interface OnMaybe {
-    abstract method apply~4(f~2: IntMaybe): Int32?;
+    abstract method apply~5(f~2: IntMaybe): Int32?;
   }
 
   export fn applyOr(x~8: Int32, f~3: IntMaybe): Int32 {
@@ -443,21 +447,21 @@ module `nullable-generics` {
     }
   }
 
-  export fn maker<T~19 extends AnyValue>(x~10: T~19, keep~2: Boolean): Mapper<T~19, T~19?> {
+  export fn maker<T~20 extends AnyValue>(x~10: T~20, keep~2: Boolean): Mapper<T~20, T~20?> {
     if (keep~2) {
-      return (fn ~fn~2(y~3: T~19): T~19? [x~10] {
-        return (asNullable(x~10)): T~19?;
-      }): Mapper<T~19, T~19?>;
+      return (fn ~fn~2(y~3: T~20): T~20? [x~10] {
+        return (asNullable(x~10)): T~20?;
+      }): Mapper<T~20, T~20?>;
     } else {
-      return (fn ~fn~3(y~4: T~19): T~19? {
-        return (null): T~19?;
-      }): Mapper<T~19, T~19?>;
+      return (fn ~fn~3(y~4: T~20): T~20? {
+        return (null): T~20?;
+      }): Mapper<T~20, T~20?>;
     }
   }
 
-  class Holds<T~20 extends AnyValue> {
-    let f~5: Mapper<T~20, T~20?>;
-    constructor constructor~16(f~6: Mapper<T~20, T~20?>): Holds<T~20> {
+  class Holds<T~21 extends AnyValue> {
+    let f~5: Mapper<T~21, T~21?>;
+    constructor constructor~16(f~6: Mapper<T~21, T~21?>): Holds<T~21> {
       this.f~5 = f~6;
     }
   }
@@ -476,17 +480,17 @@ module `nullable-generics` {
     return sum;
   }
 
-  export fun interface Mixed<T~21 extends AnyValue> {
-    abstract method apply~5(x~12: T~21?): Int32?;
+  export fun interface Mixed<T~22 extends AnyValue> {
+    abstract method apply~6(x~12: T~22?): Int32?;
   }
 
-  export fn applyMixed<T~22 extends AnyValue>(x~13: T~22?, fs~2: List<Mixed<T~22>>): Int32 {
+  export fn applyMixed<T~23 extends AnyValue>(x~13: T~23?, fs~2: List<Mixed<T~23>>): Int32 {
     var sum~2: Int32 = 0;
     {
       let ~length~3: Int32 = fs~2.length();
       var ~i~3: Int32 = 0;
       ~loop~3: while (%Int32.lt(~i~3, ~length~3)) {
-        let f~8: Mixed<T~22> = fs~2.get(~i~3);
+        let f~8: Mixed<T~23> = fs~2.get(~i~3);
         ~i~3 = %Int32.add(~i~3, 1);
         sum~2 = %Int32.add(sum~2, (value { let subject~8: Int32? = f~8(x~13); (if (isNull(subject~8)) %Int32.neg(1) else (nonNull(subject~8)): Int32): Int32 }): Int32);
       }
@@ -541,11 +545,11 @@ module `nullable-generics` {
   let firstMixed: Mixed<String>;
 
   export fun interface MaybeMaker {
-    abstract method apply~6(i~4: Int32): IntMaybe?;
+    abstract method apply~7(i~4: Int32): IntMaybe?;
   }
 
   export fun interface OnMaybeOr {
-    abstract method apply~7(f~9: IntMaybe?): Int32?;
+    abstract method apply~8(f~9: IntMaybe?): Int32?;
   }
 
   fn firstOf<U~5 extends AnyValue>(ls~4: List<U~5?>): U~5? {
@@ -663,12 +667,12 @@ module `nullable-generics` {
 
   let maker0: MaybeMaker;
 
-  fun interface Make<T~23> {
-    abstract method apply~8(i~7: Int32): T~23;
+  fun interface Make<T~24> {
+    abstract method apply~9(i~7: Int32): T~24;
   }
 
-  fun interface OnOr<T~24> {
-    abstract method apply~9(f~15: T~24): Int32?;
+  fun interface OnOr<T~25> {
+    abstract method apply~10(f~15: T~25): Int32?;
   }
 
   fn mapOr(f~16: Make<Int32?>?, x~18: Int32): Int32 {
@@ -801,6 +805,37 @@ module `nullable-generics` {
 
   let wasHeld: String?;
 
+  export fn firstIsNull(ls~5: List<Int32>): Boolean {
+    return isNull((asNullable(ls~5.get(0))): Int32?);
+  }
+
+  fn someOf<T~26>(ls~6: List<T~26>, p~2: Predicate<T~26>): Boolean {
+    {
+      var i~10: Int32 = 0;
+      ~loop~4: while (%Int32.lt(i~10, ls~6.length())) {
+        if (p~2(ls~6.get(i~10))) {
+          return true;
+        }
+        i~10 = %Int32.add(i~10, 1);
+      }
+    }
+    return false;
+  }
+
+  export fn anyNull(ls~7: List<Int32>): Boolean {
+    return someOf<Int32>(ls~7, (fn ~fn~4(x~20: Int32): Boolean {
+      return isNull((asNullable(x~20)): Int32?);
+    }): Predicate<Int32>);
+  }
+
+  export fn countNulls(ls~8: List<Int32>): Int32 {
+    return ls~8.filter((fn ~fn~5(x~21: Int32): Boolean {
+      return isNull((asNullable(x~21)): Int32?);
+    }): Predicate<Int32>).length();
+  }
+
+  let some: List<Int32>;
+
   init {
     init ~console = getConsole(omitted);
     init strings = (list("a", "b")): List<String>;
@@ -832,7 +867,7 @@ module `nullable-generics` {
     init someInts = (list((null): Int32?, (asNullable(2)): Int32?)): List<Int32?>;
     init someStrs = (list((asNullable("a")): String?, (null): String?)): List<String?>;
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(pick<Int32>(1, someInts).toString~2(omitted), " "), pick<String>("b", someStrs)), " "), relay<Int32>(6).toString~2(omitted)), " "), relay<String>("r")));
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(tryMap<Int32>(8, (ref(halve)): Mapper<Int32, Int32?>).toString~2(omitted), " "), tryMap<Int32>(3, (ref(halve)): Mapper<Int32, Int32?>).toString~2(omitted)), " "), tryMap<String>("s", (ref(dropS)): Mapper<String, String?>)), " "), tryMap<String>("t", (fn ~fn~4(s~3: String): String? {
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(tryMap<Int32>(8, (ref(halve)): Mapper<Int32, Int32?>).toString~2(omitted), " "), tryMap<Int32>(3, (ref(halve)): Mapper<Int32, Int32?>).toString~2(omitted)), " "), tryMap<String>("s", (ref(dropS)): Mapper<String, String?>)), " "), tryMap<String>("t", (fn ~fn~6(s~3: String): String? {
       return (asNullable(%String.cat(s~3, "!"))): String?;
     }): Mapper<String, String?>)));
     init box = new constructor~7<Int32>(4);
@@ -881,7 +916,7 @@ module `nullable-generics` {
     init maybes = (list((ref(halveOr)): IntMaybe, (toFun((fromFun(keeps)): fn (Int32): Int32?)): IntMaybe)): List<IntMaybe>;
     init firstMaybe = maybes.get(0);
     init secondMaybe = maybes.get(1);
-    init onMaybe = (fn ~fn~5(f~20: IntMaybe): Int32? {
+    init onMaybe = (fn ~fn~7(f~20: IntMaybe): Int32? {
       return f~20(4);
     }): OnMaybe;
     init fromHeld6 = (value { let subject~38: Int32? = holdsF(6); (if (isNull(subject~38)) %Int32.neg(1) else (nonNull(subject~38)): Int32): Int32 }): Int32;
@@ -892,7 +927,7 @@ module `nullable-generics` {
     init applied = applyOr(3, (ref(halveOr)): IntMaybe);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(applyOr(1, (toFun((fromFun(keeps)): fn (Int32): Int32?)): IntMaybe).toString~2(omitted), " "), applyOr(1, (toFun((fromFun(drops)): fn (Int32): Int32?)): IntMaybe).toString~2(omitted)), " "), fromHeld6.toString~2(omitted)), " "), fromHeld7.toString~2(omitted)));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(fromFirst.toString~2(omitted), " "), fromSecond.toString~2(omitted)), " "), fromOn.toString~2(omitted)), " "), applied.toString~2(omitted)), " "), mapIntOr(6, (ref(halveOr)): Mapper<Int32, Int32?>).toString~2(omitted)), " "), mapIntOr(5, (ref(halveOr)): Mapper<Int32, Int32?>).toString~2(omitted)));
-    init mixeds = (list((ref(sized)): Mixed<String>, (fn ~fn~6(s~4: String?): Int32? {
+    init mixeds = (list((ref(sized)): Mixed<String>, (fn ~fn~8(s~4: String?): Int32? {
       return (null): Int32?;
     }): Mixed<String>)): List<Mixed<String>>;
     init firstMixed = mixeds.get(0);
@@ -964,5 +999,7 @@ module `nullable-generics` {
     init wasHeld = stored.held~4;
     stored.held~4 = (asNullable("c")): String?;
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat((value { let ~part: String? = eitherOr<String>(noString, (asNullable("b")): String?); (if (isNull(~part)) "null" else (nonNull(~part)): String): String }): String, " "), (value { let ~part~2: String? = eitherOr<String>((asNullable("a")): String?, (asNullable("b")): String?); (if (isNull(~part~2)) "null" else (nonNull(~part~2)): String): String }): String), " "), (value { let ~part~3: String? = eitherOr<String>(noString, noString); (if (isNull(~part~3)) "null" else (nonNull(~part~3)): String): String }): String), " "), (value { let ~part~4: String? = wasHeld; (if (isNull(~part~4)) "null" else (nonNull(~part~4)): String): String }): String), " "), (value { let ~part~5: String? = heldNow(stored); (if (isNull(~part~5)) "null" else (nonNull(~part~5)): String): String }): String));
+    init some = (list(3, 1, 2)): List<Int32>;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(firstIsNull(some).toString(), " "), anyNull(some).toString()), " "), countNulls(some).toString~2(omitted)));
   }
 }

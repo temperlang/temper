@@ -2490,9 +2490,10 @@ impl Validator {
                     // default, so one whose type isn't nullable, as core's,
                     // takes the nullable type too (`defaults`).
                     let have = p.nodes.ty(arg);
-                    let param = match optional && p.types.is_nullable(have) {
-                        true if p.types.non_null(have) == param => have,
-                        _ => param,
+                    let defaulted = crate::defaults::nullable_for_default(p, optional, have, param);
+                    let param = match defaulted && p.types.non_null(have) == param {
+                        true => have,
+                        false => param,
                     };
                     self.fits(p, arg, param, &format!("argument {}", i + 1));
                 }

@@ -264,8 +264,9 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     let nevered = temper_tmpl::nevers::lower(p, &variant.profile);
     let p = nevered.as_ref().unwrap_or(p);
     // A computed null for a defaulted parameter that isn't nullable, as
-    // core's radix, as the call without it (`temper_tmpl::defaults`).
-    let defaulted = temper_tmpl::defaults::lower(p);
+    // core's radix, as the call without it, where this backend writes
+    // the parameter so that it can't take null (`temper_tmpl::defaults`).
+    let defaulted = temper_tmpl::defaults::lower_for(p, connected::NON_NULL_DEFAULTS);
     let p = defaulted.as_ref().unwrap_or(p);
     // `Switch` as `if`s (`temper_tmpl::switches`); none comes here yet.
     let chained = (!variant.profile.native.contains(Features::SWITCH))

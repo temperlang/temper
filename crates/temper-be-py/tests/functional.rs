@@ -893,7 +893,7 @@ fn runs() {
                 builtin_params = Some((project.clone(), case.expected.clone()));
             }
             if case.key == "nullable-generics" {
-                let expected = kit::host_nullables_expected(&case);
+                let expected = kit::host_nullables_expected(&case, true);
                 nullables = Some((project.clone(), expected));
             }
             let tests = project.join("tests");

@@ -2047,15 +2047,15 @@ impl Translator<'_> {
         let var = self.data(node) & LET_VAR != 0;
         let plain = self.b.program().types.non_null(ty);
         let narrows = plain != ty && !declared && written.is_none() && !var;
-        let init = match init
+        let narrowed = init
             .filter(|_| narrows)
-            .and_then(|i| self.never_null_valued(i))
-        {
-            Some(value) if self.b.program().nodes.ty(value) == plain => {
+            .and_then(|i| self.never_null_valued(i, plain));
+        let init = match narrowed {
+            Some(value) => {
                 self.b.set_decl_type(local, plain);
                 Some(value)
             }
-            _ => init,
+            None => init,
         };
         Ok(self.b.let_stmt(local, init))
     }
@@ -2680,6 +2680,30 @@ impl Translator<'_> {
         Ok(())
     }
 
+    /// `let x = v; return x;` last of `out`, as `u ?? d` leaves in a
+    /// body's tail once its check folds, as `return v;`, which hosts'
+    /// linters want (clippy's `let_and_return`) ([`Self::let_then_read`]);
+    /// only there, where the `let` was a macro's.
+    fn let_then_return(&mut self, out: &mut Vec<NodeId>) {
+        let Some(&ret) = out.last() else {
+            return;
+        };
+        let temper_tmpl::Node::Return { value: Some(value) } = self.b.program().nodes.get(ret)
+        else {
+            return;
+        };
+        let before = &out[..out.len() - 1];
+        let Some(init) = temper_tmpl::null_checks::let_then_read(self.b.program(), before, value)
+        else {
+            return;
+        };
+        let span = self.b.program().nodes.span(ret);
+        let made = self.b.return_stmt(Some(init));
+        self.b.set_span(made, span, true);
+        out.truncate(out.len() - 2);
+        out.push(made);
+    }
+
     fn tail(&mut self, node: FNode, out: &mut Vec<NodeId>) -> Tx<()> {
         match self.kind(node) {
             NodeKind::Block => {
@@ -2695,7 +2719,9 @@ impl Translator<'_> {
                 };
                 let (cond, taken) = self.if_condition(cond)?;
                 if let Some(taken) = taken {
-                    return self.tail_stmts(if taken { then } else { els }, out);
+                    self.tail_stmts(if taken { then } else { els }, out)?;
+                    self.let_then_return(out);
+                    return Ok(());
                 }
                 let mut branches = Vec::new();
                 for branch in [then, els] {
@@ -2743,7 +2769,10 @@ impl Translator<'_> {
     /// An `if`'s condition, and the branch it always takes where it's a
     /// null check of a value never null ([`Self::null_check`]), as `u ??
     /// d`'s for a `U`, which is then that branch alone, so no backend
-    /// sees an `if` on a literal.
+    /// sees an `if` on a literal. tmpl's `null_checks::reduce` would
+    /// reduce the `if` after, as it does what this leaves, but taking it
+    /// apart here translates no branch that never runs, whose
+    /// statements and locals would only be dropped again.
     fn if_condition(&mut self, node: FNode) -> Tx<(NodeId, Option<bool>)> {
         let cond = self.condition(node)?;
         Ok((cond, self.folded(cond)))
@@ -3137,35 +3166,15 @@ impl Translator<'_> {
 
     /// A block's value, `x` after `let x = v` last of its statements
     /// `stmts`, as `u?.name ?? d` leaves for a `U` once its check folds,
-    /// as `v` alone, which hosts' linters want (clippy's
-    /// `let_and_return`); unless the statements before read `x`.
+    /// as `v` alone (`temper_tmpl::null_checks::let_then_read`).
     fn let_then_read(&mut self, stmts: &mut Vec<NodeId>, value: NodeId) -> NodeId {
-        let p = self.b.program();
-        let Some(&last) = stmts.last() else {
-            return value;
-        };
-        let temper_tmpl::Node::Let {
-            local,
-            init: Some(init),
-        } = p.nodes.get(last)
-        else {
-            return value;
-        };
-        if !matches!(p.nodes.get(value), temper_tmpl::Node::Local { local: l } if l == local) {
-            return value;
+        match temper_tmpl::null_checks::let_then_read(self.b.program(), stmts, value) {
+            Some(init) => {
+                stmts.pop();
+                init
+            }
+            None => value,
         }
-        let mut read = false;
-        for &s in &stmts[..stmts.len() - 1] {
-            temper_tmpl::analysis::walk(p, s, &mut |n| {
-                read |=
-                    matches!(p.nodes.get(n), temper_tmpl::Node::Local { local: l } if l == local);
-            });
-        }
-        if read {
-            return value;
-        }
-        stmts.pop();
-        init
     }
 
     /// `doPure { … }`: its block's body, in place, as Kotlin's `DoPureFn`

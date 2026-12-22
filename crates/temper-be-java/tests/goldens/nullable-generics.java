@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.IntFunction;
+import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 import java.util.logging.Logger;
 import temper.core.Core;
@@ -384,6 +385,31 @@ public final class NullableGenericsGlobal {
         return c.held;
     }
 
+    public static boolean firstIsNull(List<Integer> ls) {
+        return Core.listGet(ls, 0) == null;
+    }
+
+    static <T extends @Nullable Object> boolean someOf(List<T> ls, Predicate<T> p) {
+        {
+            int i = 0;
+            while (i < ls.size()) {
+                if (p.test(Core.listGet(ls, i))) {
+                    return true;
+                }
+                i = i + 1;
+            }
+        }
+        return false;
+    }
+
+    public static boolean anyNull(List<Integer> ls) {
+        return someOf(ls, x -> x == null);
+    }
+
+    public static int countNulls(List<Integer> ls) {
+        return Core.listFilterInt(ls, x -> false).size();
+    }
+
     static {
         Console console = Core.getConsole(Logger.getLogger("nullable_generics"));
         List<String> strings = List.<String>of("a", "b");
@@ -601,5 +627,7 @@ public final class NullableGenericsGlobal {
         String t12 = t11 + (part4 == null ? "null" : part4) + " ";
         @Nullable String part5 = heldNow(stored);
         console.log(t12 + (part5 == null ? "null" : part5));
+        List<Integer> some = List.<Integer>of(3, 1, 2);
+        console.log(firstIsNull(some) + " " + anyNull(some) + " " + countNulls(some));
     }
 }

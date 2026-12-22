@@ -13,6 +13,7 @@ from temper_core import (
     int_add as _int_add,
     int_div as _int_div,
     list_builder_set as _list_builder_set,
+    list_filter as _list_filter,
     list_get as _list_get,
     list_join as _list_join,
     list_slice as _list_slice,
@@ -57,6 +58,9 @@ __all__ = (
     'call_or',
     'either_or',
     'Cell',
+    'first_is_null',
+    'any_null',
+    'count_nulls',
 )
 
 _T = _TypeVar('_T')
@@ -655,6 +659,27 @@ def _held_now(c: Cell[str], /) -> str | None:
     return c.held
 
 
+def first_is_null(ls: _Sequence[int], /) -> bool:
+    return _list_get(ls, 0) is None  # pyright: ignore[reportUnnecessaryComparison]
+
+
+def _some_of(ls: _Sequence[_T], p: _Callable[[_T], bool], /) -> bool:
+    i = 0
+    while i < len(ls):
+        if p(_list_get(ls, i)):
+            return True
+        i = _int_add(i, 1)
+    return False
+
+
+def any_null(ls: _Sequence[int], /) -> bool:
+    return _some_of(ls, lambda x: x is None)  # pyright: ignore[reportUnnecessaryComparison]
+
+
+def count_nulls(ls: _Sequence[int], /) -> int:
+    return len(_list_filter(ls, lambda x: x is None))  # pyright: ignore[reportUnnecessaryComparison]
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _strings: _Sequence[str] = ('a', 'b')
 _no_strings: _Sequence[str] = ()
@@ -819,3 +844,5 @@ _stored: Cell[str] = Cell(None)
 _was_held: str | None = _stored.held
 _stored.held = 'c'
 _console.log(f"{'null' if (_part := either_or(_no_string, 'b')) is None else _part} {'null' if (_part2 := either_or('a', 'b')) is None else _part2} {'null' if (_part3 := either_or(_no_string, _no_string)) is None else _part3} {'null' if (_part4 := _was_held) is None else _part4} {'null' if (_part5 := _held_now(_stored)) is None else _part5}")
+_some: _Sequence[int] = (3, 1, 2)
+_console.log(f'{_boolean_to_string(first_is_null(_some))} {_boolean_to_string(any_null(_some))} {count_nulls(_some)}')

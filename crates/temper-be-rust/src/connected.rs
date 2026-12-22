@@ -48,6 +48,12 @@ pub enum Connection {
     Support(&'static str),
 }
 
+/// The connected members whose defaulted parameters this backend writes
+/// in a way that can't take null, so a call passing a computed nullable
+/// there is a choice of calls (`temper_tmpl::defaults::lower_for`):
+/// none: the runtime takes an `Option` for each, passed as it is.
+pub const NON_NULL_DEFAULTS: &[&str] = &[];
+
 /// Sorted by qname.
 pub const TABLE: &[(&str, Connection)] = &[
     ("core.async()", Connection::Translate(run_async)),
@@ -592,9 +598,15 @@ fn to_string(t: &mut Translator<'_>, args: &[NodeId], want: Want) -> Result<Expr
     Ok(match radix {
         None if want == Want::Display => n,
         None => t.arc(n.method("to_string", Vec::new())),
+        // A nullable radix is the helper's `Option` as it is.
         Some(radix) => {
+            let nullable = t.p_nullable(radix);
             let radix = t.expr(radix, Want::Owned)?;
-            Expr::path(helper).call(vec![n, Expr::path("Some").call(vec![radix])])
+            let radix = match nullable {
+                true => radix,
+                false => Expr::path("Some").call(vec![radix]),
+            };
+            Expr::path(helper).call(vec![n, radix])
         }
     })
 }

@@ -1354,15 +1354,32 @@ fn broken_made(e: &Expr, indent: usize, col: usize) -> String {
         Expr::Cast(x, ty) => format!("{} as {ty}", paren(layout(x, indent, col), x.prec() < AS)),
         // Both operands flat, each on a line of its own, the operator
         // leading the second, as rustfmt's `rewrite_pair` prefers to
-        // breaking the right one's call: `a(0)\n    == b(1)`.
+        // breaking the right one's call: `a(0)\n    == b(1)`, and to
+        // breaking an operand that binds tighter, as `x == y` in `a &&
+        // x == y`.
         Expr::Bin(op, a, b)
             if matches!((flat(a), flat(b)), (Some(l), Some(r))
                 if col + width(&l) <= MAX
                     && indent + 4 + width(op.text()) + 1 + width(&r) + 4 <= MAX)
-                && !matches!(&**a, Expr::Bin(..))
-                && !matches!(&**b, Expr::Bin(..)) =>
+                && !matches!(&**a, Expr::Bin(o, ..) if o.prec() <= op.prec())
+                && !matches!(&**b, Expr::Bin(o, ..) if o.prec() <= op.prec()) =>
         {
             operands(e, indent, col)
+        }
+        // An operand that binds tighter and is too wide for a line of
+        // its own, on the next line after the operator, laid out there,
+        // as rustfmt's `rewrite_pair` breaks `a && x == y`; it stays on
+        // the line of a left operand no wider than a tab, as `l - a *
+        // f(…)`.
+        Expr::Bin(op, a, b)
+            if matches!(&**b, Expr::Bin(o, ..) if o.prec() > op.prec())
+                && flat(a).is_none_or(|l| width(&l) > 4) =>
+        {
+            let (pa, pb) = bin_parts(*op, a, b);
+            let left = paren(layout(a, indent, col), pa);
+            let (at, head) = (indent + 4, format!("{} ", op.text()));
+            let right = paren(layout(b, at, at + width(&head)), pb);
+            format!("{left}\n{}{head}{right}", pad(at))
         }
         Expr::Bin(op, a, b) => {
             let (pa, pb) = bin_parts(*op, a, b);
@@ -2363,6 +2380,54 @@ mod tests {
         assert_eq!(
             layout(&wide, 8, 8),
             "abcdef\n            .method_name_long(argument_one, argument_two_long_xyz)\n            .0"
+        );
+    }
+
+    /// A pair too wide for its line, as rustfmt 1.100.1 breaks it: at the
+    /// looser operator first, `a && x == y`, with the tighter operand
+    /// broken on its own line, unless the left operand is no wider than
+    /// a tab, `l - a * f(…)`, where the right one stays beside it.
+    #[test]
+    fn breaks_pairs_at_looser_operators() {
+        use super::Bin;
+        let get = |i: &str| {
+            Expr::path("temper_core::ListedTrait::get")
+                .call(vec![Expr::path("&digits"), Expr::Lit(i.into())])
+        };
+        let len = Expr::path("temper_core::ListedTrait::len").call(vec![Expr::path("&digits")]);
+        let next = get("0").method("wrapping_add", vec![Expr::Lit("1".into())]);
+        let and = Expr::bin(
+            Bin::And,
+            Expr::bin(Bin::Gt, len, Expr::Lit("1".into())),
+            Expr::bin(Bin::Eq, next, get("1")),
+        );
+        assert_eq!(
+            layout(&and, 4, 4),
+            "temper_core::ListedTrait::len(&digits) > 1\n        \
+             && temper_core::ListedTrait::get(&digits, 0).wrapping_add(1)\n            \
+             == temper_core::ListedTrait::get(&digits, 1)"
+        );
+        let wide = Expr::path("temper_core::float64::max").call(vec![
+            Expr::Lit("-1.0".into()),
+            Expr::path("temper_core::float64::min_of_something_long").call(vec![
+                Expr::path("k_minus_three_long"),
+                Expr::Lit("1.0".into()),
+            ]),
+        ]);
+        let sub = Expr::bin(
+            Bin::Sub,
+            Expr::path("l"),
+            Expr::bin(Bin::Mul, Expr::path("a"), wide),
+        );
+        assert_eq!(
+            layout(&sub, 32, 32),
+            "l - a * temper_core::float64::max(\n                                    \
+             -1.0,\n                                    \
+             temper_core::float64::min_of_something_long(\n                                        \
+             k_minus_three_long,\n                                        \
+             1.0,\n                                    \
+             ),\n                                \
+             )"
         );
     }
 

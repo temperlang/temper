@@ -323,11 +323,11 @@ fn type_param_null_checks_are_errors() {
     let texts = [
         (
             "export let isNull<T>(x: T): Boolean { x == null }\n",
-            format!("pub fn is_null{bound}(x: T) -> bool {{\n    panic!()\n}}\n"),
+            format!("pub fn is_null{bound}(_x: T) -> bool {{\n    panic!()\n}}\n"),
         ),
         (
             "export let isSome<T>(x: T): Boolean { x != null }\n",
-            format!("pub fn is_some{bound}(x: T) -> bool {{\n    panic!()\n}}\n"),
+            format!("pub fn is_some{bound}(_x: T) -> bool {{\n    panic!()\n}}\n"),
         ),
         (
             "export let orElse<T>(x: T, y: T): T { x ?? y }\n",
@@ -775,6 +775,7 @@ fn runs_and_lints() {
                 )
                 .chain(kit::host_nullables_expected(
                     cases.iter().find(|c| c.key == "nullable-generics").unwrap(),
+                    false,
                 ))
                 .collect();
             run("host-interop", &expected);

@@ -52,7 +52,7 @@
 
 mod classes;
 pub(crate) use classes::unset_is_null;
-mod functions;
+pub(crate) mod functions;
 mod groups;
 
 use crate::NotYet;
@@ -2830,6 +2830,28 @@ fn java_bound_fits(p: &Program, tp: DeclId, to: TypeId) -> bool {
                     .is_some_and(|d| temper_tmpl::analysis::as_super(p, b, d).is_some()),
             }
     })
+}
+
+/// Whether Java holds a value as a primitive, so it can't be null and
+/// a null check of it is its one outcome (`temper_tmpl::null_checks`):
+/// one of a primitive type ([`is_primitive`]), but not where Java keeps
+/// it boxed ([`unboxed`]), as a generic call's result, a list's item, or
+/// a generic field's, nor a lambda's parameter that its interface boxes
+/// (`lambdas`, [`functions::primitive_lambda_params`]), whose hosts may
+/// pass null.
+pub(crate) fn holds_primitive(
+    p: &Program,
+    qnames: &QNames,
+    lambdas: &HashMap<DeclId, bool>,
+    n: NodeId,
+) -> bool {
+    if !is_primitive(p, qnames, p.nodes.ty(n)) {
+        return false;
+    }
+    match p.nodes.get(n) {
+        Node::Local { local } => lambdas.get(&local).copied().unwrap_or(true),
+        _ => unboxed(p, n).is_none(),
+    }
 }
 
 /// Whether Java writes a type as a primitive, which it never compares

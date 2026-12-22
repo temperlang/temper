@@ -6,10 +6,12 @@
 //! parameter is nullable, `T?`, and its body applies the default, but a
 //! connected one's, as core's `Int32.toString(radix)` or
 //! `ListBuilder.add(at)`, may be of a type that isn't, which tmpl lets a
-//! nullable argument have (the validator's T3). A target whose host
-//! takes null there may write the call as it is; others call this, so
-//! the call is a choice between the call without the argument,
-//! `Omitted`, and the call with its non-null value:
+//! nullable argument have (the validator's T3). Each target names the
+//! connected members its host writes so it can't take null there
+//! ([`lower_for`]), as Java's `int` radix; a call of one of those, of a
+//! Temper function, or of a function value is a choice between the call
+//! without the argument, `Omitted`, and the call with its non-null
+//! value, and other calls stay as they are:
 //!
 //! ```text
 //! 5.toString(r())  =>  { let t = r(); if (isNull(t)) 5.toString(omitted) else 5.toString(nonNull(t)) }
@@ -27,17 +29,24 @@ use crate::schema::{Kind, Node};
 use crate::{Builder, Program};
 use std::collections::HashMap;
 
+/// Whether a target writes a connected callee's parameter, by its index,
+/// in a way that can't take null, as JS's `n.toString(radix)`, where
+/// the call is to be a choice; elsewhere the nullable is passed through,
+/// as runtimes take null for the default.
+pub type Native<'a> = &'a dyn Fn(&Program, DeclId, usize) -> bool;
+
 /// The program with each call that passes a nullable argument for a
-/// defaulted parameter that isn't nullable as a choice of calls, or
-/// `None` where it has none.
-pub fn lower(p: &Program) -> Option<Program> {
+/// defaulted parameter that isn't nullable, where `native` names it (or
+/// a function value's), as a choice of calls, or `None` where it has
+/// none.
+pub fn lower(p: &Program, native: Native<'_>) -> Option<Program> {
     let mut found = Vec::new();
     for m in &p.modules {
         for &root in (m.items.iter().chain(&m.test_items).chain(&m.tests))
             .chain([&m.init])
             .chain(&m.test_init)
         {
-            find(p, root, m.decl, &mut found);
+            find(p, root, m.decl, native, &mut found);
         }
     }
     if found.is_empty() {
@@ -68,10 +77,37 @@ pub fn lower(p: &Program) -> Option<Program> {
     Some(b.finish())
 }
 
+/// Whether an argument of type `have` is a nullable one for a parameter
+/// of type `param` that has a default (`optional`) and isn't nullable,
+/// as a connected one's may be: null for it, computed or not, takes the
+/// default, which tmpl allows (the validator's T3), and which this module
+/// lowers where a target needs.
+pub fn nullable_for_default(p: &Program, optional: bool, have: TypeId, param: TypeId) -> bool {
+    optional && p.types.is_nullable(have) && !p.types.is_nullable(param)
+}
+
+/// [`lower`] for the connected members named by qname, each of whose
+/// defaulted parameters the target writes natively, as
+/// `"core.type Int32.toString()"`, the list being the target's own.
+pub fn lower_for(p: &Program, natives: &[&str]) -> Option<Program> {
+    let qnames = (!natives.is_empty()).then(|| crate::QNames::derive(p));
+    let named = |_: &Program, d: DeclId, _: usize| {
+        (qnames.as_ref().and_then(|q| q.get(d)))
+            .is_some_and(|q| natives.contains(&q.to_string().as_str()))
+    };
+    lower(p, &named)
+}
+
 /// Finds, under `id`, the calls to lower, each with the function (or
 /// module) whose locals will hold its parts, and the indices of its
 /// arguments to choose on, outer calls first.
-fn find(p: &Program, id: NodeId, owner: DeclId, found: &mut Vec<(NodeId, DeclId, Vec<usize>)>) {
+fn find(
+    p: &Program,
+    id: NodeId,
+    owner: DeclId,
+    native: Native<'_>,
+    found: &mut Vec<(NodeId, DeclId, Vec<usize>)>,
+) {
     let owner = match p.nodes.get(id) {
         Node::Function { decl, .. }
         | Node::Test { decl, .. }
@@ -79,20 +115,21 @@ fn find(p: &Program, id: NodeId, owner: DeclId, found: &mut Vec<(NodeId, DeclId,
         | Node::FunctionLiteral { decl, .. } => decl,
         _ => owner,
     };
-    let defaulted = defaulted_args(p, id);
+    let defaulted = defaulted_args(p, id, native);
     if !defaulted.is_empty() {
         found.push((id, owner, defaulted));
     }
     for &kid in p.nodes.kids(id) {
-        find(p, kid, owner, found);
+        find(p, kid, owner, native, found);
     }
 }
 
 /// The indices, among a call's arguments, of those that may be null for
 /// a defaulted parameter whose type, with the call's type arguments put
-/// in, isn't nullable.
-fn defaulted_args(p: &Program, id: NodeId) -> Vec<usize> {
-    let (sig, binds, args) = match p.nodes.get(id) {
+/// in, isn't nullable, and that `native` names (a function value's
+/// always).
+fn defaulted_args(p: &Program, id: NodeId, native: Native<'_>) -> Vec<usize> {
+    let (callee, (sig, binds, args)) = match p.nodes.get(id) {
         Node::CallFunction {
             callee,
             type_args,
@@ -100,10 +137,10 @@ fn defaulted_args(p: &Program, id: NodeId) -> Vec<usize> {
             ..
         } => {
             let type_args = p.types.args_of(type_args);
+            let sig = p.signature(callee);
             (
-                p.signature(callee),
-                bindings(p, callee, None, type_args),
-                args,
+                Some(callee),
+                (sig, bindings(p, callee, None, type_args), args),
             )
         }
         Node::New {
@@ -113,7 +150,10 @@ fn defaulted_args(p: &Program, id: NodeId) -> Vec<usize> {
             ..
         } => {
             let type_args = p.types.args_of(type_args);
-            (p.signature(ctor), bindings(p, ctor, None, type_args), args)
+            (
+                Some(ctor),
+                (p.signature(ctor), bindings(p, ctor, None, type_args), args),
+            )
         }
         Node::CallMethod {
             method,
@@ -124,15 +164,12 @@ fn defaulted_args(p: &Program, id: NodeId) -> Vec<usize> {
         } => {
             let type_args = p.types.args_of(type_args);
             let receiver = Some(p.nodes.ty(receiver));
-            (
-                p.signature(method),
-                bindings(p, method, receiver, type_args),
-                args,
-            )
+            let binds = bindings(p, method, receiver, type_args);
+            (Some(method), (p.signature(method), binds, args))
         }
         Node::CallValue { callee, args, .. } => {
             let sig = fun_signature(p, p.nodes.ty(callee)).and_then(|s| p.types.signature(s));
-            (sig, Default::default(), args)
+            (None, (sig, Default::default(), args))
         }
         _ => return Vec::new(),
     };
@@ -146,7 +183,7 @@ fn defaulted_args(p: &Program, id: NodeId) -> Vec<usize> {
             let param = sig.params.get(i).copied().unwrap_or(TypeId::NONE);
             let param = p.types.substituted(param, &from, &to).unwrap_or(param);
             let have = p.types.fallback(p.nodes.ty(arg));
-            optional && p.types.is_nullable(have) && !p.types.is_nullable(param)
+            nullable_for_default(p, optional, have, param) && callee.is_none_or(|d| native(p, d, i))
         })
         .map(|(i, _)| i)
         .collect()
@@ -299,18 +336,36 @@ fn choose(
     choice
 }
 
-/// A copy of a part with no parts of its own ([`settled`]).
+/// A copy of a settled part ([`settled`]), its own parts copied too, so
+/// no node has two parents.
 fn copy(b: &mut Builder, n: NodeId) -> NodeId {
-    b.moved(n)
+    let kids = b.program().nodes.kids(n).to_vec();
+    if kids.is_empty() {
+        return b.moved(n);
+    }
+    let kids: Vec<NodeId> = kids.into_iter().map(|k| copy(b, k)).collect();
+    let nodes = &b.program().nodes;
+    let (kind, ty, slots, flags, span) = (
+        nodes.kind(n),
+        nodes.ty(n),
+        nodes.slots(n),
+        nodes.flags(n),
+        nodes.span(n),
+    );
+    let made = b.raw(kind, ty, slots, flags, &kids);
+    b.set_span(made, span, false);
+    made
 }
 
 /// Whether a part may be read again in each choice, after the parts
 /// held before it: one with no parts that does nothing but give a value
 /// that nothing changes meanwhile, a literal, `this`, or a read of a
-/// local or module value that isn't a `var`.
+/// local or module value that isn't a `var`, or one of those made
+/// nullable or upcast.
 fn settled(p: &Program, n: NodeId) -> bool {
     let var = |d: DeclId| p.decls.get(d).facts.contains(Facts::VAR);
     match p.nodes.get(n) {
+        Node::AsNullable { value } | Node::Upcast { value } => settled(p, value),
         Node::Local { local } => !var(local),
         Node::GetModuleLet { target } => !var(target),
         _ => matches!(

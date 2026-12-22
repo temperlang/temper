@@ -25,8 +25,7 @@ public class Keep<TU>
     public TU Or(TU o)
     {
         {
-            TU subject = this.u;
-            return subject;
+            return this.u;
         }
     }
 }

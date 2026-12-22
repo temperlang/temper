@@ -1555,7 +1555,7 @@ fn runs() {
                 interop = Some((root.clone(), case.expected.clone()));
             }
             if case.key == "nullable-generics" {
-                nullables = Some(kit::host_nullables_expected(&case));
+                nullables = Some(kit::host_nullables_expected(&case, true));
             }
         }
         // Once both its libraries are written.

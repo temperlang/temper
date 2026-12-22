@@ -1766,7 +1766,7 @@ do
     end
 
     local function parse_int64(s, base)
-        base = base or 10
+        base = temper.null_to_nil(base) or 10
         if base < 2 or base > 36 then
             temper.bubble("bad base")
         end
@@ -2029,9 +2029,7 @@ function temper.string_tofloat64(str)
 end
 
 function temper.string_toint32(str, radix)
-    if radix == nil then
-        radix = 10
-    end
+    radix = temper.null_to_nil(radix) or 10
     local ret = tonumber(str, radix)
     if ret ~= nil and temper.is_safe_int32(ret) then
         return ret
@@ -2104,7 +2102,7 @@ function temper.string_hasindex(str, i)
 end
 
 function temper.string_indexof(str, target, i)
-    return string.find(str, target, i, true) or -1
+    return string.find(str, target, temper.null_to_nil(i), true) or -1
 end
 
 function temper.string_next(str, i)

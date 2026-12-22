@@ -511,6 +511,39 @@ public static class NullableGenericsGlobal
         return Optional.OrNull<string>(c.Held);
     }
 
+    public static bool FirstIsNull(IReadOnlyList<int> ls)
+    {
+        Listed.Get(ls, 0);
+        return false;
+    }
+
+    /// <param name="p"><c>bool Predicate&lt;T&gt;(T item)</c></param>
+    internal static bool SomeOf<T>(IReadOnlyList<T> ls, Func<T, bool> p)
+    {
+        {
+            int i = 0;
+            while (i < ls.Count)
+            {
+                if (p(Listed.Get(ls, i)))
+                {
+                    return true;
+                }
+                i = i + 1;
+            }
+        }
+        return false;
+    }
+
+    public static bool AnyNull(IReadOnlyList<int> ls)
+    {
+        return SomeOf(ls, (int x) => false);
+    }
+
+    public static int CountNulls(IReadOnlyList<int> ls)
+    {
+        return Listed.Filter(ls, (int x) => false).Count;
+    }
+
     static NullableGenericsGlobal()
     {
         ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("NullableGenerics");
@@ -751,5 +784,7 @@ public static class NullableGenericsGlobal
         string? part4 = wasHeld;
         string? part5 = HeldNow(stored);
         console.Log((part == null ? "null" : part) + " " + (part2 == null ? "null" : part2) + " " + (part3 == null ? "null" : part3) + " " + (part4 == null ? "null" : part4) + " " + (part5 == null ? "null" : part5));
+        IReadOnlyList<int> some = Listed.CreateReadOnlyList<int>(3, 1, 2);
+        console.Log((FirstIsNull(some) ? "true" : "false") + " " + (AnyNull(some) ? "true" : "false") + " " + CountNulls(some).ToString(CultureInfo.InvariantCulture));
     }
 }

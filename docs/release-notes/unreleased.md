@@ -81,9 +81,20 @@ never nested ([nullable type formals](../language/types.md#nullable-type-formals
   `V`'s, or on a literal, translates to its one outcome. One on any
   other non-nullable type, as `s == null` for `s: String`, stays as
   written, since a host may pass null there, except on a value the host
-  writes as a value type (an `Int`, `Float64`, `Boolean`, or string
-  index in C++, C#, or Java, a `String` in C++, and a `Date` in C#),
-  which now compiles there, and in Rust, which can't pass null there.
+  holds as a value type, which now compiles there: an `Int`, `Float64`,
+  `Boolean`, or string index in C++ and C#, a `String` in C++, and a
+  `Date` in C#; in Java, such a value only where Java holds it as a
+  primitive, as a local, parameter, field, or operator's result, not a
+  list's item, a generic call's result, or the parameter of a callback
+  whose interface boxes it, as `Comparator<Integer>`'s, all of which a
+  host may give as null; and in Rust, which can't pass null there.
+- A bound that's another formal, as `W` in `<T, W extends T>`, now
+  reaches host signatures: Rust's `W: … + Into<T>`, C#'s `where W :
+  T`, and Java's `<W extends T>`; Python types such a `w` as `object`.
+- A JS host's (TypeScript's or JSDoc's) `null` given alone for a `V`
+  needs a cast to the type it stands for, as
+  `/** @type {string | null} */ (null)`, else TypeScript binds `V` to
+  `null`, as generated code casts it.
 - Bounds that mix kinds, and cyclic bounds, are errors. A formal with
   several bounds now binds only types that fit each, and where nothing
   binds it, it needs a type argument rather than binding `AnyValue`.

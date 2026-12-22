@@ -2,6 +2,7 @@ import {
   adaptAwaiter,
   empty,
   listBuilderAdd,
+  listBuilderAddAll,
   listBuilderSplice,
   listBuilderToList,
   listedFilter,
@@ -13,6 +14,9 @@ import {
   pairConstructor,
   panic,
   stringCountBetween,
+  stringNext,
+  stringToInt32,
+  stringToInt64,
   type,
 } from "@temperlang/core";
 
@@ -91,7 +95,6 @@ function branched(u) {
   while (true) {
     return `${s}~`;
   }
-  return s;
 }
 
 /**
@@ -677,32 +680,9 @@ function added(n) {
   const b = [];
   b.push(1);
   b.push(2);
-  {
-    const int32 = maybeInt(n);
-    if (int32 == null) {
-      b.push(9);
-    } else {
-      listBuilderAdd(b, 9, int32);
-    }
-  }
-  {
-    const int32 = logged(7, "value") ?? 0;
-    const value = logged(null, "at");
-    if (value == null) {
-      b.push(int32);
-    } else {
-      listBuilderAdd(b, int32, value);
-    }
-  }
-  {
-    /** @type {readonly number[] | null} */
-    const listed = /** @type {readonly number[] | null} */ (/** @type {unknown} */ (maybeList(n)));
-    if (listed == null) {
-      listBuilderSplice(b, 1, 0, null);
-    } else {
-      listBuilderSplice(b, 1, 0, listed);
-    }
-  }
+  listBuilderAdd(b, 9, maybeInt(n));
+  listBuilderAdd(b, logged(7, "value") ?? 0, logged(null, "at"));
+  listBuilderSplice(b, 1, 0, /** @type {readonly number[] | null} */ (/** @type {unknown} */ (maybeList(n))));
   return listedJoin(/** @type {number[]} */ (listBuilderToList(b)), ",", (i) => i.toString());
 }
 
@@ -719,18 +699,65 @@ function spliced(at, count, adding) {
   b.push(2);
   b.push(3);
   /** @type {readonly number[]} */
-  let t$7;
-  {
-    const int32 = maybeInt(at);
-    const value = maybeInt(count);
-    /** @type {readonly number[] | null} */
-    const listed = /** @type {readonly number[] | null} */ (/** @type {unknown} */ (maybeList(adding)));
-    t$7 = int32 == null ? value == null ? listed == null ? listBuilderSplice(b, null, null, null) : listBuilderSplice(b, null, null, listed) : listed == null ? listBuilderSplice(b, null, value, null) : listBuilderSplice(b, null, value, listed) : value == null ? listed == null ? listBuilderSplice(b, int32, null, null) : listBuilderSplice(b, int32, null, listed) : listed == null ? listBuilderSplice(b, int32, value, null) : listBuilderSplice(b, int32, value, listed);
-  }
-  /** @type {readonly number[]} */
-  const removed = t$7;
+  const removed = listBuilderSplice(b, maybeInt(at), maybeInt(count), /** @type {readonly number[] | null} */ (/** @type {unknown} */ (maybeList(adding))));
   const joined = listedJoin(/** @type {number[]} */ (listBuilderToList(b)), ",", (i) => i.toString());
   return `${joined}/${removed.length}`;
+}
+
+/**
+ * @param {string} s
+ * @param {number} n
+ * @returns {number | null}
+ */
+function maybeStart(s, n) {
+  if (n > 0) {
+    return stringNext(s, 0);
+  } else {
+    return null;
+  }
+}
+
+/**
+ * @param {number} n
+ * @returns {string}
+ */
+function others(n) {
+  /** @type {number[]} */
+  const b = [];
+  b.push(1);
+  listBuilderAddAll(b, /** @type {number[]} */ (Object.freeze([5, 6])), maybeInt(n));
+  const big = BigInt(255);
+  /** @type {string} */
+  let t$7;
+  {
+    const int32 = maybeInt(Math.imul(n, 16));
+    t$7 = int32 == null ? big.toString() : big.toString(int32);
+  }
+  const r64 = t$7;
+  /** @type {number} */
+  let p32;
+  try {
+    p32 = stringToInt32("11", maybeInt(Math.imul(n, 2)));
+  } catch {
+    p32 = -1;
+  }
+  /** @type {bigint} */
+  let p64;
+  try {
+    p64 = stringToInt64("11", maybeInt(Math.imul(n, 2)));
+  } catch {
+    p64 = big;
+  }
+  const s = "abab";
+  /** @type {number} */
+  let t$8;
+  {
+    const stringIndex = maybeStart(s, n);
+    t$8 = stringIndex == null ? s.indexOf("a") : s.indexOf("a", stringIndex);
+  }
+  const found = t$8;
+  const at = found >= 0 ? stringCountBetween(s, 0, /** @type {number} */ (/** @type {unknown} */ (found))) : -1;
+  return `${listedJoin(/** @type {number[]} */ (listBuilderToList(b)), ",", (i) => i.toString())} ${r64} ${p32} ${p64.toString()} ${at}`;
 }
 
 /**
@@ -778,12 +805,12 @@ function picked(p, a, b) {
 function nameHeld(h) {
   {
     /** @type {string | null} */
-    let t$8;
+    let t$9;
     {
       const subject2 = h.get();
-      t$8 = subject2 == null ? null : subject2.name;
+      t$9 = subject2 == null ? null : subject2.name;
     }
-    const subject = t$8;
+    const subject = t$9;
     if (subject == null) {
       return "none";
     } else {
@@ -800,12 +827,12 @@ function nameHeld(h) {
 function sourceName(s) {
   {
     /** @type {string | null} */
-    let t$9;
+    let t$10;
     {
       const subject2 = s.get();
-      t$9 = subject2 == null ? null : subject2.name;
+      t$10 = subject2 == null ? null : subject2.name;
     }
-    const subject = t$9;
+    const subject = t$10;
     if (subject == null) {
       return "none";
     } else {
@@ -901,8 +928,7 @@ export class Keep extends type() {
    */
   or(o) {
     {
-      const subject = this.#u;
-      return subject;
+      return this.#u;
     }
   }
 }
@@ -1135,12 +1161,12 @@ console.log(`${firstOrNull(Object.freeze([])) ?? "null"} ${firstOrNull(Object.fr
 const noNameds = Object.freeze([]);
 const oneNamed = firstOrNull(Object.freeze([new Named("n")]));
 /** @type {string | null} */
-let t$10;
+let t$11;
 {
   const subject2 = firstOrNull(noNameds);
-  t$10 = subject2 == null ? null : subject2.name;
+  t$11 = subject2 == null ? null : subject2.name;
 }
-console.log(`${t$10 ?? "none"} ${(oneNamed == null ? null : oneNamed.name) ?? "none"} ${firstOrNull(Object.freeze([3])) ?? -1}`);
+console.log(`${t$11 ?? "none"} ${(oneNamed == null ? null : oneNamed.name) ?? "none"} ${firstOrNull(Object.freeze([3])) ?? -1}`);
 console.log(`${notNull(new Named("n"))} ${nameOr(new Named("o"), new Named("p"))} ${nameOf(new Named("q")) ?? "none"} ${nameOrElse(new Named("r"), "s")}`);
 console.log(branched(new Named("b")));
 console.log(`${new Keep(1).has()} ${new Keep(1).or(2)} ${checked(1, 2)} ${checked(true, false)} ${checked(1.5, 2.5)}`);
@@ -1247,15 +1273,16 @@ const dg = pairWith("f", noString);
 console.log(`${listedGet(/** @type {string[]} */ (dd), 0)}${listedGet(/** @type {string[]} */ (dd), 1)} ${listedGet(/** @type {string[]} */ (de), 0)}${listedGet(/** @type {string[]} */ (de), 1)} ${listedGet(/** @type {string[]} */ (df), 0)}${listedGet(/** @type {string[]} */ (df), 1)} ${listedGet(/** @type {string[]} */ (dg), 0)}${listedGet(/** @type {string[]} */ (dg), 1)} ${withDefault("v", noString) ?? "null"}`);
 console.log(`${maybeWith("g")} ${maybeWith("g", "h")} ${maybeWith(1, /** @type {number | null} */ (null))} ${ignoring("i")} ${ignoring(2, 3)}`);
 /** @type {string} */
-let t$11;
+let t$12;
 {
   const int32 = logged(5, "receiver") ?? 0;
   const value = logged(null, "radix");
-  t$11 = value == null ? int32.toString() : int32.toString(value);
+  t$12 = value == null ? int32.toString() : int32.toString(value);
 }
-console.log(`${radixed(0)} ${radixed(2)} ${t$11}`);
+console.log(`${radixed(0)} ${radixed(2)} ${t$12}`);
 console.log(`${added(0)} ${added(1)}`);
 console.log(`${spliced(1, -1, 1)} ${spliced(-1, 1, 1)} ${spliced(1, 1, -1)} ${spliced(2, 0, 1)}`);
+console.log(`${others(0)} ${others(1)}`);
 /** @type {readonly Cell<number>[]} */
 const cells = Object.freeze([new Cell(/** @type {number | null} */ (null)), new Cell(1)]);
 listedGet(/** @type {Cell<number>[]} */ (cells), 0).held = null;

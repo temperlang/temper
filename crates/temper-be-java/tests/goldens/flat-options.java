@@ -410,14 +410,7 @@ public final class FlatOptionsGlobal {
                 Core.listAdd(b, int32, value);
             }
         }
-        {
-            @Nullable List<Integer> listed = maybeList(n);
-            if (listed == null) {
-                Core.listSplice(b, 1, 0);
-            } else {
-                Core.listSplice(b, 1, 0, listed);
-            }
-        }
+        Core.listSplice(b, 1, 0, maybeList(n));
         return Core.listJoinInt(List.copyOf(b), ",", i -> Integer.toString(i));
     }
 
@@ -426,12 +419,53 @@ public final class FlatOptionsGlobal {
         b.add(1);
         b.add(2);
         b.add(3);
-        @Nullable Integer int32 = maybeInt(at);
-        @Nullable Integer value = maybeInt(count);
-        @Nullable List<Integer> listed = maybeList(adding);
-        List<Integer> removed = int32 == null ? (value == null ? (listed == null ? Core.listSplice(b) : Core.listSplice(b, null, null, listed)) : listed == null ? Core.listSplice(b, null, value) : Core.listSplice(b, null, value, listed)) : value == null ? (listed == null ? Core.listSplice(b, int32) : Core.listSplice(b, int32, null, listed)) : listed == null ? Core.listSplice(b, int32, value) : Core.listSplice(b, int32, value, listed);
+        List<Integer> removed = Core.listSplice(b, maybeInt(at), maybeInt(count), maybeList(adding));
         String joined = Core.listJoinInt(List.copyOf(b), ",", i -> Integer.toString(i));
         return joined + "/" + removed.size();
+    }
+
+    static @Nullable Integer maybeStart(String s, int n) {
+        if (n > 0) {
+            return Core.stringNext(s, 0);
+        } else {
+            return null;
+        }
+    }
+
+    static String others(int n) {
+        List<Integer> b = new ArrayList<>();
+        b.add(1);
+        {
+            List<Integer> listed = List.<Integer>of(5, 6);
+            @Nullable Integer maybeInt3 = maybeInt(n);
+            if (maybeInt3 == null) {
+                Core.listAddAll(b, listed);
+            } else {
+                Core.listAddAll(b, listed, maybeInt3);
+            }
+        }
+        long big = (long) 255;
+        @Nullable Integer maybeInt2 = maybeInt(n * 16);
+        String r64 = maybeInt2 == null ? Long.toString(big) : Long.toString(big, maybeInt2);
+        int p32;
+        try {
+            @Nullable Integer value = maybeInt(n * 2);
+            p32 = value == null ? Core.stringToInt("11") : Core.stringToInt("11", value);
+        } catch (RuntimeException ignored) {
+            p32 = -1;
+        }
+        long p64;
+        try {
+            @Nullable Integer int32 = maybeInt(n * 2);
+            p64 = int32 == null ? Core.stringToInt64("11") : Core.stringToInt64("11", int32);
+        } catch (RuntimeException ignored2) {
+            p64 = big;
+        }
+        String s = "abab";
+        @Nullable Integer stringIndex = maybeStart(s, n);
+        int found = stringIndex == null ? s.indexOf("a") : s.indexOf("a", stringIndex);
+        int at = found >= 0 ? Core.stringCountBetween(s, 0, found) : -1;
+        return Core.listJoinInt(List.copyOf(b), ",", i -> Integer.toString(i)) + " " + r64 + " " + p32 + " " + Long.toString(p64) + " " + at;
     }
 
     static @Nullable Integer eitherInt(@Nullable Integer a, @Nullable Integer b) {
@@ -627,6 +661,7 @@ public final class FlatOptionsGlobal {
         console.log(t20 + (value == null ? Integer.toString(int32) : Integer.toString(int32, value)));
         console.log(added(0) + " " + added(1));
         console.log(spliced(1, -1, 1) + " " + spliced(-1, 1, 1) + " " + spliced(1, 1, -1) + " " + spliced(2, 0, 1));
+        console.log(others(0) + " " + others(1));
         List<Cell<Integer>> cells = List.<Cell<Integer>>of(new Cell<Integer>(null), new Cell<Integer>(1));
         Core.listGet(cells, 0).held = null;
         @Nullable Integer old = Core.listGet(cells, 1).swap(null);

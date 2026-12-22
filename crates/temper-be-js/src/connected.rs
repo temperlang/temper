@@ -36,6 +36,17 @@ pub enum Connection {
     Erased,
 }
 
+/// The connected members whose defaulted parameters this backend writes
+/// in a way that can't take null, so a call passing a computed nullable
+/// there is a choice of calls (`temper_tmpl::defaults::lower_for`):
+/// JS's own `n.toString(radix)`, which takes no null, and `s.indexOf(t, start)`,
+/// whose `start` tsc types without null; the runtime's helpers take null.
+pub const NON_NULL_DEFAULTS: &[&str] = &[
+    "core.type Int32.toString()",
+    "core.type Int64.toString()",
+    "core.type String.indexOf()",
+];
+
 /// Sorted by qname.
 pub const TABLE: &[(&str, Connection)] = &[
     ("core.async()", Connection::Helper("runAsync")),

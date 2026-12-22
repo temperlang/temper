@@ -460,8 +460,10 @@ def int_sub(a: int, b: int) -> int:
     return int_clamp(a - b)
 
 
-def int_to_string(num: int, radix: int = 10) -> str:
-    "Implements connected method core.type Int32.toString()."
+def int_to_string(num: int, radix: Optional[int] = None) -> str:
+    "Implements connected method core.type Int32.toString(); None is 10."
+    if radix is None:
+        radix = 10
     if not 2 <= radix <= 36:
         raise ValueError()
     elif radix == 10:

@@ -193,9 +193,7 @@ function temper.ushr64(a, n)
 end
 
 function temper.string_toint64(str, radix)
-    if radix == nil then
-        radix = 10
-    end
+    radix = temper.null_to_nil(radix) or 10
     local ret = tonumber(str, radix)
     if temper.int64_is_safe(ret) then
         return ret

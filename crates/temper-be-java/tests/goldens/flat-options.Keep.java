@@ -12,10 +12,7 @@ public final class Keep<U> {
     }
 
     public U or(U o) {
-        {
-            U subject = this.u;
-            return subject;
-        }
+        return this.u;
     }
 
     public U getU() {

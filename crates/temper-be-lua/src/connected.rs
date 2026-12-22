@@ -33,6 +33,12 @@ pub enum Connection {
     Erased,
 }
 
+/// The connected members whose defaulted parameters this backend writes
+/// in a way that can't take null, so a call passing a computed nullable
+/// there is a choice of calls (`temper_tmpl::defaults::lower_for`):
+/// none: the runtime's helpers take `temper.null`.
+pub const NON_NULL_DEFAULTS: &[&str] = &[];
+
 /// Sorted by qname.
 pub const TABLE: &[(&str, Connection)] = &[
     ("core.async()", Connection::Helper("async")),

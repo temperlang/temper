@@ -166,8 +166,7 @@ bool Keep<U>::has() const {
 template <class U>
 U Keep<U>::or_(U) const {
   {
-    U subject = this->u;
-    return subject;
+    return this->u;
   }
 }
 
@@ -257,6 +256,7 @@ temper::core::Nullable<W> Passing<W>::get() const {
 // init.cpp
 #include <flat-options/init.hpp>
 
+#include <temper-core/temper_bubble.hpp>
 #include <temper-core/pair.hpp>
 #include <temper-core/base_types.hpp>
 #include <temper-core/list.hpp>
@@ -264,6 +264,7 @@ temper::core::Nullable<W> Passing<W>::get() const {
 #include <temper-core/casting.hpp>
 #include <temper-core/boolean.hpp>
 #include <temper-core/int.hpp>
+#include <temper-core/int64.hpp>
 #include <temper-core/console.hpp>
 #include <temper-core/string.hpp>
 #include <temper-core/list_builder.hpp>
@@ -743,14 +744,7 @@ static core::Str added(int32_t n) {
       core::ListBuilder::add<int32_t>(b, int32, value.value);
     }
   }
-  {
-    std::shared_ptr<std::vector<int32_t>> listed = maybeList(n);
-    if (listed == nullptr) {
-      core::ListBuilder::splice<int32_t>(b, 1, 0);
-    } else {
-      core::ListBuilder::splice<int32_t>(b, 1, 0, listed);
-    }
-  }
+  core::ListBuilder::splice<int32_t>(b, 1, 0, maybeList(n));
   return core::List::join(core::List::toList<int32_t>(b), TEMPER_STR(","), [](int32_t i) -> core::Str { return std::to_string(i); });
 }
 
@@ -759,12 +753,53 @@ static core::Str spliced(int32_t at, int32_t count, int32_t adding) {
   core::ListBuilder::add<int32_t>(b, 1);
   core::ListBuilder::add<int32_t>(b, 2);
   core::ListBuilder::add<int32_t>(b, 3);
-  core::NullableParam<int32_t> int32 = maybeInt(at);
-  core::NullableParam<int32_t> value = maybeInt(count);
-  std::shared_ptr<std::vector<int32_t>> listed = maybeList(adding);
-  std::shared_ptr<std::vector<int32_t>> removed = int32 == nullptr ? (value == nullptr ? (listed == nullptr ? core::ListBuilder::splice<int32_t>(b) : core::ListBuilder::splice<int32_t>(b, nullptr, nullptr, listed)) : listed == nullptr ? core::ListBuilder::splice<int32_t>(b, nullptr, value.value) : core::ListBuilder::splice<int32_t>(b, nullptr, value.value, listed)) : value == nullptr ? (listed == nullptr ? core::ListBuilder::splice<int32_t>(b, int32.value) : core::ListBuilder::splice<int32_t>(b, int32.value, nullptr, listed)) : listed == nullptr ? core::ListBuilder::splice<int32_t>(b, int32.value, value.value) : core::ListBuilder::splice<int32_t>(b, int32.value, value.value, listed);
+  std::shared_ptr<std::vector<int32_t>> removed = core::ListBuilder::splice<int32_t>(b, maybeInt(at), maybeInt(count), maybeList(adding));
   core::Str joined = core::List::join(core::List::toList<int32_t>(b), TEMPER_STR(","), [](int32_t i) -> core::Str { return std::to_string(i); });
   return joined + "/" + std::to_string(core::List::length<int32_t>(removed));
+}
+
+static core::NullableParam<int32_t> maybeStart(core::Str const & s, int32_t n) {
+  if (n > 0) {
+    return core::String::next(s, core::String::begin());
+  } else {
+    return nullptr;
+  }
+}
+
+static core::Str others(int32_t n) {
+  std::shared_ptr<std::vector<int32_t>> b = core::ListBuilder::make<int32_t>();
+  core::ListBuilder::add<int32_t>(b, 1);
+  {
+    std::shared_ptr<std::vector<int32_t>> listed = core::List::make<int32_t>(5, 6);
+    core::NullableParam<int32_t> maybeInt3 = maybeInt(n);
+    if (maybeInt3 == nullptr) {
+      core::ListBuilder::addAll<int32_t>(b, listed);
+    } else {
+      core::ListBuilder::addAll<int32_t>(b, listed, maybeInt3.value);
+    }
+  }
+  int64_t big = core::Int::toInt64(255);
+  core::NullableParam<int32_t> maybeInt2 = maybeInt(core::Int::mul(n, 16));
+  core::Str r64 = maybeInt2 == nullptr ? core::Str(std::to_string(big)) : core::Int64::toString(big, maybeInt2.value);
+  int32_t p32;
+  try {
+    core::NullableParam<int32_t> value = maybeInt(core::Int::mul(n, 2));
+    p32 = value == nullptr ? core::String::toInt32(TEMPER_STR("11")) : core::String::toInt32(TEMPER_STR("11"), value.value);
+  } catch (core::TemperBubble const &) {
+    p32 = -1;
+  }
+  int64_t p64;
+  try {
+    core::NullableParam<int32_t> int32 = maybeInt(core::Int::mul(n, 2));
+    p64 = int32 == nullptr ? core::String::toInt64(TEMPER_STR("11")) : core::String::toInt64(TEMPER_STR("11"), int32.value);
+  } catch (core::TemperBubble const &) {
+    p64 = big;
+  }
+  core::Str s = TEMPER_STR("abab");
+  core::NullableParam<int32_t> stringIndex = flat_options::maybeStart(s, n);
+  int32_t found = stringIndex == nullptr ? core::String::indexOf(s, TEMPER_STR("a")) : core::String::indexOf(s, TEMPER_STR("a"), stringIndex.value);
+  int32_t at = core::String::isStringIndex(found) ? core::String::countBetween(s, core::String::begin(), found) : -1;
+  return core::List::join(core::List::toList<int32_t>(b), TEMPER_STR(","), [](int32_t i) -> core::Str { return std::to_string(i); }) + " " + r64 + " " + std::to_string(p32) + " " + std::to_string(p64) + " " + std::to_string(at);
 }
 
 static core::NullableParam<int32_t> eitherInt(core::NullableParam<int32_t> a, core::NullableParam<int32_t> b) {
@@ -989,6 +1024,8 @@ void global_init_init() {
     core::Str value6 = spliced(-1, 1, 1);
     core::Str value7 = spliced(1, 1, -1);
     core::Console::log(temper_globals::console.value, value5 + " " + value6 + " " + value7 + " " + spliced(2, 0, 1));
+    core::Str value8 = others(0);
+    core::Console::log(temper_globals::console.value, value8 + " " + others(1));
     std::shared_ptr<std::vector<std::shared_ptr<Cell<int32_t>>>> cells = core::List::make<std::shared_ptr<Cell<int32_t>>>(Cell<int32_t>::make(nullptr), Cell<int32_t>::make(1));
     core::List::get<std::shared_ptr<Cell<int32_t>>>(cells, 0)->held = nullptr;
     core::NullableParam<int32_t> old = core::List::get<std::shared_ptr<Cell<int32_t>>>(cells, 1)->swap(nullptr);
@@ -1046,11 +1083,11 @@ void global_init_init() {
     }
     core::Str string9 = std::to_string(slotted) + " ";
     core::NullableParam<int32_t> subject35 = slot->get_value();
-    int32_t value8 = subject35 == nullptr ? -1 : subject35.value;
+    int32_t value9 = subject35 == nullptr ? -1 : subject35.value;
     core::NullableParam<core::Str> subject36 = shout(TEMPER_STR("a"));
-    core::Str value9 = subject36 == nullptr ? TEMPER_STR("null") : subject36.value;
+    core::Str value10 = subject36 == nullptr ? TEMPER_STR("null") : subject36.value;
     core::NullableParam<core::Str> subject37 = shout(core::Str());
-    core::Console::log(temper_globals::console.value, string9 + std::to_string(value8) + " " + value9 + " " + (subject37 == nullptr ? TEMPER_STR("null") : subject37.value));
+    core::Console::log(temper_globals::console.value, string9 + std::to_string(value9) + " " + value10 + " " + (subject37 == nullptr ? TEMPER_STR("null") : subject37.value));
     std::shared_ptr<std::vector<core::NullableParam<core::Str>>> nothing = core::List::make<core::NullableParam<core::Str>>(nullptr);
     core::Console::log(temper_globals::console.value, TEMPER_STR("before"));
     core::Console::log(temper_globals::console.value, flat_options::firstNonNull<core::Str, core::Str>(nothing));

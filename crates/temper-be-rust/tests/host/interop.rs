@@ -270,4 +270,13 @@ fn nullables() {
         shown(&[neither, was_held]),
         cell.held().unwrap()
     );
+
+    // A `List<Int>` is `i32`s, which can't be null, so no host passes
+    // one.
+    let two = Arc::new(vec![2]);
+    println!(
+        "checks {} {}",
+        ng::first_is_null(two.clone()),
+        ng::any_null(two)
+    );
 }

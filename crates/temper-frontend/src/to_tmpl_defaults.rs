@@ -68,7 +68,7 @@ impl Translator<'_> {
             return omitted;
         }
         let have = p.types.fallback(p.nodes.ty(value));
-        if !p.types.is_nullable(have) {
+        if !temper_tmpl::defaults::nullable_for_default(p, optional, have, ty) {
             return self.fit(value, ty);
         }
         match self.never_null(value) {

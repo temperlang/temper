@@ -555,6 +555,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
                         .unwrap_or_else(|| Arc::new("null".to_string()))
                 }
             );
+            let some: temper_core::List<i32> = Arc::new(vec![3, 1, 2]);
+            println!(
+                "{} {} {}",
+                first_is_null(some.clone()),
+                any_null(some.clone()),
+                count_nulls(some.clone())
+            );
             Ok(())
         })
         .clone()
@@ -1538,6 +1545,41 @@ temper_core::impl_any_value_trait!(Cell<V>, []);
 
 pub(crate) fn held_now(c: Cell<Arc<String>>) -> Option<Arc<String>> {
     c.held()
+}
+
+pub fn first_is_null(ls: impl temper_core::ToList<i32>) -> bool {
+    let ls = ls.to_list();
+    {
+        temper_core::ListedTrait::get(&ls, 0);
+        false
+    }
+}
+
+pub(crate) fn some_of<T: Clone + Send + Sync + 'static>(
+    ls: impl temper_core::ToList<T>,
+    p: Arc<dyn Fn(T) -> bool + Send + Sync>,
+) -> bool {
+    let ls = ls.to_list();
+    {
+        let mut i: i32 = 0;
+        while i < temper_core::ListedTrait::len(&ls) {
+            if p(temper_core::ListedTrait::get(&ls, i)) {
+                return true;
+            }
+            i = i.wrapping_add(1);
+        }
+    }
+    false
+}
+
+pub fn any_null(ls: impl temper_core::ToList<i32>) -> bool {
+    let ls = ls.to_list();
+    some_of(ls.clone(), Arc::new(move |_x: i32| false))
+}
+
+pub fn count_nulls(ls: impl temper_core::ToList<i32>) -> i32 {
+    let ls = ls.to_list();
+    temper_core::ListedTrait::len(&temper_core::listed::filter(&ls, &(|_x: i32| false)))
 }
 
 pub mod builders {

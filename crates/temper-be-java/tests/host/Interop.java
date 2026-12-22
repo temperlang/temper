@@ -232,5 +232,12 @@ public final class Interop {
         System.out.println("nullable formals " + either + " "
             + NullableGenericsGlobal.eitherOr("a", "b") + " " + neither + "," + wasHeld + " "
             + cell.getHeld());
+
+        // A {@code List<Int>}'s items are {@code Integer}s, which may be
+        // null, so checks of them stay, as do those of a generic
+        // {@code Predicate<Integer>}'s parameter.
+        List<Integer> holey = Arrays.asList(null, 2);
+        System.out.println("checks " + NullableGenericsGlobal.firstIsNull(holey) + " "
+            + NullableGenericsGlobal.anyNull(holey));
     }
 }

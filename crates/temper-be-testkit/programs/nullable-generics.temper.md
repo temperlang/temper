@@ -463,3 +463,34 @@ host test calls them too, in its own idiom: `V` is its bound without
 ```log
 b a null null c
 ```
+
+## Checks of non-nullable values
+
+A null check of a value of a non-nullable type stays where a host may
+pass null for it: an item of a host's list, which Java's `List<Integer>`
+and the dynamic hosts can hold, so each backend's host test passes one
+where its lists can hold null; and a callback's parameter that its
+host's interface boxes, as Java's `Predicate<Integer>` for generic
+code's `Predicate<T>`. One held as a primitive, as Java's
+`IntPredicate`'s for `filter`, can't be null.
+
+    export let firstIsNull(ls: List<Int>): Boolean { ls[0] == null }
+    let someOf<T>(ls: List<T>, p: Predicate<T>): Boolean {
+      for (var i = 0; i < ls.length; ++i) {
+        if (p(ls[i])) { return true; }
+      }
+      false
+    }
+    export let anyNull(ls: List<Int>): Boolean {
+      someOf(ls, fn (x: Int): Boolean { x == null })
+    }
+    export let countNulls(ls: List<Int>): Int {
+      ls.filter(fn (x: Int): Boolean { x == null }).length
+    }
+
+    let some = [3, 1, 2];
+    console.log("${firstIsNull(some)} ${anyNull(some)} ${countNulls(some)}");
+
+```log
+false false 0
+```

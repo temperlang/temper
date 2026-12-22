@@ -212,6 +212,9 @@ int32_t mapIntOr(int32_t x, std::function<temper::core::NullableParam<int32_t>(i
 int32_t applyAll(int32_t x, std::shared_ptr<std::vector<IntMaybe>> const & fs);
 temper::core::NullableParam<IntMaybe> makeMaybe(int32_t i);
 int32_t callOr(temper::core::NullableParam<IntMaybe> f, int32_t x);
+bool firstIsNull(std::shared_ptr<std::vector<int32_t>> const & ls);
+bool anyNull(std::shared_ptr<std::vector<int32_t>> const & ls);
+int32_t countNulls(std::shared_ptr<std::vector<int32_t>> const & ls);
 
 template <class T>
 temper::core::Nullable<T> firstOrNull(std::shared_ptr<std::vector<T>> const & ls) {
@@ -857,6 +860,36 @@ static core::NullableParam<core::Str> heldNow(std::shared_ptr<Cell<core::Str>> c
   return c->held;
 }
 
+bool firstIsNull(std::shared_ptr<std::vector<int32_t>> const & ls) {
+  global_init_init();
+  core::List::get<int32_t>(ls, 0);
+  return false;
+}
+
+template <class T>
+static bool someOf(std::shared_ptr<std::vector<T>> const & ls, std::function<bool(T)> const & p) {
+  {
+    int32_t i = 0;
+    while (i < core::List::length<T>(ls)) {
+      if (p(core::List::get<T>(ls, i))) {
+        return true;
+      }
+      i = core::Int::add(i, 1);
+    }
+  }
+  return false;
+}
+
+bool anyNull(std::shared_ptr<std::vector<int32_t>> const & ls) {
+  global_init_init();
+  return nullable_generics::someOf<int32_t>(ls, [](int32_t) -> bool { return false; });
+}
+
+int32_t countNulls(std::shared_ptr<std::vector<int32_t>> const & ls) {
+  global_init_init();
+  return core::List::length<int32_t>(core::List::filter(ls, [](int32_t) -> bool { return false; }));
+}
+
 void global_init_init() {
   core::init_once([] {
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
@@ -1116,6 +1149,10 @@ void global_init_init() {
     core::NullableParam<core::Str> part4 = wasHeld;
     core::NullableParam<core::Str> part5 = nullable_generics::heldNow(stored);
     core::Console::log(console, (part == nullptr ? TEMPER_STR("null") : part.value) + " " + (part2 == nullptr ? TEMPER_STR("null") : part2.value) + " " + (part3 == nullptr ? TEMPER_STR("null") : part3.value) + " " + (part4 == nullptr ? TEMPER_STR("null") : part4.value) + " " + (part5 == nullptr ? TEMPER_STR("null") : part5.value));
+    std::shared_ptr<std::vector<int32_t>> some = core::List::make<int32_t>(3, 1, 2);
+    bool boolean = nullable_generics::firstIsNull(some);
+    bool value50 = nullable_generics::anyNull(some);
+    core::Console::log(console, core::Boolean::toString(boolean) + " " + core::Boolean::toString(value50) + " " + std::to_string(nullable_generics::countNulls(some)));
   });
 }
 

@@ -1145,7 +1145,7 @@ fn runs() {
         // Host code that uses `async-turns`, beside it, so LuaLS checks it.
         if let Some(case) = cases.iter().find(|c| c.key == "async-turns") {
             let ng = cases.iter().find(|c| c.key == "nullable-generics").unwrap();
-            let nullables = kit::host_nullables_expected(ng);
+            let nullables = kit::host_nullables_expected(ng, true);
             let logs = [&case.expected[..], &nullables[..]];
             host_interop(&lua, &dir, logs, &mut failures);
         }

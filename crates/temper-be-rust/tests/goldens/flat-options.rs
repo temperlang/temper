@@ -381,18 +381,18 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 ignoring(Arc::new("i".to_string()), None),
                 ignoring(2, Some(3))
             );
-            println!("{} {} {}", radixed(0), radixed(2), {
-                let int32 = {
-                    let subject24 = logged(Some(5), "receiver");
-                    subject24.unwrap_or(0)
-                };
-                let value = logged(None, "radix");
-                if let Some(value) = value {
-                    temper_core::int_to_string(int32, Some(value))
-                } else {
-                    Arc::new(int32.to_string())
-                }
-            });
+            println!(
+                "{} {} {}",
+                radixed(0),
+                radixed(2),
+                temper_core::int_to_string(
+                    {
+                        let subject24 = logged(Some(5), "receiver");
+                        subject24.unwrap_or(0)
+                    },
+                    logged(None, "radix"),
+                )
+            );
             println!("{} {}", added(0), added(1));
             println!(
                 "{} {} {} {}",
@@ -401,6 +401,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 spliced(1, 1, -1),
                 spliced(2, 0, 1)
             );
+            println!("{} {}", others(0), others(1));
             let cells: temper_core::List<Cell<i32>> =
                 Arc::new(vec![Cell::<i32>::new(None), Cell::new(Some(1))]);
             *temper_core::ListedTrait::get(&cells, 0)
@@ -690,8 +691,7 @@ impl<U: Clone + Send + Sync + 'static> Keep<U> {
     }
 
     pub fn or(&self, _o: U) -> U {
-        let subject = self.0.u.clone();
-        subject.clone()
+        self.0.u.clone()
     }
 
     pub fn u(&self) -> U {
@@ -1336,14 +1336,7 @@ pub(crate) fn logged(i: Option<i32>, what: impl ToArcString) -> Option<i32> {
 }
 
 pub(crate) fn radixed(n: i32) -> Arc<String> {
-    {
-        let int32 = maybe_int(n);
-        if let Some(int32) = int32 {
-            temper_core::int_to_string(5i32, Some(int32))
-        } else {
-            Arc::new(5i32.to_string())
-        }
-    }
+    temper_core::int_to_string(5i32, maybe_int(n))
 }
 
 pub(crate) fn maybe_list(n: i32) -> Option<temper_core::List<i32>> {
@@ -1358,34 +1351,21 @@ pub(crate) fn added(n: i32) -> Arc<String> {
     let b: temper_core::ListBuilder<i32> = temper_core::listed::new_builder();
     temper_core::listed::add(&b, 1, None);
     temper_core::listed::add(&b, 2, None);
-    {
-        let int32 = maybe_int(n);
-        if let Some(int32) = int32 {
-            temper_core::listed::add(&b, 9, Some(int32));
-        } else {
-            temper_core::listed::add(&b, 9, None);
-        }
-    }
-    {
-        let int32 = {
+    temper_core::listed::add(&b, 9, maybe_int(n));
+    temper_core::listed::add(
+        &b,
+        {
             let subject = logged(Some(7), "value");
             subject.unwrap_or(0)
-        };
-        let value = logged(None, "at");
-        if let Some(value) = value {
-            temper_core::listed::add(&b, int32, Some(value));
-        } else {
-            temper_core::listed::add(&b, int32, None);
-        }
-    }
-    {
-        let listed: Option<temper_core::Listed<i32>> = maybe_list(n).map(temper_core::Listed::new);
-        if let Some(listed) = &listed {
-            temper_core::listed::splice(&b, Some(1), Some(0), Some(listed.clone()));
-        } else {
-            temper_core::listed::splice(&b, Some(1), Some(0), None::<temper_core::Listed<_>>);
-        }
-    }
+        },
+        logged(None, "at"),
+    );
+    temper_core::listed::splice(
+        &b,
+        Some(1),
+        Some(0),
+        maybe_list(n).map(temper_core::Listed::new),
+    );
     temper_core::listed::join(
         &temper_core::ListedTrait::to_list(&b),
         Arc::new(",".to_string()),
@@ -1398,40 +1378,12 @@ pub(crate) fn spliced(at: i32, count: i32, adding: i32) -> Arc<String> {
     temper_core::listed::add(&b, 1, None);
     temper_core::listed::add(&b, 2, None);
     temper_core::listed::add(&b, 3, None);
-    let removed: temper_core::List<i32> = {
-        let int32 = maybe_int(at);
-        let value = maybe_int(count);
-        let listed: Option<temper_core::Listed<i32>> =
-            maybe_list(adding).map(temper_core::Listed::new);
-        if let Some(int32) = int32 {
-            if let Some(value) = value {
-                if let Some(listed) = &listed {
-                    temper_core::listed::splice(&b, Some(int32), Some(value), Some(listed.clone()))
-                } else {
-                    temper_core::listed::splice(
-                        &b,
-                        Some(int32),
-                        Some(value),
-                        None::<temper_core::Listed<_>>,
-                    )
-                }
-            } else if let Some(listed) = &listed {
-                temper_core::listed::splice(&b, Some(int32), None, Some(listed.clone()))
-            } else {
-                temper_core::listed::splice(&b, Some(int32), None, None::<temper_core::Listed<_>>)
-            }
-        } else if let Some(value) = value {
-            if let Some(listed) = &listed {
-                temper_core::listed::splice(&b, None, Some(value), Some(listed.clone()))
-            } else {
-                temper_core::listed::splice(&b, None, Some(value), None::<temper_core::Listed<_>>)
-            }
-        } else if let Some(listed) = &listed {
-            temper_core::listed::splice(&b, None, None, Some(listed.clone()))
-        } else {
-            temper_core::listed::splice(&b, None, None, None::<temper_core::Listed<_>>)
-        }
-    };
+    let removed: temper_core::List<i32> = temper_core::listed::splice(
+        &b,
+        maybe_int(at),
+        maybe_int(count),
+        maybe_list(adding).map(temper_core::Listed::new),
+    );
     let joined = temper_core::listed::join(
         &temper_core::ListedTrait::to_list(&b),
         Arc::new(",".to_string()),
@@ -1440,6 +1392,45 @@ pub(crate) fn spliced(at: i32, count: i32, adding: i32) -> Arc<String> {
     Arc::new(format!(
         "{joined}/{}",
         temper_core::ListedTrait::len(&removed)
+    ))
+}
+
+pub(crate) fn maybe_start(s: impl ToArcString, n: i32) -> Option<usize> {
+    let s = s.to_arc_string();
+    if n > 0 {
+        Some(temper_core::string::next(&s, 0usize))
+    } else {
+        None
+    }
+}
+
+pub(crate) fn others(n: i32) -> Arc<String> {
+    let b: temper_core::ListBuilder<i32> = temper_core::listed::new_builder();
+    temper_core::listed::add(&b, 1, None);
+    temper_core::listed::add_all(
+        &b,
+        temper_core::Listed::new(Arc::new(vec![5, 6])),
+        maybe_int(n),
+    );
+    let big: i64 = 255i64;
+    let r64 = temper_core::int64_to_string(big, maybe_int(n.wrapping_mul(16)));
+    let p32 = temper_core::string::to_int("11", maybe_int(n.wrapping_mul(2))).unwrap_or(-1);
+    let p64 = temper_core::string::to_int64("11", maybe_int(n.wrapping_mul(2))).unwrap_or(big);
+    let s = Arc::new("abab".to_string());
+    let found =
+        temper_core::string::index_of(&s, Arc::new("a".to_string()), maybe_start(s.clone(), n));
+    let at = if let Some(found) = found {
+        temper_core::string::count_between(&s, 0usize, found)
+    } else {
+        -1
+    };
+    Arc::new(format!(
+        "{} {r64} {p32} {p64} {at}",
+        temper_core::listed::join(
+            &temper_core::ListedTrait::to_list(&b),
+            Arc::new(",".to_string()),
+            &(|i: i32| Arc::new(i.to_string())),
+        )
     ))
 }
 

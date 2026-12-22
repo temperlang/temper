@@ -230,15 +230,17 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     let nevered = temper_tmpl::nevers::lower(p, &variant.profile);
     let p = nevered.as_ref().unwrap_or(p);
     // A computed null for a defaulted parameter that isn't nullable, as
-    // core's radix, as the call without it (`temper_tmpl::defaults`).
-    let defaulted = temper_tmpl::defaults::lower(p);
+    // core's radix, as the call without it, where this backend writes
+    // the parameter so that it can't take null (`temper_tmpl::defaults`).
+    let defaulted = temper_tmpl::defaults::lower_for(p, connected::NON_NULL_DEFAULTS);
     let p = defaulted.as_ref().unwrap_or(p);
     // Null checks of values C++ writes as values, `int`'s and
     // `core::Str`'s and the like, as their one outcome
     // (`temper_tmpl::null_checks`).
     let qnames = temper_tmpl::QNames::derive(p);
-    let folded =
-        temper_tmpl::null_checks::fold_where(p, &|t| translate::is_value_type(p, &qnames, t));
+    let folded = temper_tmpl::null_checks::fold_where(p, &|p, n| {
+        translate::is_value_type(p, &qnames, p.nodes.ty(n))
+    });
     let p = folded.as_ref().unwrap_or(p);
     // Generators as state machines (`temper_tmpl::coroutines`).
     let lowered = temper_tmpl::coroutines::lower(p, variant.profile.coroutines)

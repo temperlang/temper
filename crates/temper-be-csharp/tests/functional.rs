@@ -1611,7 +1611,7 @@ fn runs() {
             ];
             let expected: Vec<String> = (case.expected.iter().cloned())
                 .chain(host.map(String::from))
-                .chain(kit::host_nullables_expected(nullables))
+                .chain(kit::host_nullables_expected(nullables, false))
                 .collect();
             run("host interop", &interop, &[], &expected);
         }

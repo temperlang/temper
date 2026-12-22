@@ -1615,12 +1615,19 @@ pub fn threads_expected(cases: &[Case]) -> Vec<String> {
 /// - `nullable formals`: `eitherOr`, a nullable formal's function, given
 ///   null and a value, two values, and two nulls (shown in a list with
 ///   the next), and a `Cell<String?>` made holding null, read, set to a
-///   value, and read again.
+///   value, and read again;
+/// - `checks`: `firstIsNull` and `anyNull` given a host's list of `Int`s,
+///   `[null, 2]` where the host's lists can hold null (`holds_null`), as
+///   Java's `List<Integer>` and the dynamic hosts' can, else `[2]`.
 ///
 /// It follows `nullable-generics`' own log, which its init prints;
 /// `case` is that program's.
-pub fn host_nullables_expected(case: &Case) -> Vec<String> {
+pub fn host_nullables_expected(case: &Case, holds_null: bool) -> Vec<String> {
     assert_eq!(case.key, "nullable-generics");
+    let checks = match holds_null {
+        true => "checks true true",
+        false => "checks false false",
+    };
     let host = [
         "lists 1 a 1 4,null s,null",
         "builder 1,null,7",
@@ -1631,6 +1638,7 @@ pub fn host_nullables_expected(case: &Case) -> Vec<String> {
         "callback lists 1 1 -1",
         "pile 1",
         "nullable formals b a null,null c",
+        checks,
     ];
     (case.expected.iter().cloned())
         .chain(host.map(String::from))

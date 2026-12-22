@@ -470,42 +470,10 @@ public static class FlatOptionsGlobal
         IList<int> b = new List<int>();
         b.Add(1);
         b.Add(2);
-        {
-            int? maybeInt = MaybeInt(n);
-            if (maybeInt == null)
-            {
-                b.Add(9);
-            }
-            else
-            {
-                Listed.Add(b, 9, maybeInt.Value);
-            }
-        }
-        {
-            int int32;
-            int? subject = Logged(7, "value");
-            int32 = subject == null ? 0 : subject.Value;
-            int? logged = Logged(null, "at");
-            if (logged == null)
-            {
-                b.Add(int32);
-            }
-            else
-            {
-                Listed.Add(b, int32, logged.Value);
-            }
-        }
-        {
-            IReadOnlyList<int>? listed = MaybeList(n);
-            if (listed == null)
-            {
-                Listed.Splice(b, 1, 0);
-            }
-            else
-            {
-                Listed.Splice(b, 1, 0, listed);
-            }
-        }
+        Listed.Add(b, 9, MaybeInt(n));
+        int? subject38 = Logged(7, "value");
+        Listed.Add(b, subject38 == null ? 0 : subject38.Value, Logged(null, "at"));
+        Listed.Splice(b, 1, 0, MaybeList(n));
         return Listed.Join(Listed.ToReadOnlyList(b), ",", (int i) => i.ToString(CultureInfo.InvariantCulture));
     }
 
@@ -515,13 +483,58 @@ public static class FlatOptionsGlobal
         b.Add(1);
         b.Add(2);
         b.Add(3);
-        IReadOnlyList<int> removed;
-        int? maybeInt = MaybeInt(at);
-        int? int32 = MaybeInt(count);
-        IReadOnlyList<int>? listed = MaybeList(adding);
-        removed = maybeInt == null ? (int32 == null ? (listed == null ? Listed.Splice(b) : Listed.Splice(b, null, null, listed)) : listed == null ? Listed.Splice(b, null, int32.Value) : Listed.Splice(b, null, int32.Value, listed)) : int32 == null ? (listed == null ? Listed.Splice(b, maybeInt.Value) : Listed.Splice(b, maybeInt.Value, null, listed)) : listed == null ? Listed.Splice(b, maybeInt.Value, int32.Value) : Listed.Splice(b, maybeInt.Value, int32.Value, listed);
+        IReadOnlyList<int> removed = Listed.Splice(b, MaybeInt(at), MaybeInt(count), MaybeList(adding));
         string joined = Listed.Join(Listed.ToReadOnlyList(b), ",", (int i) => i.ToString(CultureInfo.InvariantCulture));
         return joined + "/" + removed.Count.ToString(CultureInfo.InvariantCulture);
+    }
+
+    internal static int? MaybeStart(string s, int n)
+    {
+        if (n > 0)
+        {
+            return StringUtil.Next(s, 0);
+        }
+        else
+        {
+            return null;
+        }
+    }
+
+    internal static string Others(int n)
+    {
+        IList<int> b = new List<int>();
+        b.Add(1);
+        Listed.AddAll(b, Listed.CreateReadOnlyList<int>(5, 6), MaybeInt(n));
+        long big = (long)255;
+        string r64;
+        int? value = MaybeInt(n * 16);
+        r64 = value == null ? big.ToString(CultureInfo.InvariantCulture) : Core.ConvertToString(big, value.Value);
+        int p32;
+        try
+        {
+            int? int32 = MaybeInt(n * 2);
+            p32 = int32 == null ? Core.ToInt("11") : Core.ToInt("11", int32.Value);
+        }
+        catch
+        {
+            p32 = -1;
+        }
+        long p64;
+        try
+        {
+            int? maybeInt = MaybeInt(n * 2);
+            p64 = maybeInt == null ? Core.ToInt64("11") : Core.ToInt64("11", maybeInt.Value);
+        }
+        catch
+        {
+            p64 = big;
+        }
+        string s = "abab";
+        int found;
+        int? maybeStart = MaybeStart(s, n);
+        found = maybeStart == null ? StringUtil.IndexOf(s, "a") : StringUtil.IndexOf(s, "a", maybeStart.Value);
+        int at = found >= 0 ? StringUtil.CountBetween(s, 0, found) : -1;
+        return string.Create(CultureInfo.InvariantCulture, $"{Listed.Join(Listed.ToReadOnlyList(b), ",", (int i) => i.ToString(CultureInfo.InvariantCulture))} {r64} {p32} {p64} {at}");
     }
 
     internal static int? EitherInt(int? a, int? b)
@@ -624,12 +637,12 @@ public static class FlatOptionsGlobal
         console.Log((part13 == null ? "null" : part13) + " " + (part2 == null ? "null" : part2));
         IReadOnlyList<Named> noNameds = Listed.CreateReadOnlyList<Named>();
         Named? oneNamed = Optional.OrNull<Named>(FirstOrNull(Listed.CreateReadOnlyList<Named>(new Named("n"))));
-        string? subject38;
+        string? subject39;
         Named? subject2 = Optional.OrNull<Named>(FirstOrNull(noNameds));
-        subject38 = subject2 == null ? null : subject2.Name;
+        subject39 = subject2 == null ? null : subject2.Name;
         string? subject3 = oneNamed == null ? null : oneNamed.Name;
         int? subject4 = Optional.ToNullable<int>(FirstOrNull(Listed.CreateReadOnlyList<int>(3)));
-        console.Log((subject38 == null ? "none" : subject38) + " " + (subject3 == null ? "none" : subject3) + " " + (subject4 == null ? -1 : subject4.Value).ToString(CultureInfo.InvariantCulture));
+        console.Log((subject39 == null ? "none" : subject39) + " " + (subject3 == null ? "none" : subject3) + " " + (subject4 == null ? -1 : subject4.Value).ToString(CultureInfo.InvariantCulture));
         string @string9 = NotNull(new Named("n")) + " " + NameOr(new Named("o"), new Named("p")) + " ";
         string? subject5 = NameOf(new Named("q"));
         console.Log(@string9 + (subject5 == null ? "none" : subject5) + " " + NameOrElse(new Named("r"), "s"));
@@ -661,10 +674,10 @@ public static class FlatOptionsGlobal
         int written = Sides(Optional.Of<int>(noInt), Optional.Of<int>(noInt), Optional.Of<int>(5));
         int inferred = Sides(Optional.Of<int>(noInt), Optional.Of<int>(noInt), Optional.Of<int>(6));
         int nulled = Sides<Optional<int>, Optional<int>, Optional<int>>(Optional<int>.None, Optional.Of<int>(noInt), Optional.Of<int>(7));
-        string value = chained.Count.ToString(CultureInfo.InvariantCulture) + " ";
+        string value1 = chained.Count.ToString(CultureInfo.InvariantCulture) + " ";
         int? subject9 = Optional.ToNullable<int>(Listed.Get(chained, 0));
         int? subject10 = Optional.ToNullable<int>(Listed.Get(forwards, 2));
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{value}{(subject9 == null ? -1 : subject9.Value)} {(subject10 == null ? -1 : subject10.Value)} {written} {inferred} {nulled}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{value1}{(subject9 == null ? -1 : subject9.Value)} {(subject10 == null ? -1 : subject10.Value)} {written} {inferred} {nulled}"));
         IReadOnlyList<Optional<string>> words = Listed.CreateReadOnlyList<Optional<string>>(Optional.Of<string>("a"), Optional<string>.None, Optional.Of<string>("c"));
         string? fn(string? w)
         {
@@ -748,10 +761,11 @@ public static class FlatOptionsGlobal
         int int321;
         int? subject24 = Logged(5, "receiver");
         int321 = subject24 == null ? 0 : subject24.Value;
-        int? logged1 = Logged(null, "radix");
-        console.Log(@string5 + (logged1 == null ? int321.ToString(CultureInfo.InvariantCulture) : Core.ConvertToString(int321, logged1.Value)));
+        int? logged = Logged(null, "radix");
+        console.Log(@string5 + (logged == null ? int321.ToString(CultureInfo.InvariantCulture) : Core.ConvertToString(int321, logged.Value)));
         console.Log(Added(0) + " " + Added(1));
         console.Log(Spliced(1, -1, 1) + " " + Spliced(-1, 1, 1) + " " + Spliced(1, 1, -1) + " " + Spliced(2, 0, 1));
+        console.Log(Others(0) + " " + Others(1));
         IReadOnlyList<Cell<int>> cells = Listed.CreateReadOnlyList<Cell<int>>(new Cell<int>(Optional<int>.None), new Cell<int>(Optional.Of<int>(1)));
         Listed.Get(cells, 0).Held = Optional<int>.None;
         int? old = Optional.ToNullable<int>(Listed.Get(cells, 1).Swap(Optional<int>.None));

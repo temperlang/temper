@@ -142,6 +142,11 @@ console.log(
   `nullable formals ${either} ${ng.eitherOr("a", "b")} ${shown([neither, wasHeld])} ${cell.held}`,
 );
 
+// A host's array may hold null where Temper says `Int`, so checks of its
+// items stay.
+const holey = /** @type {number[]} */ (/** @type {unknown} */ ([null, 2]));
+console.log(`checks ${ng.firstIsNull(holey)} ${ng.anyNull(holey)}`);
+
 // Generated code reads `undefined` as null: as no function, and as a
 // callback's result.
 const missing = /** @type {any} */ (undefined);
