@@ -130,6 +130,32 @@ function LabeledSub.methods.label(this, l)
   return l .. ": " .. this.held.x
 end
 
+---@class property-members.Named
+---@field name string
+---@field greet fun(self: property-members.Named): string
+
+---@class property-members.Named.type: temper.Type
+local Named = temper.type("property-members.Named")
+
+---@param this property-members.Named
+---@return string
+function Named.methods.greet(this)
+  return "Hi, " .. this.name
+end
+
+---@class property-members.Person: property-members.Named
+---@field name string
+
+---@class property-members.Person.type: temper.Type
+---@operator call: property-members.Person
+local Person = temper.type("property-members.Person", Named)
+
+---@param this property-members.Person
+---@param name string
+function Person.constructor(this, name)
+  this.name = name
+end
+
 ---@class property-members.High
 ---@field toString fun(self: property-members.High): string
 ---@field eq fun(self: property-members.High, other: property-members.High): boolean
@@ -252,6 +278,9 @@ local labeled = LabeledSub(a)
 local heldAnd = labeled:heldAnd(b)
 temper.log("Labeled thing is " .. labeled:label("first") .. ".")
 temper.log("Held are " .. labeled.held.x .. " and " .. temper.list_get(heldAnd, 1).x .. ".")
+local person = Person("Ada")
+local named = person
+temper.log(person.name .. ", " .. named.name .. ", " .. named:greet() .. ".")
 local high1 = Low1(11)
 local high1b = Low1(12)
 local high1c = Low1(12)

@@ -32,6 +32,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 labeled.held().x(),
                 temper_core::ListedTrait::get(&held_and, 1).x()
             );
+            let person = Person::new("Ada");
+            let named = Named::new(person.clone());
+            println!("{}, {}, {}.", person.0.name, named.name(), named.greet());
             let high1 = High::new(Low1::new(11));
             let high1_b = High::new(Low1::new(12));
             let high1_c = High::new(Low1::new(12));
@@ -418,6 +421,82 @@ impl HolderTrait<C> for LabeledSub {
 }
 
 temper_core::impl_any_value_trait!(LabeledSub, [Labeled<Arc<String>, C>, Holder<C>]);
+
+pub(crate) trait NamedTrait:
+    temper_core::AsAnyValue + temper_core::AnyValueTrait + Send + Sync
+{
+    #[allow(dead_code)]
+    fn clone_boxed(&self) -> Named;
+
+    fn name(&self) -> Arc<String>;
+
+    fn greet(&self) -> Arc<String> {
+        Arc::new(format!("Hi, {}", self.name()))
+    }
+}
+
+#[derive(Clone)]
+pub(crate) struct Named(Arc<dyn NamedTrait>);
+
+impl Named {
+    pub fn new(selfish: impl NamedTrait + 'static) -> Named {
+        Named(Arc::new(selfish))
+    }
+}
+
+impl NamedTrait for Named {
+    fn clone_boxed(&self) -> Named {
+        NamedTrait::clone_boxed(&*self.0)
+    }
+
+    fn name(&self) -> Arc<String> {
+        NamedTrait::name(&*self.0)
+    }
+
+    fn greet(&self) -> Arc<String> {
+        NamedTrait::greet(&*self.0)
+    }
+}
+
+temper_core::impl_any_value_trait_for_interface!(Named);
+
+impl std::ops::Deref for Named {
+    type Target = dyn NamedTrait;
+
+    fn deref(&self) -> &Self::Target {
+        &*self.0
+    }
+}
+
+struct PersonStruct {
+    name: Arc<String>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Person(Arc<PersonStruct>);
+
+impl Person {
+    pub fn new(name: impl ToArcString) -> Person {
+        let name = name.to_arc_string();
+        Person(Arc::new(PersonStruct { name }))
+    }
+
+    pub fn name(&self) -> Arc<String> {
+        self.0.name.clone()
+    }
+}
+
+impl NamedTrait for Person {
+    fn clone_boxed(&self) -> Named {
+        Named::new(self.clone())
+    }
+
+    fn name(&self) -> Arc<String> {
+        self.name()
+    }
+}
+
+temper_core::impl_any_value_trait!(Person, [Named]);
 
 pub(crate) trait HighTrait:
     temper_core::AsAnyValue + temper_core::AnyValueTrait + Send + Sync

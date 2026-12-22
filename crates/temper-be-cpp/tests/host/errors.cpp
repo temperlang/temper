@@ -5,8 +5,8 @@
 // `std::exception`'s), `get_message()`, and its causes (`get_cause()`),
 // passes an error on into a result of its own, and sees a panic stay a
 // panic, never an error. It prints a line per check, which the test
-// compares with what it expects. Built as C++14, where `Expected` is the
-// runtime's shim, and as C++23, where it's `std::expected`.
+// compares with what it expects. Built as C++14 and as C++23, where
+// `Expected` is the runtime's own all the same.
 
 #include <errors-interop/init.hpp>
 
@@ -46,7 +46,7 @@ namespace {
             return core::unexpected(found.error());
         }
         auto sign = lib::sign(text);
-        if (!sign) {
+        if (!sign.has_value()) {
             return core::unexpected(sign.error());
         }
         return *found + *sign;
@@ -92,6 +92,9 @@ int main() {
         std::shared_ptr<lib::SignError> e = result.error();
         if (auto bad = std::dynamic_pointer_cast<lib::BadSign>(e)) {
             std::cout << "sign BadSign " << bad->get_text().str() << ": " << e->what() << "\n";
+            // `what()` is the message; its own `toString()` is a method.
+            std::cout << "BadSign message " << bad->get_message().str() << ", toString "
+                      << bad->toString().str() << "\n";
         } else if (std::dynamic_pointer_cast<lib::EmptyText>(e)) {
             std::cout << "sign EmptyText: " << e->get_message().str() << "\n";
         }

@@ -1384,6 +1384,7 @@ fn errors_interop(lua: &str, dir: &Path, logged: &[String], failures: &mut Vec<S
                 "NotFound z: not found (key: z)",
                 "base true, sign false, not found (key: y)",
                 "sign BadSign: bad sign (text: x)",
+                "BadSign message bad sign (text: x), toString BadSign(x)",
                 "sign EmptyText: no text",
                 "LookupFailed port lookup failed (name: port), caused by not found (key: port)",
                 "made before lookup failed (name: early)",

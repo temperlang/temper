@@ -1,8 +1,8 @@
 //! Declared errors (RFC 164; notes/tmpl/nodes.md, "Declared errors"),
 //! as values, never thrown: a function that declares an error type
-//! returns `core::Expected<T, F>` (`std::expected` from C++23, the
-//! runtime's shim before, `expected.hpp`), `F` the error type's
-//! `shared_ptr`. Error classes are structs as any class's, below one of
+//! returns `core::Expected<T, F>` (`expected.hpp`, the runtime's C++14
+//! form of C++23's `std::expected`, the same at every standard), `F` the
+//! error type's `shared_ptr`. Error classes are structs as any class's, below one of
 //! the library's roots, `struct DeclaredErrorsError : virtual core::Failure`, which is
 //! core's `Error`, a `std::exception` with `what()` its message and a
 //! cause (`failure.hpp`); a sealed error interface is an abstract struct

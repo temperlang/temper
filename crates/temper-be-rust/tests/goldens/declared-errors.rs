@@ -174,12 +174,63 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 wrapped.0.inner.0.key,
                 temper_core::ListedTrait::len(&wrapped.0.all)
             );
+            let unexpected = Unexpected::new(4, "unexpected `)`");
+            let problem = DeclaredErrorsError::new(unexpected.clone());
+            let any_error = temper_core::failure::failure(unexpected.clone());
+            println!(
+                "{} at {}; {}; {}",
+                unexpected.0.message,
+                unexpected.0.offset,
+                problem.message(),
+                any_error.message()
+            );
+            let labeled = Labeled::new(7);
+            let labeled_error = DeclaredErrorsError::new(labeled.clone());
+            println!(
+                "{}; {}; {}; {}",
+                labeled.message(),
+                labeled_error.message(),
+                labeled.to_string(),
+                labeled.to_string()
+            );
+            println!(
+                "{} {}",
+                joined(Arc::new(vec![
+                    Arc::new("a".to_string()),
+                    Arc::new("b".to_string()),
+                    Arc::new("a".to_string()),
+                ]))
+                .unwrap_or_else(|_| Arc::new("?".to_string())),
+                joined(Arc::new(vec![
+                    Arc::new("a".to_string()),
+                    Arc::new("q".to_string()),
+                ]))
+                .unwrap_or_else(|e9| Arc::new(format!("no {}", e9.0.key)))
+            );
+            println!(
+                "{} {} {} {}",
+                parity_of("b"),
+                parity_of("p"),
+                Keyed::new("a").deep(4).unwrap_or(-1),
+                Keyed::new("k").deep(4).unwrap_or(-1)
+            );
+            let _details = detailed().unwrap_or_else(|e10| {
+                println!(
+                    "{} {} {} {} {}",
+                    e10.0.data,
+                    e10.0.source,
+                    e10.0.stack_trace,
+                    e10.0.help_link,
+                    e10.get_cause()
+                );
+                0
+            });
             let _ = noted("z");
-            if let Err(e9) = noted("a") {
-                println!("missing {}", e9.0.key);
+            if let Err(e11) = noted("a") {
+                println!("missing {}", e11.0.key);
             }
-            if let Err(e10) = noted("y") {
-                println!("missing {}", e10.0.key);
+            if let Err(e12) = noted("y") {
+                println!("missing {}", e12.0.key);
             }
             READY
                 .set(temper_core::PromiseBuilder::new())
@@ -404,6 +455,9 @@ pub(crate) enum DeclaredErrorsError {
     Retry(Retry),
     Range(Range),
     Wrapped(Wrapped),
+    SyntaxProblem(SyntaxProblem),
+    Labeled(Labeled),
+    Detailed(Detailed),
 }
 
 temper_core::impl_failure_enum!(
@@ -412,8 +466,13 @@ temper_core::impl_failure_enum!(
     ConfigError(ConfigError),
     Retry(Retry),
     Range(Range),
-    Wrapped(Wrapped)
+    Wrapped(Wrapped),
+    SyntaxProblem(SyntaxProblem),
+    Labeled(Labeled),
+    Detailed(Detailed)
 );
+
+temper_core::impl_failure_from!(DeclaredErrorsError, SyntaxProblem, Unexpected);
 
 struct NotFoundStruct {
     key: Arc<String>,
@@ -836,6 +895,12 @@ impl Wrapped {
                 Arc::new("Range".to_string())
             } else if temper_core::is::<Wrapped>(self.0.any.clone()) {
                 Arc::new("Wrapped".to_string())
+            } else if temper_core::is::<Unexpected>(self.0.any.clone()) {
+                Arc::new("Unexpected".to_string())
+            } else if temper_core::is::<Labeled>(self.0.any.clone()) {
+                Arc::new("Labeled".to_string())
+            } else if temper_core::is::<Detailed>(self.0.any.clone()) {
+                Arc::new("Detailed".to_string())
             } else {
                 Arc::new("DeclaredErrorsError".to_string())
             },
@@ -851,6 +916,12 @@ impl Wrapped {
                 Arc::new("Range".to_string())
             } else if temper_core::is::<Wrapped>(self.0.maybe.clone().unwrap()) {
                 Arc::new("Wrapped".to_string())
+            } else if temper_core::is::<Unexpected>(self.0.maybe.clone().unwrap()) {
+                Arc::new("Unexpected".to_string())
+            } else if temper_core::is::<Labeled>(self.0.maybe.clone().unwrap()) {
+                Arc::new("Labeled".to_string())
+            } else if temper_core::is::<Detailed>(self.0.maybe.clone().unwrap()) {
+                Arc::new("Detailed".to_string())
             } else {
                 Arc::new("DeclaredErrorsError".to_string())
             }
@@ -861,6 +932,226 @@ impl Wrapped {
 temper_core::impl_failure!(Wrapped, message, cause);
 
 temper_core::impl_any_value_trait!(Wrapped, [DeclaredErrorsError]);
+
+#[derive(Clone, Debug)]
+pub(crate) enum SyntaxProblem {
+    Unexpected(Unexpected),
+}
+
+temper_core::impl_failure_enum!(SyntaxProblem, Unexpected(Unexpected));
+
+struct UnexpectedStruct {
+    offset: i32,
+    message: Arc<String>,
+    cause: temper_core::Cause,
+}
+
+#[derive(Clone)]
+pub(crate) struct Unexpected(Arc<UnexpectedStruct>);
+
+impl Unexpected {
+    pub fn new(offset: i32, message: impl ToArcString) -> Unexpected {
+        let message = message.to_arc_string();
+        Unexpected(Arc::new(UnexpectedStruct {
+            offset,
+            message,
+            cause: temper_core::Cause::new(),
+        }))
+    }
+
+    pub fn message(&self) -> Arc<String> {
+        self.0.message.clone()
+    }
+}
+
+temper_core::impl_failure!(Unexpected, message, cause);
+
+temper_core::impl_any_value_trait!(Unexpected, [SyntaxProblem, DeclaredErrorsError]);
+
+struct LabeledStruct {
+    code: i32,
+    cause: temper_core::Cause,
+}
+
+#[derive(Clone)]
+pub(crate) struct Labeled(Arc<LabeledStruct>);
+
+impl Labeled {
+    pub fn new(code: i32) -> Labeled {
+        Labeled(Arc::new(LabeledStruct {
+            code,
+            cause: temper_core::Cause::new(),
+        }))
+    }
+
+    pub fn to_string(&self) -> Arc<String> {
+        Arc::new(format!("labeled {}", self.0.code))
+    }
+
+    pub fn message(&self) -> Arc<String> {
+        Arc::new(format!("labeled (code: {})", self.0.code))
+    }
+}
+
+temper_core::impl_failure!(Labeled, message, cause);
+
+temper_core::impl_any_value_trait!(Labeled, [DeclaredErrorsError]);
+
+pub(crate) fn joined(keys: impl temper_core::ToList<Arc<String>>) -> Result<Arc<String>, NotFound> {
+    let keys = keys.to_list();
+    #[derive(Clone)]
+    struct AddGroup {
+        keys: temper_core::List<Arc<String>>,
+    }
+    impl AddGroup {
+        fn add(&self, i: i32) -> Result<Arc<String>, NotFound> {
+            let keys = self.keys.clone();
+            if i >= temper_core::ListedTrait::len(&keys) {
+                return Ok(Arc::new(String::new()));
+            }
+            Ok(Arc::new(format!(
+                "{}{}",
+                lookup(temper_core::ListedTrait::get(&keys, i))?,
+                self.add(i.wrapping_add(1))?
+            )))
+        }
+    }
+    let add_group = AddGroup { keys: keys.clone() };
+    let add = Arc::new(move |a0: i32| add_group.add(a0));
+    add(0)
+}
+
+pub(crate) fn parity(n: i32, key: impl ToArcString) -> Result<Arc<String>, NotFound> {
+    let key = key.to_arc_string();
+    #[derive(Clone)]
+    struct EvenGroup {
+        key: Arc<String>,
+    }
+    impl EvenGroup {
+        fn even(&self, k: i32) -> Result<i32, NotFound> {
+            let key = self.key.clone();
+            if k == 0 {
+                lookup(key.clone())
+            } else {
+                self.odd(k.wrapping_sub(1))
+            }
+        }
+
+        fn odd(&self, k: i32) -> Result<i32, NotFound> {
+            let key = self.key.clone();
+            if k == 0 {
+                Ok(lookup(key.clone())?.wrapping_neg())
+            } else {
+                self.even(k.wrapping_sub(1))
+            }
+        }
+    }
+    let even_group = EvenGroup { key: key.clone() };
+    let even = Arc::new(move |a0: i32| even_group.even(a0));
+    let both: temper_core::List<i32> = temper_core::listed::try_map::<_, _, NotFound>(
+        &Arc::new(vec![n, n.wrapping_add(1)]),
+        &*even,
+    )?;
+    Ok(Arc::new(format!(
+        "{},{}",
+        temper_core::ListedTrait::get(&both, 0),
+        temper_core::ListedTrait::get(&both, 1)
+    )))
+}
+
+struct KeyedStruct {
+    key: Arc<String>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Keyed(Arc<KeyedStruct>);
+
+impl Keyed {
+    pub fn new(key: impl ToArcString) -> Keyed {
+        let key = key.to_arc_string();
+        Keyed(Arc::new(KeyedStruct { key }))
+    }
+
+    pub fn deep(&self, n: i32) -> Result<i32, NotFound> {
+        #[derive(Clone)]
+        struct DownGroup {
+            this: Keyed,
+        }
+        impl DownGroup {
+            fn down(&self, k: i32) -> Result<i32, NotFound> {
+                if k <= 0 {
+                    lookup(self.this.0.key.clone())
+                } else {
+                    Ok(self.up(k.wrapping_sub(1))?.wrapping_add(1))
+                }
+            }
+
+            fn up(&self, k: i32) -> Result<i32, NotFound> {
+                self.down(k.wrapping_sub(1))
+            }
+        }
+        let down_group = DownGroup { this: self.clone() };
+        let down = Arc::new(move |a0: i32| down_group.down(a0));
+        down(n)
+    }
+}
+
+temper_core::impl_any_value_trait!(Keyed, []);
+
+pub(crate) fn parity_of(key: impl ToArcString) -> Arc<String> {
+    let key = key.to_arc_string();
+    parity(3, key.clone()).unwrap_or_else(|e| Arc::new(format!("no {}", e.0.key)))
+}
+
+struct DetailedStruct {
+    data: i32,
+    source: Arc<String>,
+    stack_trace: Arc<String>,
+    help_link: Arc<String>,
+    cause: temper_core::Cause,
+}
+
+#[derive(Clone)]
+pub(crate) struct Detailed(Arc<DetailedStruct>);
+
+impl Detailed {
+    pub fn new(
+        data: i32,
+        source: impl ToArcString,
+        stack_trace: impl ToArcString,
+        help_link: impl ToArcString,
+    ) -> Detailed {
+        let source = source.to_arc_string();
+        let stack_trace = stack_trace.to_arc_string();
+        let help_link = help_link.to_arc_string();
+        Detailed(Arc::new(DetailedStruct {
+            data,
+            source,
+            stack_trace,
+            help_link,
+            cause: temper_core::Cause::new(),
+        }))
+    }
+
+    pub fn get_cause(&self) -> Arc<String> {
+        Arc::new(format!("{}:{}", self.0.source, self.0.data))
+    }
+
+    pub fn message(&self) -> Arc<String> {
+        Arc::new(format!(
+            "detailed (data: {}, source: {}, stackTrace: {}, helpLink: {})",
+            self.0.data, self.0.source, self.0.stack_trace, self.0.help_link
+        ))
+    }
+}
+
+temper_core::impl_failure!(Detailed, message, cause);
+
+temper_core::impl_any_value_trait!(Detailed, [DeclaredErrorsError]);
+
+pub(crate) fn detailed() -> Result<i32, Detailed> {
+    Err(Detailed::new(4, "src", "trace", "help"))
+}
 
 pub(crate) fn noted(key: impl ToArcString) -> Result<i32, NotFound> {
     let key = key.to_arc_string();

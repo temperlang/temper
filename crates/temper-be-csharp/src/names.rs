@@ -142,8 +142,26 @@ pub const RULES: NamingRules = NamingRules {
     modules_share_names: false,
     // Error types say `Exception` for `Error` (RFC 164).
     error_suffix: Some(("Error", "Exception")),
-    error_member_reserved: &[],
+    error_member_reserved: EXCEPTION_MEMBERS,
 };
+
+/// What an error type's members may not be named, as they'd hide
+/// `Exception`'s, changing what C#'s exceptions do or clashing in type:
+/// all but `Message`, which an error's `message` overrides, and
+/// `ToString()`. A field's property, Pascal case of its Temper name,
+/// takes the same `_` (`Translator::field_property`).
+const EXCEPTION_MEMBERS: &[&str] = &[
+    "Data",
+    "GetBaseException",
+    "GetObjectData",
+    "GetType",
+    "HResult",
+    "HelpLink",
+    "InnerException",
+    "Source",
+    "StackTrace",
+    "TargetSite",
+];
 
 /// An error class's name, as [`RULES`]' `error_suffix` makes it from its
 /// Temper name: `Exception` for a final `Error` (`ParseException`).

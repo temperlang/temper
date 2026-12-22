@@ -137,9 +137,10 @@ pub struct NamingRules {
     pub error_suffix: Option<(&'static str, &'static str)>,
     /// Names an error type's members may not take, beside
     /// [`member_reserved`](Self::member_reserved)'s: the target's own
-    /// exception's properties that mean something else there, as JS's
-    /// `Error` has `name` (the type's name), `stack`, and `cause`, so an
-    /// error's field `name` is `name_` in JS. Empty elsewhere.
+    /// exception's members, which an error's would override or clash
+    /// with, as JS's `Error` has `name` (the type's name), `stack`, and
+    /// `cause`, so an error's field `name` is `name_` in JS, and C#'s
+    /// `Exception` has `Data`. Empty where the target has none.
     pub error_member_reserved: &'static [&'static str],
 }
 

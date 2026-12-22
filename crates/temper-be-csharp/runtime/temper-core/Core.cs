@@ -194,7 +194,16 @@ namespace TemperLang.Core
         /// </summary>
         public static int Div(this int a, int b)
         {
-            return b == 0 ? throw DivisionByZero() : a == int.MinValue && b == -1 ? int.MinValue : a / b;
+            return b == 0 ? throw DivisionByZero() : DivSafe(a, b);
+        }
+
+        /// <summary>
+        /// Temper's <c>divSafe</c>, <c>/</c> by a divisor that can't be zero:
+        /// <see cref="Div(int, int)"/> without the zero check.
+        /// </summary>
+        public static int DivSafe(this int a, int b)
+        {
+            return a == int.MinValue && b == -1 ? int.MinValue : a / b;
         }
 
         /// <summary>
@@ -204,7 +213,13 @@ namespace TemperLang.Core
         /// </summary>
         public static long Div(this long a, long b)
         {
-            return b == 0 ? throw DivisionByZero() : a == long.MinValue && b == -1 ? long.MinValue : a / b;
+            return b == 0 ? throw DivisionByZero() : DivSafe(a, b);
+        }
+
+        /// <summary>Temper's <c>divSafe</c>, as <see cref="DivSafe(int, int)"/>.</summary>
+        public static long DivSafe(this long a, long b)
+        {
+            return a == long.MinValue && b == -1 ? long.MinValue : a / b;
         }
 
         public static int UShr(this int a, int b)
@@ -334,13 +349,25 @@ namespace TemperLang.Core
         /// <summary>Temper's <c>%</c>, as <see cref="Div(int, int)"/>.</summary>
         public static int Mod(this int a, int b)
         {
-            return b == 0 ? throw DivisionByZero() : a == int.MinValue && b == -1 ? 0 : a % b;
+            return b == 0 ? throw DivisionByZero() : ModSafe(a, b);
+        }
+
+        /// <summary>Temper's <c>modSafe</c>, as <see cref="DivSafe(int, int)"/>.</summary>
+        public static int ModSafe(this int a, int b)
+        {
+            return a == int.MinValue && b == -1 ? 0 : a % b;
         }
 
         /// <summary>Temper's <c>%</c>, as <see cref="Div(int, int)"/>.</summary>
         public static long Mod(this long a, long b)
         {
-            return b == 0 ? throw DivisionByZero() : a == long.MinValue && b == -1 ? 0L : a % b;
+            return b == 0 ? throw DivisionByZero() : ModSafe(a, b);
+        }
+
+        /// <summary>Temper's <c>modSafe</c>, as <see cref="DivSafe(int, int)"/>.</summary>
+        public static long ModSafe(this long a, long b)
+        {
+            return a == long.MinValue && b == -1 ? 0L : a % b;
         }
 
         public static void PureVirtual() => throw new NotSupportedException();

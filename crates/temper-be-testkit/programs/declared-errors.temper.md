@@ -298,6 +298,97 @@ range (low: 1, high: 3.0, note: null), secret true
 wrapped (inner: NotFound, any: Retry, maybe: NotFound, all: List), of z 1
 ```
 
+A type gives its own message by a getter, or by a public field named
+`message`, as every public field is read through its getter. Under a
+sealed interface below the root, read as itself, as its root, and as
+core's `Error`:
+
+    sealed interface SyntaxProblem extends DeclaredErrorsError {}
+    class Unexpected(public offset: Int, public message: String) extends SyntaxProblem {}
+
+    let unexpected = new Unexpected(4, "unexpected `)`");
+    let problem: DeclaredErrorsError = unexpected;
+    let anyError: Error = unexpected;
+    console.log("${unexpected.message} at ${unexpected.offset}; ${problem.message}; ${anyError.message}");
+
+```log
+unexpected `)` at 4; unexpected `)`; unexpected `)`
+```
+
+A type's own `toString()` is how Temper shows it, by a call or in a
+string, and leaves its message as it was, read as itself or as its
+root:
+
+    class Labeled(public code: Int) extends DeclaredErrorsError {
+      public toString(): String { "labeled ${code}" }
+    }
+
+    let labeled = new Labeled(7);
+    let labeledError: DeclaredErrorsError = labeled;
+    console.log("${labeled.message}; ${labeledError.message}; ${labeled.toString()}; ${labeled}");
+
+```log
+labeled (code: 7); labeled (code: 7); labeled 7; labeled 7
+```
+
+## Local functions
+
+Local functions that declare errors, as any function may: one that
+calls itself, two that call each other, one of those passed on as a
+value, and a pair in a method that reads its instance:
+
+    let joined(keys: List<String>): String throws NotFound {
+      let add(i: Int): String throws NotFound {
+        if (i >= keys.length) { return ""; }
+        "${try lookup(keys[i])}${try add(i + 1)}"
+      }
+      try add(0)
+    }
+    let parity(n: Int, key: String): String throws NotFound {
+      let even(k: Int): Int throws NotFound { if (k == 0) { try lookup(key) } else { try odd(k - 1) } }
+      let odd(k: Int): Int throws NotFound { if (k == 0) { -(try lookup(key)) } else { try even(k - 1) } }
+      let both = try [n, n + 1].map(even);
+      "${both[0]},${both[1]}"
+    }
+    class Keyed(public key: String) {
+      public deep(n: Int): Int throws NotFound {
+        let down(k: Int): Int throws NotFound { if (k <= 0) { try lookup(key) } else { try up(k - 1) + 1 } }
+        let up(k: Int): Int throws NotFound { try down(k - 1) }
+        try down(n)
+      }
+    }
+    let parityOf(key: String): String { parity(3, key) catch (e) { "no ${e.key}" } }
+    console.log("${joined(["a", "b", "a"]) orelse "?"} ${joined(["a", "q"]) catch (e) { "no ${e.key}" }}");
+    console.log("${parityOf("b")} ${parityOf("p")} ${new Keyed("a").deep(4) orelse -1} ${new Keyed("k").deep(4) orelse -1}");
+
+```log
+121 no q
+-2,2 no p 3 -1
+```
+
+## Members named as hosts' exceptions'
+
+An error's members may take names a backend's exception base class
+already has, as C#'s `Data`, `Source`, `StackTrace`, and `HelpLink`, or
+Java's `getStackTrace()` and `getCause()`: the backend names them apart.
+(`cause` itself is core's `Error`'s, set only where an error is thrown in
+a handler.)
+
+    class Detailed(
+      public data: Int,
+      public source: String,
+      public stackTrace: String,
+      public helpLink: String,
+    ) extends DeclaredErrorsError {
+      public getCause(): String { "${source}:${data}" }
+    }
+    let detailed(): Int throws Detailed { throw new Detailed(4, "src", "trace", "help") }
+    let details = detailed() catch (e) { console.log("${e.data} ${e.source} ${e.stackTrace} ${e.helpLink} ${e.getCause()}"); 0 };
+
+```log
+4 src trace help src:4
+```
+
 ## Handlers as statements, and in async blocks
 
 A handler whose value nothing uses drops it, its fallback's too, and

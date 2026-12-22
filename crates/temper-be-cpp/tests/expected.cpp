@@ -1,7 +1,6 @@
 // The runtime's `Expected` (`expected.hpp`) and `Failure` (`failure.hpp`),
-// for `functional.rs`'s `expected_shim`: built as C++14, where it's the
-// shim, and as C++23, where it's `std::expected`, and the shim again
-// (`TEMPER_EXPECTED_SHIM`), each printing the same lines, so the shim
+// for `functional.rs`'s `expected_shim`: built as C++14 and as C++23,
+// each printing the lines `std::expected` would, so the runtime's own
 // behaves as std's does for what it has. Under the sanitizers, a count of
 // live values checks that every one made is destroyed once.
 
@@ -10,6 +9,7 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <type_traits>
 #include <utility>
 
 namespace core = temper::core;
@@ -93,7 +93,11 @@ namespace {
     void values() {
         core::Expected<int, std::shared_ptr<Missing>> one = find("a");
         core::Expected<int, std::shared_ptr<Missing>> none = find("z");
-        std::cout << "value " << one.has_value() << " " << static_cast<bool>(one) << " " << *one
+        static_assert(!std::is_constructible<bool, decltype(one)>::value, "no bool conversion");
+        static_assert(
+            !std::is_constructible<bool, core::Expected<bool, std::shared_ptr<Missing>>>::value,
+            "no bool conversion, even with a bool value");
+        std::cout << "value " << one.has_value() << " " << *one
                   << " " << one.value() << " " << one.value_or(7) << "\n";
         std::cout << "error " << none.has_value() << " " << none.error()->key << " "
                   << none.value_or(7) << "\n";

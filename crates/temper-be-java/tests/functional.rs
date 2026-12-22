@@ -739,6 +739,7 @@ fn runs() {
                         "NotFound z: not found (key: z)",
                         "base true, RuntimeException true",
                         "sign BadSign: bad sign (text: x)",
+                        "BadSign message bad sign (text: x), toString BadSign(x)",
                         "sign EmptyText: no text",
                         "LookupFailed lookup failed (name: port), caused by NotFound not found (key: port)",
                         "made before lookup failed (name: early)",

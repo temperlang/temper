@@ -18,7 +18,7 @@ final class Wrapped extends DeclaredErrorsException {
     }
 
     public String getMessage() {
-        return "wrapped (inner: NotFound, any: " + (this.any instanceof NotFound ? "NotFound" : this.any instanceof ConfigException ? "ConfigError" : this.any instanceof Retry ? "Retry" : this.any instanceof Range ? "Range" : this.any instanceof Wrapped ? "Wrapped" : "DeclaredErrorsError") + ", maybe: " + (this.maybe == null ? "null" : this.maybe instanceof NotFound ? "NotFound" : this.maybe instanceof ConfigException ? "ConfigError" : this.maybe instanceof Retry ? "Retry" : this.maybe instanceof Range ? "Range" : this.maybe instanceof Wrapped ? "Wrapped" : "DeclaredErrorsError") + ", all: List)";
+        return "wrapped (inner: NotFound, any: " + (this.any instanceof NotFound ? "NotFound" : this.any instanceof ConfigException ? "ConfigError" : this.any instanceof Retry ? "Retry" : this.any instanceof Range ? "Range" : this.any instanceof Wrapped ? "Wrapped" : this.any instanceof Unexpected ? "Unexpected" : this.any instanceof Labeled ? "Labeled" : this.any instanceof Detailed ? "Detailed" : "DeclaredErrorsError") + ", maybe: " + (this.maybe == null ? "null" : this.maybe instanceof NotFound ? "NotFound" : this.maybe instanceof ConfigException ? "ConfigError" : this.maybe instanceof Retry ? "Retry" : this.maybe instanceof Range ? "Range" : this.maybe instanceof Wrapped ? "Wrapped" : this.maybe instanceof Unexpected ? "Unexpected" : this.maybe instanceof Labeled ? "Labeled" : this.maybe instanceof Detailed ? "Detailed" : "DeclaredErrorsError") + ", all: List)";
     }
 
     public NotFound getInner() {

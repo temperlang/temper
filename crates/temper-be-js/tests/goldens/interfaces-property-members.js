@@ -136,6 +136,32 @@ class LabeledSub extends type(Labeled) {
   }
 }
 
+class Named extends type() {
+  /** @type {string} */
+  name = /** @type {any} */ (undefined);
+
+  /** @returns {string} */
+  greet() {
+    return `Hi, ${this.name}`;
+  }
+}
+
+class Person extends type(Named) {
+  /** @type {string} */
+  #name;
+
+  /** @param {string} name */
+  constructor(name) {
+    super();
+    this.#name = name;
+  }
+
+  /** @returns {string} */
+  get name() {
+    return this.#name;
+  }
+}
+
 class High extends type() {
   /** @type {() => string} */
   toString = /** @type {any} */ (undefined);
@@ -251,6 +277,9 @@ const labeled = /** @type {Labeled<string, C>} */ (/** @type {unknown} */ (new L
 const heldAnd = labeled.heldAnd(b);
 console.log(`Labeled thing is ${labeled.label("first")}.`);
 console.log(`Held are ${labeled.held.x} and ${listedGet(/** @type {C[]} */ (heldAnd), 1).x}.`);
+const person = new Person("Ada");
+const named = /** @type {Named} */ (/** @type {unknown} */ (person));
+console.log(`${person.name}, ${named.name}, ${named.greet()}.`);
 const high1 = new Low1(11);
 const high1b = new Low1(12);
 const high1c = new Low1(12);

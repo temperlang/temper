@@ -144,14 +144,21 @@ impl<'a> Translator<'a> {
 
     /// The instance member of `class` that fills the slot of `member`
     /// (a method, getter, or setter, by its source name): the class's own
-    /// method, or a field for a getter, or a `var` field for a setter.
+    /// method, or a public field for a getter, or a public `var` field for
+    /// a setter; a private field fills no slot, though it has the name.
     fn provider(&self, class: DeclId, member: DeclId) -> Option<DeclId> {
-        let name = self.p.name(member);
-        let kind = self.kind(member);
+        self.provider_of(class, self.p.name(member), self.kind(member))
+    }
+
+    /// [`Self::provider`] for a slot given by its name and kind, such as
+    /// core `Error`'s `message` getter, which a public field fills as
+    /// well as a getter does, as each public field is read by its getter.
+    fn provider_of(&self, class: DeclId, name: &str, kind: DeclKind) -> Option<DeclId> {
         self.member_nodes(class).iter().find_map(|&m| {
             let (d, body) = self.member_decl(m)?;
             let dk = self.kind(d);
             let fits = match dk {
+                DeclKind::Field if self.is_private(d) => false,
                 DeclKind::Field => {
                     kind == DeclKind::Getter
                         || (kind == DeclKind::Setter && self.facts(d).contains(Facts::VAR))
@@ -369,7 +376,15 @@ impl<'a> Translator<'a> {
                     }
                 }
             }
-            // Fields that implement an interface's getters and setters.
+            // Fields that implement an interface's getters and setters:
+            // core `Error`'s `message`, which `impl_failure!` calls, as
+            // core has no nodes here, and those of interfaces that do.
+            if self.is_error(class) {
+                let message = self.provider_of(class, "message", DeclKind::Getter);
+                if let Some(f) = message.filter(|&f| self.kind(f) == DeclKind::Field) {
+                    self.getters.insert(f);
+                }
+            }
             for iface in ancestors(p, class) {
                 for &m in self.member_nodes(iface) {
                     let Some((d, _)) = self.member_decl(m) else {
@@ -666,10 +681,7 @@ impl<'a> Translator<'a> {
                     self.builder(class, decl)?;
                 }
                 Node::Method { decl, .. } => {
-                    // An error's `Display` is its message.
-                    if is_plain_to_string(p, decl) && !self.fails_decl(decl) && !failure {
-                        display = true;
-                    }
+                    display |= self.display_hook(decl);
                     let mut member = self.method_member(m, This::Class, Params::Method)?;
                     if self.is_eq_hook(class, decl) {
                         eq_hook = Some(decl);
@@ -816,18 +828,11 @@ impl<'a> Translator<'a> {
 
     /// `temper_core::impl_failure!(NotFound, message, cause);`: an error
     /// class's `Display` (its `message` getter, its own or the one
-    /// `to_tmpl` makes), `Debug`, `std::error::Error` (its cause as
-    /// `source()`), and `temper_core::Failure`.
+    /// `to_tmpl` makes, or its public `message` field's), `Debug`,
+    /// `std::error::Error` (its cause as `source()`), and
+    /// `temper_core::Failure`.
     fn impl_failure(&mut self, class: DeclId) -> R<Item> {
-        let message = (self.member_nodes(class).iter()).find_map(|&m| match self.p.nodes.get(m) {
-            Node::Method { decl, .. }
-                if self.kind(decl) == DeclKind::Getter && self.p.name(decl) == "message" =>
-            {
-                Some(decl)
-            }
-            _ => None,
-        });
-        let Some(message) = message else {
+        let Some(message) = self.provider_of(class, "message", DeclKind::Getter) else {
             return not_yet("an error class without a message getter");
         };
         if self.fails_decl(message) {
@@ -951,9 +956,13 @@ impl<'a> Translator<'a> {
     }
 
     /// Whether a method is a plain `toString()` that's its class's
-    /// `Display`.
+    /// `Display`: not an error's, whose `Display` is its message, so its
+    /// own `toString()` is an inherent `to_string()` alone.
     pub(crate) fn display_hook(&self, method: DeclId) -> bool {
-        self.own(method) && is_plain_to_string(self.p, method) && !self.fails_decl(method)
+        self.own(method)
+            && is_plain_to_string(self.p, method)
+            && !self.fails_decl(method)
+            && !self.is_error(self.p.decls.get(method).owner)
     }
 
     /// `impl ShapeTrait for Rect`: `clone_boxed`, and each of the

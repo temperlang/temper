@@ -256,7 +256,7 @@ The `as` operator allows safe type-casting.
   may be of another type, check with [`is`](#is) first.
 
 For `x: T?`, `x as T` always means "not null", even where a generic call
-gives `T` a nullable type: in `f<Int?>(null)`, it bubbles.
+gives `T` a nullable type: in `f<Int?>(null)`, it panics.
 
 ```temper
 sealed interface I {

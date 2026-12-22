@@ -1,63 +1,55 @@
 #pragma once
 // Declared failures' results (RFC 164): a function that declares a failure
 // type returns `Expected<T, E>`, its value or its failure, never throwing
-// it. That's C++23's `std::expected` where the standard library has it
-// (`__cpp_lib_expected`), and else this file's shim, in C++14, with the
-// same names and behavior for what it has:
+// it. It's this file's own type, in C++14, with C++23's `std::expected`
+// names and behavior for what it has:
 //
 // - `Expected<T, E>` (and `Expected<void, E>`), made from a value that
 //   converts to `T`, or from an `Unexpected<G>` whose error converts to
-//   `E`; copied, moved, and assigned; `has_value()` and `explicit
-//   operator bool`; `value()`, which throws `BadExpectedAccess<E>` (C++23's
-//   `std::bad_expected_access<E>`) where there's none; `*` and `->`, which
-//   don't check, as std's don't; `error()`, only where there's no value;
-//   and `value_or(default)`.
+//   `E`; copied, moved, and assigned; `has_value()`; `value()`, which
+//   throws `BadExpectedAccess<E>` (C++23's `std::bad_expected_access<E>`)
+//   where there's none; `*` and `->`, which don't check, as std's don't;
+//   `error()`, only where there's no value; and `value_or(default)`.
+// - No conversion to `bool`, which std's has: `std::expected<bool, E>
+//   s(result)` would take it as the value, and `if (result)` is easily
+//   misread where the value is a `bool`. Test with `has_value()`.
 // - `Unexpected<E>`, a failure on its way into an `Expected`, and
 //   `unexpected(e)`, which makes one, as C++17's deduction makes
 //   `std::unexpected(e)`.
 //
-// A value is held in place, so the success path allocates nothing. Define
-// `TEMPER_EXPECTED_SHIM` to use the shim even where `std::expected` is
-// there (its tests do, to compare the two).
+// It's the same type at every standard, never `std::expected` even where
+// that exists: a library builds as C++14, and host code including its
+// headers may build as C++23, so both must see one type, or the build
+// links (return types aren't in mangled names) and then misreads results.
+// A value is held in place, so the success path allocates nothing.
+//
+// So it converts to and from `std::expected` without naming it: to any
+// type shaped like it (declaring `value_type` and `unexpected_type`, as
+// std's and tl::expected do), implicitly, and from one, explicitly,
+// copying an lvalue and moving an rvalue; `Expected<T, Never>` converts
+// to one with any error. Its tokens are the same in every translation
+// unit, at every standard, so the class has no `#if`. Where
+// `std::expected` exists (`__cpp_lib_expected`, as in C++23),
+// `to_std(result)` and `from_std(result)` spell the same conversions out,
+// deducing the types.
 
+#include <cstdlib>
 #include <exception>
 #include <new>
 #include <type_traits>
 #include <utility>
-
+#include "base_types.hpp"
 #if defined(__has_include)
 #if __has_include(<version>)
 #include <version>
 #endif
 #endif
-
-#if defined(__cpp_lib_expected) && !defined(TEMPER_EXPECTED_SHIM)
-#if __cpp_lib_expected >= 202202L
-#define TEMPER_STD_EXPECTED 1
-#endif
-#endif
-
-#if defined(TEMPER_STD_EXPECTED)
+#if defined(__cpp_lib_expected)
 #include <expected>
-#else
-#include <cstdlib>
 #endif
 
 namespace temper {
     namespace core {
-
-#if defined(TEMPER_STD_EXPECTED)
-
-        template<class T, class E>
-        using Expected = std::expected<T, E>;
-
-        template<class E>
-        using Unexpected = std::unexpected<E>;
-
-        template<class E>
-        using BadExpectedAccess = std::bad_expected_access<E>;
-
-#else
 
         // A failure on its way into an `Expected`.
         template<class E>
@@ -101,6 +93,9 @@ namespace temper {
             E error_;
         };
 
+        template<class T, class E>
+        class Expected;
+
         namespace expected_detail {
 
             template<class X>
@@ -108,6 +103,115 @@ namespace temper {
 
             template<class E>
             struct is_unexpected<Unexpected<E>> : std::true_type {};
+
+            template<class... Ts>
+            struct voider {
+                using type = void;
+            };
+
+            template<class X>
+            struct is_own : std::false_type {};
+
+            template<class T, class E>
+            struct is_own<Expected<T, E>> : std::true_type {};
+
+            // Whether `X` is shaped like `std::expected`, declaring
+            // `value_type` and `unexpected_type` (as std's and
+            // tl::expected do), and isn't this file's `Expected`.
+            template<class X, class = void>
+            struct is_other : std::false_type {};
+
+            template<class X>
+            struct is_other<
+                X,
+                typename voider<typename X::value_type, typename X::unexpected_type>::type>
+                : std::integral_constant<bool, !is_own<X>::value> {};
+
+            // Whether an `X` can be made from a value of `V`, or with none
+            // where `V` is `void`.
+            template<class X, class V, bool = std::is_void<V>::value>
+            struct makes_value
+                : std::integral_constant<
+                      bool,
+                      !std::is_void<typename X::value_type>::value
+                          && std::is_constructible<X, V>::value> {};
+
+            template<class X, class V>
+            struct makes_value<X, V, true>
+                : std::integral_constant<
+                      bool,
+                      std::is_void<typename X::value_type>::value
+                          && std::is_default_constructible<X>::value> {};
+
+            template<class G>
+            using is_never = std::is_same<typename std::decay<G>::type, Never>;
+
+            // Whether an `X` can be made from an error of `G`: always for
+            // `Never`, which is never made, and otherwise through
+            // `X::unexpected_type`.
+            template<class X, class G>
+            struct makes_error
+                : std::integral_constant<
+                      bool,
+                      is_never<G>::value
+                          || (std::is_constructible<typename X::unexpected_type, G>::value
+                              && std::is_constructible<X, typename X::unexpected_type>::value)> {
+            };
+
+            // Whether an `Expected` holding a `V` (`void` for none) or a `G`
+            // converts to `X`.
+            template<class X, class V, class G, bool = is_other<X>::value>
+            struct converts_to : std::false_type {};
+
+            template<class X, class V, class G>
+            struct converts_to<X, V, G, true>
+                : std::integral_constant<
+                      bool,
+                      makes_value<X, V>::value && makes_error<X, G>::value> {};
+
+            // Whether a `T` can be made from `*x` of an `X&&`, or there's
+            // none of either, where `T` and `X`'s value type are `void`.
+            template<class T, class X, class D = typename std::decay<X>::type>
+            struct takes_value
+                : std::integral_constant<
+                      bool,
+                      !std::is_void<typename D::value_type>::value
+                          && std::is_constructible<T, decltype(*std::declval<X>())>::value> {
+            };
+
+            template<class X, class D>
+            struct takes_value<void, X, D> : std::is_void<typename D::value_type> {};
+
+            // Whether an `Expected<T, E>` is made from an `X&&` that isn't
+            // itself a value of `T`: `T` from `*x` (none for `void`), and
+            // `E` from `x.error()`.
+            template<
+                class T,
+                class E,
+                class X,
+                bool = is_other<typename std::decay<X>::type>::value
+                    && !std::is_convertible<X&&, T>::value>
+            struct converts_from : std::false_type {};
+
+            template<class T, class E, class X>
+            struct converts_from<T, E, X, true>
+                : std::integral_constant<
+                      bool,
+                      takes_value<T, X>::value
+                          && std::is_constructible<
+                              E, decltype(std::declval<X>().error())>::value> {};
+
+            // An `X` holding `error`, as its `unexpected_type`; or for
+            // `Never`, which is never made, nothing.
+            template<class X, class G>
+            X failed(G&& error, std::false_type) {
+                return X(typename X::unexpected_type(std::forward<G>(error)));
+            }
+
+            template<class X, class G>
+            [[noreturn]] X failed(G&&, std::true_type) {
+                std::terminate();
+            }
 
             template<class E>
             [[noreturn]] void bad_access(const E& error) {
@@ -177,6 +281,21 @@ namespace temper {
                 }
             }
 
+            // Made from a type shaped like `std::expected`, copied from an
+            // lvalue, moved from an rvalue: `Expected<T, E>(std_result)`.
+            template<
+                class X,
+                typename std::enable_if<
+                    expected_detail::converts_from<T, E, X>::value,
+                    int>::type = 0>
+            explicit Expected(X&& other) : has_(other.has_value()) {
+                if (has_) {
+                    new (&value_) T(*std::forward<X>(other));
+                } else {
+                    new (&error_) E(std::forward<X>(other).error());
+                }
+            }
+
             ~Expected() {
                 destroy();
             }
@@ -206,10 +325,6 @@ namespace temper {
             }
 
             bool has_value() const noexcept {
-                return has_;
-            }
-
-            explicit operator bool() const noexcept {
                 return has_;
             }
 
@@ -276,6 +391,35 @@ namespace temper {
                 return has_ ? std::move(value_) : static_cast<T>(std::forward<U>(fallback));
             }
 
+            // As a type shaped like `std::expected` (its value made from
+            // this one's, or its `unexpected_type` from this one's error),
+            // implicitly, copied.
+            template<
+                class X,
+                typename std::enable_if<
+                    expected_detail::converts_to<X, const T&, const E&>::value,
+                    int>::type = 0>
+            operator X() const & {
+                if (has_) {
+                    return X(value_);
+                }
+                return expected_detail::failed<X>(error_, expected_detail::is_never<E>());
+            }
+
+            // As a type shaped like `std::expected`, moved.
+            template<
+                class X,
+                typename std::enable_if<
+                    expected_detail::converts_to<X, T&&, E&&>::value,
+                    int>::type = 0>
+            operator X() && {
+                if (has_) {
+                    return X(std::move(value_));
+                }
+                return expected_detail::failed<X>(
+                    std::move(error_), expected_detail::is_never<E>());
+            }
+
         private:
             void destroy() noexcept {
                 if (has_) {
@@ -329,6 +473,17 @@ namespace temper {
                 }
             }
 
+            template<
+                class X,
+                typename std::enable_if<
+                    expected_detail::converts_from<void, E, X>::value,
+                    int>::type = 0>
+            explicit Expected(X&& other) : has_(other.has_value()) {
+                if (!has_) {
+                    new (&error_) E(std::forward<X>(other).error());
+                }
+            }
+
             ~Expected() {
                 destroy();
             }
@@ -357,10 +512,6 @@ namespace temper {
                 return has_;
             }
 
-            explicit operator bool() const noexcept {
-                return has_;
-            }
-
             void value() const & {
                 if (!has_) {
                     expected_detail::bad_access(error_);
@@ -374,6 +525,31 @@ namespace temper {
             }
 
             void operator*() const noexcept {}
+
+            template<
+                class X,
+                typename std::enable_if<
+                    expected_detail::converts_to<X, void, const E&>::value,
+                    int>::type = 0>
+            operator X() const & {
+                if (has_) {
+                    return X();
+                }
+                return expected_detail::failed<X>(error_, expected_detail::is_never<E>());
+            }
+
+            template<
+                class X,
+                typename std::enable_if<
+                    expected_detail::converts_to<X, void, E&&>::value,
+                    int>::type = 0>
+            operator X() && {
+                if (has_) {
+                    return X();
+                }
+                return expected_detail::failed<X>(
+                    std::move(error_), expected_detail::is_never<E>());
+            }
 
             E& error() & noexcept {
                 return error_;
@@ -400,14 +576,40 @@ namespace temper {
             bool has_;
         };
 
-#endif
-
         // `Unexpected<E>` of a failure, its type deduced, as C++17 deduces
         // `std::unexpected(e)`'s: `return core::unexpected(NotFound::make(key));`.
         template<class E>
         Unexpected<typename std::decay<E>::type> unexpected(E&& error) {
             return Unexpected<typename std::decay<E>::type>(std::forward<E>(error));
         }
+
+#if defined(__cpp_lib_expected)
+
+        // `result` as a `std::expected`, as its conversion makes one, spelled
+        // out: copied from an lvalue, moved from an rvalue.
+        template<class T, class E>
+        std::expected<T, E> to_std(const Expected<T, E>& result) {
+            return result;
+        }
+
+        template<class T, class E>
+        std::expected<T, E> to_std(Expected<T, E>&& result) {
+            return std::move(result);
+        }
+
+        // A `std::expected` as this file's `Expected`, as its constructor
+        // makes one, its type deduced: copied, or moved.
+        template<class T, class E>
+        Expected<T, E> from_std(const std::expected<T, E>& result) {
+            return Expected<T, E>(result);
+        }
+
+        template<class T, class E>
+        Expected<T, E> from_std(std::expected<T, E>&& result) {
+            return Expected<T, E>(std::move(result));
+        }
+
+#endif
 
     }
 }

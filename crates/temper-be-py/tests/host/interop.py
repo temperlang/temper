@@ -164,6 +164,8 @@ for text in ["x", ""]:
         print(f"sign {type(e).__name__}: {e}")
         if isinstance(e, BadSign):
             assert e.text == "x"
+            # `str(e)` is the message; its own `toString()` is a method.
+            print(f"BadSign message {e.message}, to_string {e.to_string()}")
 
 try:
     setting("port")

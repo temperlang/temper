@@ -15,8 +15,11 @@ from temper_core import (
     float64_to_string as _float64_to_string,
     int_add as _int_add,
     int_mul as _int_mul,
+    int_negate as _int_negate,
+    int_sub as _int_sub,
     list_get as _list_get,
     list_join as _list_join,
+    list_map as _list_map,
     map_constructor as _map_constructor,
     mapped_get as _mapped_get,
     new_unbound_promise as _new_unbound_promise,
@@ -355,7 +358,141 @@ class _Wrapped(_DeclaredErrorsError):
 
     @property
     def message(self, /) -> str:
-        return f"wrapped (inner: NotFound, any: {'NotFound' if isinstance(self._any, _NotFound) else 'ConfigError' if isinstance(self._any, _ConfigError) else 'Retry' if isinstance(self._any, _Retry) else 'Range' if isinstance(self._any, _Range) else 'Wrapped' if isinstance(self._any, _Wrapped) else 'DeclaredErrorsError'}, maybe: {'null' if self._maybe is None else 'NotFound' if isinstance(self._maybe, _NotFound) else 'ConfigError' if isinstance(self._maybe, _ConfigError) else 'Retry' if isinstance(self._maybe, _Retry) else 'Range' if isinstance(self._maybe, _Range) else 'Wrapped' if isinstance(self._maybe, _Wrapped) else 'DeclaredErrorsError'}, all: List)"
+        return f"wrapped (inner: NotFound, any: {'NotFound' if isinstance(self._any, _NotFound) else 'ConfigError' if isinstance(self._any, _ConfigError) else 'Retry' if isinstance(self._any, _Retry) else 'Range' if isinstance(self._any, _Range) else 'Wrapped' if isinstance(self._any, _Wrapped) else 'Unexpected' if isinstance(self._any, _Unexpected) else 'Labeled' if isinstance(self._any, _Labeled) else 'Detailed' if isinstance(self._any, _Detailed) else 'DeclaredErrorsError'}, maybe: {'null' if self._maybe is None else 'NotFound' if isinstance(self._maybe, _NotFound) else 'ConfigError' if isinstance(self._maybe, _ConfigError) else 'Retry' if isinstance(self._maybe, _Retry) else 'Range' if isinstance(self._maybe, _Range) else 'Wrapped' if isinstance(self._maybe, _Wrapped) else 'Unexpected' if isinstance(self._maybe, _Unexpected) else 'Labeled' if isinstance(self._maybe, _Labeled) else 'Detailed' if isinstance(self._maybe, _Detailed) else 'DeclaredErrorsError'}, all: List)"
+
+
+class _SyntaxProblem(_DeclaredErrorsError):
+    __slots__ = ()
+
+
+class _Unexpected(_SyntaxProblem):
+    __slots__ = ('_offset', '_message')
+    _offset: int
+    _message: str
+
+    def __init__(self, /, offset: int, message: str) -> None:
+        self._offset = offset
+        self._message = message
+
+    @property
+    def offset(self, /) -> int:
+        return self._offset
+
+    @property
+    def message(self, /) -> str:
+        return self._message
+
+
+class _Labeled(_DeclaredErrorsError):
+    __slots__ = ('_code',)
+    _code: int
+
+    def __init__(self, /, code: int) -> None:
+        self._code = code
+
+    @property
+    def code(self, /) -> int:
+        return self._code
+
+    def to_string(self, /) -> str:
+        return f'labeled {self._code}'
+
+    @property
+    def message(self, /) -> str:
+        return f'labeled (code: {self._code})'
+
+
+def _joined(keys: _Sequence[str], /) -> str:
+    def add(i: int, /) -> str:
+        if i >= len(keys):
+            return ''
+        return str(_lookup(_list_get(keys, i))) + add(_int_add(i, 1))
+    return add(0)
+
+
+def _parity(n: int, key: str, /) -> str:
+    def even(k: int, /) -> int:
+        if k == 0:
+            return _lookup(key)
+        else:
+            return odd(_int_sub(k, 1))
+    def odd(k: int, /) -> int:
+        if k == 0:
+            return _int_negate(_lookup(key))
+        else:
+            return even(_int_sub(k, 1))
+    both = _list_map((n, _int_add(n, 1)), even)
+    return f'{_list_get(both, 0)},{_list_get(both, 1)}'
+
+
+class _Keyed:
+    __slots__ = ('_key',)
+    _key: str
+
+    def __init__(self, /, key: str) -> None:
+        self._key = key
+
+    @property
+    def key(self, /) -> str:
+        return self._key
+
+    def deep(self, n: int, /) -> int:
+        def down(k: int, /) -> int:
+            if k <= 0:
+                return _lookup(self._key)
+            else:
+                return _int_add(up(_int_sub(k, 1)), 1)
+        def up(k: int, /) -> int:
+            return down(_int_sub(k, 1))
+        return down(n)
+
+
+def _parity_of(key: str, /) -> str:
+    try:
+        return _parity(3, key)
+    except _NotFound as e:
+        return f'no {e.key}'
+
+
+class _Detailed(_DeclaredErrorsError):
+    __slots__ = ('_data', '_source', '_stack_trace', '_help_link')
+    _data: int
+    _source: str
+    _stack_trace: str
+    _help_link: str
+
+    def __init__(self, /, data: int, source: str, stack_trace: str, help_link: str) -> None:
+        self._data = data
+        self._source = source
+        self._stack_trace = stack_trace
+        self._help_link = help_link
+
+    @property
+    def data(self, /) -> int:
+        return self._data
+
+    @property
+    def source(self, /) -> str:
+        return self._source
+
+    @property
+    def stack_trace(self, /) -> str:
+        return self._stack_trace
+
+    @property
+    def help_link(self, /) -> str:
+        return self._help_link
+
+    def get_cause(self, /) -> str:
+        return f'{self._source}:{self._data}'
+
+    @property
+    def message(self, /) -> str:
+        return f'detailed (data: {self._data}, source: {self._source}, stackTrace: {self._stack_trace}, helpLink: {self._help_link})'
+
+
+def _detailed() -> int:
+    raise _Detailed(4, 'src', 'trace', 'help')
 
 
 def _noted(key: str, /) -> int:
@@ -529,18 +666,55 @@ _range: _Range = _Range(1, 3.0, 's')
 _console.log(f'{str(_range)}, secret {_boolean_to_string(_range.has_secret)}')
 _wrapped: _Wrapped = _Wrapped(_NotFound('z'), _Retry(1, False), _NotFound('y'), (1,))
 _console.log(f'{str(_wrapped)}, of {_wrapped.inner.key} {len(_wrapped.all)}')
+_unexpected: _Unexpected = _Unexpected(4, 'unexpected `)`')
+_problem: _DeclaredErrorsError = _unexpected
+_any_error: Exception = _unexpected
+_console.log(f'{_unexpected.message} at {_unexpected.offset}; {str(_problem)}; {str(_any_error)}')
+_labeled: _Labeled = _Labeled(7)
+_labeled_error: _DeclaredErrorsError = _labeled
+_console.log(f'{str(_labeled)}; {str(_labeled_error)}; {_labeled.to_string()}; {_labeled.to_string()}')
+_t_11: str
+try:
+    _t_11 = _joined(('a', 'b', 'a'))
+except _NotFound:
+    _t_11 = '?'
+_t_12: str
+try:
+    _t_12 = _joined(('a', 'q'))
+except _NotFound as _e9:
+    _t_12 = f'no {_e9.key}'
+_console.log(f'{_t_11} {_t_12}')
+_t_16 = _parity_of('b')
+_t_15 = _parity_of('p')
+_t_13: int
+try:
+    _t_13 = _Keyed('a').deep(4)
+except _NotFound:
+    _t_13 = -1
+_t_14: int
+try:
+    _t_14 = _Keyed('k').deep(4)
+except _NotFound:
+    _t_14 = -1
+_console.log(f'{_t_16} {_t_15} {_t_13} {_t_14}')
+_details: int
+try:
+    _details = _detailed()
+except _Detailed as _e10:
+    _console.log(f'{_e10.data} {_e10.source} {_e10.stack_trace} {_e10.help_link} {_e10.get_cause()}')
+    _details = 0
 try:
     _noted('z')
 except _NotFound:
     pass
 try:
     _noted('a')
-except _NotFound as _e9:
-    _console.log(f'missing {_e9.key}')
+except _NotFound as _e11:
+    _console.log(f'missing {_e11.key}')
 try:
     _noted('y')
-except _NotFound as _e10:
-    _console.log(f'missing {_e10.key}')
+except _NotFound as _e12:
+    _console.log(f'missing {_e12.key}')
 _ready: _TemperFuture[int] = _new_unbound_promise()
 _later: _TemperFuture[int] = _new_unbound_promise()
 

@@ -102,6 +102,24 @@ module `property-members` {
 
   let heldAnd~2: List<C>;
 
+  interface Named {
+    abstract get name(): String;
+    method greet(): String {
+      return %String.cat("Hi, ", this.name());
+    }
+  }
+
+  class Person extends Named {
+    let name~2: String;
+    constructor constructor~6(name~3: String): Person {
+      this.name~2 = name~3;
+    }
+  }
+
+  let person: Person;
+
+  let named: Named;
+
   interface AllAlone extends I {}
 
   interface High {
@@ -111,7 +129,7 @@ module `property-members` {
 
   class Low1 extends High {
     let i~2: Int32;
-    constructor constructor~6(i~3: Int32): Low1 {
+    constructor constructor~7(i~3: Int32): Low1 {
       this.i~2 = i~3;
     }
     method toString~4(): String {
@@ -130,7 +148,7 @@ module `property-members` {
 
   class Low2 extends Mid {
     let s: String;
-    constructor constructor~7(s~2: String): Low2 {
+    constructor constructor~8(s~2: String): Low2 {
       this.s = s~2;
     }
     method toString~5(): String {
@@ -146,7 +164,7 @@ module `property-members` {
   }
 
   class Low3 extends Mid {
-    constructor constructor~8(): Low3 {}
+    constructor constructor~9(): Low3 {}
     method toString~6(): String {
       return "Low3";
     }
@@ -190,14 +208,17 @@ module `property-members` {
     init heldAnd~2 = labeled.heldAnd(b~2);
     ~console.log(%String.cat(%String.cat("Labeled thing is ", labeled.label("first")), "."));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat("Held are ", labeled.held().x~2), " and "), heldAnd~2.get(1).x~2), "."));
-    init high1 = (upcast(new constructor~6(11))): High;
-    init high1b = (upcast(new constructor~6(12))): High;
-    init high1c = (upcast(new constructor~6(12))): High;
-    init high2 = (upcast(new constructor~7("two"))): High;
-    init high2b = (upcast(new constructor~7("to be"))): High;
-    init high2c = (upcast(new constructor~7("to be"))): High;
-    init high3 = (upcast(new constructor~8())): High;
-    init high3b = (upcast(new constructor~8())): High;
+    init person = new constructor~6("Ada");
+    init named = (upcast(person)): Named;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(person.name~2, ", "), named.name()), ", "), named.greet()), "."));
+    init high1 = (upcast(new constructor~7(11))): High;
+    init high1b = (upcast(new constructor~7(12))): High;
+    init high1c = (upcast(new constructor~7(12))): High;
+    init high2 = (upcast(new constructor~8("two"))): High;
+    init high2b = (upcast(new constructor~8("to be"))): High;
+    init high2c = (upcast(new constructor~8("to be"))): High;
+    init high3 = (upcast(new constructor~9())): High;
+    init high3b = (upcast(new constructor~9())): High;
     init pairs = (list(new constructor<High, High>(high1, high1b), new constructor<High, High>(high1b, high1c), new constructor<High, High>(high1, high2), new constructor<High, High>(high2, high2b), new constructor<High, High>(high2b, high2c), new constructor<High, High>(high1, high3), new constructor<High, High>(high3, high3b))): List<Pair<High, High>>;
     {
       let ~length: Int32 = pairs.length();

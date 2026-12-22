@@ -74,6 +74,9 @@ class BadSign(SignError):
     def text(self, /) -> str:
         return self._text
 
+    def to_string(self, /) -> str:
+        return f'BadSign({self._text})'
+
     @property
     def message(self, /) -> str:
         return f'bad sign (text: {self._text})'

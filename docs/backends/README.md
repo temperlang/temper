@@ -141,9 +141,24 @@ Generated code compiles without warnings under `-Wall -Wextra
 TSan. C++ leaves the order of evaluation of arguments open, so the
 backend keeps Temper's left-to-right order wherever it would show.
 C++20 code can `co_await` a Temper promise. A function that may fail
-returns `temper::core::Expected<T, std::shared_ptr<F>>`
-(`std::expected` from C++23), its error a `temper::core::Failure`, a
-`std::exception`; errors are values, never thrown.
+returns `temper::core::Expected<T, std::shared_ptr<F>>` (C++23's
+`std::expected` in C++14, the same type at every standard, so a C++14
+library and a C++23 host agree), its error a `temper::core::Failure`, a
+`std::exception`; errors are values, never thrown. It converts
+implicitly to a C++23 `std::expected` (or any type shaped like one, as
+`tl::expected`), and explicitly from one, copying an lvalue and moving
+an rvalue; where the host has `std::expected`, `to_std` and `from_std`
+spell the same conversions out:
+
+```cpp
+std::expected<int32_t, std::shared_ptr<NotFound>> found = lookup(key);
+temper::core::Expected<int32_t, std::shared_ptr<NotFound>> back(std::move(found));
+auto again = temper::core::to_std(back); // std::expected, deduced
+```
+
+Unlike `std::expected`, it has no conversion to `bool`, so test it
+with `has_value()`: with one, `std::expected<bool, E> s(result)` would
+take it as the value.
 
 When a program built by `temper run -b cpp` panics or lets an error
 reach its top level, it prints a stack trace of the generated

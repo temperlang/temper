@@ -70,9 +70,15 @@ static class ErrorsHost
             catch (SignException e)
             {
                 Console.WriteLine($"sign {e.GetType().Name}: {e.Message}");
-                if (e is BadSign bad && bad.Text != "x")
+                if (e is BadSign bad)
                 {
-                    throw new InvalidOperationException("text");
+                    if (bad.Text != "x")
+                    {
+                        throw new InvalidOperationException("text");
+                    }
+                    // Its own `toString()` overrides `ToString()`; the
+                    // message stays.
+                    Console.WriteLine($"BadSign message {bad.Message}, ToString {bad}");
                 }
             }
         }

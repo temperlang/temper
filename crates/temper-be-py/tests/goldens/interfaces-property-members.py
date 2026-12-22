@@ -121,6 +121,30 @@ class _LabeledSub(_Labeled[str, _C]):
         return f'{l}: {self._held.x}'
 
 
+class _Named(metaclass=_ABCMeta):
+    __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def name(self, /) -> str:
+        ...
+
+    def greet(self, /) -> str:
+        return f'Hi, {self.name}'
+
+
+class _Person(_Named):
+    __slots__ = ('_name',)
+    _name: str
+
+    def __init__(self, /, name: str) -> None:
+        self._name = name
+
+    @property
+    def name(self, /) -> str:
+        return self._name
+
+
 class _High(metaclass=_ABCMeta):
     __slots__ = ()
 
@@ -223,6 +247,9 @@ _labeled: _Labeled[str, _C] = _LabeledSub(_a)
 _held_and: _Sequence[_C] = _labeled.held_and(_b)
 _console.log(f"Labeled thing is {_labeled.label('first')}.")
 _console.log(f'Held are {_labeled.held.x} and {_list_get(_held_and, 1).x}.')
+_person: _Person = _Person('Ada')
+_named: _Named = _person
+_console.log(f'{_person.name}, {_named.name}, {_named.greet()}.')
 _high1: _High = _Low1(11)
 _high1_b: _High = _Low1(12)
 _high1_c: _High = _Low1(12)

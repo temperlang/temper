@@ -925,16 +925,21 @@ library's error types are exception classes under its roots, as
 `str(e)` is the message, and the cause is `__cause__`. In Java, they're unchecked exceptions under the
 roots, as `WherewithException extends RuntimeException`
 (a type named `…Error` is `…Exception`); `getMessage()` is the message,
-`getCause()` the cause, and functions list what they may throw in a
+`getCause()` the cause (an error's own member that would be one of
+`Throwable`'s, as `stackTrace`'s `getStackTrace()`, takes a `_`,
+`getStackTrace_()`), and functions list what they may throw in a
 `throws` clause. In Rust, a function that fails returns `Result<T, F>`;
 each error class is a struct implementing `Display` (the message) and
 `std::error::Error` (the cause as `source()`), each sealed error
 interface, the roots among them, an `enum` of the types under it, which
 `?` converts any of them into, and a library's one root its crate's
 `Error` too; a panic stays a panic. In C++, a function that fails returns
-`temper::core::Expected<T, std::shared_ptr<F>>` (`std::expected` from
-C++23, the runtime's C++14 shim before), and each error class is a
-struct below a root, as `WherewithError`, which is the
+`temper::core::Expected<T, std::shared_ptr<F>>` (the runtime's C++14
+form of `std::expected`, at every standard, which converts implicitly
+to C++23's `std::expected` and explicitly from it, or with
+`temper::core::to_std` and `from_std`, and, unlike std's, has no
+conversion to `bool`, so hosts test it with `has_value()`), and each
+error class is a struct below a root, as `WherewithError`, which is the
 runtime's `temper::core::Failure`, a `std::exception` whose `what()` is
 the message, with `get_cause()`; errors are values, never thrown. In
 JS, they're classes under the roots, as `WherewithError extends
@@ -946,7 +951,9 @@ functions say what they may throw with JSDoc's `@throws`. In C#,
 they're exception classes under the roots, as `WherewithException :
 Exception` (`…Error` names say `…Exception`, as
 in Java), sealed error interfaces abstract classes between and the
-rest `sealed`; `Message` is the message, `InnerException` the cause,
+rest `sealed`; `Message` is the message (an error's own member named as
+another of `Exception`'s, as `Data` or `Source`, is `Data_`, and so
+on), `InnerException` the cause,
 set where a `throw new` in a handler makes an error (another library's
 error, whose constructor that takes it is internal, has it for
 Temper's `cause` alone), and doc comments say what a function may
@@ -957,11 +964,16 @@ raised with `error(x)`, so host code catches them with
 and `message` are the message, `cause` the cause (an error's own member
 named `cause` is `cause_` in Lua), and `temper run` reports one nothing
 handles with its causes. An error's `message` is its type's own getter's, or else its
-type's name and public fields, as `not found (key: y)`; an error a
+type's name and public fields, as `not found (key: y)`, whatever
+`toString()` the type has (Temper's `"${e}"`, and the host's `toString()`
+in C#, Java, and JS, but a plain method where the host's string form of
+an error is its message: Python, Rust, C++, and Lua); an error a
 `throw new` makes while handling another has that one as its `cause`,
 and throwing an error that already exists never changes its cause; and one nothing
 handles ends the run saying its message, where it was thrown, and its
-causes.
+causes. For now, members of an error interface's own, as `public get
+code(): Int;` in a root, are "not yet" on C#, JavaScript, and Rust:
+declare them on the error classes there.
 
 Core gains an `Error` interface, the root of declared error types. A
 library's own type named `Error` still takes its place there. Each

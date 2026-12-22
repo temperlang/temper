@@ -467,7 +467,7 @@ public static class FunctionsGlobal
 
     public static int HalfOf(int x)
     {
-        return Core.Div(x, 2);
+        return Core.DivSafe(x, 2);
     }
 
     internal static int UntypedLocal()
@@ -853,7 +853,7 @@ public static class FunctionsGlobal
         Func<int, int> mapping = stepRef;
         Func<int, int> @explicit = viaStep;
         console.Log(string.Create(CultureInfo.InvariantCulture, $"converted {viaStep(1)} {backToOp(2)} {ApplyTo(stepRef, 4)} {mapping(5)} {@explicit(6)}"));
-        IReadOnlyList<int> odd = Kept(ns, (int n) => Core.Mod(n, 2) == 1);
+        IReadOnlyList<int> odd = Kept(ns, (int n) => Core.ModSafe(n, 2) == 1);
         IReadOnlyList<int> down = Ordered(ns, (int a, int b) => b - a);
         int sum = Summed(ns, (int a, int n) => a + n);
         IReadOnlyList<string> pairs = Shown(named, (string k, int v) => k + v.ToString(CultureInfo.InvariantCulture));

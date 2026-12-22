@@ -8,7 +8,9 @@ its language's base for errors; reads their fields, messages, and
 causes (the error being handled where one was thrown); and sees a
 panic pass, as none of them. What's particular to one language is here
 too, valid on every backend: a member named as one of JS `Error`'s
-(`name`), and a `catch` whose handler jumps (Rust, C++, and Lua).
+(`name`), a `catch` whose handler jumps (Rust, C++, and Lua), and an
+error's own `toString()`, which is the host's string form where that
+isn't the message (C#, Java, and JS) and a plain method elsewhere.
 `error-causes` has errors made among a thrown one's arguments and a
 constructor's parameter named `cause`, which C#'s host code reads too.
 
@@ -17,7 +19,9 @@ constructor's parameter named `cause`, which C#'s host code reads too.
     export class NotFound(public key: String) extends ErrorsInteropError {}
 
     export sealed interface SignError extends ErrorsInteropError {}
-    export class BadSign(public text: String) extends SignError {}
+    export class BadSign(public text: String) extends SignError {
+      public toString(): String { "BadSign(${text})" }
+    }
     export class EmptyText extends SignError {
       public get message(): String { "no text" }
     }

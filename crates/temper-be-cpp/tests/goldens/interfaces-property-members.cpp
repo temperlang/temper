@@ -29,6 +29,8 @@ struct Holder;
 template <class L, class T>
 struct Labeled;
 struct LabeledSub;
+struct Named;
+struct Person;
 struct High;
 struct Low1;
 struct Mid;
@@ -82,6 +84,17 @@ struct LabeledSub : public virtual Labeled<temper::core::Str, std::shared_ptr<C>
   static std::shared_ptr<LabeledSub> make(std::shared_ptr<C> const & held);
   temper::core::Str label(temper::core::Str l) const override;
   std::shared_ptr<C> get_held() const override;
+};
+
+struct Named : public virtual temper::core::AnyValueBase {
+  virtual temper::core::Str get_name() const = 0;
+  virtual temper::core::Str greet() const;
+};
+
+struct Person : public virtual Named {
+  temper::core::Str name;
+  static std::shared_ptr<Person> make(temper::core::Str const & name);
+  temper::core::Str get_name() const override;
 };
 
 struct High : public virtual temper::core::AnyValueBase {
@@ -193,6 +206,21 @@ std::shared_ptr<C> LabeledSub::get_held() const {
   return this->held;
 }
 
+core::Str Named::greet() const {
+  std::shared_ptr<Named const> self = std::shared_ptr<Named const>(shared_from_this(), this);
+  return "Hi, " + self->get_name();
+}
+
+std::shared_ptr<Person> Person::make(core::Str const & name) {
+  std::shared_ptr<Person> self = std::make_shared<Person>();
+  self->name = name;
+  return self;
+}
+
+core::Str Person::get_name() const {
+  return this->name;
+}
+
 std::shared_ptr<Low1> Low1::make(int32_t i) {
   std::shared_ptr<Low1> self = std::make_shared<Low1>();
   self->i = i;
@@ -268,6 +296,9 @@ void global_init_init() {
     std::shared_ptr<std::vector<std::shared_ptr<C>>> heldAnd = labeled->heldAnd(b);
     core::Console::log(console, "Labeled thing is " + labeled->label(TEMPER_STR("first")) + ".");
     core::Console::log(console, "Held are " + labeled->get_held()->x + " and " + core::List::get<std::shared_ptr<C>>(heldAnd, 1)->x + ".");
+    std::shared_ptr<Person> person = Person::make(TEMPER_STR("Ada"));
+    std::shared_ptr<Named> named = core::to_base<Named>(person);
+    core::Console::log(console, person->name + ", " + named->get_name() + ", " + named->greet() + ".");
     std::shared_ptr<High> high1 = core::to_base<High>(Low1::make(11));
     std::shared_ptr<High> high1b = core::to_base<High>(Low1::make(12));
     std::shared_ptr<High> high1c = core::to_base<High>(Low1::make(12));

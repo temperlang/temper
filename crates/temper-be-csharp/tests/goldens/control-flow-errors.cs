@@ -215,7 +215,7 @@ public static class ErrorsGlobal
     /// <exception cref="Missing">Where it fails with Missing.</exception>
     internal static int Half(int n)
     {
-        if (Core.Mod(n, 2) != 0)
+        if (Core.ModSafe(n, 2) != 0)
         {
             Bail();
             throw Core.Panic("panic");
@@ -226,7 +226,7 @@ public static class ErrorsGlobal
         }
         else
         {
-            return Core.Div(n, 2);
+            return Core.DivSafe(n, 2);
         }
     }
 

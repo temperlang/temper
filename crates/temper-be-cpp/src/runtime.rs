@@ -288,6 +288,8 @@ pub const FEATURES: &[(&str, &[&str])] = &[
             "BadExpectedAccess",
             "expected_detail",
             "unexpected",
+            "to_std",
+            "from_std",
         ],
     ),
     (

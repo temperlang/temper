@@ -291,6 +291,11 @@ export class BadSign extends SignError {
   }
 
   /** @returns {string} */
+  toString() {
+    return `BadSign(${this.#text})`;
+  }
+
+  /** @returns {string} */
   get message() {
     return `bad sign (text: ${this.#text})`;
   }

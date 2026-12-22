@@ -55,7 +55,7 @@ internal sealed class Wrapped : DeclaredErrorsException
     {
         get
         {
-            return "wrapped (inner: NotFound, any: " + (this.any is NotFound ? "NotFound" : this.any is ConfigException ? "ConfigError" : this.any is Retry ? "Retry" : this.any is Range ? "Range" : this.any is Wrapped ? "Wrapped" : "DeclaredErrorsError") + ", maybe: " + (this.maybe == null ? "null" : this.maybe! is NotFound ? "NotFound" : this.maybe! is ConfigException ? "ConfigError" : this.maybe! is Retry ? "Retry" : this.maybe! is Range ? "Range" : this.maybe! is Wrapped ? "Wrapped" : "DeclaredErrorsError") + ", all: List)";
+            return "wrapped (inner: NotFound, any: " + (this.any is NotFound ? "NotFound" : this.any is ConfigException ? "ConfigError" : this.any is Retry ? "Retry" : this.any is Range ? "Range" : this.any is Wrapped ? "Wrapped" : this.any is Unexpected ? "Unexpected" : this.any is Labeled ? "Labeled" : this.any is Detailed ? "Detailed" : "DeclaredErrorsError") + ", maybe: " + (this.maybe == null ? "null" : this.maybe! is NotFound ? "NotFound" : this.maybe! is ConfigException ? "ConfigError" : this.maybe! is Retry ? "Retry" : this.maybe! is Range ? "Range" : this.maybe! is Wrapped ? "Wrapped" : this.maybe! is Unexpected ? "Unexpected" : this.maybe! is Labeled ? "Labeled" : this.maybe! is Detailed ? "Detailed" : "DeclaredErrorsError") + ", all: List)";
         }
     }
 }

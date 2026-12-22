@@ -115,8 +115,6 @@ namespace temper {
                 return std::pow(base, exponent);
             }
 
-            inline Str toString(double f);
-
             // Truncated toward zero, or a `ParseError` out of range, or for NaN.
             inline Parsed<int32_t> toInt32(double f) {
                 if (std::isnan(f)
