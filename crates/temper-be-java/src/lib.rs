@@ -790,7 +790,7 @@ mod tests {
             ("geometry", "1.2.0-wip", "1.2.0-SNAPSHOT"),
             ("geometry", "1.2.0-rc.1+b.7", "1.2.0-SNAPSHOT"),
             // std is Temper's own, under Temper's version.
-            ("std", "0.7.0-alpha.0.5", "0.7.0-alpha.0.5"),
+            ("std", "0.5.1-alpha.0.5", "0.5.1-alpha.0.5"),
         ];
         for (library, version, expected) in cases {
             assert_eq!(maven_version(library, version), expected, "{version}");
