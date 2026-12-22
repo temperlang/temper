@@ -13,6 +13,7 @@ local Spot = require("modules/state").Spot
 local Tag = require("modules/state").Tag
 local Both = require("modules/state").Both
 local describe = require("modules/machine").describe
+local garage = require("modules/garage").garage
 
 ---@type integer
 local base2
@@ -75,5 +76,6 @@ local subject2 = both.first
 local subject3 = both.second
 local names = (temper.is_null(subject) and "-" or (subject --[[@as string]])) .. " " .. (temper.is_null(subject2) and "-" or (subject2 --[[@as string]])) .. " " .. (temper.is_null(subject3) and "-" or (subject3 --[[@as string]]))
 temper.log("spot " .. moved.x .. " " .. moved.y .. " " .. names .. " " .. tag:with(1))
+temper.log(garage())
 
 return { sum = sum, ruled = ruled }

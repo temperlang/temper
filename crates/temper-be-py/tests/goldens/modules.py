@@ -4,6 +4,7 @@ from modules.core import (
     ratio_of as _ratio_of,
     share as _share,
 )
+from modules.garage import garage as _garage
 from modules.helpers import (
     applied as _applied,
     base as _base_,
@@ -71,3 +72,4 @@ _spread3 = _Both(None, 'b')
 _both: _Both[str | None] = _Both(_spread3.first, 'c')
 _names: str = f"{'-' if (_subject := _tag.name) is None else _subject} {'-' if (_subject2 := _both.first) is None else _subject2} {'-' if (_subject3 := _both.second) is None else _subject3}"
 _console.log(f'spot {_moved.x} {_moved.y} {_names} {_tag.with_(1)}')
+_console.log(_garage())

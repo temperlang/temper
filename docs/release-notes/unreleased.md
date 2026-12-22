@@ -1,6 +1,7 @@
 # Unreleased
 
 - [🚨Breaking change: a module's top-level names are declared once](#breaking-change-a-modules-top-level-names-are-declared-once)
+- [Explicit names beat wildcard imports](#explicit-names-beat-wildcard-imports)
 - [🚨Breaking change: map walks are a `Map`'s; list walks see changes](#breaking-change-map-walks-are-a-maps-list-walks-see-changes)
 - [🚨Breaking change: Rest parameter syntax removed.](#breaking-change-rest-parameter-syntax-removed)
 - [Auto operator implementation](#auto-operator-implementation)
@@ -51,7 +52,8 @@ silently won, even for uses that came before it. A module's top-level
 declarations are reordered, and merged across all the module's
 `.temper` and `.temper.md` files, test files included, so there's no
 order a reader could follow to tell which declaration a use means.
-Declaring a name that the module also imports is the same error, and so
+Declaring a name that the module also imports by name is the same error
+(a wildcard import's names give way instead; see below), and so
 is setting a config class, such as `export let java`, twice in
 `config.temper.md`. A module namespace, as `let rx =
 import("std/regex")`, counts as a top-level name too. Two files may
@@ -77,6 +79,18 @@ export let letters = do {
   builder.toList()
 };
 ```
+
+## Explicit names beat wildcard imports
+
+A module's explicit top-level names now always beat the names a
+wildcard import, `let { ... } = import("../m")`, brings, without an
+error, in any of the module's files and in any order: a declaration of
+the module's own, a named import, or a namespace. So a module may
+declare a name that a module it imports whole also exports, where
+before whichever declaration was read last won, even across files. Two
+wildcard imports that bring different exports under one name are an
+error where the name is used, naming both modules; unused, the name is
+harmless.
 
 ## 🚨Breaking change: map walks are a `Map`'s; list walks see changes
 
