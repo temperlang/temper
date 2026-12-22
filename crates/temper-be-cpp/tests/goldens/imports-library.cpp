@@ -5,6 +5,7 @@
 #include <modules/core.hpp>
 #include <modules/helpers.hpp>
 #include <renamed/init.hpp>
+#include <modules/state.hpp>
 #include <modules/init.hpp>
 
 namespace imports_library {
@@ -52,6 +53,7 @@ void global_init_init() {
     modules::global_init_core();
     modules::global_init_helpers();
     renamed::global_init_init();
+    modules::global_init_state();
     modules::global_init_init();
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
     core::Console::log(console, "both " + std::to_string(both(2)));
@@ -79,6 +81,9 @@ void global_init_init() {
     int32_t value7 = b->get_int_();
     core::Console::log(console, "builtins " + std::to_string(b->hash) + " " + std::to_string(value3) + " " + std::to_string(value4) + " " + std::to_string(value5) + " " + value6 + " " + std::to_string(value7) + " " + std::to_string(b->later()));
     core::Console::log(console, b->print());
+    std::shared_ptr<modules::Spot> spread = modules::Spot::make(3, 4);
+    std::shared_ptr<modules::Spot> far = modules::Spot::make(9, spread->y);
+    core::Console::log(console, "spot far " + std::to_string(far->x) + " " + std::to_string(far->y));
   });
 }
 

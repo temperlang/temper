@@ -8,6 +8,7 @@ from modules.helpers import (
     rule_of as _rule_of,
     twice as _twice,
 )
+from modules.state import Spot as _Spot
 from renamed import (
     Builtins as _Builtins,
     Checked as _Checked,
@@ -47,3 +48,6 @@ _console.log(f'renamed {_checked.delete()} {_checked.local} {_checked.end}')
 _b: _Builtins = _Builtins(4)
 _console.log(f'builtins {_b.hash} {_b.get(1)} {_b.set(3)} {_b.map(5)} {_b.format()} {_b.int_} {_b.later()}')
 _console.log(_b.print())
+_spread = _Spot(3, 4)
+_far: _Spot = _Spot(9, _spread.y)
+_console.log(f'spot far {_far.x} {_far.y}')

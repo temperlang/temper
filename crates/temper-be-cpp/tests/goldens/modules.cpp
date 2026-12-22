@@ -227,6 +227,8 @@ void global_init_core() {}
 // state.hpp
 #pragma once
 
+#include <temper-core/nullable_param.hpp>
+#include <temper-core/str.hpp>
 #include <temper-core/module_init.hpp>
 #include <cstdint>
 #include <memory>
@@ -241,6 +243,10 @@ void global_init_state();
 struct State;
 struct Engine;
 struct Parts;
+struct Spot;
+struct Tag;
+template <class T>
+struct Both;
 
 struct State : public std::enable_shared_from_this<State> {
   int32_t id;
@@ -260,6 +266,33 @@ struct Parts : public std::enable_shared_from_this<Parts> {
   int32_t get_count() const;
 };
 
+struct Spot : public std::enable_shared_from_this<Spot> {
+  int32_t x;
+  int32_t y;
+  static std::shared_ptr<Spot> make(int32_t x, int32_t y);
+  int32_t get_x() const;
+  int32_t get_y() const;
+};
+
+struct Tag : public std::enable_shared_from_this<Tag> {
+  temper::core::NullableParam<temper::core::Str> name;
+  int32_t size;
+  static std::shared_ptr<Tag> make(temper::core::NullableParam<temper::core::Str> name, temper::core::NullableParam<int32_t> size);
+  static std::shared_ptr<Tag> make(temper::core::NullableParam<temper::core::Str> name);
+  int32_t with(int32_t n) const;
+  temper::core::NullableParam<temper::core::Str> get_name() const;
+  int32_t get_size() const;
+};
+
+template <class T>
+struct Both : public std::enable_shared_from_this<Both<T>> {
+  T first;
+  T second;
+  static std::shared_ptr<Both<T>> make(T first, T second);
+  T get_first() const;
+  T get_second() const;
+};
+
 // Storage, which the library reads and its init sets; read values
 // through the accessors below.
 namespace temper_globals {
@@ -268,10 +301,31 @@ extern temper::core::GlobalSlot<int32_t> firstId;
 
 int32_t const & firstId();
 
+template <class T>
+std::shared_ptr<Both<T>> Both<T>::make(T first, T second) {
+  global_init_state();
+  std::shared_ptr<Both<T>> self = std::make_shared<Both<T>>();
+  self->first = first;
+  self->second = second;
+  return self;
+}
+
+template <class T>
+T Both<T>::get_first() const {
+  return this->first;
+}
+
+template <class T>
+T Both<T>::get_second() const {
+  return this->second;
+}
+
 }  // namespace modules
 
 // state.cpp
 #include <modules/state.hpp>
+
+#include <temper-core/int.hpp>
 
 namespace modules {
 
@@ -319,6 +373,47 @@ std::shared_ptr<Parts> Parts::make(int32_t count) {
 
 int32_t Parts::get_count() const {
   return this->count;
+}
+
+std::shared_ptr<Spot> Spot::make(int32_t x, int32_t y) {
+  global_init_state();
+  std::shared_ptr<Spot> self = std::make_shared<Spot>();
+  self->x = x;
+  self->y = y;
+  return self;
+}
+
+int32_t Spot::get_x() const {
+  return this->x;
+}
+
+int32_t Spot::get_y() const {
+  return this->y;
+}
+
+std::shared_ptr<Tag> Tag::make(core::NullableParam<core::Str> name, core::NullableParam<int32_t> size) {
+  global_init_state();
+  std::shared_ptr<Tag> self = std::make_shared<Tag>();
+  int32_t size2 = size == nullptr ? 1 : size.value;
+  self->name = name;
+  self->size = size2;
+  return self;
+}
+
+std::shared_ptr<Tag> Tag::make(core::NullableParam<core::Str> name) {
+  return make(name, nullptr);
+}
+
+int32_t Tag::with(int32_t n) const {
+  return core::Int::add(this->size, n);
+}
+
+core::NullableParam<core::Str> Tag::get_name() const {
+  return this->name;
+}
+
+int32_t Tag::get_size() const {
+  return this->size;
 }
 
 void global_init_state() {
@@ -420,6 +515,7 @@ void global_init_machine() {
 #include <modules/helpers/deep.hpp>
 #include <modules/helpers.hpp>
 #include <modules/core.hpp>
+#include <modules/state.hpp>
 #include <modules/machine.hpp>
 
 namespace modules {
@@ -445,6 +541,7 @@ int32_t ruled(int32_t n);
 // init.cpp
 #include <modules/init.hpp>
 
+#include <temper-core/nullable_param.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/boolean.hpp>
 #include <temper-core/int.hpp>
@@ -488,6 +585,7 @@ void global_init_init() {
     global_init_deep();
     global_init_helpers();
     global_init_core();
+    global_init_state();
     global_init_machine();
     std::shared_ptr<core::Console::Type> console2 = core::Console::get_console();
     int32_t calls2 = temper_globals::calls.value;
@@ -507,6 +605,20 @@ void global_init_init() {
     std::shared_ptr<Ratio> left2 = half;
     std::shared_ptr<Ratio> right = ratioOf(1, 0);
     core::Console::log(console2, string + core::Boolean::toString(left == nullptr ? false : left->eq(half)) + " " + core::Boolean::toString(!(right == nullptr ? false : left2->eq(right))));
+    std::shared_ptr<Spot> spread = Spot::make(1, 2);
+    std::shared_ptr<Spot> moved = std::make_shared<Spot>(*spread);
+    moved->y = 5;
+    std::shared_ptr<Tag> spread2 = Tag::make(TEMPER_STR("t"));
+    std::shared_ptr<Tag> tag = std::make_shared<Tag>(*spread2);
+    tag->size = 3;
+    std::shared_ptr<Both<core::NullableParam<core::Str>>> spread3 = Both<core::NullableParam<core::Str>>::make(nullptr, TEMPER_STR("b"));
+    std::shared_ptr<Both<core::NullableParam<core::Str>>> both = std::make_shared<Both<core::NullableParam<core::Str>>>(*spread3);
+    both->second = TEMPER_STR("c");
+    core::NullableParam<core::Str> subject = tag->name;
+    core::NullableParam<core::Str> subject2 = both->first;
+    core::NullableParam<core::Str> subject3 = both->second;
+    core::Str names = (subject == nullptr ? TEMPER_STR("-") : subject.value) + " " + (subject2 == nullptr ? TEMPER_STR("-") : subject2.value) + " " + (subject3 == nullptr ? TEMPER_STR("-") : subject3.value);
+    core::Console::log(console2, "spot " + std::to_string(moved->x) + " " + std::to_string(moved->y) + " " + names + " " + std::to_string(tag->with(1)));
   });
 }
 

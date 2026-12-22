@@ -487,6 +487,158 @@ fn std_imports_and_spread() {
     });
 }
 
+/// The errors a library settles with, each with the source text it
+/// points at.
+fn errors_at(library: Library) -> Vec<(String, String)> {
+    let settled = settle(library);
+    let library = &settled.library;
+    (library.diagnostics.iter())
+        .filter(|d| d.level == Level::Error)
+        .map(|d| (d.message.text(), library.source_text(d.span).to_string()))
+        .collect()
+}
+
+/// A module's top level is one scope, but not ordered like a block:
+/// declarations are reordered, and merged across the module's files, so
+/// unlike a block's `let x = f(x)`, there's no rule a reader could follow
+/// for which `x` a use means. So a second declaration of a name there is
+/// an error. (In a block or function body, a redeclaration is fine, and
+/// visible after its initializer: `names.cases`. In the REPL, each input
+/// may mask an earlier one's: `repl/basics.cases`.)
+#[test]
+fn top_level_names_declared_twice_are_errors() {
+    with_stack(|| {
+        let mut library = Library::new();
+        let main = "let x = 1;\nlet f(): Int { x }\nlet x = 2;\nconsole.log(f().toString());";
+        library.add_file("main.temper", main, SourceKind::Standalone);
+        let errors = errors_at(library);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(errors[0].1, "x", "{errors:?}");
+    });
+}
+
+/// [`top_level_names_declared_twice_are_errors`], across a directory
+/// module's files, `.temper` and `.temper.md`, as when a test file
+/// declares a helper with the name of one in the code it tests.
+#[test]
+fn top_level_names_declared_twice_across_files_are_errors() {
+    with_stack(|| {
+        let mut library = Library::new();
+        let code = "export let greeting = \"hi\";\nexport let greet(): String { greeting }";
+        library.add_file("app/lib/greet.temper", code, SourceKind::Standalone);
+        let doc = "# Greeting\n\nA friendlier greeting.\n\n    let greeting = \"hello\";\n";
+        library.add_file("app/lib/friendly.temper.md", doc, SourceKind::Markdown);
+        let errors = errors_at(library);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(errors[0].1, "greeting", "{errors:?}");
+    });
+}
+
+/// [`top_level_names_declared_twice_are_errors`], where one of the two
+/// is an import: an imported name is declared in the module's scope too.
+#[test]
+fn top_level_names_that_redeclare_imports_are_errors() {
+    with_stack(|| {
+        let mut library = Library::new();
+        let main = "let { twice } = import(\"./lib\");\nlet twice(x: Int): Int { x + x }\n\
+                    console.log(twice(2).toString());";
+        library.add_file("app/main.temper", main, SourceKind::Standalone);
+        let lib = "export let twice(x: Int): Int { x * 2 }";
+        library.add_file("app/lib/lib.temper", lib, SourceKind::Standalone);
+        let errors = errors_at(library);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(errors[0].1, "twice", "{errors:?}");
+    });
+}
+
+/// Two files of a module may each import the same export under the same
+/// name, each saying what it needs: both mean the same thing. Importing
+/// two different exports under one name is still an error.
+#[test]
+fn files_may_import_the_same_export() {
+    with_stack(|| {
+        let mut library = Library::new();
+        let lib =
+            "export let twice(x: Int): Int { x * 2 }\nexport let thrice(x: Int): Int { x * 3 }";
+        library.add_file("app/lib/lib.temper", lib, SourceKind::Standalone);
+        let a = "let { twice } = import(\"../lib\");\nexport let a = twice(1);";
+        library.add_file("app/main/a.temper", a, SourceKind::Standalone);
+        let b = "let { twice } = import(\"../lib\");\nexport let b = twice(2);\n\
+                 console.log(\"${a} ${b}\");";
+        library.add_file("app/main/b.temper", b, SourceKind::Standalone);
+        let settled = settle(library);
+        let errors: Vec<String> = (settled.library.diagnostics.iter())
+            .filter(|d| d.level == Level::Error)
+            .map(|d| d.message.text())
+            .collect();
+        assert_eq!(errors, Vec::<String>::new());
+        let run = run(&settled, Some(1_000_000));
+        assert_eq!((run.output, run.failure), (vec!["2 4".to_string()], None));
+
+        let mut library = Library::new();
+        library.add_file("app/lib/lib.temper", lib, SourceKind::Standalone);
+        let a = "let { twice as f } = import(\"../lib\");";
+        library.add_file("app/main/a.temper", a, SourceKind::Standalone);
+        let b = "let { thrice as f } = import(\"../lib\");";
+        library.add_file("app/main/b.temper", b, SourceKind::Standalone);
+        let errors = errors_at(library);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(errors[0].1, "f", "{errors:?}");
+    });
+}
+
+/// A module namespace, `let a = import("../a")`, is a top-level name
+/// too: another namespace of another module, or a top-level declaration,
+/// of the same name is an error, either way round. Two files naming the
+/// same module under the same name mean the same thing.
+#[test]
+fn namespaces_conflict_with_other_top_levels() {
+    with_stack(|| {
+        let errors = |files: &[(&str, &str)]| {
+            let mut library = Library::new();
+            library.add_file(
+                "app/a/a.temper",
+                "export let x = 1;",
+                SourceKind::Standalone,
+            );
+            library.add_file(
+                "app/b/b.temper",
+                "export let y = 2;",
+                SourceKind::Standalone,
+            );
+            for (path, text) in files {
+                library.add_file(path, text, SourceKind::Standalone);
+            }
+            errors_at(library)
+        };
+        let two_modules = errors(&[
+            ("app/main/one.temper", "let ns = import(\"../a\");"),
+            ("app/main/two.temper", "let ns = import(\"../b\");"),
+        ]);
+        assert_eq!(two_modules.len(), 1, "{two_modules:?}");
+        assert_eq!(two_modules[0].1, "ns", "{two_modules:?}");
+        for main in [
+            "let ns = 1;\nlet ns = import(\"../a\");",
+            "let ns = import(\"../a\");\nlet ns = 1;",
+        ] {
+            let found = errors(&[("app/main/main.temper", main)]);
+            assert_eq!(found.len(), 1, "{main}: {found:?}");
+            assert_eq!(found[0].1, "ns", "{main}: {found:?}");
+        }
+        let same_module = errors(&[
+            (
+                "app/main/one.temper",
+                "let ns = import(\"../a\");\nexport let p = ns.x;",
+            ),
+            (
+                "app/main/two.temper",
+                "let ns = import(\"../a\");\nexport let q = ns.x;",
+            ),
+        ]);
+        assert_eq!(same_module, Vec::<(String, String)>::new());
+    });
+}
+
 /// `test` and `assert`, over a small stand-in for std's `testing`, and
 /// running the tests after the program.
 #[test]

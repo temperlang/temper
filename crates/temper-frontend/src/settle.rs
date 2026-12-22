@@ -192,6 +192,8 @@ impl Settle {
             auto_eq: HashMap::new(),
             fun_interfaces: HashSet::new(),
             sealed: HashSet::new(),
+            data_classes: HashMap::new(),
+            imu: HashSet::new(),
             json_decorated: HashSet::new(),
             json: crate::json::JsonState::default(),
             static_extension_marks: HashMap::new(),
@@ -199,6 +201,7 @@ impl Settle {
             extension_marks: HashMap::new(),
             extensions: Vec::new(),
             imports: Vec::new(),
+            import_lets: HashSet::new(),
             overloads: HashMap::new(),
             tests: Vec::new(),
             test_runners: Vec::new(),
@@ -261,6 +264,7 @@ impl Settle {
         if self.timed_run("expand") {
             let timer = Timer::start();
             self.drop_dead_branches();
+            self.report_data_not_classes();
             self.scopes.end_aliases(&self.lib.tree);
             self.queue_typing();
             timer.stop("between rounds");
@@ -381,6 +385,12 @@ pub(crate) struct Settle {
     pub(crate) fun_interfaces: HashSet<NodeId>,
     /// Declarations marked `sealed`, until they're interfaces.
     pub(crate) sealed: HashSet<NodeId>,
+    /// Declarations marked `@data`, with the decorator, until they're
+    /// classes; any left once expansion settles aren't classes.
+    pub(crate) data_classes: HashMap<NodeId, NodeId>,
+    /// Declarations marked `@imu`, until they're classes, where only
+    /// `@data` checks it (a `@data` class's `var`).
+    pub(crate) imu: HashSet<NodeId>,
     /// Declarations marked `@json`, until they're classes, which get
     /// members to encode and decode JSON ([`crate::json`]).
     pub(crate) json_decorated: HashSet<NodeId>,
@@ -402,6 +412,11 @@ pub(crate) struct Settle {
     pub(crate) overloads: HashMap<NodeId, Vec<NameId>>,
     /// Which module imports which.
     pub(crate) imports: Vec<(ModuleId, ModuleId)>,
+    /// The `let`s that imports stand for, `let c = b` for `let { b as c }
+    /// = import(…)`, `b` resolved to the export as the `let` is made, so
+    /// two files of a module may each import the same name
+    /// ([`Settle::same_import`]).
+    pub(crate) import_lets: HashSet<NodeId>,
     /// Each module's tests, by their `let`s' names, and the name its
     /// `runTestCases` is imported as (`testing`).
     pub(crate) tests: Vec<(ModuleId, NodeId)>,
@@ -796,6 +811,26 @@ impl Settle {
                 _ => SymbolKind::Local,
             }
         };
+        // A module's top levels are reordered, and merged across its
+        // files, so unlike a block's, there's no order to say which of two
+        // declarations of a name a use means. A REPL input's segment is
+        // its own scope, so redeclaring an earlier input's name is fine,
+        // and so is importing the same export under the same name in
+        // two files, as each says what it needs: either means the same.
+        if kind == SymbolKind::TopLevel
+            && !self.repl_scopes.contains(&scope)
+            && (self.scopes.get(scope).names.iter()).any(|&(n, b)| {
+                let symbol = self.scopes.symbol(b);
+                n == name
+                    && matches!(symbol.kind, SymbolKind::TopLevel | SymbolKind::Namespace)
+                    && !symbol.decl.is_some_and(|d| self.same_import(d, let_node))
+            })
+        {
+            let text = self.lib.names.get(name).to_string();
+            let span = self.lib.tree.span(name_node);
+            self.lib
+                .report(Level::Error, Message::Redeclared(text), span);
+        }
         let b = self
             .scopes
             .declare(scope, name, kind, Some(let_node), mutable);
@@ -850,6 +885,17 @@ impl Settle {
             self.lib
                 .report(Level::Error, Message::DeclaredAfterUse(text), span);
         }
+    }
+
+    /// Whether two `let`s both stand for imports of the same export.
+    fn same_import(&self, a: NodeId, b: NodeId) -> bool {
+        let target = |decl: NodeId| {
+            let init = core::let_parts(&self.lib.tree, decl).2?;
+            self.import_lets
+                .contains(&decl)
+                .then(|| self.scopes.resolved(init))?
+        };
+        target(a).is_some_and(|t| target(b) == Some(t))
     }
 
     /// Its modules in the order they run: each after the ones it imports,

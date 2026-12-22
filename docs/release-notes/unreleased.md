@@ -2,6 +2,7 @@
 
 - [🆕 `temper bundle`](#-temper-bundle)
 - [🚨Breaking change: file names every system can hold](#breaking-change-file-names-every-system-can-hold)
+- [🚨Breaking change: a module's top-level names are declared once](#breaking-change-a-modules-top-level-names-are-declared-once)
 - [🚨Breaking change: map walks are a `Map`'s; list walks see changes](#breaking-change-map-walks-are-a-maps-list-walks-see-changes)
 - [🚨Breaking change: Rest parameter syntax removed.](#breaking-change-rest-parameter-syntax-removed)
 - [Auto operator implementation](#auto-operator-implementation)
@@ -10,6 +11,7 @@
 - [🚨Breaking change: type parameter variance removed](#breaking-change-type-parameter-variance-removed)
 - [🚨Breaking change: Multiline string syntax (yes, again)](#breaking-change-multiline-string-syntax-yes-again)
 - [🆕 Bitwise operators](#-bitwise-operators)
+- [🆕 Object spread and `@data`](#-object-spread-and-data)
 - [🚨Breaking change: Details of rules for `<` ambiguity have changed](#breaking-change-details-of-rules-for--ambiguity-have-changed)
 - [🚨Breaking change: Python parameters keep builtins' names](#breaking-change-python-parameters-keep-builtins-names)
 - [🚨Breaking change: backend settings are typed config values](#breaking-change-backend-settings-are-typed-config-values)
@@ -33,6 +35,7 @@
 - [🚨Breaking change: stricter checks of generic types and arguments](#breaking-change-stricter-checks-of-generic-types-and-arguments)
 - [Classes' `==`](#classes-)
 - [Lua: `Int64` on LuaJIT and Lua 5.1](#lua-int64-on-luajit-and-lua-51)
+- [Lua: faster sorting](#lua-faster-sorting)
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
 - [C#: a bounded type parameter's `T?` is `T?`](#c-a-bounded-type-parameters-t-is-t)
 - [Java: nullness that null checkers read](#java-nullness-that-null-checkers-read)
@@ -62,6 +65,41 @@ zero-width space or not in Unicode NFC, or `Readme.md` beside
 `README.md`, which macOS and Windows make one file: a tarball of both
 made on Linux would unpack wrong on a Mac. Rename the file, or list it
 in a `.temperignore` if the library doesn't need it.
+
+## 🚨Breaking change: a module's top-level names are declared once
+
+Declaring a name twice at a module's top level is now an error, "x is
+already declared in this module", where before the later declaration
+silently won, even for uses that came before it. A module's top-level
+declarations are reordered, and merged across all the module's
+`.temper` and `.temper.md` files, test files included, so there's no
+order a reader could follow to tell which declaration a use means.
+Declaring a name that the module also imports is the same error, and so
+is setting a config class, such as `export let java`, twice in
+`config.temper.md`. A module namespace, as `let rx =
+import("std/regex")`, counts as a top-level name too. Two files may
+still each import the same export under the same name, as `let { Kind }
+= import("../core")`, or the same module as the same namespace, so each
+file can say what it needs: both mean the same thing.
+
+Redeclaring a name is still fine in a block or function body, where the
+new name is visible after its initializer, so `let n = n.toInt32()`
+reads the earlier `n`, and in the REPL, where an input may mask an
+earlier input's declaration.
+
+Often a sequence of statements at the top level declares names that
+aren't exported and are used only while the module initializes. Those
+statements can usually move into a `do { ... }` block, whose locals
+can't clash with other top-level names:
+
+```temper
+export let letters = do {
+  let builder = new ListBuilder<String>();
+  builder.add("a");
+  builder.add("b");
+  builder.toList()
+};
+```
 
 ## 🚨Breaking change: map walks are a `Map`'s; list walks see changes
 
@@ -483,6 +521,43 @@ Negative integers have defined semantics for shifting, as per their
 left into the most significant bit produces a negative integer again
 per 2's complement.
 
+## 🆕 Object spread and `@data`
+
+An object literal may start with a spread, to copy an object with a few
+properties changed:
+
+```temper
+@data class Point(x: Int, y: Int, label: String) {}
+let p = new Point(1, 2, "a");
+let q = { ...p, x: 3 };
+console.log("${q.x} ${q.y} ${q.label}"); //!outputs "3 2 a"
+// ✅
+```
+
+It's the object literal that gives every constructor parameter, those
+not written read from the old object, so the constructor runs, and the
+copy is shallow: a `ListBuilder` property is shared, not copied. For now,
+there's one spread, written first, of a `@data` class's value, building
+that same class.
+
+`@data` is new too: a checked promise that a class is plain data. Each
+constructor parameter is a public property, and the class has no other
+instance properties and no constructor of its own (and no `var`
+properties if it's `@imu`); methods and statics are fine. A `@data`
+object round-trips, built again from its own properties with the same
+values, so a property that can hold null (a nullable `var`, or one
+whose default may give null) may default only to `null`. Its
+properties are public by default, as interface members are, so they
+need no `public`; its methods still need a visibility. Some
+backends may copy a `@data` object natively for a spread, as an
+optimization. Java and JavaScript host code can copy one too, with
+`C.Builder.from(old)` and `old.with(changes)`; these forms are
+provisional ([backends](../backends/README.md)).
+
+Any property's value in an object literal may now use `orelse`, as in
+`{ ...p, x: f() orelse -1 }`; before, only the first property's could,
+and a later one needed parentheses.
+
 ## 🚨Breaking change: Details of rules for `<` ambiguity have changed
 
 The previous parsing rules for determining when a `<` token is an
@@ -794,6 +869,17 @@ there, as on Lua 5.3 and later, instead of giving NaN or an infinity;
 works, and base 36 writes `x`. Each `Int64` constant is made once, as
 its module loads, so a loop's `Int64` literals don't call the runtime
 each time round.
+
+## Lua: faster sorting
+
+`ListBuilder.sort` and `sorted` use a merge sort of the runtime's own,
+in place of the generated powersort: still stable, 2 to 12 times as
+fast on Lua 5.4, and on LuaJIT 1 to 2 times as fast on shuffled input
+and up to 5 times on sorted or reversed input. Input already in a few
+long runs sorts about as fast as before on LuaJIT, at times a little
+slower. A comparison that fails now leaves the list as it was, instead
+of partly sorted. The runtime no longer has a `temper-core/powersort`
+module.
 
 ## C++: `Float64.toString` as on the JVM
 

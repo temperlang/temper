@@ -312,6 +312,91 @@ def _shape(x: Shape, /) -> Shape:
     return x
 
 
+class _Theme:
+    __slots__ = ('_fg', '_bg', '_size', '_bold', '_note')
+    _fg: str
+    _bg: str
+    _size: int
+    _bold: bool
+    _note: str | None
+
+    def __init__(self, /, fg: str, bg: str, size: int, bold: bool, note: str | None = None) -> None:
+        self._fg = fg
+        self._bg = bg
+        self._size = size
+        self._bold = bold
+        self._note = note
+
+    @property
+    def fg(self, /) -> str:
+        return self._fg
+
+    @property
+    def bg(self, /) -> str:
+        return self._bg
+
+    @property
+    def size(self, /) -> int:
+        return self._size
+
+    @property
+    def bold(self, /) -> bool:
+        return self._bold
+
+    @property
+    def note(self, /) -> str | None:
+        return self._note
+
+    def weight(self, /) -> str:
+        if self._bold:
+            return 'bold'
+        else:
+            return 'plain'
+
+    def to_string(self, /) -> str:
+        return f"{self._fg}/{self._bg} {self._size} {self.weight()}{'' if (subject := self._note) is None else subject}"
+
+    def __str__(self, /) -> str:
+        return self.to_string()
+
+
+def _picked(t: _Theme, why: str, /) -> _Theme:
+    _console.log(why)
+    return t
+
+
+def _noted(s: str, /) -> str:
+    _console.log(s)
+    return s
+
+
+class _Tally:
+    __slots__ = ('_count', '_name')
+    _count: int
+    _name: str
+
+    def __init__(self, /, count: int, name: str) -> None:
+        self._count = count
+        self._name = name
+
+    @property
+    def count(self, /) -> int:
+        return self._count
+
+    @count.setter
+    def count(self, value: int, /) -> None:
+        self._count = value
+
+    @property
+    def name(self, /) -> str:
+        return self._name
+
+
+def _renamed(t: _Tally, name: str, /) -> str:
+    t.count = _int_add(t.count, 10)
+    return name
+
+
 _LooseEq: _TypeAlias = _Callable[[_Loose | None, _Loose | None], bool]
 'Parameters: `a`, `b`.'
 
@@ -489,6 +574,23 @@ if isinstance(_s, Rect):
 _st: _Stock = _Stock((4, 5))
 _st.items = (1, 2, 3)
 _console.log(f'{_st.count} {_st.size} {_st.size_now()} {len(_st.items)}')
+_plain: _Theme = _Theme('black', 'white', 12, False)
+_loud: _Theme = _Theme(_plain.fg, _plain.bg, 20, True, '!')
+_dark: _Theme = _Theme(_plain.bg, _plain.fg, _loud.size, _loud.bold, _loud.note)
+_console.log(f'{_plain.to_string()} | {_loud.to_string()} | {_dark.to_string()}')
+_spread = _picked(_dark, 'old')
+_arg = _spread.bg
+_arg2 = _noted('red')
+_arg3 = _spread.bold
+_arg4: str | None = _spread.note
+_mixed: _Theme = _Theme(_arg2, _arg, 9, _arg3, _arg4)
+_console.log(_mixed.to_string())
+_spread2 = _picked(_plain, 'first')
+_ordered: _Theme = _Theme(_noted('second'), _noted('third'), _spread2.size, _spread2.bold, _spread2.note)
+_console.log(_ordered.to_string())
+_first: _Tally = _Tally(1, 'a')
+_second: _Tally = _Tally(_first.count, _renamed(_first, 'b'))
+_console.log(f'{_first.count} {_second.count} {_second.name}')
 _console.log(_compared(lambda a, b: b is None if a is None else False if b is None else a == b))
 _console.log(_compared(lambda a, b: not (b is None if a is None else False if b is None else a == b)))
 _console.log(_compared(lambda a, b: a is None if b is None else False if a is None else b == a))

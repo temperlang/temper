@@ -29,6 +29,7 @@ javac.*.args
 /crates/temper-be-*/runtime/**/__pycache__/
 /crates/temper-be-*/runtime/**/node_modules/
 /crates/temper-be-*/runtime/**/target/
+/crates/temper-be-cpp/core
 
 # Crash dumps and profiles that test runs can leave behind: the JVM's
 # crash and compiler-replay logs, numbered core dumps (a bare `core` is
