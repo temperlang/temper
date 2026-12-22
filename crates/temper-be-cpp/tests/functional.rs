@@ -96,7 +96,8 @@
 //!   host agreeing on `Expected` (by `-flto -Wodr` too), and the host
 //!   converting results to `std::expected` and back, which the library
 //!   does only with a type shaped like it; and by clang++ too, without
-//!   `-flto`, where there's one.
+//!   `-flto`, where there's one, converting only where it has
+//!   `std::expected` (g++ must at C++23).
 //! - `errors_interop`: `host/errors.cpp`, host code using the
 //!   testkit's `errors-interop` program's declared errors, built with
 //!   its generated library as C++14 and as C++23, under the sanitizers.
@@ -2608,7 +2609,7 @@ fn expected_mixed() {
         &format!("g++ ({host_std}), expected_mixed/host.cpp"),
         command,
     );
-    let expected = mixed_lines(&gxx, host_std, &out);
+    let expected = mixed_lines(&gxx, host_std, &out, true);
     let mut failures = Vec::new();
     let label = format!("expected mixed (c++14 library, {host_std} host)");
     run(&mut failures, &label, &exe, &[], &expected);
@@ -2679,7 +2680,7 @@ fn expected_mixed() {
             &format!("clang++ ({host_std}), expected_mixed/host.cpp"),
             command,
         );
-        let expected = mixed_lines(&clang, host_std, &out);
+        let expected = mixed_lines(&clang, host_std, &out, false);
         let label = format!("expected mixed (clang++, c++14 library, {host_std} host)");
         run(&mut failures, &label, &exe, &[], &expected);
     }
@@ -2689,7 +2690,11 @@ fn expected_mixed() {
 
 /// What [`expected_mixed`]'s host prints, built by `cxx` at `host_std`:
 /// its conversions to `std::expected` and back only where it has one.
-fn mixed_lines(cxx: &str, host_std: &str, out: &Path) -> Vec<String> {
+/// With `require`, for a compiler known to have it at C++23 (g++), one
+/// missing there is [`kit::missing`]; else it's skipped, as for clang++
+/// before 19 with libstdc++, whose `<expected>` needs C++20's concepts
+/// in full (`__cpp_concepts >= 202002L`), which clang claims from 19 on.
+fn mixed_lines(cxx: &str, host_std: &str, out: &Path, require: bool) -> Vec<String> {
     let mut expected: Vec<String> = [
         "half 4",
         "positive 1 3 0 -4",
@@ -2723,7 +2728,7 @@ fn mixed_lines(cxx: &str, host_std: &str, out: &Path) -> Vec<String> {
             ]
             .map(String::from),
         );
-    } else if host_std == "c++23" {
+    } else if require && host_std == "c++23" {
         kit::missing(&format!(
             "std::expected at c++23 in {cxx}, for conversions to it"
         ));
