@@ -51,11 +51,11 @@ module `write-back-through-field` {
         a.n = %Int32.add(a.n, 1);
       }
     }
-    method bump(a~2: Ping, by: Int32): Int32 {
+    method bump(a: Ping, by: Int32): Int32 {
       {
-        a~2.n = %Int32.add(a~2.n, by);
+        a.n = %Int32.add(a.n, by);
       }
-      return a~2.n;
+      return a.n;
     }
   }
 

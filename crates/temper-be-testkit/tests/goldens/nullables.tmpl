@@ -55,45 +55,45 @@ module nullables {
     return eqNullable(%String.eq, a, b);
   }
 
-  fn sameInt(a~2: Int32?, b~2: Int32?): Boolean {
-    return eqNullable(%Int32.eq, a~2, b~2);
+  fn sameInt(a: Int32?, b: Int32?): Boolean {
+    return eqNullable(%Int32.eq, a, b);
   }
 
-  fn parse(s~2: String): Int32 {
-    return (orelse(s~2.toInt32(omitted)^, %Int32.neg(1))): Int32;
+  fn parse(s: String): Int32 {
+    return (orelse(s.toInt32(omitted)^, %Int32.neg(1))): Int32;
   }
 
-  fn halved(s~3: String, d: Int32): Int32 {
-    return (orelse(%Int32.div(s~3.toInt32(omitted)^, d)^, %Int32.neg(1))): Int32;
+  fn halved(s: String, d: Int32): Int32 {
+    return (orelse(%Int32.div(s.toInt32(omitted)^, d)^, %Int32.neg(1))): Int32;
   }
 
-  fn positive(n~2: Int32): Int32 throws Bubble {
-    if (%Int32.lt(n~2, 0)) {
+  fn positive(n: Int32): Int32 throws Bubble {
+    if (%Int32.lt(n, 0)) {
       (bubble()^): Void;
     }
-    return n~2;
+    return n;
   }
 
-  fn checked(n~3: Int32): Int32 {
-    return (orelse(positive(n~3)^, (panic()): Int32)): Int32;
+  fn checked(n: Int32): Int32 {
+    return (orelse(positive(n)^, (panic()): Int32)): Int32;
   }
 
   export fn stops(): Int32 {
     return (value { (panic()): Void; 1 }): Int32;
   }
 
-  fn orZero(x~2: Int32?): Int32 {
+  fn orZero(x: Int32?): Int32 {
     {
-      if (isNull(x~2)) {
+      if (isNull(x)) {
         return 0;
       } else {
-        return (nonNull(x~2)): Int32;
+        return (nonNull(x)): Int32;
       }
     }
   }
 
-  fn reason(n~4: Int32, why: String?): String {
-    return (orelse((value { positive(n~4)^; "ok" }): String, (if (isNull(why)) "fails" else (nonNull(why)): String): String)): String;
+  fn reason(n: Int32, why: String?): String {
+    return (orelse((value { positive(n)^; "ok" }): String, (if (isNull(why)) "fails" else (nonNull(why)): String): String)): String;
   }
 
   fn varying(): Void {

@@ -17,25 +17,25 @@ module `if-return` {
     return "false";
   }
 
-  fn halfAndHalf(b~2: Boolean): String {
-    if (b~2) {
+  fn halfAndHalf(b: Boolean): String {
+    if (b) {
       return "true";
     }
     return "false";
   }
 
-  fn implicit(b~3: Boolean): String {
-    if (b~3) {
+  fn implicit(b: Boolean): String {
+    if (b) {
       return "true";
     } else {
       return "false";
     }
   }
 
-  fn nested(a: Boolean, b~4: Boolean): String {
+  fn nested(a: Boolean, b: Boolean): String {
     var result: String = "neither";
     if (a) {
-      if (b~4) {
+      if (b) {
         result = "both";
       }
     } else {

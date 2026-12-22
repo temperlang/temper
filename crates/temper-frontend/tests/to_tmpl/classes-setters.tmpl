@@ -15,8 +15,8 @@ module setters {
 
   class Foo {
     private var backing: String;
-    constructor constructor(backing~2: String): Foo {
-      this.backing = backing~2;
+    constructor constructor(backing~3: String): Foo {
+      this.backing = backing~3;
     }
     get bar(): String {
       return this.backing;
@@ -29,18 +29,18 @@ module setters {
   let foo: Foo;
 
   class Bar {
-    private var backing~3: String;
-    constructor constructor~2(backing~4: String): Bar {
-      this.backing~3 = backing~4;
+    private var backing~2: String;
+    constructor constructor~2(backing~3: String): Bar {
+      this.backing~2 = backing~3;
     }
     get bar~3(): String {
-      return this.backing~3;
+      return this.backing~2;
     }
-    private set bar~4(value~2: String): Void {
-      this.backing~3 = value~2;
+    private set bar~4(value: String): Void {
+      this.backing~2 = value;
     }
-    method usingSet(value~3: String): Void {
-      this.bar~4(value~3);
+    method usingSet(value: String): Void {
+      this.bar~4(value);
     }
   }
 

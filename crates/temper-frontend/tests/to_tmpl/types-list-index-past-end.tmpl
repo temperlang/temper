@@ -4,7 +4,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   interface Listed<T> {
     connected method get(index: Int32): T;
   }
-  class List<T~2> extends Listed<T~2> {}
+  class List<T> extends Listed<T> {}
   interface Console {
     connected method log(message: String): Void;
   }

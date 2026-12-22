@@ -26,9 +26,9 @@ module helpers in "helpers" {
       this.left = left~3;
       this.right = right~3;
     }
-    method apply(text~2: String, fill?: String?): String {
+    method apply(text: String, fill?: String?): String {
       let fill~2: String = (coalesce(fill, ".")): String;
-      var out: String = text~2;
+      var out: String = text;
       {
         var i: Int32 = 0;
         ~loop: while (%Int32.lt(i, this.left)) {
@@ -66,12 +66,12 @@ module defaults {
     return %String.cat(%String.cat(%String.cat(%String.cat(start.toString(omitted), ".."), end~2.toString(omitted)), " by "), step~2.toString(omitted));
   }
 
-  fn tag(text~3: String, mark?: String?): String {
+  fn tag(text: String, mark?: String?): String {
     let mark~2: String? = (coalesce(mark, (null): String?)): String?;
     if (isNull(mark~2)) {
-      return text~3;
+      return text;
     } else {
-      return %String.cat((nonNull(mark~2)): String, text~3);
+      return %String.cat((nonNull(mark~2)): String, text);
     }
   }
 
@@ -95,30 +95,30 @@ module defaults {
       this.greeting = greeting~3;
       this.punct = punct~3;
     }
-    method greet(name~3?: String?, times?: Int32?): String {
-      let name~4: String = (coalesce(name~3, "world")): String;
+    method greet(name?: String?, times?: Int32?): String {
+      let name~2: String = (coalesce(name, "world")): String;
       let times~2: Int32 = (coalesce(times, 1)): Int32;
-      var out~2: String = "";
+      var out: String = "";
       {
-        var i~3: Int32 = 0;
-        ~loop~3: while (%Int32.lt(i~3, times~2)) {
-          out~2 = %String.cat(%String.cat(%String.cat(%String.cat(out~2, this.greeting), ", "), name~4), this.punct);
-          i~3 = %Int32.add(i~3, 1);
+        var i: Int32 = 0;
+        ~loop: while (%Int32.lt(i, times~2)) {
+          out = %String.cat(%String.cat(%String.cat(%String.cat(out, this.greeting), ", "), name~2), this.punct);
+          i = %Int32.add(i, 1);
         }
       }
-      return out~2;
+      return out;
     }
-    static fn shout(text~4: String, mark~3?: String?): String {
-      let mark~4: String = (coalesce(mark~3, "!")): String;
-      return %String.cat(%String.cat(text~4, mark~4), mark~4);
+    static fn shout(text: String, mark?: String?): String {
+      let mark~2: String = (coalesce(mark, "!")): String;
+      return %String.cat(%String.cat(text, mark~2), mark~2);
     }
   }
 
   class Counter {
     var count: Int32;
-    constructor constructor~3(start~2?: Int32?): Counter {
-      let start~3: Int32 = (coalesce(start~2, 10)): Int32;
-      this.count = start~3;
+    constructor constructor~3(start?: Int32?): Counter {
+      let start~2: Int32 = (coalesce(start, 10)): Int32;
+      this.count = start~2;
     }
     method add(by?: Int32?): Int32 {
       let by~2: Int32 = (coalesce(by, 1)): Int32;

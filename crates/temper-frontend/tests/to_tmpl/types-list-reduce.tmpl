@@ -2,16 +2,16 @@ tmpl 1 model 1 library reduce 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
   class List<T> extends Listed<T> {}
-  interface Listed<T~2> {
-    connected method reduce(accumulate: Accumulator<T~2, T~2>): T~2;
+  interface Listed<T> {
+    connected method reduce(accumulate: Accumulator<T, T>): T;
   }
-  fun interface Predicate<T~3> {
-    method apply(item: T~3): Boolean;
+  fun interface Predicate<T> {
+    method apply(item: T): Boolean;
   }
-  fun interface Accumulator<A, T~4> {
-    method apply~2(accumulated: A, item: T~4): A;
+  fun interface Accumulator<A, T> {
+    method apply~2(accumulated: A, item: T): A;
   }
-  connected fn listedReduceFrom<T~5, O>(listed: Listed<T~5>, initial: O, accumulate: Accumulator<O, T~5>): O;
+  connected fn listedReduceFrom<T, O>(listed: Listed<T>, initial: O, accumulate: Accumulator<O, T>): O;
   class Int32 {
     connected method toString(radix?: Int32): String;
   }
@@ -33,30 +33,30 @@ module reduce~2 {
 
   let poorReverseJoin: String;
 
-  fn all<T~6>(items: Listed<T~6>, check: Predicate<T~6>): Boolean {
-    return listedReduceFrom<T~6, Boolean>(items, true, (fn ~fn(result: Boolean, it: T~6): Boolean [check] {
+  fn all<T>(items: Listed<T>, check: Predicate<T>): Boolean {
+    return listedReduceFrom<T, Boolean>(items, true, (fn ~fn(result: Boolean, it: T): Boolean [check] {
       if (result) {
         return check(it);
       } else {
         return false;
       }
-    }): Accumulator<Boolean, T~6>);
+    }): Accumulator<Boolean, T>);
   }
 
   init {
     init ~console = getConsole(omitted);
     init vals = (list(2, 3, 4)): List<Int32>;
-    init sum = vals.reduce((fn ~fn~2(sum~2: Int32, n: Int32): Int32 {
+    init sum = vals.reduce((fn ~fn(sum~2: Int32, n: Int32): Int32 {
       return %Int32.add(sum~2, n);
     }): Accumulator<Int32, Int32>);
-    init poorReverseJoin = listedReduceFrom<Int32, String>((upcast(vals)): Listed<Int32>, "", (fn ~fn~3(text: String, n~2: Int32): String {
+    init poorReverseJoin = listedReduceFrom<Int32, String>((upcast(vals)): Listed<Int32>, "", (fn ~fn~2(text: String, n~2: Int32): String {
       return %String.cat(n~2.toString(omitted), text);
     }): Accumulator<String, Int32>);
     ~console.log(%String.cat(%String.cat(%String.cat("Reductions: ", sum.toString(omitted)), " "), poorReverseJoin));
-    ~console.log(%String.cat("All even: ", all<Int32>((upcast(vals)): Listed<Int32>, (fn ~fn~4(n~3: Int32): Boolean {
+    ~console.log(%String.cat("All even: ", all<Int32>((upcast(vals)): Listed<Int32>, (fn ~fn~3(n~3: Int32): Boolean {
       return %Int32.eq(%Int32.modSafe(n~3, 2), 0);
     }): Predicate<Int32>).toString~2()));
-    ~console.log(%String.cat("All positive: ", all<Int32>((upcast(vals)): Listed<Int32>, (fn ~fn~5(n~4: Int32): Boolean {
+    ~console.log(%String.cat("All positive: ", all<Int32>((upcast(vals)): Listed<Int32>, (fn ~fn~4(n~4: Int32): Boolean {
       return %Int32.gt(n~4, 0);
     }): Predicate<Int32>).toString~2()));
   }

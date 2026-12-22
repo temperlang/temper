@@ -21,9 +21,13 @@ pub fn write(p: &Program) -> String {
 /// count apart, as `~loop`, `~loop~2`). A built-in
 /// type's name counts as taken, so a class named `Int32` is `Int32~2`,
 /// though core's class that stands for the built-in goes bare, as the
-/// built-in does. Unrelated changes don't renumber them, so goldens use
-/// this view. Its spans section lists declarations in that order too. It
-/// doesn't read back: canonical text does.
+/// built-in does. Locals (parameters, locals, labels, function literals,
+/// and type parameters) number within the declaration they're in, after
+/// every other declaration of their name and their enclosing types'
+/// locals, so a method's `T` that shadows its class's is `T~2`, while
+/// another function's `T` starts over. Unrelated changes don't renumber
+/// them, so goldens use this view. Its spans section lists declarations
+/// in that order too. It doesn't read back: canonical text does.
 pub fn view(p: &Program) -> String {
     // Written once to learn the order the text defines declarations in,
     // then again with their suffixes.
@@ -33,17 +37,50 @@ pub fn view(p: &Program) -> String {
     Writer::new(ordinals, order).program(p)
 }
 
+/// Whether a declaration is a local, which only the declaration it's in
+/// (its scope) and that one's nested ones can name.
+fn is_local(kind: DeclKind) -> bool {
+    matches!(
+        kind,
+        DeclKind::Param
+            | DeclKind::Local
+            | DeclKind::Label
+            | DeclKind::Lambda
+            | DeclKind::TypeParam
+    )
+}
+
+/// The declaration whose locals a declaration's count among: for a local,
+/// the nearest owner that isn't one; `NONE` for the rest.
+fn scope(p: &Program, decl: DeclId) -> DeclId {
+    let mut at = decl;
+    while p.decls.contains(at) && is_local(p.decls.get(at).kind) {
+        at = p.decls.get(at).owner;
+    }
+    if at == decl || !p.decls.contains(at) {
+        DeclId::NONE
+    } else {
+        at
+    }
+}
+
 /// Each declaration's place among those of its name, from 1, and the
 /// declarations in that order: those the text defines, as it does, then
-/// any others in id order.
+/// any others in id order. Non-locals count across the program; a local
+/// counts within its scope, after every non-local of its name and the
+/// locals of the classes and interfaces its scope is in.
 fn ordinals(p: &Program, defined: &[DeclId]) -> (Vec<u32>, Vec<DeclId>) {
+    type Key<'a> = (bool, &'a str);
     let mut ordinals = vec![0; p.decls.len()];
     let mut order = Vec::new();
     // The built-in types' names, taken.
-    let mut counts: HashMap<(bool, &str), u32> = (Scalar::ALL.iter().map(|s| s.name()))
+    let mut counts: HashMap<Key, u32> = (Scalar::ALL.iter().map(|s| s.name()))
         .chain(["Never"])
         .map(|name| ((false, name), 1))
         .collect();
+    // Locals, by scope, first counted from 1 within it.
+    let mut scoped: HashMap<(DeclId, Key), u32> = HashMap::new();
+    let mut locals = Vec::new();
     for decl in defined.iter().copied().chain(p.decls.ids()) {
         if ordinals[decl.index()] != 0 {
             continue;
@@ -57,10 +94,30 @@ fn ordinals(p: &Program, defined: &[DeclId]) -> (Vec<u32>, Vec<DeclId>) {
             ordinals[decl.index()] = 1;
             continue;
         }
-        let made = d.facts.contains(Facts::COMPILER_MADE);
-        let count = counts.entry((made, name)).or_insert(0);
+        let key = (d.facts.contains(Facts::COMPILER_MADE), name);
+        let scope = scope(p, decl);
+        let count = if scope == DeclId::NONE {
+            counts.entry(key).or_insert(0)
+        } else {
+            locals.push((decl, scope, key));
+            scoped.entry((scope, key)).or_insert(0)
+        };
         *count += 1;
         ordinals[decl.index()] = *count;
+    }
+    // Then after the non-locals of their name, and their enclosing types'
+    // locals: those are in scope too.
+    for (decl, scope, key) in locals {
+        let mut base = counts.get(&key).copied().unwrap_or(0);
+        let mut outer = p.decls.get(scope).owner;
+        while p.decls.contains(outer) {
+            let o = p.decls.get(outer);
+            if matches!(o.kind, DeclKind::Class | DeclKind::Interface) {
+                base += scoped.get(&(outer, key)).copied().unwrap_or(0);
+            }
+            outer = o.owner;
+        }
+        ordinals[decl.index()] += base;
     }
     (ordinals, order)
 }

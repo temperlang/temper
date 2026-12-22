@@ -5,11 +5,11 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected get length(): Int32;
     connected method get(index: Int32): T;
   }
-  interface Listed<T~2> {
-    connected method reduce(accumulate: Accumulator<T~2, T~2>): T~2;
+  interface Listed<T> {
+    connected method reduce(accumulate: Accumulator<T, T>): T;
   }
-  fun interface Accumulator<A, T~3> {
-    method apply(accumulated: A, item: T~3): A;
+  fun interface Accumulator<A, T> {
+    method apply(accumulated: A, item: T): A;
   }
   interface Console {
     connected method log(message: String): Void;

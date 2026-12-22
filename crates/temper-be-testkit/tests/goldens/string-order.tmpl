@@ -20,8 +20,8 @@ module `string-order` {
     return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cmp(a, b).toString(omitted), " "), %String.lt(a, b).toString~2()), " "), %String.le(a, b).toString~2()), " "), %String.gt(a, b).toString~2()), " "), %String.ge(a, b).toString~2());
   }
 
-  fn cmp(a~2: Float64, b~2: Float64): Int32 {
-    return %Float64.cmp(a~2, b~2);
+  fn cmp(a: Float64, b: Float64): Int32 {
+    return %Float64.cmp(a, b);
   }
 
   init {

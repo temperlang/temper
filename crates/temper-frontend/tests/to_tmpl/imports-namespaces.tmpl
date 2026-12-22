@@ -5,7 +5,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected get length(): Int32;
     connected method get(index: Int32): T;
   }
-  interface Listed<T~2> {}
+  interface Listed<T> {}
   interface Console {
     connected method log(message: String): Void;
   }
@@ -22,9 +22,9 @@ module shapes in "shapes" {
     return %Int32.mul(x, 2);
   }
 
-  export class Box<T~3> {
-    let value: T~3;
-    constructor constructor(value~2: T~3): Box<T~3> {
+  export class Box<T> {
+    let value: T;
+    constructor constructor(value~2: T): Box<T> {
       this.value = value~2;
     }
   }
@@ -41,8 +41,8 @@ module shapes in "shapes" {
     method area~2(): Int32 {
       return %Int32.mul(this.side, this.side);
     }
-    static fn sized(side~3: Int32): Square {
-      return new constructor~2(side~3);
+    static fn sized(side~2: Int32): Square {
+      return new constructor~2(side~2);
     }
   }
 

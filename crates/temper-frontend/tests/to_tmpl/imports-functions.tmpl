@@ -8,16 +8,16 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method sqrt(): Float64;
     connected method toString(): String;
   }
-  fun interface Mapper<T~2, R> {
-    method apply(item: T~2): R;
+  fun interface Mapper<T, R> {
+    method apply(item: T): R;
   }
-  class List<T~3> extends Listed<T~3> {}
+  class List<T> extends Listed<T> {}
   interface Console {
     connected method log(message: String): Void;
   }
-  connected fn listedReduceFrom<T~4, O>(listed: Listed<T~4>, initial: O, accumulate: Accumulator<O, T~4>): O;
-  fun interface Accumulator<A, T~5> {
-    method apply~2(accumulated: A, item: T~5): A;
+  connected fn listedReduceFrom<T, O>(listed: Listed<T>, initial: O, accumulate: Accumulator<O, T>): O;
+  fun interface Accumulator<A, T> {
+    method apply~2(accumulated: A, item: T): A;
   }
   connected fn getConsole(name?: String): Console;
 }
@@ -33,8 +33,8 @@ module exporter in "exporter" {
 module functions {
   let ~console: Console;
 
-  export fn norm(x~2: Float64, y~2: Float64): Float64 {
-    return normSquared(x~2, y~2).sqrt();
+  export fn norm(x: Float64, y: Float64): Float64 {
+    return normSquared(x, y).sqrt();
   }
 
   var a: Float64;

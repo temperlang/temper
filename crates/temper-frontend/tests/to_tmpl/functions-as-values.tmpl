@@ -21,17 +21,17 @@ module `as-values` {
     abstract method apply(s: String): Void;
   }
 
-  fn callIt(f: StringSink): Void {
-    f("by a function");
+  fn callIt(f~2: StringSink): Void {
+    f~2("by a function");
   }
 
   class DelayedFunction {
-    private let f~2: StringSink;
-    constructor constructor(f~3: StringSink): DelayedFunction {
-      this.f~2 = f~3;
+    private let f: StringSink;
+    constructor constructor(f~2: StringSink): DelayedFunction {
+      this.f = f~2;
     }
     method callIt~2(): Void {
-      this.f~2("from a method");
+      this.f("from a method");
     }
   }
 
@@ -43,11 +43,11 @@ module `as-values` {
     }
   }
 
-  fn isEven(i~2: Int32): Boolean {
-    if (%Int32.eq(i~2, 0)) {
+  fn isEven(i: Int32): Boolean {
+    if (%Int32.eq(i, 0)) {
       return true;
     } else {
-      return isOdd(%Int32.sub(i~2, 1));
+      return isOdd(%Int32.sub(i, 1));
     }
   }
 

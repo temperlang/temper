@@ -5,13 +5,13 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method toString(radix?: Int32): String;
   }
   class List<T> extends Listed<T> {}
-  interface Listed<T~2> {
-    connected method join(separator: String, stringify: Mapper<T~2, String>): String;
+  interface Listed<T> {
+    connected method join(separator: String, stringify: Mapper<T, String>): String;
   }
-  fun interface Mapper<T~3, R> {
-    method apply(item: T~3): R;
+  fun interface Mapper<T, R> {
+    method apply(item: T): R;
   }
-  connected fn listedMap<T~4, O>(listed: Listed<T~4>, transform: Mapper<T~4, O>): List<O>;
+  connected fn listedMap<T, O>(listed: Listed<T>, transform: Mapper<T, O>): List<O>;
   interface Console {
     connected method log(message: String): Void;
   }
@@ -54,9 +54,9 @@ module `object-literals` {
   export class Person extends Stringable {
     let name: String;
     let age: Int32;
-    constructor constructor~3(name~2: String, age~2?: Int32?): Person {
+    constructor constructor~3(name~4: String, age~2?: Int32?): Person {
       let age~3: Int32 = (coalesce(age~2, %Int32.neg(100))): Int32;
-      this.name = name~2;
+      this.name = name~4;
       this.age = age~3;
     }
     method toString~5(): String {
@@ -75,12 +75,12 @@ module `object-literals` {
   }
 
   class Named extends Stringable {
-    let name~3: String;
+    let name~2: String;
     constructor constructor~4(name~4: String): Named {
-      this.name~3 = name~4;
+      this.name~2 = name~4;
     }
     method toString~6(): String {
-      return %String.cat("Named ", this.name~3);
+      return %String.cat("Named ", this.name~2);
     }
   }
 
@@ -96,22 +96,22 @@ module `object-literals` {
 
   class Whatever {
     let blah: String;
-    constructor constructor~5(blech: Int32): Whatever {
-      this.blah = blech.toString(omitted);
+    constructor constructor~5(blech~2: Int32): Whatever {
+      this.blah = blech~2.toString(omitted);
     }
   }
 
   class Moreover {
-    let blech~2: Int32;
+    let blech: Int32;
     let bling: Int32;
-    constructor constructor~6(blech~3?: Int32?, bling~2?: Int32?): Moreover {
-      let blech~4: Int32 = (coalesce(blech~3, 0)): Int32;
+    constructor constructor~6(blech~2?: Int32?, bling~2?: Int32?): Moreover {
+      let blech~3: Int32 = (coalesce(blech~2, 0)): Int32;
       let bling~3: Int32 = (coalesce(bling~2, 0)): Int32;
-      this.blech~2 = blech~4;
+      this.blech = blech~3;
       this.bling = bling~3;
     }
     method toString~7(): String {
-      return %String.cat(%String.cat(this.blech~2.toString(omitted), " "), this.bling.toString(omitted));
+      return %String.cat(%String.cat(this.blech.toString(omitted), " "), this.bling.toString(omitted));
     }
   }
 
@@ -123,15 +123,15 @@ module `object-literals` {
     ~console.log(%String.cat("Moreover again: ", moreover2.toString~7()));
     let moreover3: Moreover = new constructor~6((null): Int32?, (asNullable(7)): Int32?);
     ~console.log(%String.cat("Moreover yet again: ", moreover3.toString~7()));
-    let whatever: Whatever = new constructor~5(5);
-    ~console.log(%String.cat("Whatever: ", whatever.blah));
+    let whatever~2: Whatever = new constructor~5(5);
+    ~console.log(%String.cat("Whatever: ", whatever~2.blah));
   }
 
-  let whatever~2: Whatever;
+  let whatever: Whatever;
 
   let personAgain: Person;
 
-  let name~5: String;
+  let name~3: String;
 
   let someAge: Int32;
 
@@ -146,7 +146,7 @@ module `object-literals` {
     init circle1 = new constructor(2);
     init circle2 = new constructor(1);
     init things = (list((upcast(person1)): Stringable, (upcast(person2)): Stringable, (upcast(circle1)): Stringable, (upcast(circle2)): Stringable)): List<Stringable>;
-    listedMap<Stringable, Int32>((upcast(things)): Listed<Stringable>, (fn ~fn~2(thing: Stringable): Int32 {
+    listedMap<Stringable, Int32>((upcast(things)): Listed<Stringable>, (fn ~fn(thing: Stringable): Int32 {
       ~console.log(thing.toString~3());
       return 0;
     }): Mapper<Stringable, Int32>);
@@ -154,13 +154,13 @@ module `object-literals` {
     new constructor~5(321);
     new constructor~2(7, 8);
     bother();
-    init whatever~2 = new constructor~5(6);
-    ~console.log(%String.cat("Whatever again: ", whatever~2.blah));
+    init whatever = new constructor~5(6);
+    ~console.log(%String.cat("Whatever again: ", whatever.blah));
     init personAgain = new constructor~3("Carrie", (asNullable(40)): Int32?);
-    init name~5 = personAgain.name;
+    init name~3 = personAgain.name;
     init someAge = personAgain.age;
-    ~console.log(%String.cat(%String.cat(%String.cat("name is ", name~5), " and age is "), someAge.toString(omitted)));
-    init personMore = new constructor~3(name~5, (asNullable(35)): Int32?);
+    ~console.log(%String.cat(%String.cat(%String.cat("name is ", name~3), " and age is "), someAge.toString(omitted)));
+    init personMore = new constructor~3(name~3, (asNullable(35)): Int32?);
     ~console.log(personMore.toString~5());
     init twin = new constructor~3(person1.name, (asNullable(person1.age)): Int32?);
     ~console.log(%String.cat("Some are twins: ", person1.eq(twin).toString~2()));

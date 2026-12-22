@@ -23,19 +23,19 @@ module bubble {
     (bubble()^): Void;
   }
 
-  fn something(x~2: String?): String throws Bubble {
+  fn something(x: String?): String throws Bubble {
     {
-      if (%Boolean.not(isNull(x~2))) {
-        return (nonNull(x~2)): String;
+      if (%Boolean.not(isNull(x))) {
+        return (nonNull(x)): String;
       } else {
         (bubble()^): Void;
       }
     }
   }
 
-  fn report(x~3: String?): Void {
-    let message: String = (orelse(something(x~3)^, "null")): String;
-    let suffix: String = (orelse(more((asNullable((orelse((value { (as(x~3)^): String; 1 }): Int32, 0)): Int32)): Int32?)^.toString(omitted), "")): String;
+  fn report(x: String?): Void {
+    let message: String = (orelse(something(x)^, "null")): String;
+    let suffix: String = (orelse(more((asNullable((orelse((value { (as(x)^): String; 1 }): Int32, 0)): Int32)): Int32?)^.toString(omitted), "")): String;
     ~console.log(%String.cat(message, suffix));
   }
 
@@ -56,42 +56,42 @@ module bubble {
   }
 
   fn firstOver(n: Int32): Int32 throws Bubble {
-    var i~2: Int32 = 0;
-    ~loop~2: while (%Int32.lt(i~2, 9)) {
-      i~2 = %Int32.add(i~2, 1);
-      if (%Int32.gt(i~2, n)) {
-        break ~loop~2;
+    var i: Int32 = 0;
+    ~loop: while (%Int32.lt(i, 9)) {
+      i = %Int32.add(i, 1);
+      if (%Int32.gt(i, n)) {
+        break ~loop;
       }
     }
-    return i~2;
+    return i;
   }
 
-  fn sumSkipping(n~2: Int32): Int32 throws Bubble {
+  fn sumSkipping(n: Int32): Int32 throws Bubble {
     var sum: Int32 = 0;
     {
-      var i~3: Int32 = 0;
-      ~loop~3: while (%Int32.lt(i~3, 5)) {
-        if (%Int32.eq(i~3, n~2)) {
+      var i: Int32 = 0;
+      ~loop: while (%Int32.lt(i, 5)) {
+        if (%Int32.eq(i, n)) {
           {
-            i~3 = %Int32.add(i~3, 1);
-            continue ~loop~3;
+            i = %Int32.add(i, 1);
+            continue ~loop;
           }
         }
-        sum = %Int32.add(sum, i~3);
-        i~3 = %Int32.add(i~3, 1);
+        sum = %Int32.add(sum, i);
+        i = %Int32.add(i, 1);
       }
     }
     return sum;
   }
 
-  fn tenTimes(n~3: Int32): Int32 throws Bubble {
+  fn tenTimes(n: Int32): Int32 throws Bubble {
     {
-      var i~4: Int32 = 0;
-      ~loop~4: while (%Int32.lt(i~4, 9)) {
-        if (%Int32.eq(i~4, n~3)) {
-          return %Int32.mul(i~4, 10);
+      var i: Int32 = 0;
+      ~loop: while (%Int32.lt(i, 9)) {
+        if (%Int32.eq(i, n)) {
+          return %Int32.mul(i, 10);
         }
-        i~4 = %Int32.add(i~4, 1);
+        i = %Int32.add(i, 1);
       }
     }
     (bubble()^): Void;
@@ -101,8 +101,8 @@ module bubble {
     return isNull(r);
   }
 
-  fn viaOrElse(n~4: Int32): String {
-    return %String.cat(%String.cat(%String.cat(%String.cat(((orelse(firstOver(n~4)^, %Int32.neg(1))): Int32).toString(omitted), " "), ((orelse(sumSkipping(n~4)^, %Int32.neg(1))): Int32).toString(omitted)), " "), ((orelse(tenTimes(n~4)^, %Int32.neg(1))): Int32).toString(omitted));
+  fn viaOrElse(n: Int32): String {
+    return %String.cat(%String.cat(%String.cat(%String.cat(((orelse(firstOver(n)^, %Int32.neg(1))): Int32).toString(omitted), " "), ((orelse(sumSkipping(n)^, %Int32.neg(1))): Int32).toString(omitted)), " "), ((orelse(tenTimes(n)^, %Int32.neg(1))): Int32).toString(omitted));
   }
 
   fn unreachableInt(): Never<Int32> {
@@ -125,14 +125,14 @@ module bubble {
     (panic()): Void;
   }
 
-  fn half(n~5: Int32): Int32 throws Bubble {
-    if (%Boolean.not(%Int32.eq(%Int32.modSafe(n~5, 2), 0))) {
+  fn half(n: Int32): Int32 throws Bubble {
+    if (%Boolean.not(%Int32.eq(%Int32.modSafe(n, 2), 0))) {
       bail()^;
     }
-    if (%Int32.lt(n~5, 0)) {
-      return failAs<Int32>(n~5)^;
+    if (%Int32.lt(n, 0)) {
+      return failAs<Int32>(n)^;
     } else {
-      return %Int32.divSafe(n~5, 2);
+      return %Int32.divSafe(n, 2);
     }
   }
 
@@ -144,36 +144,36 @@ module bubble {
     }
   }
 
-  fn named(b~2: Boolean): String? {
-    if (b~2) {
+  fn named(b: Boolean): String? {
+    if (b) {
       return (asNullable("named")): String?;
     } else {
       return noName();
     }
   }
 
-  fn chosen(b~3: Boolean): Int32 {
-    let x~4: Int32;
-    if (b~3) {
-      x~4 = 3;
+  fn chosen(b: Boolean): Int32 {
+    let x: Int32;
+    if (b) {
+      x = 3;
       ~console.log("chosen");
     } else {
       unreachableInt();
     }
-    return x~4;
+    return x;
   }
 
-  fn shout(s~2: String?): String {
-    if (isNull(s~2)) {
+  fn shout(s: String?): String {
+    if (isNull(s)) {
       stop();
     }
-    let t: String = (nonNull(s~2)): String;
+    let t: String = (nonNull(s)): String;
     return %String.cat(t, "!");
   }
 
-  fn branch(a: Int32, b~4: Int32): Void {
-    let c: String = (if (%Int32.eq(a, 0)) (if (%Int32.eq(b~4, 0)) "00" else (if (%Int32.eq(b~4, 1)) "01" else (if (%Int32.eq(b~4, 2)) "02" else "0x"): String): String): String else (if (%Int32.eq(a, 1)) "1x" else (if (%Int32.eq(a, 2)) "2x" else (if (%Int32.eq(a, 3)) "3x" else "xx"): String): String): String): String;
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("branch(", a.toString(omitted)), ", "), b~4.toString(omitted)), ") -> "), c));
+  fn branch(a: Int32, b: Int32): Void {
+    let c: String = (if (%Int32.eq(a, 0)) (if (%Int32.eq(b, 0)) "00" else (if (%Int32.eq(b, 1)) "01" else (if (%Int32.eq(b, 2)) "02" else "0x"): String): String): String else (if (%Int32.eq(a, 1)) "1x" else (if (%Int32.eq(a, 2)) "2x" else (if (%Int32.eq(a, 3)) "3x" else "xx"): String): String): String): String;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("branch(", a.toString(omitted)), ", "), b.toString(omitted)), ") -> "), c));
   }
 
   init {

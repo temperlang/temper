@@ -29,22 +29,22 @@ module operators {
     return %String.cat(%String.cat(%String.cat(%String.cat(%Boolean.eq(a, b).toString~2(), " "), %Boolean.not(%Boolean.eq(a, b)).toString~2()), " "), %Boolean.cmp(a, b).toString(omitted));
   }
 
-  fn quot(a~2: Int32, b~2: Int32): Int32 throws Bubble {
-    return %Int32.div(a~2, b~2)^;
+  fn quot(a: Int32, b: Int32): Int32 throws Bubble {
+    return %Int32.div(a, b)^;
   }
 
-  fn rem(a~3: Int32, b~3: Int32): Int32 throws Bubble {
-    return %Int32.mod(a~3, b~3)^;
+  fn rem(a: Int32, b: Int32): Int32 throws Bubble {
+    return %Int32.mod(a, b)^;
   }
 
-  fn words(a~4: String, b~4: String): String {
-    if (%String.lt(a~4, b~4)) {
-      return %String.cat(%String.cat(a~4, " < "), b~4);
+  fn words(a: String, b: String): String {
+    if (%String.lt(a, b)) {
+      return %String.cat(%String.cat(a, " < "), b);
     }
-    if (%String.le(a~4, b~4)) {
-      return %String.cat(%String.cat(a~4, " == "), b~4);
+    if (%String.le(a, b)) {
+      return %String.cat(%String.cat(a, " == "), b);
     } else {
-      return %String.cat(%String.cat(a~4, " > "), b~4);
+      return %String.cat(%String.cat(a, " > "), b);
     }
   }
 

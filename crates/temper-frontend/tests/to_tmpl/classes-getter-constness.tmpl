@@ -26,8 +26,8 @@ module `getter-constness` {
     get state~3(): Int32 {
       return this.current;
     }
-    set state~4(x~2: Int32): Void {
-      this.current = x~2;
+    set state~4(x: Int32): Void {
+      this.current = x;
     }
     method describe(): String {
       return %String.cat("state ", this.state~3().toString(omitted));
@@ -59,12 +59,12 @@ module `getter-constness` {
 
   class Wrapper {
     let node: Node;
-    constructor constructor~3(node~2: Node): Wrapper {
-      this.node = node~2;
+    constructor constructor~3(node~3: Node): Wrapper {
+      this.node = node~3;
     }
   }
 
-  let node~3: Node;
+  let node~2: Node;
 
   init {
     init ~console = getConsole(omitted);
@@ -74,8 +74,8 @@ module `getter-constness` {
     init hasState = (upcast(holder)): HasState;
     hasState.state~2(3);
     ~console.log(hasState.state().toString(omitted));
-    init node~3 = new constructor~2("n");
-    ~console.log(node~3.myName());
-    ~console.log(node~3.wrappedName());
+    init node~2 = new constructor~2("n");
+    ~console.log(node~2.myName());
+    ~console.log(node~2.wrappedName());
   }
 }

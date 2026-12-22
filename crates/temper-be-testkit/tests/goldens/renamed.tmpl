@@ -34,11 +34,11 @@ module renamed {
     method get(i: Int32): Int32 {
       return %Int32.add(this.hash, i);
     }
-    method set(i~2: Int32): Int32 {
-      return %Int32.mul(i~2, 2);
+    method set(i: Int32): Int32 {
+      return %Int32.mul(i, 2);
     }
-    method map(i~3: Int32): Int32 {
-      return %Int32.add(i~3, 1);
+    method map(i: Int32): Int32 {
+      return %Int32.add(i, 1);
     }
     method format(): String {
       return %String.cat("#", this.hash.toString(omitted));

@@ -4,7 +4,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class List<T> extends Listed<T> {
     connected method get(index: Int32): T;
   }
-  interface Listed<T~2> {}
+  interface Listed<T> {}
   interface Console {
     connected method log(message: String): Void;
   }
@@ -30,8 +30,8 @@ module specific {
 
   let items: List<AlphaInterface>;
 
-  fn checkIfB(instance~2: AlphaInterface): Void {
-    ~console.log((if (is(instance~2, BravoClass)) "yep" else "nope"): String);
+  fn checkIfB(instance: AlphaInterface): Void {
+    ~console.log((if (is(instance, BravoClass)) "yep" else "nope"): String);
   }
 
   init {

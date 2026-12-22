@@ -10,17 +10,17 @@ uses `temper-core` 0.0.0-alpha.0.0 {
 module `hello-from-class-to-top` {
   let ~console: Console;
 
-  fn say(message: String): Void {
-    ~console.log(message);
+  fn say(message~2: String): Void {
+    ~console.log(message~2);
   }
 
   class Something {
-    private let message~2: String;
-    constructor constructor(message~3: String): Something {
-      this.message~2 = message~3;
+    private let message: String;
+    constructor constructor(message~2: String): Something {
+      this.message = message~2;
     }
     method sayMessage(): Void {
-      say(this.message~2);
+      say(this.message);
     }
   }
 

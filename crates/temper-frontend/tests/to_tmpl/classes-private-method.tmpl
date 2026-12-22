@@ -5,7 +5,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected get length(): Int32;
     connected method get(index: Int32): T;
   }
-  interface Listed<T~2> {}
+  interface Listed<T> {}
   interface Console {
     connected method log(message: String): Void;
   }
@@ -26,11 +26,11 @@ module `private-method` {
     private method helper(x: Int32): Int32 {
       return %Int32.add(x, 1);
     }
-    method method1(x~2: Int32): Int32 {
-      return this.helper(%Int32.mul(x~2, 2));
+    method method1(x: Int32): Int32 {
+      return this.helper(%Int32.mul(x, 2));
     }
-    method method2(x~3: Int32): Int32 {
-      return this.helper(%Int32.mul(x~3, 3));
+    method method2(x: Int32): Int32 {
+      return this.helper(%Int32.mul(x, 3));
     }
   }
 
@@ -52,14 +52,14 @@ module `private-method` {
     method plus(other: Money): Money {
       return new constructor~2(%Int32.add(this.cents, other.cents));
     }
-    method sameWhole(other~2: Money): Boolean {
-      return %Int32.eq(this.whole(), other~2.whole());
+    method sameWhole(other: Money): Boolean {
+      return %Int32.eq(this.whole(), other.whole());
     }
-    method sameRounded(other~3: Money): Boolean {
-      return %Int32.eq(this.rounded(), other~3.rounded());
+    method sameRounded(other: Money): Boolean {
+      return %Int32.eq(this.rounded(), other.rounded());
     }
-    method spendFrom(other~4: Money): Void {
-      other~4.spent = %Int32.add(other~4.spent, 1);
+    method spendFrom(other: Money): Void {
+      other.spent = %Int32.add(other.spent, 1);
     }
     get timesSpent(): Int32 {
       return this.spent;
@@ -105,8 +105,8 @@ module `private-method` {
     method close(sink: Sink): Int32 {
       return %Int32.add(sink.end(), this.end~3);
     }
-    method noted(more~2: String): String {
-      return new constructor~4(this.text~2()).text(more~2).body;
+    method noted(more: String): String {
+      return new constructor~4(this.text~2()).text(more).body;
     }
   }
 

@@ -19,28 +19,28 @@ module `named-args` {
   let ~console: Console;
 
   export class Greet {
-    constructor constructor(message?: String?, repeat?: Boolean?): Greet {
-      let message~2: String = (coalesce(message, "Hi!")): String;
-      let repeat~2: Boolean = (coalesce(repeat, false)): Boolean;
-      ~console.log(message~2);
-      if (repeat~2) {
-        ~console.log(message~2);
+    constructor constructor(message~2?: String?, repeat~2?: Boolean?): Greet {
+      let message~3: String = (coalesce(message~2, "Hi!")): String;
+      let repeat~3: Boolean = (coalesce(repeat~2, false)): Boolean;
+      ~console.log(message~3);
+      if (repeat~3) {
+        ~console.log(message~3);
       }
     }
   }
 
-  var message~3: String;
+  var message: String;
 
-  var repeat~3: Boolean;
+  var repeat: Boolean;
 
   fn changeRepeat(): String {
-    repeat~3 = true;
-    return message~3;
+    repeat = true;
+    return message;
   }
 
   fn changeMessage(): Boolean {
-    message~3 = "Namaste!";
-    return repeat~3;
+    message = "Namaste!";
+    return repeat;
   }
 
   class Person {
@@ -72,11 +72,11 @@ module `named-args` {
     }
   }
 
-  fn calc<T~2>(n: Int32, transform: Mapper<Int32, T~2>, options?: CalcOptions?): T~2 {
+  fn calc<T>(n: Int32, transform: Mapper<Int32, T>, options?: CalcOptions?): T {
     let options~2: CalcOptions = (coalesce(options, new constructor~3(omitted, omitted))): CalcOptions;
-    let origin~4: Int32 = options~2.origin;
-    let scale~4: Int32 = options~2.scale;
-    return transform(%Int32.mul(%Int32.sub(n, origin~4), scale~4));
+    let origin~2: Int32 = options~2.origin;
+    let scale~2: Int32 = options~2.scale;
+    return transform(%Int32.mul(%Int32.sub(n, origin~2), scale~2));
   }
 
   init {
@@ -91,8 +91,8 @@ module `named-args` {
       let arg: Boolean = true;
       new constructor((asNullable("Ni hao!")): String?, (asNullable(arg)): Boolean?);
     }
-    init message~3 = "Hi!";
-    init repeat~3 = false;
+    init message = "Hi!";
+    init repeat = false;
     {
       let arg~2: Boolean = changeMessage();
       let arg~3: String = changeRepeat();
@@ -102,20 +102,20 @@ module `named-args` {
     ~console.log(new constructor~2((asNullable("Bob")): String?, omitted).toString~2());
     ~console.log(new constructor~2((asNullable("Carrie")): String?, (asNullable(50)): Int32?).toString~2());
     new constructor~2((asNullable("Dan")): String?, omitted).greet((asNullable("Hallo")): String?);
-    ~console.log(calc<String>(2, (fn ~fn(n~2: Int32): String {
-      return n~2.toString(omitted);
+    ~console.log(calc<String>(2, (fn ~fn(n: Int32): String {
+      return n.toString(omitted);
     }): Mapper<Int32, String>, omitted));
-    ~console.log(calc<String>(2, (fn ~fn~2(n~3: Int32): String {
-      return n~3.toString(omitted);
+    ~console.log(calc<String>(2, (fn ~fn~2(n~2: Int32): String {
+      return n~2.toString(omitted);
     }): Mapper<Int32, String>, (asNullable(new constructor~3((asNullable(3)): Int32?, (asNullable(4)): Int32?))): CalcOptions?));
-    ~console.log(calc<String>(2, (fn ~fn~3(n~4: Int32): String {
-      return n~4.toString(omitted);
+    ~console.log(calc<String>(2, (fn ~fn~3(n~3: Int32): String {
+      return n~3.toString(omitted);
     }): Mapper<Int32, String>, (asNullable(new constructor~3((asNullable(3)): Int32?, omitted))): CalcOptions?));
-    ~console.log(calc<String>(2, (fn ~fn~4(n~5: Int32): String {
-      return n~5.toString(omitted);
+    ~console.log(calc<String>(2, (fn ~fn~4(n~4: Int32): String {
+      return n~4.toString(omitted);
     }): Mapper<Int32, String>, (asNullable(new constructor~3((null): Int32?, (asNullable(4)): Int32?))): CalcOptions?));
-    calc<Empty>(2, (fn ~fn~5(n~6: Int32): Empty {
-      ~console.log(n~6.toString(omitted));
+    calc<Empty>(2, (fn ~fn~5(n~5: Int32): Empty {
+      ~console.log(n~5.toString(omitted));
       return empty();
     }): Mapper<Int32, Empty>, (asNullable(new constructor~3((asNullable(%Int32.neg(2))): Int32?, omitted))): CalcOptions?);
   }

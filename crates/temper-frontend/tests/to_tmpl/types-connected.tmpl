@@ -30,8 +30,8 @@ module connected {
 
   connected("cpp", "csharp", "java", "js", "py", "rust") export class Doubler {
     constructor constructor~2(): Doubler {}
-    method twice(i~2: Int32): Int32 {
-      return %Int32.add(%Int32.mul(i~2, 2), 1000);
+    method twice(i: Int32): Int32 {
+      return %Int32.add(%Int32.mul(i, 2), 1000);
     }
   }
 

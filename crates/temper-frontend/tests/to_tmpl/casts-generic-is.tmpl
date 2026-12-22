@@ -5,7 +5,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected get length(): Int32;
     connected method get(index: Int32): T;
   }
-  interface Listed<T~2> {}
+  interface Listed<T> {}
   class StringBuilder {
     connected constructor constructor(): StringBuilder;
     connected method append(substring: String): Void;
@@ -20,32 +20,32 @@ uses `temper-core` 0.0.0-alpha.0.0 {
 module `generic-is` {
   let ~console: Console;
 
-  interface Effect<T~3> {}
+  interface Effect<T> {}
 
-  class Append<T~4> extends Effect<T~4> {
+  class Append<T> extends Effect<T> {
     let text: String;
-    constructor constructor~2(text~2: String): Append<T~4> {
+    constructor constructor~2(text~2: String): Append<T> {
       this.text = text~2;
     }
   }
 
-  class Mark<T~5> extends Effect<T~5> {
-    let value: T~5;
-    constructor constructor~3(value~2: T~5): Mark<T~5> {
+  class Mark<T> extends Effect<T> {
+    let value: T;
+    constructor constructor~3(value~2: T): Mark<T> {
       this.value = value~2;
     }
   }
 
-  fn texts<T~6>(effects: List<Effect<T~6>>): String {
+  fn texts<T>(effects~2: List<Effect<T>>): String {
     let out: StringBuilder = new constructor();
     {
-      let ~length: Int32 = effects.length();
+      let ~length: Int32 = effects~2.length();
       var ~i: Int32 = 0;
       ~loop: while (%Int32.lt(~i, ~length)) {
-        let e: Effect<T~6> = effects.get(~i);
+        let e: Effect<T> = effects~2.get(~i);
         ~i = %Int32.add(~i, 1);
-        if (is(e, Append<T~6>)) {
-          out.append(((downcast(e)): Append<T~6>).text);
+        if (is(e, Append<T>)) {
+          out.append(((downcast(e)): Append<T>).text);
         } else {
           out.append("|");
         }
@@ -54,17 +54,17 @@ module `generic-is` {
     return out.toString();
   }
 
-  fn firstText<T~7>(effect: Effect<T~7>): String {
-    return (orelse(((as(effect)^): Append<T~7>).text, "none")): String;
+  fn firstText<T>(effect: Effect<T>): String {
+    return (orelse(((as(effect)^): Append<T>).text, "none")): String;
   }
 
-  let effects~2: List<Effect<Int32>>;
+  let effects: List<Effect<Int32>>;
 
   init {
     init ~console = getConsole(omitted);
-    init effects~2 = (list((upcast(new constructor~2<Int32>("a"))): Effect<Int32>, (upcast(new constructor~3<Int32>(1))): Effect<Int32>, (upcast(new constructor~2<Int32>("b"))): Effect<Int32>)): List<Effect<Int32>>;
-    ~console.log(texts<Int32>(effects~2));
-    ~console.log(firstText<Int32>(effects~2.get(0)));
-    ~console.log(firstText<Int32>(effects~2.get(1)));
+    init effects = (list((upcast(new constructor~2<Int32>("a"))): Effect<Int32>, (upcast(new constructor~3<Int32>(1))): Effect<Int32>, (upcast(new constructor~2<Int32>("b"))): Effect<Int32>)): List<Effect<Int32>>;
+    ~console.log(texts<Int32>(effects));
+    ~console.log(firstText<Int32>(effects.get(0)));
+    ~console.log(firstText<Int32>(effects.get(1)));
   }
 }

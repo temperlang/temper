@@ -9,13 +9,13 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected get length(): Int32;
     connected method splice(index?: Int32, removeCount?: Int32, newValues?: Listed<T>): List<T>;
   }
-  interface Listed<T~2> {
-    connected method get(index: Int32): T~2;
-    connected method filter(predicate: Predicate<T~2>): List<T~2>;
+  interface Listed<T> {
+    connected method get(index: Int32): T;
+    connected method filter(predicate: Predicate<T>): List<T>;
   }
-  class List<T~3> extends Listed<T~3> {
+  class List<T> extends Listed<T> {
     connected get length~2(): Int32;
-    connected method get~2(index: Int32): T~3;
+    connected method get~2(index: Int32): T;
   }
   class StringIndex extends StringIndexOption {}
   interface StringIndexOption {}
@@ -25,8 +25,8 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class Int32 {
     connected method toString(radix?: Int32): String;
   }
-  fun interface Predicate<T~4> {
-    method apply(item: T~4): Boolean;
+  fun interface Predicate<T> {
+    method apply(item: T): Boolean;
   }
   class String {
     connected static fromCodePoints(codePoints: Listed<Int32>): String throws Bubble;

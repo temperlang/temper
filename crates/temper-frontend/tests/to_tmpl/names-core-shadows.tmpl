@@ -4,7 +4,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class List<T> extends Listed<T> {
     connected get length(): Int32;
   }
-  interface Listed<T~2> {}
+  interface Listed<T> {}
   interface Console {
     connected method log(message: String): Void;
   }
@@ -39,9 +39,9 @@ module mine in "mine" {
   let Boolean~2: Int32;
 
   export fn summary(): Int32 {
-    let s: String~2 = new constructor(3);
+    let s~2: String~2 = new constructor(3);
     let l: List~2 = new constructor~2(4);
-    return %Int32.add(%Int32.add(%Int32.add(%Int32.add(s.text, s.doubled()), l.n), ignore(10)), Boolean~2);
+    return %Int32.add(%Int32.add(%Int32.add(%Int32.add(s~2.text, s~2.doubled()), l.n), ignore(10)), Boolean~2);
   }
 
   init {
@@ -52,7 +52,7 @@ module mine in "mine" {
 module `core-shadows` {
   let ~console: Console;
 
-  let s~2: String;
+  let s: String;
 
   let xs: List<Int32>;
 
@@ -63,8 +63,8 @@ module `core-shadows` {
   init {
     init ~console = getConsole(omitted);
     ~console.log(summary().toString(omitted));
-    init s~2 = "core's string";
-    ~console.log(s~2);
+    init s = "core's string";
+    ~console.log(s);
     init xs = (list(1, 2)): List<Int32>;
     ~console.log(xs.length().toString(omitted));
     ~console.log(bump(5).toString(omitted));

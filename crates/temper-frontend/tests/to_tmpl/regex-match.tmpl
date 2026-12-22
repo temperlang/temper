@@ -75,7 +75,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected get length(): Int32;
     connected method get(index: Int32): T;
   }
-  interface Listed<T~2> {}
+  interface Listed<T> {}
   interface Console {
     connected method log(message: String): Void;
   }
@@ -95,7 +95,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method get~2(key: K): V throws Bubble;
   }
   interface MapKey<EQ> {}
-  class Map<K~2 extends MapKey<K~2>, V~2> extends Mapped<K~2, V~2> {}
+  class Map<K extends MapKey<K>, V> extends Mapped<K, V> {}
   connected fn getConsole(name?: String): Console;
 }
 
@@ -117,11 +117,11 @@ module match {
   fn checkGroup(group: Group): Void {
     let name~3: String = group.name;
     let value~3: String = group.value;
-    let begin~3: StringIndex = group.begin;
+    let begin~4: StringIndex = group.begin;
     let end~2: StringIndex = group.end;
-    let size: String = text.countBetween(begin~3, end~2).toString~2(omitted);
-    let begin~4: String = text.countBetween(begin~2, begin~3).toString~2(omitted);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("match group '", name~3), "': '"), value~3), "' at "), begin~4), " size "), size));
+    let size: String = text.countBetween(begin~4, end~2).toString~2(omitted);
+    let begin~5: String = text.countBetween(begin~2, begin~4).toString~2(omitted);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("match group '", name~3), "': '"), value~3), "' at "), begin~5), " size "), size));
   }
 
   let thing: Regex;
@@ -148,7 +148,7 @@ module match {
 
   let optionNone: String;
 
-  let begin~5: Regex;
+  let begin~3: Regex;
 
   let beginsWithATrue: String;
 
@@ -219,8 +219,8 @@ module match {
       let groups~2: Map<String, Group> = match~3.groups;
       let option1~2: String = (orelse(groups~2.get~2("option1")^.value, "")): String;
       let alphaOption2: String = (orelse(groups~2.get~2("alphaOption2")^.value, "")): String;
-      let begin~6: Int32 = moreText.countBetween(begin~2, match~3.full.begin);
-      return %String.cat(%String.cat(%String.cat(%String.cat("-", option1~2), alphaOption2), begin~6.toString~2(omitted)), "-");
+      let begin~4: Int32 = moreText.countBetween(begin~2, match~3.full.begin);
+      return %String.cat(%String.cat(%String.cat(%String.cat("-", option1~2), alphaOption2), begin~4.toString~2(omitted)), "-");
     }): Replacer);
     ~console.log(%String.cat("replaced: ", replaced));
     init notReplaced = catcher.replace("nope", (fn ~fn~2(match~4: Match): String {
@@ -236,11 +236,11 @@ module match {
     ~console.log(%String.cat("or option 1: ", or.found~2(option1).toString()));
     ~console.log(%String.cat("or option 2: ", or.found~2(option2).toString()));
     ~console.log(%String.cat("or option none: ", or.found~2(optionNone).toString()));
-    init begin~5 = ((upcast(new constructor~2((list((upcast(Begin)): RegexNode, (upcast(new constructor~5("a"))): RegexNode)): List<RegexNode>))): RegexNode).compiled();
+    init begin~3 = ((upcast(new constructor~2((list((upcast(Begin)): RegexNode, (upcast(new constructor~5("a"))): RegexNode)): List<RegexNode>))): RegexNode).compiled();
     init beginsWithATrue = "ab";
     init beginsWithAFalse = "bab";
-    ~console.log(%String.cat("begin true: ", begin~5.found(beginsWithATrue).toString()));
-    ~console.log(%String.cat("begin false: ", begin~5.found(beginsWithAFalse).toString()));
+    ~console.log(%String.cat("begin true: ", begin~3.found(beginsWithATrue).toString()));
+    ~console.log(%String.cat("begin false: ", begin~3.found(beginsWithAFalse).toString()));
     init negatedBasic = entire(((upcast(new constructor~2((list((upcast(new constructor~5("a"))): RegexNode, (upcast(new constructor~4((list((upcast(new constructor~7(97, 99))): CodePart)): List<CodePart>, (asNullable(true)): Boolean?))): RegexNode)): List<RegexNode>))): RegexNode).compiled().data).compiled();
     init nbTrue = "a🌍";
     init nbFalse = "ac";

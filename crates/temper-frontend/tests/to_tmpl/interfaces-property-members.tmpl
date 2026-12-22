@@ -5,7 +5,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method get(index: Int32): T;
     connected get length(): Int32;
   }
-  interface Listed<T~2> {}
+  interface Listed<T> {}
   class Pair<K, V> {
     connected constructor constructor(key: K, value: V): Pair<K, V>;
     let key: K;
@@ -32,11 +32,11 @@ module `property-members` {
 
   export interface J extends I {}
 
-  fn leastX<IT extends I>(a: IT, b: IT): IT {
-    if (%String.lt(((upcast(a)): I).x(), ((upcast(b)): I).x())) {
-      return a;
+  fn leastX<IT extends I>(a~2: IT, b~2: IT): IT {
+    if (%String.lt(((upcast(a~2)): I).x(), ((upcast(b~2)): I).x())) {
+      return a~2;
     } else {
-      return b;
+      return b~2;
     }
   }
 
@@ -47,16 +47,16 @@ module `property-members` {
     }
   }
 
-  let a~2: C;
+  let a: C;
 
-  let b~2: C;
+  let b: C;
 
   let i: I;
 
-  class D<T~3 extends I> {
-    let thing: T~3;
-    constructor constructor~3(thing~2: T~3): D<T~3> {
-      this.thing = thing~2;
+  class D<T extends I> {
+    let thing: T;
+    constructor constructor~3(thing~4: T): D<T> {
+      this.thing = thing~4;
     }
   }
 
@@ -64,27 +64,27 @@ module `property-members` {
 
   let dj: D<J>;
 
-  export interface SI<T~4 extends I> {
-    abstract get thing~3(): T~4;
+  export interface SI<T extends I> {
+    abstract get thing~2(): T;
   }
 
-  class SSub<T~5 extends I> extends SI<T~5> {
-    let thing~4: T~5;
-    constructor constructor~4(thing~5: T~5): SSub<T~5> {
-      this.thing~4 = thing~5;
+  class SSub<T extends I> extends SI<T> {
+    let thing~3: T;
+    constructor constructor~4(thing~4: T): SSub<T> {
+      this.thing~3 = thing~4;
     }
   }
 
   let si: SI<C>;
 
-  interface Holder<T~6> {
-    abstract get held(): T~6;
-    method heldAnd(other: T~6): List<T~6> {
-      return (list(this.held(), other)): List<T~6>;
+  interface Holder<T> {
+    abstract get held(): T;
+    method heldAnd(other: T): List<T> {
+      return (list(this.held(), other)): List<T>;
     }
   }
 
-  interface Labeled<L, T~7> extends Holder<T~7> {
+  interface Labeled<L, T> extends Holder<T> {
     abstract method label(l: L): String;
   }
 
@@ -93,8 +93,8 @@ module `property-members` {
     constructor constructor~5(held~3: C): LabeledSub {
       this.held~2 = held~3;
     }
-    method label~2(l~2: String): String {
-      return %String.cat(%String.cat(l~2, ": "), this.held~2.x~2);
+    method label~2(l: String): String {
+      return %String.cat(%String.cat(l, ": "), this.held~2.x~2);
     }
   }
 
@@ -106,7 +106,7 @@ module `property-members` {
 
   interface High {
     abstract method toString~3(): String;
-    auto operator("==") abstract method eq(other~2: High): Boolean;
+    auto operator("==") abstract method eq(other: High): Boolean;
   }
 
   class Low1 extends High {
@@ -117,9 +117,9 @@ module `property-members` {
     method toString~4(): String {
       return %String.cat(%String.cat("Low1(", this.i~2.toString(omitted)), ")");
     }
-    auto operator("==") method eq~2(other~3: High): Boolean {
-      if (is(other~3, Low1)) {
-        return %Int32.eq(this.i~2, ((downcast(other~3)): Low1).i~2);
+    auto operator("==") method eq~2(other: High): Boolean {
+      if (is(other, Low1)) {
+        return %Int32.eq(this.i~2, ((downcast(other)): Low1).i~2);
       } else {
         return false;
       }
@@ -136,9 +136,9 @@ module `property-members` {
     method toString~5(): String {
       return %String.cat(%String.cat("Low2(", this.s), ")");
     }
-    auto operator("==") method eq~3(other~4: High): Boolean {
-      if (is(other~4, Low2)) {
-        return %String.eq(this.s, ((downcast(other~4)): Low2).s);
+    auto operator("==") method eq~3(other: High): Boolean {
+      if (is(other, Low2)) {
+        return %String.eq(this.s, ((downcast(other)): Low2).s);
       } else {
         return false;
       }
@@ -150,8 +150,8 @@ module `property-members` {
     method toString~6(): String {
       return "Low3";
     }
-    auto operator("==") method eq~4(other~5: High): Boolean {
-      return is(other~5, Low3);
+    auto operator("==") method eq~4(other: High): Boolean {
+      return is(other, Low3);
     }
   }
 
@@ -175,19 +175,19 @@ module `property-members` {
 
   init {
     init ~console = getConsole(omitted);
-    init a~2 = new constructor~2("foo");
-    init b~2 = new constructor~2("bar");
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("leastX of ", a~2.x~2), " and "), b~2.x~2), " is "), leastX<C>(a~2, b~2).x~2), "."));
-    init i = (upcast(a~2)): I;
+    init a = new constructor~2("foo");
+    init b = new constructor~2("bar");
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("leastX of ", a.x~2), " and "), b.x~2), " is "), leastX<C>(a, b).x~2), "."));
+    init i = (upcast(a)): I;
     ~console.log(%String.cat(%String.cat("As an I, a.x is ", i.x()), "."));
-    init di = new constructor~3<I>((upcast(a~2)): I);
-    init dj = new constructor~3<J>((upcast(a~2)): J);
+    init di = new constructor~3<I>((upcast(a)): I);
+    init dj = new constructor~3<J>((upcast(a)): J);
     ~console.log(%String.cat(%String.cat("Generically, x is ", di.thing.x()), "."));
     ~console.log(%String.cat(%String.cat("Genericallier, x is still ", ((upcast(dj.thing)): I).x()), "."));
-    init si = (upcast(new constructor~4<C>(a~2))): SI<C>;
-    ~console.log(%String.cat(%String.cat("Sealed thing is ", si.thing~3().x~2), "."));
-    init labeled = (upcast(new constructor~5(a~2))): Labeled<String, C>;
-    init heldAnd~2 = labeled.heldAnd(b~2);
+    init si = (upcast(new constructor~4<C>(a))): SI<C>;
+    ~console.log(%String.cat(%String.cat("Sealed thing is ", si.thing~2().x~2), "."));
+    init labeled = (upcast(new constructor~5(a))): Labeled<String, C>;
+    init heldAnd~2 = labeled.heldAnd(b);
     ~console.log(%String.cat(%String.cat("Labeled thing is ", labeled.label("first")), "."));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat("Held are ", labeled.held().x~2), " and "), heldAnd~2.get(1).x~2), "."));
     init high1 = (upcast(new constructor~6(11))): High;

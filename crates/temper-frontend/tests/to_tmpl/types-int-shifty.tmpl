@@ -75,8 +75,8 @@ module shifty {
     return insertUnderscores(n.toString~2(16));
   }
 
-  fn fmt64(n~2: Int64): String {
-    return insertUnderscores(n~2.toString~3(16));
+  fn fmt64(n: Int64): String {
+    return insertUnderscores(n.toString~3(16));
   }
 
   fn and32(a: Int32, b: Int32): Void {
@@ -84,57 +84,57 @@ module shifty {
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt32(a)), " & "), fmt32(b)), " == "), fmt32(c)));
   }
 
-  fn and64(a~2: Int64, b~2: Int64): Void {
-    let c~2: Int64 = %Int64.bitAnd(a~2, b~2);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64(a~2)), " & "), fmt64(b~2)), " == "), fmt64(c~2)));
+  fn and64(a: Int64, b: Int64): Void {
+    let c: Int64 = %Int64.bitAnd(a, b);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64(a)), " & "), fmt64(b)), " == "), fmt64(c)));
   }
 
-  fn or32(a~3: Int32, b~3: Int32): Void {
-    let c~3: Int32 = %Int32.bitOr(a~3, b~3);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt32(a~3)), " | "), fmt32(b~3)), " == "), fmt32(c~3)));
+  fn or32(a: Int32, b: Int32): Void {
+    let c: Int32 = %Int32.bitOr(a, b);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt32(a)), " | "), fmt32(b)), " == "), fmt32(c)));
   }
 
-  fn or64(a~4: Int64, b~4: Int64): Void {
-    let c~4: Int64 = %Int64.bitOr(a~4, b~4);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64(a~4)), " | "), fmt64(b~4)), " == "), fmt64(c~4)));
+  fn or64(a: Int64, b: Int64): Void {
+    let c: Int64 = %Int64.bitOr(a, b);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64(a)), " | "), fmt64(b)), " == "), fmt64(c)));
   }
 
-  fn bComp32(n~3: Int32): Void {
-    ~console.log(%String.cat(%String.cat(%String.cat("0x:~", fmt32(n~3)), " == "), fmt32(%Int32.bitNot(n~3))));
+  fn bComp32(n: Int32): Void {
+    ~console.log(%String.cat(%String.cat(%String.cat("0x:~", fmt32(n)), " == "), fmt32(%Int32.bitNot(n))));
   }
 
-  fn bComp64(n~4: Int64): Void {
-    ~console.log(%String.cat(%String.cat(%String.cat("0x:~", fmt64(n~4)), " == "), fmt64(%Int64.bitNot(n~4))));
+  fn bComp64(n: Int64): Void {
+    ~console.log(%String.cat(%String.cat(%String.cat("0x:~", fmt64(n)), " == "), fmt64(%Int64.bitNot(n))));
   }
 
-  fn shl32(a~5: Int32, b~5: Int32): Void {
-    let c~5: Int32 = %Int32.shl(a~5, b~5);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt32(a~5)), " << "), b~5.toString~2(omitted)), " == "), fmt32(c~5)));
+  fn shl32(a: Int32, b: Int32): Void {
+    let c: Int32 = %Int32.shl(a, b);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt32(a)), " << "), b.toString~2(omitted)), " == "), fmt32(c)));
   }
 
-  fn shl64(a~6: Int64, b~6: Int32): Void {
-    let c~6: Int64 = %Int64.shl(a~6, b~6);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64(a~6)), " << "), b~6.toString~2(omitted)), " == "), fmt64(c~6)));
+  fn shl64(a: Int64, b: Int32): Void {
+    let c: Int64 = %Int64.shl(a, b);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64(a)), " << "), b.toString~2(omitted)), " == "), fmt64(c)));
   }
 
-  fn shr32(a~7: Int32, b~7: Int32): Void {
-    let c~7: Int32 = %Int32.shr(a~7, b~7);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt32(a~7)), " >> "), b~7.toString~2(omitted)), " == "), fmt32(c~7)));
+  fn shr32(a: Int32, b: Int32): Void {
+    let c: Int32 = %Int32.shr(a, b);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt32(a)), " >> "), b.toString~2(omitted)), " == "), fmt32(c)));
   }
 
-  fn shr64(a~8: Int64, b~8: Int32): Void {
-    let c~8: Int64 = %Int64.shr(a~8, b~8);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64(a~8)), " >> "), b~8.toString~2(omitted)), " == "), fmt64(c~8)));
+  fn shr64(a: Int64, b: Int32): Void {
+    let c: Int64 = %Int64.shr(a, b);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64(a)), " >> "), b.toString~2(omitted)), " == "), fmt64(c)));
   }
 
-  fn uShr32(a~9: Int32, b~9: Int32): Void {
-    let c~9: Int32 = %Int32.ushr(a~9, b~9);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt32(a~9)), " >>> "), b~9.toString~2(omitted)), " == "), fmt32(c~9)));
+  fn uShr32(a: Int32, b: Int32): Void {
+    let c: Int32 = %Int32.ushr(a, b);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt32(a)), " >>> "), b.toString~2(omitted)), " == "), fmt32(c)));
   }
 
-  fn uShr64(a~10: Int64, b~10: Int32): Void {
-    let c~10: Int64 = %Int64.ushr(a~10, b~10);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64(a~10)), " >>> "), b~10.toString~2(omitted)), " == "), fmt64(c~10)));
+  fn uShr64(a: Int64, b: Int32): Void {
+    let c: Int64 = %Int64.ushr(a, b);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64(a)), " >>> "), b.toString~2(omitted)), " == "), fmt64(c)));
   }
 
   init {

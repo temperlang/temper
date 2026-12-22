@@ -15,15 +15,15 @@ module `mutually-referencing-types` {
 
   class Bar {
     let x: Foo?;
-    constructor constructor(x~2: Foo?): Bar {
-      this.x = x~2;
+    constructor constructor(x~3: Foo?): Bar {
+      this.x = x~3;
     }
   }
 
   class Foo {
-    let x~3: Bar?;
-    constructor constructor~2(x~4: Bar?): Foo {
-      this.x~3 = x~4;
+    let x~2: Bar?;
+    constructor constructor~2(x~3: Bar?): Foo {
+      this.x~2 = x~3;
     }
   }
 
@@ -44,7 +44,7 @@ module `mutually-referencing-types` {
     init nonEmptyFoo = new constructor~2((asNullable(emptyBar)): Bar?);
     init nonEmptyBar = new constructor((asNullable(emptyFoo)): Foo?);
     init stuffedBar = new constructor((asNullable(nonEmptyFoo)): Foo?);
-    ~console.log(%String.cat("emptyFoo.x has Foo -> ", %Boolean.not(isNull(emptyFoo.x~3)).toString()));
-    ~console.log(%String.cat("nonEmptyFoo.x has Foo -> ", %Boolean.not(isNull(nonEmptyFoo.x~3)).toString()));
+    ~console.log(%String.cat("emptyFoo.x has Foo -> ", %Boolean.not(isNull(emptyFoo.x~2)).toString()));
+    ~console.log(%String.cat("nonEmptyFoo.x has Foo -> ", %Boolean.not(isNull(nonEmptyFoo.x~2)).toString()));
   }
 }

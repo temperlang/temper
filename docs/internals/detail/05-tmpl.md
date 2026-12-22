@@ -172,7 +172,12 @@ first of a name, in the order the text defines them, bare, and later
 ones followed by `~2`, `~3`, …. Compiler-made names count
 apart (`~loop`, `~loop~2`). A built-in type's name counts as taken, so
 a class named `Int32` is `Int32~2`; core's class that stands for the
-built-in goes bare. `~` can't be in a bare name, and a
+built-in goes bare. Locals (parameters, locals, labels, function
+literals, and type parameters) number within the declaration they're
+in, after every other declaration of their name and the locals of
+enclosing classes and interfaces, so each function's `T` and `x` go
+bare unless they shadow something, and a new parameter in one function
+doesn't renumber another's. `~` can't be in a bare name, and a
 backquoted name keeps its quotes, so no real name looks numbered. A
 spans section, where a view has one, lists declarations in the same
 order. With ids out of goldens, the testkit checks that a program

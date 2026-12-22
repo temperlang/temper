@@ -5,12 +5,12 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected get length(): Int32;
     connected method get(index: Int32): T;
   }
-  interface Listed<T~2> {
-    connected method join(separator: String, stringify: Mapper<T~2, String>): String;
+  interface Listed<T> {
+    connected method join(separator: String, stringify: Mapper<T, String>): String;
   }
-  class ListBuilder<T~3> extends Listed<T~3> {
-    connected constructor constructor(): ListBuilder<T~3>;
-    connected method add(newValue: T~3, at?: Int32): Void;
+  class ListBuilder<T> extends Listed<T> {
+    connected constructor constructor(): ListBuilder<T>;
+    connected method add(newValue: T, at?: Int32): Void;
   }
   class Int32 {
     connected method toString(radix?: Int32): String;
@@ -21,8 +21,8 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class Boolean {
     connected method toString~2(): String;
   }
-  fun interface Mapper<T~4, R> {
-    method apply(item: T~4): R;
+  fun interface Mapper<T, R> {
+    method apply(item: T): R;
   }
   connected fn getConsole(name?: String): Console;
 }
@@ -79,8 +79,8 @@ module classes {
     get doubled(): Int32 {
       return %Int32.mul(this.count, 2);
     }
-    set doubled~2(value: Int32): Void {
-      this.count = %Int32.sub(value, this.count);
+    set doubled~2(value~2: Int32): Void {
+      this.count = %Int32.sub(value~2, this.count);
     }
     set added(value~2: Int32): Void {
       this.count = %Int32.add(this.count, value~2);
@@ -105,9 +105,9 @@ module classes {
       this.x = x~2;
       this.y = y~2;
     }
-    auto operator("==") method eq(other~2: Point): Boolean {
-      if (%Int32.eq(this.x, other~2.x)) {
-        return %Int32.eq(this.y, other~2.y);
+    auto operator("==") method eq(other: Point): Boolean {
+      if (%Int32.eq(this.x, other.x)) {
+        return %Int32.eq(this.y, other.y);
       } else {
         return false;
       }
@@ -119,43 +119,43 @@ module classes {
     constructor constructor~6(n~2: Int32): Loose {
       this.n = n~2;
     }
-    operator("==") method eq~2(other~3: Loose): Boolean {
-      if (%Int32.eq(this.n, other~3.n)) {
+    operator("==") method eq~2(other: Loose): Boolean {
+      if (%Int32.eq(this.n, other.n)) {
         return true;
       } else {
-        return %Int32.eq(this.n, %Int32.neg(other~3.n));
+        return %Int32.eq(this.n, %Int32.neg(other.n));
       }
     }
-    method mirrors(other~4: Loose): Boolean {
-      if (other~4.eq~2(this)) {
-        return this.eq~2(other~4);
+    method mirrors(other: Loose): Boolean {
+      if (other.eq~2(this)) {
+        return this.eq~2(other);
       } else {
         return false;
       }
     }
   }
 
-  fn maybeLoose(n~3: Int32): Loose? {
-    if (%Int32.eq(n~3, 0)) {
+  fn maybeLoose(n~2: Int32): Loose? {
+    if (%Int32.eq(n~2, 0)) {
       return (null): Loose?;
     } else {
-      return (asNullable(new constructor~6(n~3))): Loose?;
+      return (asNullable(new constructor~6(n~2))): Loose?;
     }
   }
 
-  class Boxed<T~5> {
-    let value~3: T~5;
+  class Boxed<T> {
+    let value: T;
     let tag: Int32;
-    constructor constructor~7(value~4: T~5, tag~2: Int32): Boxed<T~5> {
-      this.value~3 = value~4;
-      this.tag = tag~2;
+    constructor constructor~7(value~2: T, tag~3: Int32): Boxed<T> {
+      this.value = value~2;
+      this.tag = tag~3;
     }
-    operator("==") method eq~3(other~5: Boxed<T~5>): Boolean {
-      return %Int32.eq(this.tag, other~5.tag);
+    operator("==") method eq~3(other: Boxed<T>): Boolean {
+      return %Int32.eq(this.tag, other.tag);
     }
-    method sameAs(other~6: Boxed<T~5>): Boolean {
-      if (this.eq~3(other~6)) {
-        return other~6.eq~3(this);
+    method sameAs(other: Boxed<T>): Boolean {
+      if (this.eq~3(other)) {
+        return other.eq~3(this);
       } else {
         return false;
       }
@@ -164,14 +164,14 @@ module classes {
 
   class Holder {
     let loose: Loose;
-    let tag~3: String;
-    constructor constructor~8(loose~2: Loose, tag~4: String): Holder {
-      this.loose = loose~2;
-      this.tag~3 = tag~4;
+    let tag~2: String;
+    constructor constructor~8(loose~3: Loose, tag~3: String): Holder {
+      this.loose = loose~3;
+      this.tag~2 = tag~3;
     }
-    auto operator("==") method eq~4(other~7: Holder): Boolean {
-      if (this.loose.eq~2(other~7.loose)) {
-        return %String.eq(this.tag~3, other~7.tag~3);
+    auto operator("==") method eq~4(other: Holder): Boolean {
+      if (this.loose.eq~2(other.loose)) {
+        return %String.eq(this.tag~2, other.tag~2);
       } else {
         return false;
       }
@@ -185,11 +185,11 @@ module classes {
       this.major = major~2;
       this.minor = minor~2;
     }
-    operator("<=>") method compareTo(other~8: Version): Int32 {
-      if (%Boolean.not(%Int32.eq(this.major, other~8.major))) {
-        return %Int32.cmp(this.major, other~8.major);
+    operator("<=>") method compareTo(other: Version): Int32 {
+      if (%Boolean.not(%Int32.eq(this.major, other.major))) {
+        return %Int32.cmp(this.major, other.major);
       } else {
-        return %Int32.cmp(this.minor, other~8.minor);
+        return %Int32.cmp(this.minor, other.minor);
       }
     }
   }
@@ -200,8 +200,8 @@ module classes {
     get items(): List<Int32> {
       return this.itemsVar;
     }
-    set items~2(value~5: List<Int32>): Void {
-      this.itemsVar = value~5;
+    set items~2(value~2: List<Int32>): Void {
+      this.itemsVar = value~2;
     }
     let size: Int32;
     constructor constructor~10(items~3: List<Int32>, count~3?: Int32?): Stock {
@@ -215,8 +215,8 @@ module classes {
     }
   }
 
-  fn shape(x~3: Shape): Shape {
-    return x~3;
+  fn shape(x~2: Shape): Shape {
+    return x~2;
   }
 
   let r: Rect;
@@ -229,7 +229,7 @@ module classes {
 
   let added~2: Int32;
 
-  let loose~3: Loose;
+  let loose~2: Loose;
 
   let matched: String;
 
@@ -252,15 +252,15 @@ module classes {
       let ~length: Int32 = ns.length();
       var ~i: Int32 = 0;
       ~loop: while (%Int32.lt(~i, ~length)) {
-        let a~2: Int32 = ns.get(~i);
+        let a: Int32 = ns.get(~i);
         ~i = %Int32.add(~i, 1);
         {
           let ~length~2: Int32 = ns.length();
           var ~i~2: Int32 = 0;
           ~loop~2: while (%Int32.lt(~i~2, ~length~2)) {
-            let b~2: Int32 = ns.get(~i~2);
+            let b: Int32 = ns.get(~i~2);
             ~i~2 = %Int32.add(~i~2, 1);
-            out.add((if (eq~5(maybeLoose(a~2), maybeLoose(b~2))) "T" else "f"): String, omitted);
+            out.add((if (eq~5(maybeLoose(a), maybeLoose(b))) "T" else "f"): String, omitted);
           }
         }
       }
@@ -270,17 +270,17 @@ module classes {
     }): Mapper<String, String>);
   }
 
-  fn typeNamed(n~4: Int32): Type {
+  fn typeNamed(n~2: Int32): Type {
     {
-      if (%Int32.eq(n~4, 0)) {
+      if (%Int32.eq(n~2, 0)) {
         return typeValue(Void);
-      } else if (%Int32.eq(n~4, 1)) {
+      } else if (%Int32.eq(n~2, 1)) {
         return typeValue(Boolean);
-      } else if (%Int32.eq(n~4, 2)) {
+      } else if (%Int32.eq(n~2, 2)) {
         return typeValue(Int32);
-      } else if (%Int32.eq(n~4, 3)) {
+      } else if (%Int32.eq(n~2, 3)) {
         return typeValue(Int64);
-      } else if (%Int32.eq(n~4, 4)) {
+      } else if (%Int32.eq(n~2, 4)) {
         return typeValue(Float64);
       } else {
         return typeValue(String);
@@ -301,23 +301,23 @@ module classes {
     constructor constructor~11(): Sql {
       this.parts = new constructor<String>();
     }
-    method appendSafe(s~3: String): Void {
-      this.parts.add(s~3, omitted);
+    method appendSafe(s~2: String): Void {
+      this.parts.add(s~2, omitted);
     }
-    method appendString(x~4: String?): Void {
-      this.parts.add((if (isNull(x~4)) "NULL" else %String.cat(%String.cat("'", (nonNull(x~4)): String), "'")): String, omitted);
+    method appendString(x~2: String?): Void {
+      this.parts.add((if (isNull(x~2)) "NULL" else %String.cat(%String.cat("'", (nonNull(x~2)): String), "'")): String, omitted);
     }
-    method appendInt(x~5: Int32): Void {
-      this.parts.add(x~5.toString(omitted), omitted);
+    method appendInt(x~2: Int32): Void {
+      this.parts.add(x~2.toString(omitted), omitted);
     }
-    method appendShape(x~6: Shape): Void {
-      this.parts.add(%String.cat("shape ", x~6.area().toString(omitted)), omitted);
+    method appendShape(x~2: Shape): Void {
+      this.parts.add(%String.cat("shape ", x~2.area().toString(omitted)), omitted);
     }
-    method appendRect(x~7: Rect): Void {
-      this.parts.add(%String.cat("rect ", x~7.toString~3()), omitted);
+    method appendRect(x~2: Rect): Void {
+      this.parts.add(%String.cat("rect ", x~2.toString~3()), omitted);
     }
     get accumulated(): String {
-      return this.parts.join("", (fn ~fn~2(p: String): String {
+      return this.parts.join("", (fn ~fn(p: String): String {
         return p;
       }): Mapper<String, String>);
     }
@@ -328,7 +328,7 @@ module classes {
   let seven: Int32;
 
   export interface Limited {
-    abstract method next(n~5: Int32): Int32;
+    abstract method next(n~2: Int32): Int32;
     abstract method tooFar(): Never<Int32>;
   }
 
@@ -337,9 +337,9 @@ module classes {
     constructor constructor~12(limit~2: Int32): Stepper {
       this.limit = limit~2;
     }
-    method next~2(n~6: Int32): Int32 {
-      if (%Int32.lt(n~6, this.limit)) {
-        return %Int32.add(n~6, 1);
+    method next~2(n~2: Int32): Int32 {
+      if (%Int32.lt(n~2, this.limit)) {
+        return %Int32.add(n~2, 1);
       } else {
         return this.tooFar~2();
       }
@@ -349,8 +349,8 @@ module classes {
     }
   }
 
-  interface Failing<T~6> {
-    abstract method fail(): Never<T~6>;
+  interface Failing<T> {
+    abstract method fail(): Never<T>;
   }
 
   class IntFailing extends Failing<Int32> {
@@ -360,16 +360,16 @@ module classes {
     }
   }
 
-  class AnyFailing<T~7> extends Failing<T~7> {
-    constructor constructor~14(): AnyFailing<T~7> {}
-    method fail~3(): Never<T~7> {
+  class AnyFailing<T> extends Failing<T> {
+    constructor constructor~14(): AnyFailing<T> {}
+    method fail~3(): Never<T> {
       (panic()): Void;
     }
   }
 
-  fn orFail<T~8>(ok: Boolean, x~8: T~8, f: Failing<T~8>): T~8 {
+  fn orFail<T>(ok: Boolean, x~2: T, f: Failing<T>): T {
     if (ok) {
-      return x~8;
+      return x~2;
     } else {
       return f.fail();
     }
@@ -401,13 +401,13 @@ module classes {
     ~console.log(%String.cat(%String.cat(added~2.toString(omitted), " "), c.count.toString(omitted)));
     ~console.log(%String.cat(%String.cat(new constructor~5(1, 2).eq(new constructor~5(1, 2)).toString~2(), " "), %Boolean.not(new constructor~5(1, 2).eq(new constructor~5(2, 1))).toString~2()));
     ~console.log(new constructor~8(new constructor~6(3), "a").eq~4(new constructor~8(new constructor~6(%Int32.neg(3)), "a")).toString~2());
-    init loose~3 = new constructor~6(2);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(loose~3.mirrors(new constructor~6(%Int32.neg(2))).toString~2(), " "), ((value { let ~left: Loose? = maybeLoose(%Int32.neg(2)); (if (isNull(~left)) false else ((nonNull(~left)): Loose).eq~2(loose~3)): Boolean }): Boolean).toString~2()), " "), ((value { let ~left~2: Loose = loose~3; let ~right: Loose? = maybeLoose(0); (if (isNull(~right)) false else ~left~2.eq~2((nonNull(~right)): Loose)): Boolean }): Boolean).toString~2()), " "), %Boolean.not((value { let ~left~3: Loose? = maybeLoose(0); (if (isNull(~left~3)) false else ((nonNull(~left~3)): Loose).eq~2(loose~3)): Boolean }): Boolean).toString~2()));
-    init matched = (value { let subject: Loose? = maybeLoose(%Int32.neg(2)); (if ((if (isNull(subject)) false else ((nonNull(subject)): Loose).eq~2(loose~3)): Boolean) "loose" else "other"): String }): String;
+    init loose~2 = new constructor~6(2);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(loose~2.mirrors(new constructor~6(%Int32.neg(2))).toString~2(), " "), ((value { let ~left: Loose? = maybeLoose(%Int32.neg(2)); (if (isNull(~left)) false else ((nonNull(~left)): Loose).eq~2(loose~2)): Boolean }): Boolean).toString~2()), " "), ((value { let ~left~2: Loose = loose~2; let ~right: Loose? = maybeLoose(0); (if (isNull(~right)) false else ~left~2.eq~2((nonNull(~right)): Loose)): Boolean }): Boolean).toString~2()), " "), %Boolean.not((value { let ~left~3: Loose? = maybeLoose(0); (if (isNull(~left~3)) false else ((nonNull(~left~3)): Loose).eq~2(loose~2)): Boolean }): Boolean).toString~2()));
+    init matched = (value { let subject: Loose? = maybeLoose(%Int32.neg(2)); (if ((if (isNull(subject)) false else ((nonNull(subject)): Loose).eq~2(loose~2)): Boolean) "loose" else "other"): String }): String;
     ~console.log(matched);
     init b1 = new constructor~7<String>("x", 1);
     init b3 = new constructor~7<String>("z", 2);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(b1.value~3, " "), b1.eq~3(new constructor~7<String>("y", 1)).toString~2()), " "), %Boolean.not(b1.eq~3(b3)).toString~2()), " "), b1.sameAs(new constructor~7<String>("y", 1)).toString~2()), " "), b3.sameAs(b1).toString~2()));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(b1.value, " "), b1.eq~3(new constructor~7<String>("y", 1)).toString~2()), " "), %Boolean.not(b1.eq~3(b3)).toString~2()), " "), b1.sameAs(new constructor~7<String>("y", 1)).toString~2()), " "), b3.sameAs(b1).toString~2()));
     ~console.log(%String.cat(%String.cat(%Int32.lt(new constructor~9(1, 2).compareTo(new constructor~9(1, 3)), 0).toString~2(), " "), %Int32.ge(new constructor~9(2, 0).compareTo(new constructor~9(1, 9)), 0).toString~2()));
     ~console.log(%String.cat(%String.cat(is(q, Square).toString~2(), " "), is(s, Square).toString~2()));
     init sq = (as(q)^): Square;
@@ -418,29 +418,29 @@ module classes {
     init st = new constructor~10((list(4, 5)): List<Int32>, omitted);
     st.items~2((list(1, 2, 3)): List<Int32>);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(st.count~2.toString(omitted), " "), st.size.toString(omitted)), " "), st.sizeNow().toString(omitted)), " "), st.items().length().toString(omitted)));
+    ~console.log(compared((fn ~fn(a: Loose?, b: Loose?): Boolean {
+      return (if (isNull(a)) isNull(b) else (if (isNull(b)) false else ((nonNull(a)): Loose).eq~2((nonNull(b)): Loose)): Boolean): Boolean;
+    }): LooseEq));
+    ~console.log(compared((fn ~fn~2(a~2: Loose?, b~2: Loose?): Boolean {
+      return %Boolean.not((if (isNull(a~2)) isNull(b~2) else (if (isNull(b~2)) false else ((nonNull(a~2)): Loose).eq~2((nonNull(b~2)): Loose)): Boolean): Boolean);
+    }): LooseEq));
     ~console.log(compared((fn ~fn~3(a~3: Loose?, b~3: Loose?): Boolean {
-      return (if (isNull(a~3)) isNull(b~3) else (if (isNull(b~3)) false else ((nonNull(a~3)): Loose).eq~2((nonNull(b~3)): Loose)): Boolean): Boolean;
+      return (if (isNull(b~3)) isNull(a~3) else (if (isNull(a~3)) false else ((nonNull(b~3)): Loose).eq~2((nonNull(a~3)): Loose)): Boolean): Boolean;
     }): LooseEq));
     ~console.log(compared((fn ~fn~4(a~4: Loose?, b~4: Loose?): Boolean {
-      return %Boolean.not((if (isNull(a~4)) isNull(b~4) else (if (isNull(b~4)) false else ((nonNull(a~4)): Loose).eq~2((nonNull(b~4)): Loose)): Boolean): Boolean);
-    }): LooseEq));
-    ~console.log(compared((fn ~fn~5(a~5: Loose?, b~5: Loose?): Boolean {
-      return (if (isNull(b~5)) isNull(a~5) else (if (isNull(a~5)) false else ((nonNull(b~5)): Loose).eq~2((nonNull(a~5)): Loose)): Boolean): Boolean;
-    }): LooseEq));
-    ~console.log(compared((fn ~fn~6(a~6: Loose?, b~6: Loose?): Boolean {
-      if (isNull(a~6)) {
+      if (isNull(a~4)) {
         return false;
       }
-      if (isNull(b~6)) {
+      if (isNull(b~4)) {
         return false;
       }
-      return ((nonNull(a~6)): Loose).mirrors((nonNull(b~6)): Loose);
+      return ((nonNull(a~4)): Loose).mirrors((nonNull(b~4)): Loose);
     }): LooseEq));
     init favorite = same~2(typeValue(Int64));
     init named = 0;
     {
       var i: Int32 = 0;
-      ~loop~3: while (%Int32.lt(i, 6)) {
+      ~loop: while (%Int32.lt(i, 6)) {
         typeNamed(i);
         named = %Int32.add(named, 1);
         i = %Int32.add(i, 1);

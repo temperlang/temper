@@ -7,15 +7,15 @@ uses `temper-core` 0.0.0-alpha.0.0 {
 }
 
 module `constructor-callbacks` {
-  export class Hi<T~2> {
-    let ha: Mapper<T~2, T~2>;
-    constructor constructor(ha~2: Mapper<T~2, T~2>): Hi<T~2> {
+  export class Hi<T> {
+    let ha: Mapper<T, T>;
+    constructor constructor(ha~2: Mapper<T, T>): Hi<T> {
       this.ha = ha~2;
     }
   }
 
-  export fn makeHi<T~3>(ha~3: Mapper<T~3, T~3>): Hi<T~3> {
-    return new constructor<T~3>(ha~3);
+  export fn makeHi<T>(ha~2: Mapper<T, T>): Hi<T> {
+    return new constructor<T>(ha~2);
   }
 
   export fn newIntHi(j: Int32): Hi<Int32> {
@@ -24,9 +24,9 @@ module `constructor-callbacks` {
     }): Mapper<Int32, Int32>);
   }
 
-  export fn makeIntHi(j~2: Int32): Hi<Int32> {
-    return makeHi<Int32>((fn ~fn~2(i~2: Int32): Int32 [j~2] {
-      return %Int32.add(i~2, j~2);
+  export fn makeIntHi(j: Int32): Hi<Int32> {
+    return makeHi<Int32>((fn ~fn(i: Int32): Int32 [j] {
+      return %Int32.add(i, j);
     }): Mapper<Int32, Int32>);
   }
 

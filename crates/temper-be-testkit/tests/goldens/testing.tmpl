@@ -28,11 +28,11 @@ module testing~2 {
   let base: Int32;
 
   fun interface Step {
-    abstract method apply(n~2: Int32): Int32;
+    abstract method apply(n: Int32): Int32;
   }
 
-  fn stepped(f: Step, n~3: Int32): Int32 {
-    return f(n~3);
+  fn stepped(f: Step, n: Int32): Int32 {
+    return f(n);
   }
 
   init {
@@ -53,15 +53,15 @@ module testing~2 {
     runs = stepped(step, runs);
   }
 
-  test "locals a test assigns" ~test~3(test~2: Test): Void throws Bubble {
-    var n~4: Int32 = 0;
+  test "locals a test assigns" ~test~3(test: Test): Void throws Bubble {
+    var n: Int32 = 0;
     {
       var i: Int32 = 0;
       ~loop: while (%Int32.lt(i, 3)) {
-        n~4 = %Int32.add(n~4, twice(i));
+        n = %Int32.add(n, twice(i));
         i = %Int32.add(i, 1);
       }
     }
-    runs = n~4;
+    runs = n;
   }
 }

@@ -3,23 +3,23 @@ tmpl 1 model 1 library async 0.0.0
 uses `temper-core` 0.0.0-alpha.0.0 {
   connected fn async(generatorFactory: fn (): SafeGenerator<Empty>): Void;
   interface SafeGenerator<YIELD> extends Generator<YIELD> {}
-  interface Generator<YIELD~2> {}
+  interface Generator<YIELD> {}
   class Empty {}
-  class ValueResult<YIELD~3> extends GeneratorResult<YIELD~3> {
-    connected constructor constructor(value: YIELD~3): ValueResult<YIELD~3>;
+  class ValueResult<YIELD> extends GeneratorResult<YIELD> {
+    connected constructor constructor(value: YIELD): ValueResult<YIELD>;
   }
-  interface GeneratorResult<YIELD~4> {}
-  connected fn doneResult<YIELD~5>(): DoneResult<YIELD~5>;
-  class DoneResult<YIELD~6> extends GeneratorResult<YIELD~6> {}
+  interface GeneratorResult<YIELD> {}
+  connected fn doneResult<YIELD>(): DoneResult<YIELD>;
+  class DoneResult<YIELD> extends GeneratorResult<YIELD> {}
   connected fn empty(): Empty;
-  connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
+  connected fn safeAdaptGeneratorFn<YIELD>(step: fn (SafeGenerator<YIELD>): GeneratorResult<YIELD>): SafeGenerator<YIELD>;
   connected fn awakeUpon<T>(promise: Promise<T>, generator: SafeGenerator<Empty>): Void;
   class Promise<R> {}
-  connected fn getPromiseResultSync<T~2>(promise: Promise<T~2>): T~2 throws Bubble;
-  class PromiseBuilder<R~2> {
-    connected constructor constructor~2(): PromiseBuilder<R~2>;
-    connected method complete(completion: R~2): Void;
-    connected get promise(): Promise<R~2>;
+  connected fn getPromiseResultSync<T>(promise: Promise<T>): T throws Bubble;
+  class PromiseBuilder<R> {
+    connected constructor constructor~2(): PromiseBuilder<R>;
+    connected method complete(completion: R): Void;
+    connected get promise(): Promise<R>;
     connected method breakPromise(): Void;
   }
   interface Console {

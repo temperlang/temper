@@ -39,16 +39,16 @@ module `pure-virtual` {
 
   class BoxWrapper extends Wrapper<Box> {
     constructor constructor~3(): BoxWrapper {}
-    method wrap~2(var item~2: Box): Box {
-      item~2 = new constructor~2(%String.cat(%String.cat("[", item~2.label), "]"));
-      return item~2;
+    method wrap~2(var item: Box): Box {
+      item = new constructor~2(%String.cat(%String.cat("[", item.label), "]"));
+      return item;
     }
   }
 
   class IntWrapper extends Wrapper<Int32> {
     constructor constructor~4(): IntWrapper {}
-    method wrap~3(item~3: Int32): Int32 {
-      return %Int32.add(item~3, 1);
+    method wrap~3(item: Int32): Int32 {
+      return %Int32.add(item, 1);
     }
   }
 

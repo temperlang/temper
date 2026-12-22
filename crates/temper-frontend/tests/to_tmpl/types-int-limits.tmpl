@@ -52,9 +52,9 @@ module limits {
     ~console.log(%String.cat(%String.cat(%String.cat("Parse ", string), " -> "), converted));
   }
 
-  fn checkParse64(string~2: String): Void {
-    let converted~2: String = (orelse(string~2.toInt64~2(16)^.toString~2(omitted), "failed")): String;
-    ~console.log(%String.cat(%String.cat(%String.cat("Parse ", string~2), " -> "), converted~2));
+  fn checkParse64(string: String): Void {
+    let converted: String = (orelse(string.toInt64~2(16)^.toString~2(omitted), "failed")): String;
+    ~console.log(%String.cat(%String.cat(%String.cat("Parse ", string), " -> "), converted));
   }
 
   init {

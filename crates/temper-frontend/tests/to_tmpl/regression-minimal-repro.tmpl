@@ -2,23 +2,23 @@ tmpl 1 model 1 library `minimal-repro` 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
   class List<T> extends Listed<T> {}
-  interface Listed<T~2> {
-    connected method join(separator: String, stringify: Mapper<T~2, String>): String;
-    connected method filter(predicate: Predicate<T~2>): List<T~2>;
+  interface Listed<T> {
+    connected method join(separator: String, stringify: Mapper<T, String>): String;
+    connected method filter(predicate: Predicate<T>): List<T>;
   }
   interface Console {
     connected method log(message: String): Void;
   }
-  fun interface Mapper<T~3, R> {
-    method apply(item: T~3): R;
+  fun interface Mapper<T, R> {
+    method apply(item: T): R;
   }
   class Int32 {
     connected method toString(radix?: Int32): String;
   }
-  fun interface Predicate<T~4> {
-    method apply~2(item: T~4): Boolean;
+  fun interface Predicate<T> {
+    method apply~2(item: T): Boolean;
   }
-  connected fn listedMap<T~5, O>(listed: Listed<T~5>, transform: Mapper<T~5, O>): List<O>;
+  connected fn listedMap<T, O>(listed: Listed<T>, transform: Mapper<T, O>): List<O>;
   class String {
     connected method split(separator: String): List<String>;
   }

@@ -41,7 +41,7 @@ uses std 0.0.0-alpha.0.0 {
 
 uses `temper-core` 0.0.0-alpha.0.0 {
   class List<T> extends Listed<T> {}
-  interface Listed<T~2> {}
+  interface Listed<T> {}
   class String {
     connected method slice(begin: StringIndex, end: StringIndex): String;
     connected method next(index: StringIndex): StringIndex;

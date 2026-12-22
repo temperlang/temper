@@ -5,11 +5,11 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected get length(): Int32;
     connected method get(index: Int32): T;
   }
-  interface Listed<T~2> {
-    connected method filter(predicate: Predicate<T~2>): List<T~2>;
+  interface Listed<T> {
+    connected method filter(predicate: Predicate<T>): List<T>;
   }
-  fun interface Predicate<T~3> {
-    method apply(item: T~3): Boolean;
+  fun interface Predicate<T> {
+    method apply(item: T): Boolean;
   }
   interface Console {
     connected method log(message: String): Void;
@@ -37,60 +37,60 @@ module `for-of-folded` {
     return t;
   }
 
-  fn totalForEach(xs~2: List<Int32>): Int32 {
-    var t~2: Int32 = 0;
+  fn totalForEach(xs: List<Int32>): Int32 {
+    var t: Int32 = 0;
     {
-      let ~length~2: Int32 = xs~2.length();
-      var ~i~2: Int32 = 0;
-      ~loop~2: while (%Int32.lt(~i~2, ~length~2)) {
-        let x~2: Int32 = xs~2.get(~i~2);
-        ~i~2 = %Int32.add(~i~2, 1);
-        t~2 = %Int32.add(t~2, x~2);
+      let ~length: Int32 = xs.length();
+      var ~i: Int32 = 0;
+      ~loop: while (%Int32.lt(~i, ~length)) {
+        let x: Int32 = xs.get(~i);
+        ~i = %Int32.add(~i, 1);
+        t = %Int32.add(t, x);
       }
     }
-    return t~2;
+    return t;
   }
 
-  fn totalFiltered(xs~3: List<Int32>): Int32 {
-    var t~3: Int32 = 0;
-    xs~3.filter((fn ~fn(x~3: Int32): Boolean [t~3] {
-      t~3 = %Int32.add(t~3, x~3);
+  fn totalFiltered(xs: List<Int32>): Int32 {
+    var t: Int32 = 0;
+    xs.filter((fn ~fn(x: Int32): Boolean [t] {
+      t = %Int32.add(t, x);
       return true;
     }): Predicate<Int32>);
-    return t~3;
+    return t;
   }
 
   fn totalNested(xss: List<List<Int32>>): Int32 {
-    var t~4: Int32 = 0;
+    var t: Int32 = 0;
     {
-      let ~length~3: Int32 = xss.length();
-      var ~i~3: Int32 = 0;
-      ~loop~3: while (%Int32.lt(~i~3, ~length~3)) {
-        let xs~4: List<Int32> = xss.get(~i~3);
-        ~i~3 = %Int32.add(~i~3, 1);
+      let ~length: Int32 = xss.length();
+      var ~i: Int32 = 0;
+      ~loop: while (%Int32.lt(~i, ~length)) {
+        let xs: List<Int32> = xss.get(~i);
+        ~i = %Int32.add(~i, 1);
         {
-          let ~length~4: Int32 = xs~4.length();
-          var ~i~4: Int32 = 0;
-          ~loop~4: while (%Int32.lt(~i~4, ~length~4)) {
-            let x~4: Int32 = xs~4.get(~i~4);
-            ~i~4 = %Int32.add(~i~4, 1);
-            t~4 = %Int32.add(t~4, x~4);
+          let ~length~2: Int32 = xs.length();
+          var ~i~2: Int32 = 0;
+          ~loop~2: while (%Int32.lt(~i~2, ~length~2)) {
+            let x: Int32 = xs.get(~i~2);
+            ~i~2 = %Int32.add(~i~2, 1);
+            t = %Int32.add(t, x);
           }
         }
       }
     }
-    return t~4;
+    return t;
   }
 
-  fn firstOver(xs~5: List<Int32>, n: Int32): Int32 {
+  fn firstOver(xs: List<Int32>, n: Int32): Int32 {
     {
-      let ~length~5: Int32 = xs~5.length();
-      var ~i~5: Int32 = 0;
-      ~loop~5: while (%Int32.lt(~i~5, ~length~5)) {
-        let x~5: Int32 = xs~5.get(~i~5);
-        ~i~5 = %Int32.add(~i~5, 1);
-        if (%Int32.gt(x~5, n)) {
-          return x~5;
+      let ~length: Int32 = xs.length();
+      var ~i: Int32 = 0;
+      ~loop: while (%Int32.lt(~i, ~length)) {
+        let x: Int32 = xs.get(~i);
+        ~i = %Int32.add(~i, 1);
+        if (%Int32.gt(x, n)) {
+          return x;
         }
       }
     }

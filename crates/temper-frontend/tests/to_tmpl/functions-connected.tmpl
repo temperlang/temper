@@ -24,9 +24,9 @@ module connected {
     return %Int32.add(%Int32.add(a, b), c);
   }
 
-  connected export fn sum(i: Int32, j: Int32, bonus?: Int32?): Int32 {
+  connected export fn sum(i~2: Int32, j: Int32, bonus?: Int32?): Int32 {
     let bonus~2: Int32 = (coalesce(bonus, 0)): Int32;
-    return %Int32.add(sumOf3(i, j, bonus~2), 1000);
+    return %Int32.add(sumOf3(i~2, j, bonus~2), 1000);
   }
 
   connected("cpp", "csharp", "java", "js", "lua", "py", "rust") export fn length(string?: String?): Int32 {
@@ -43,26 +43,26 @@ module connected {
   }
 
   class Hidden {
-    let i~3: Int32;
-    constructor constructor(i~4: Int32): Hidden {
-      this.i~3 = i~4;
+    let i: Int32;
+    constructor constructor(i~2: Int32): Hidden {
+      this.i = i~2;
     }
   }
 
-  connected fn prod(hidden: Hidden, j~2: Int32): Int32;
+  connected fn prod(hidden~2: Hidden, j: Int32): Int32;
 
   let isConnected: Boolean;
 
   export class Hider {
-    private let hidden~2: Hidden;
-    constructor constructor~2(i~5: Int32): Hider {
-      this.hidden~2 = new constructor(i~5);
+    private let hidden: Hidden;
+    constructor constructor~2(i~2: Int32): Hider {
+      this.hidden = new constructor(i~2);
     }
-    method plus(j~3: Int32): Int32 {
-      return sum(this.hidden~2.i~3, j~3, omitted);
+    method plus(j: Int32): Int32 {
+      return sum(this.hidden.i, j, omitted);
     }
-    method times(j~4: Int32): Int32 {
-      return prod(this.hidden~2, j~4);
+    method times(j: Int32): Int32 {
+      return prod(this.hidden, j);
     }
   }
 

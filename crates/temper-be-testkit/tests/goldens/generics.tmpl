@@ -9,44 +9,44 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   fun interface Mapper<T, R> {
     method apply(item: T): R;
   }
-  class List<T~2> extends Listed<T~2> {
-    connected method get(index: Int32): T~2;
+  class List<T> extends Listed<T> {
+    connected method get(index: Int32): T;
     connected get length(): Int32;
   }
-  interface Listed<T~3> {
+  interface Listed<T> {
     connected get isEmpty(): Boolean;
     connected get length~2(): Int32;
-    connected method get~2(index: Int32): T~3;
-    connected method join(separator: String, stringify: Mapper<T~3, String>): String;
-    connected method getOr(index: Int32, fallback: T~3): T~3;
-    connected method slice(begin: Int32, end: Int32): List<T~3>;
+    connected method get~2(index: Int32): T;
+    connected method join(separator: String, stringify: Mapper<T, String>): String;
+    connected method getOr(index: Int32, fallback: T): T;
+    connected method slice(begin: Int32, end: Int32): List<T>;
   }
-  fun interface EntryMapper<K~2, V~2, R~2> {
-    method apply~2(key: K~2, value: V~2): R~2;
+  fun interface EntryMapper<K, V, R> {
+    method apply~2(key: K, value: V): R;
   }
-  class ListBuilder<T~4> extends Listed<T~4> {
-    connected constructor constructor~2(): ListBuilder<T~4>;
+  class ListBuilder<T> extends Listed<T> {
+    connected constructor constructor~2(): ListBuilder<T>;
     connected get length~3(): Int32;
-    connected method add(newValue: T~4, at?: Int32): Void;
-    connected method removeLast(): T~4;
-    connected method toList(): List<T~4>;
-    connected method set(index: Int32, newValue: T~4): Void;
+    connected method add(newValue: T, at?: Int32): Void;
+    connected method removeLast(): T;
+    connected method toList(): List<T>;
+    connected method set(index: Int32, newValue: T): Void;
   }
-  class Map<K~3 extends MapKey<K~3>, V~3> extends Mapped<K~3, V~3> {
-    connected constructor constructor~3(entries: List<Pair<K~3, V~3>>): Map<K~3, V~3>;
+  class Map<K extends MapKey<K>, V> extends Mapped<K, V> {
+    connected constructor constructor~3(entries: List<Pair<K, V>>): Map<K, V>;
   }
   interface MapKey<EQ> {}
-  interface Mapped<K~4 extends MapKey<K~4>, V~4> {
-    connected method get~3(key: K~4): V~4 throws Bubble;
-    connected method has(key: K~4): Boolean;
+  interface Mapped<K extends MapKey<K>, V> {
+    connected method get~3(key: K): V throws Bubble;
+    connected method has(key: K): Boolean;
     connected get length~4(): Int32;
-    connected method getOr~2(key: K~4, fallback: V~4): V~4;
-    connected method keys(): Listed<K~4>;
+    connected method getOr~2(key: K, fallback: V): V;
+    connected method keys(): Listed<K>;
   }
-  class MapBuilder<K~5 extends MapKey<K~5>, V~5> extends Mapped<K~5, V~5> {
-    connected constructor constructor~4(): MapBuilder<K~5, V~5>;
-    connected method set~2(key: K~5, newValue: V~5): Void;
-    connected method remove(key: K~5): V~5 throws Bubble;
+  class MapBuilder<K extends MapKey<K>, V> extends Mapped<K, V> {
+    connected constructor constructor~4(): MapBuilder<K, V>;
+    connected method set~2(key: K, newValue: V): Void;
+    connected method remove(key: K): V throws Bubble;
   }
   interface Console {
     connected method log(message: String): Void;
@@ -57,29 +57,29 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class Boolean {
     connected method toString~2(): String;
   }
-  connected fn listedMap<T~5, O>(listed: Listed<T~5>, transform: Mapper<T~5, O>): List<O>;
+  connected fn listedMap<T, O>(listed: Listed<T>, transform: Mapper<T, O>): List<O>;
   connected fn getConsole(name?: String): Console;
 }
 
 module generics {
   let ~console: Console;
 
-  export interface Holder<T~6> {
-    abstract get held(): T~6;
+  export interface Holder<T> {
+    abstract get held(): T;
   }
 
-  export class Box<T~7> extends Holder<T~7> {
-    let value~2: T~7;
-    constructor constructor~5(value~3: T~7): Box<T~7> {
+  export class Box<T> extends Holder<T> {
+    let value~2: T;
+    constructor constructor~5(value~3: T): Box<T> {
       this.value~2 = value~3;
     }
-    get held~2(): T~7 {
+    get held~2(): T {
       return this.value~2;
     }
-    method pairWith(other: Int32): Pair<T~7, Int32> {
-      return new constructor<T~7, Int32>(this.value~2, other);
+    method pairWith(other: Int32): Pair<T, Int32> {
+      return new constructor<T, Int32>(this.value~2, other);
     }
-    method applied<TOut>(f: Mapper<T~7, TOut>): TOut {
+    method applied<TOut>(f: Mapper<T, TOut>): TOut {
       return f(this.value~2);
     }
   }
@@ -93,14 +93,14 @@ module generics {
 
   export class Counter {
     var n: Int32;
-    constructor constructor~7(n~2: Int32): Counter {
-      this.n = n~2;
+    constructor constructor~7(n~3: Int32): Counter {
+      this.n = n~3;
     }
   }
 
-  export class Shelf<T~8 extends Named> {
-    let items: List<T~8>;
-    constructor constructor~8(items~2: List<T~8>): Shelf<T~8> {
+  export class Shelf<T extends Named> {
+    let items: List<T>;
+    constructor constructor~8(items~2: List<T>): Shelf<T> {
       this.items = items~2;
     }
     method firstName(): String? {
@@ -121,65 +121,65 @@ module generics {
     constructor constructor~9(): Stage {}
   }
 
-  fn tagged<S extends Scene, T~9>(x: T~9): T~9 {
+  fn tagged<S extends Scene, T>(x: T): T {
     return x;
   }
 
-  fn countOf<T~10>(n~3: Int32): Int32 {
-    let b: ListBuilder<T~10> = new constructor~2<T~10>();
+  fn countOf<T>(n~3: Int32): Int32 {
+    let b: ListBuilder<T> = new constructor~2<T>();
     return %Int32.add(b.length~3(), n~3);
   }
 
-  fn relayed<S~2 extends Scene, T~11>(x~2: T~11): T~11 {
-    return tagged<S~2, T~11>(x~2);
+  fn relayed<S extends Scene, T>(x: T): T {
+    return tagged<S, T>(x);
   }
 
   fn halfPair<A, B>(a: A): Pair<A, List<B>> {
     return new constructor<A, List<B>>(a, (list()): List<B>);
   }
 
-  fn opt<T~12 extends AnyValue>(x~3: T~12?): T~12? {
-    return x~3;
+  fn opt<T extends AnyValue>(x: T?): T? {
+    return x;
   }
 
-  fn scaled<T~13>(x~4: T~13, f~2: Mapper<T~13, Int32>, scale?: Int32?): Int32 {
+  fn scaled<T>(x: T, f: Mapper<T, Int32>, scale?: Int32?): Int32 {
     let scale~2: Int32 = (coalesce(scale, 1)): Int32;
-    return %Int32.mul(f~2(x~4), scale~2);
+    return %Int32.mul(f(x), scale~2);
   }
 
-  fn joined<A~2, B~2>(a~2: A~2, b~2: B~2, f~3: EntryMapper<A~2, B~2, String>): String {
-    return f~3(a~2, b~2);
+  fn joined<A, B>(a: A, b: B, f: EntryMapper<A, B, String>): String {
+    return f(a, b);
   }
 
   fn noneIn(length~5: Int32): Boolean {
     return %Int32.eq(length~5, 0);
   }
 
-  export fn first<T~14>(items~3: Listed<T~14>, fallback: T~14): T~14 {
-    if (noneIn(items~3.length~2())) {
+  export fn first<T>(items~2: Listed<T>, fallback: T): T {
+    if (noneIn(items~2.length~2())) {
       return fallback;
     } else {
-      return items~3.get~2(0);
+      return items~2.get~2(0);
     }
   }
 
-  fn held~3<T~15>(h: Holder<T~15>): T~15 {
+  fn held~3<T>(h: Holder<T>): T {
     return h.held();
   }
 
-  fn total(ns: List<Int32>): Int32 {
+  fn total(ns~2: List<Int32>): Int32 {
     var sum: Int32 = 0;
     {
       var i: Int32 = 0;
-      ~loop: while (%Int32.lt(i, ns.length())) {
-        sum = %Int32.add(sum, ns.get(i));
+      ~loop: while (%Int32.lt(i, ns~2.length())) {
+        sum = %Int32.add(sum, ns~2.get(i));
         i = %Int32.add(i, 1);
       }
     }
     return sum;
   }
 
-  let ns~2: List<Int32>;
+  let ns: List<Int32>;
 
   let none: List<Int32>;
 
@@ -193,7 +193,7 @@ module generics {
 
   let empty: Shelf<Named>;
 
-  let n~4: Int32;
+  let n~2: Int32;
 
   let half: Pair<Int32, List<AnyValue>>;
 
@@ -249,20 +249,20 @@ module generics {
   }
 
   fn both(): Void {
-    var x~5: Int32 = 1;
+    var x: Int32 = 1;
     var y: Int32 = 10;
-    let locals: Int32 = %Int32.add((value { let t~6: Int32 = x~5; x~5 = %Int32.add(t~6, 1); t~6 }): Int32, (value { let t~7: Int32 = y; y = %Int32.add(t~7, 1); t~7 }): Int32);
+    let locals: Int32 = %Int32.add((value { let t: Int32 = x; x = %Int32.add(t, 1); t }): Int32, (value { let t~2: Int32 = y; y = %Int32.add(t~2, 1); t~2 }): Int32);
     let p: Counter = new constructor~7(100);
     let q: Counter = new constructor~7(1000);
-    let fields: Int32 = %Int32.add((value { let t~8: Int32 = p.n; p.n = %Int32.add(t~8, 1); t~8 }): Int32, (value { let t~9: Int32 = q.n; q.n = %Int32.add(t~9, 1); t~9 }): Int32);
-    let same: Int32 = %Int32.add((value { let t~10: Int32 = p.n; p.n = %Int32.add(t~10, 1); t~10 }): Int32, (value { let t~11: Int32 = p.n; p.n = %Int32.add(t~11, 1); t~11 }): Int32);
-    let a~3: ListBuilder<Int32> = new constructor~2<Int32>();
-    a~3.add(3, omitted);
-    let b~3: ListBuilder<Int32> = new constructor~2<Int32>();
-    b~3.add(30, omitted);
-    var i~2: Int32 = 0;
-    let items~4: Int32 = %Int32.add((value { let k~4: Int32 = i~2; let t~12: Int32 = a~3.get~2(k~4); a~3.set(k~4, %Int32.add(t~12, 1)); t~12 }): Int32, (value { let k~5: Int32 = i~2; let t~13: Int32 = b~3.get~2(k~5); b~3.set(k~5, %Int32.add(t~13, 1)); t~13 }): Int32);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(locals.toString(omitted), " "), x~5.toString(omitted)), " "), y.toString(omitted)), " "), fields.toString(omitted)), " "), same.toString(omitted)), " "), p.n.toString(omitted)), " "), q.n.toString(omitted)), " "), items~4.toString(omitted)), " "), a~3.get~2(0).toString(omitted)), " "), b~3.get~2(0).toString(omitted)));
+    let fields: Int32 = %Int32.add((value { let t~3: Int32 = p.n; p.n = %Int32.add(t~3, 1); t~3 }): Int32, (value { let t~4: Int32 = q.n; q.n = %Int32.add(t~4, 1); t~4 }): Int32);
+    let same: Int32 = %Int32.add((value { let t~5: Int32 = p.n; p.n = %Int32.add(t~5, 1); t~5 }): Int32, (value { let t~6: Int32 = p.n; p.n = %Int32.add(t~6, 1); t~6 }): Int32);
+    let a: ListBuilder<Int32> = new constructor~2<Int32>();
+    a.add(3, omitted);
+    let b: ListBuilder<Int32> = new constructor~2<Int32>();
+    b.add(30, omitted);
+    var i: Int32 = 0;
+    let items~2: Int32 = %Int32.add((value { let k: Int32 = i; let t~7: Int32 = a.get~2(k); a.set(k, %Int32.add(t~7, 1)); t~7 }): Int32, (value { let k~2: Int32 = i; let t~8: Int32 = b.get~2(k~2); b.set(k~2, %Int32.add(t~8, 1)); t~8 }): Int32);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(locals.toString(omitted), " "), x.toString(omitted)), " "), y.toString(omitted)), " "), fields.toString(omitted)), " "), same.toString(omitted)), " "), p.n.toString(omitted)), " "), q.n.toString(omitted)), " "), items~2.toString(omitted)), " "), a.get~2(0).toString(omitted)), " "), b.get~2(0).toString(omitted)));
   }
 
   let tally~2: MapBuilder<String, Int32>;
@@ -271,20 +271,20 @@ module generics {
     {
       tally~2.set~2(key~2, %Int32.sub(tally~2.get~3(key~2)^, 1));
     }
-    let before: Int32 = (value { let t~14: Int32 = tally~2.get~3(key~2)^; tally~2.set~2(key~2, %Int32.add(t~14, 1)); t~14 }): Int32;
-    let after: Int32 = (value { let t~15: Int32 = %Int32.add(tally~2.get~3(key~2)^, 1); tally~2.set~2(key~2, t~15); t~15 }): Int32;
+    let before: Int32 = (value { let t: Int32 = tally~2.get~3(key~2)^; tally~2.set~2(key~2, %Int32.add(t, 1)); t }): Int32;
+    let after: Int32 = (value { let t~2: Int32 = %Int32.add(tally~2.get~3(key~2)^, 1); tally~2.set~2(key~2, t~2); t~2 }): Int32;
     return %Int32.add(before, after);
   }
 
-  fn firstSame(a~4: List<Int32>, b~4: List<Int32>): Boolean {
-    return %Int32.eq(a~4.get(0), b~4.get(0));
+  fn firstSame(a: List<Int32>, b: List<Int32>): Boolean {
+    return %Int32.eq(a.get(0), b.get(0));
   }
 
   init {
     init ~console = getConsole(omitted);
-    init ns~2 = (list(1, 2, 3)): List<Int32>;
+    init ns = (list(1, 2, 3)): List<Int32>;
     init none = (list()): List<Int32>;
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(total(ns~2).toString(omitted), " "), first<Int32>((upcast(ns~2)): Listed<Int32>, 0).toString(omitted)), " "), first<Int32>((upcast(none)): Listed<Int32>, %Int32.neg(1)).toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(total(ns).toString(omitted), " "), first<Int32>((upcast(ns)): Listed<Int32>, 0).toString(omitted)), " "), first<Int32>((upcast(none)): Listed<Int32>, %Int32.neg(1)).toString(omitted)));
     ~console.log(first<String>((upcast((list("a", "b")): List<String>)): Listed<String>, "z"));
     init box = new constructor~5<String>("boxed");
     ~console.log(held~3<String>((upcast(box)): Holder<String>));
@@ -295,29 +295,29 @@ module generics {
     init noNames = (list()): List<Named>;
     init empty = new constructor~8<Named>(noNames);
     ~console.log((value { let subject~2: String? = empty.firstName(); (if (isNull(subject~2)) "none" else (nonNull(subject~2)): String): String }): String);
-    init n~4 = %Int32.add(shelf.tally<Named>(1), shelf.tally<Named>(2));
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(tagged<Scene, Int32>(4).toString(omitted), " "), tagged<Scene, String>("t")), " "), countOf<AnyValue>(3).toString(omitted)), " "), relayed<Stage, Int32>(5).toString(omitted)), " "), n~4.toString(omitted)));
+    init n~2 = %Int32.add(shelf.tally<Named>(1), shelf.tally<Named>(2));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(tagged<Scene, Int32>(4).toString(omitted), " "), tagged<Scene, String>("t")), " "), countOf<AnyValue>(3).toString(omitted)), " "), relayed<Stage, Int32>(5).toString(omitted)), " "), n~2.toString(omitted)));
     init half = halfPair<Int32, AnyValue>(8);
     init halfToo = halfPair<String, AnyValue>("h");
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(half.key.toString(omitted), " "), half.value.length().toString(omitted)), " "), halfToo.key));
     init optNone = opt<AnyValue>((null): AnyValue?);
     init optSome = opt<Int32>((asNullable(6)): Int32?);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(isNull(optNone).toString~2(), " "), ((if (isNull(optSome)) 0 else (nonNull(optSome)): Int32): Int32).toString(omitted)), " "), (value { let subject~3: String? = opt<String>((null): String?); (if (isNull(subject~3)) "-" else (nonNull(subject~3)): String): String }): String));
-    init one = scaled<Int32>(2, (fn ~fn(y~2: Int32): Int32 {
-      return %Int32.add(y~2, 1);
+    init one = scaled<Int32>(2, (fn ~fn(y: Int32): Int32 {
+      return %Int32.add(y, 1);
     }): Mapper<Int32, Int32>, omitted);
-    init two = scaled<Int32>(2, (fn ~fn~2(y~3: Int32): Int32 {
-      return %Int32.mul(y~3, 2);
+    init two = scaled<Int32>(2, (fn ~fn~2(y~2: Int32): Int32 {
+      return %Int32.mul(y~2, 2);
     }): Mapper<Int32, Int32>, (asNullable(10)): Int32?);
-    init three = joined<Int32, String>(3, "s", (fn ~fn~3(a~5: Int32, b~5: String): String {
-      return %String.cat(a~5.toString(omitted), b~5);
+    init three = joined<Int32, String>(3, "s", (fn ~fn~3(a: Int32, b: String): String {
+      return %String.cat(a.toString(omitted), b);
     }): EntryMapper<Int32, String, String>);
     init four = box.applied<String>((fn ~fn~4(s: String): String {
       return %String.cat(s, "!");
     }): Mapper<String, String>);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(one.toString(omitted), " "), two.toString(omitted)), " "), three), " "), four));
-    init shown = listedMap<Int32, String>((upcast(ns~2)): Listed<Int32>, (fn ~fn~5(x~6: Int32): String {
-      return %String.cat(%String.cat("<", x~6.toString(omitted)), ">");
+    init shown = listedMap<Int32, String>((upcast(ns)): Listed<Int32>, (fn ~fn~5(x: Int32): String {
+      return %String.cat(%String.cat("<", x.toString(omitted)), ">");
     }): Mapper<Int32, String>);
     init firstShown = shown.get(0);
     init five = box.applied<String>((fn ~fn~6(s~2: String): String {

@@ -49,9 +49,9 @@ module defaulting {
       let b~2: String = (coalesce(b, "")): String;
       ~console.log(%String.cat(%String.cat("saying ", a~2), b~2));
     }
-    static fn sayStatic(a~3: String, b~3?: String?): Void {
-      let b~4: String = (coalesce(b~3, "")): String;
-      ~console.log(%String.cat(%String.cat("static ", a~3), b~4));
+    static fn sayStatic(a: String, b?: String?): Void {
+      let b~2: String = (coalesce(b, "")): String;
+      ~console.log(%String.cat(%String.cat("static ", a), b~2));
     }
   }
 
@@ -64,10 +64,10 @@ module defaulting {
     }
   }
 
-  fn maybeEmpty(a~4: StringHolder?): String {
+  fn maybeEmpty(a: StringHolder?): String {
     inked = %Int32.add(inked, 1);
     {
-      let subject: String? = (value { let subject~2: Boolean? = (value { let subject~3: String? = (if (isNull(a~4)) (null): String? else (asNullable(((nonNull(a~4)): StringHolder).string)): String?): String?; (if (isNull(subject~3)) (null): Boolean? else (asNullable(((nonNull(subject~3)): String).isEmpty())): Boolean?): Boolean? }): Boolean?; (if (isNull(subject~2)) (null): String? else (asNullable(((nonNull(subject~2)): Boolean).toString~2())): String?): String? }): String?;
+      let subject: String? = (value { let subject~2: Boolean? = (value { let subject~3: String? = (if (isNull(a)) (null): String? else (asNullable(((nonNull(a)): StringHolder).string)): String?): String?; (if (isNull(subject~3)) (null): Boolean? else (asNullable(((nonNull(subject~3)): String).isEmpty())): Boolean?): Boolean? }): Boolean?; (if (isNull(subject~2)) (null): String? else (asNullable(((nonNull(subject~2)): Boolean).toString~2())): String?): String? }): String?;
       if (isNull(subject)) {
         return "null";
       } else {
@@ -76,13 +76,13 @@ module defaulting {
     }
   }
 
-  fn maybeLength(a~5: String?): Int32? {
+  fn maybeLength(a: String?): Int32? {
     inked = %Int32.add(inked, 1);
     {
-      if (isNull(a~5)) {
+      if (isNull(a)) {
         return (null): Int32?;
       } else {
-        return (asNullable(((nonNull(a~5)): String).countBetween(begin, ((nonNull(a~5)): String).end()))): Int32?;
+        return (asNullable(((nonNull(a)): String).countBetween(begin, ((nonNull(a)): String).end()))): Int32?;
       }
     }
   }
@@ -96,8 +96,8 @@ module defaulting {
     }
   }
 
-  fn chainMore(a~6: String?): String {
-    return ((value { let subject~4: Int32? = (value { let subject~5: Int32? = maybeLength(a~6); (if (isNull(subject~5)) (null): Int32? else (asNullable(((nonNull(subject~5)): Int32).max(0))): Int32?): Int32? }): Int32?; (if (isNull(subject~4)) %Int32.neg(1) else (nonNull(subject~4)): Int32): Int32 }): Int32).toString(omitted);
+  fn chainMore(a: String?): String {
+    return ((value { let subject: Int32? = (value { let subject~2: Int32? = maybeLength(a); (if (isNull(subject~2)) (null): Int32? else (asNullable(((nonNull(subject~2)): Int32).max(0))): Int32?): Int32? }): Int32?; (if (isNull(subject)) %Int32.neg(1) else (nonNull(subject)): Int32): Int32 }): Int32).toString(omitted);
   }
 
   init {
@@ -115,7 +115,7 @@ module defaulting {
     new constructor().say((asNullable("by")): String?, (asNullable("e")): String?);
     sayStatic("yall", omitted);
     init inked = 0;
-    ~console.log(%String.cat("maybeInc() -> ", ((value { let subject~6: Int32? = maybeInc(); (if (isNull(subject~6)) %Int32.neg(1) else (nonNull(subject~6)): Int32): Int32 }): Int32).toString(omitted)));
+    ~console.log(%String.cat("maybeInc() -> ", ((value { let subject: Int32? = maybeInc(); (if (isNull(subject)) %Int32.neg(1) else (nonNull(subject)): Int32): Int32 }): Int32).toString(omitted)));
     ~console.log(%String.cat("inked: ", inked.toString(omitted)));
     ~console.log(%String.cat("lengthish \"ab\": ", chainMore((asNullable("ab")): String?)));
     ~console.log(%String.cat("lengthish null: ", chainMore((null): String?)));

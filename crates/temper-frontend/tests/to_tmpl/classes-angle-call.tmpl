@@ -5,7 +5,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method get(index: Int32): T;
     connected get length(): Int32;
   }
-  interface Listed<T~2> {}
+  interface Listed<T> {}
   interface Console {
     connected method log(message: String): Void;
   }
@@ -15,8 +15,8 @@ uses `temper-core` 0.0.0-alpha.0.0 {
 module `angle-call` {
   let ~console: Console;
 
-  class Blah<T~3> {
-    constructor constructor(): Blah<T~3> {}
+  class Blah<T> {
+    constructor constructor(): Blah<T> {}
   }
 
   class Hi {
@@ -38,13 +38,13 @@ module `angle-call` {
     constructor constructor~3(index~2: Int32): Classy {
       this.index = index~2;
     }
-    static fn first<T~4>(things: List<T~4>): T~4 {
-      let thing~3: T~4 = things.get(0);
-      return thing~3;
+    static fn first<T>(things: List<T>): T {
+      let thing~2: T = things.get(0);
+      return thing~2;
     }
-    method indexed<T~5>(things~2: List<T~5>): T~5 {
-      let thing~4: T~5 = things~2.get(this.index);
-      return thing~4;
+    method indexed<T>(things: List<T>): T {
+      let thing~2: T = things.get(this.index);
+      return thing~2;
     }
   }
 
@@ -54,15 +54,15 @@ module `angle-call` {
 
   let second: String;
 
-  fn lastOf<T~6>(things~3: List<T~6>): T~6 {
-    let thing~5: T~6 = things~3.get(%Int32.sub(things~3.length(), 1));
-    return thing~5;
+  fn lastOf<T>(things: List<T>): T {
+    let thing~2: T = things.get(%Int32.sub(things.length(), 1));
+    return thing~2;
   }
 
   class Picker {
     constructor constructor~4(): Picker {}
-    method pick<T~7>(things~4: List<T~7>): T~7 {
-      return lastOf<T~7>(things~4);
+    method pick<T>(things: List<T>): T {
+      return lastOf<T>(things);
     }
   }
 

@@ -24,7 +24,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected get length(): Int32;
     connected method get~2(index: Int32): T;
   }
-  interface Listed<T~2> {}
+  interface Listed<T> {}
   class StringBuilder {
     connected constructor constructor(): StringBuilder;
     connected method append(substring: String): Void;
@@ -37,13 +37,13 @@ uses `temper-core` 0.0.0-alpha.0.0 {
 module indices {
   let ~console: Console;
 
-  fn indexOfChar(s: String, c: Int32): StringIndexOption {
+  fn indexOfChar(s~2: String, c: Int32): StringIndexOption {
     var i: StringIndex = begin;
-    ~loop: while (s.hasIndex(i)) {
-      if (%Int32.eq(s.get(i), c)) {
+    ~loop: while (s~2.hasIndex(i)) {
+      if (%Int32.eq(s~2.get(i), c)) {
         return (upcast(i)): StringIndexOption;
       }
-      i = s.next(i);
+      i = s~2.next(i);
     }
     return (upcast(none)): StringIndexOption;
   }
@@ -54,31 +54,31 @@ module indices {
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("'", (orelse(fromCodePoint(a)^, "?")): String), "' is "), relPos), " '"), (orelse(fromCodePoint(b)^, "?")): String), "' in \""), s~2), "\"."));
   }
 
-  fn has0(s~3: String, c~2: Int32): Boolean {
-    return is(indexOfChar(s~3, c~2), StringIndex);
+  fn has0(s~2: String, c: Int32): Boolean {
+    return is(indexOfChar(s~2, c), StringIndex);
   }
 
-  fn has1(s~4: String, c~3: Int32): Boolean {
-    let i~2: StringIndexOption = indexOfChar(s~4, c~3);
-    return is(i~2, StringIndex);
+  fn has1(s~2: String, c: Int32): Boolean {
+    let i: StringIndexOption = indexOfChar(s~2, c);
+    return is(i, StringIndex);
   }
 
-  fn has2(s~5: String, c~4: Int32): Boolean {
-    let i~3: StringIndexOption = indexOfChar(s~5, c~4);
-    return %Boolean.not(is(i~3, NoStringIndex));
+  fn has2(s~2: String, c: Int32): Boolean {
+    let i: StringIndexOption = indexOfChar(s~2, c);
+    return %Boolean.not(is(i, NoStringIndex));
   }
 
-  fn has3(s~6: String, c~5: Int32): Boolean {
-    let i~4: StringIndexOption = indexOfChar(s~6, c~5);
-    return (orelse((value { (as(i~4)^): StringIndex; true }): Boolean, false)): Boolean;
+  fn has3(s~2: String, c: Int32): Boolean {
+    let i: StringIndexOption = indexOfChar(s~2, c);
+    return (orelse((value { (as(i)^): StringIndex; true }): Boolean, false)): Boolean;
   }
 
-  fn has4(s~7: String, c~6: Int32): Boolean {
-    let i~5: StringIndexOption = indexOfChar(s~7, c~6);
-    return (orelse((value { (as(i~5)^): NoStringIndex; false }): Boolean, true)): Boolean;
+  fn has4(s~2: String, c: Int32): Boolean {
+    let i: StringIndexOption = indexOfChar(s~2, c);
+    return (orelse((value { (as(i)^): NoStringIndex; false }): Boolean, true)): Boolean;
   }
 
-  let s~8: String;
+  let s: String;
 
   init {
     init ~console = getConsole(omitted);
@@ -88,15 +88,15 @@ module indices {
     comparePositions("cookie", 120, 99);
     comparePositions("cookie", 101, 120);
     comparePositions("cookie", 120, 121);
-    init s~8 = "cookie";
+    init s = "cookie";
     {
       let ~list: List<Int32> = (list(111, 105, 122)): List<Int32>;
       let ~length: Int32 = ~list.length();
       var ~i: Int32 = 0;
-      ~loop~2: while (%Int32.lt(~i, ~length)) {
-        let c~7: Int32 = ~list.get~2(~i);
+      ~loop: while (%Int32.lt(~i, ~length)) {
+        let c: Int32 = ~list.get~2(~i);
         ~i = %Int32.add(~i, 1);
-        ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("'", (orelse(fromCodePoint(c~7)^, "?")): String), "' in \""), s~8), "\": "), (if (has0(s~8, c~7)) "y" else "n"): String), ", "), (if (has1(s~8, c~7)) "y" else "n"): String), ", "), (if (has2(s~8, c~7)) "y" else "n"): String), ", "), (if (has3(s~8, c~7)) "y" else "n"): String), ", "), (if (has4(s~8, c~7)) "y" else "n"): String));
+        ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("'", (orelse(fromCodePoint(c)^, "?")): String), "' in \""), s), "\": "), (if (has0(s, c)) "y" else "n"): String), ", "), (if (has1(s, c)) "y" else "n"): String), ", "), (if (has2(s, c)) "y" else "n"): String), ", "), (if (has3(s, c)) "y" else "n"): String), ", "), (if (has4(s, c)) "y" else "n"): String));
       }
     }
     {

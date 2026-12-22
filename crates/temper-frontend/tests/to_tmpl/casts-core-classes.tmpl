@@ -12,21 +12,21 @@ uses std 0.0.0-alpha.0.0 {
 }
 
 uses `temper-core` 0.0.0-alpha.0.0 {
-  class List<T~2> extends Listed<T~2> {}
-  interface Listed<T~3> {}
+  class List<T> extends Listed<T> {}
+  interface Listed<T> {}
   interface Console {
     connected method log(message: String): Void;
   }
   class Pair<K, V> {
     connected constructor constructor~3(key: K, value: V): Pair<K, V>;
   }
-  class Map<K~2 extends MapKey<K~2>, V~2> extends Mapped<K~2, V~2> {
-    connected constructor constructor~4(entries: List<Pair<K~2, V~2>>): Map<K~2, V~2>;
+  class Map<K extends MapKey<K>, V> extends Mapped<K, V> {
+    connected constructor constructor~4(entries: List<Pair<K, V>>): Map<K, V>;
   }
   interface MapKey<EQ> {}
-  interface Mapped<K~3 extends MapKey<K~3>, V~3> {}
-  class ListBuilder<T~4> extends Listed<T~4> {
-    connected constructor constructor~5(): ListBuilder<T~4>;
+  interface Mapped<K extends MapKey<K>, V> {}
+  class ListBuilder<T> extends Listed<T> {
+    connected constructor constructor~5(): ListBuilder<T>;
   }
   class Boolean {
     connected method toString(): String;
@@ -52,8 +52,8 @@ module `core-classes` {
 
   let ints: List<Int32>;
 
-  fn isThing(x~2: AnyValue): Boolean {
-    return is(x~2, Thing);
+  fn isThing(x: AnyValue): Boolean {
+    return is(x, Thing);
   }
 
   init {

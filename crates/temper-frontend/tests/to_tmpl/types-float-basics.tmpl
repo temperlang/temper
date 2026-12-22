@@ -46,20 +46,20 @@ module basics {
     return %Float64.gt(a, b);
   }
 
-  fn lt(a~2: Float64, b~2: Float64): Boolean {
-    return %Float64.lt(a~2, b~2);
+  fn lt(a: Float64, b: Float64): Boolean {
+    return %Float64.lt(a, b);
   }
 
-  fn eq(a~3: Float64, b~3: Float64): Boolean {
-    return %Float64.eq(a~3, b~3);
+  fn eq(a: Float64, b: Float64): Boolean {
+    return %Float64.eq(a, b);
   }
 
-  fn neq(a~4: Float64, b~4: Float64): Boolean {
-    return %Boolean.not(%Float64.eq(a~4, b~4));
+  fn neq(a: Float64, b: Float64): Boolean {
+    return %Boolean.not(%Float64.eq(a, b));
   }
 
-  fn add(a~5: Float64, b~5: Float64): Float64 {
-    return %Float64.add(a~5, b~5);
+  fn add(a: Float64, b: Float64): Float64 {
+    return %Float64.add(a, b);
   }
 
   var third: Float64;
@@ -107,9 +107,9 @@ module basics {
     ~console.log(%String.cat(%String.cat(%String.cat("Parse ", string), " -> "), converted));
   }
 
-  fn checkTiny(string~2: String): Void {
-    let positive: String = (orelse(%Float64.gt(string~2.toFloat64~3()^, 0.0).toString~2(), "failed")): String;
-    ~console.log(%String.cat(%String.cat(%String.cat("Parse ", string~2), " > 0 -> "), positive));
+  fn checkTiny(string: String): Void {
+    let positive: String = (orelse(%Float64.gt(string.toFloat64~3()^, 0.0).toString~2(), "failed")): String;
+    ~console.log(%String.cat(%String.cat(%String.cat("Parse ", string), " > 0 -> "), positive));
   }
 
   init {

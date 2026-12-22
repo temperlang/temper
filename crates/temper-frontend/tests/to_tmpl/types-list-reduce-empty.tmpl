@@ -4,8 +4,8 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   interface Listed<T> {
     connected method reduce(accumulate: Accumulator<T, T>): T;
   }
-  fun interface Accumulator<A, T~2> {
-    method apply(accumulated: A, item: T~2): A;
+  fun interface Accumulator<A, T> {
+    method apply(accumulated: A, item: T): A;
   }
   interface Console {
     connected method log(message: String): Void;
@@ -13,7 +13,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class Int32 {
     connected method toString(radix?: Int32): String;
   }
-  class List<T~3> extends Listed<T~3> {}
+  class List<T> extends Listed<T> {}
   connected fn getConsole(name?: String): Console;
 }
 

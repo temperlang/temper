@@ -40,23 +40,23 @@ module helpers in "helpers" {
     return %Int32.mul(x, 2);
   }
 
-  export fn intDoubled(x~2: Int32): Int32 {
-    return twice(x~2);
+  export fn intDoubled(x: Int32): Int32 {
+    return twice(x);
   }
 
   export let base: Int32;
 
   export fun interface Rule {
-    abstract method apply(x~3: Int32): Int32;
+    abstract method apply(x: Int32): Int32;
   }
 
-  export fn applied(rule: Rule, x~4: Int32): Int32 {
-    return rule(x~4);
+  export fn applied(rule: Rule, x: Int32): Int32 {
+    return rule(x);
   }
 
   export fn ruleOf(k: Int32): Rule {
-    return (fn ~fn(x~5: Int32): Int32 [k] {
-      return %Int32.add(x~5, k);
+    return (fn ~fn(x: Int32): Int32 [k] {
+      return %Int32.add(x, k);
     }): Rule;
   }
 
@@ -76,27 +76,27 @@ module helpers in "helpers" {
 }
 
 module core in "core" {
-  export fn share(n: Int32, d: Int32): Int32 {
-    return (orelse(%Int32.div(n, d)^, 0)): Int32;
+  export fn share(n~3: Int32, d~2: Int32): Int32 {
+    return (orelse(%Int32.div(n~3, d~2)^, 0)): Int32;
   }
 
   export class Ratio {
-    let n~2: Int32;
-    let d~2: Int32;
-    constructor constructor(n~3: Int32, d~3: Int32): Ratio {
-      this.n~2 = n~3;
-      this.d~2 = d~3;
+    let n: Int32;
+    let d: Int32;
+    constructor constructor(n~3: Int32, d~2: Int32): Ratio {
+      this.n = n~3;
+      this.d = d~2;
     }
     operator("==") method eq(other: Ratio): Boolean {
-      return %Int32.eq(%Int32.mul(this.n~2, other.d~2), %Int32.mul(other.n~2, this.d~2));
+      return %Int32.eq(%Int32.mul(this.n, other.d), %Int32.mul(other.n, this.d));
     }
   }
 
-  export fn ratioOf(n~4: Int32, d~4: Int32): Ratio? {
-    if (%Int32.eq(d~4, 0)) {
+  export fn ratioOf(n~3: Int32, d~2: Int32): Ratio? {
+    if (%Int32.eq(d~2, 0)) {
       return (null): Ratio?;
     } else {
-      return (asNullable(new constructor(n~4, d~4))): Ratio?;
+      return (asNullable(new constructor(n~3, d~2))): Ratio?;
     }
   }
 
@@ -112,9 +112,9 @@ module state in "state" {
   }
 
   export class Engine {
-    let n~5: Int32;
-    constructor constructor~3(n~6: Int32): Engine {
-      this.n~5 = n~6;
+    let n~2: Int32;
+    constructor constructor~3(n~3: Int32): Engine {
+      this.n~2 = n~3;
     }
   }
 
@@ -145,8 +145,8 @@ module machine in "machine" {
     let state~2: State = new constructor~2(firstId);
     let engine: Engine = new constructor~3(wheels());
     let least: Int32 = oneOrMore((upcast(Dot)): RegexNode, omitted).min;
-    let parts: Parts = new constructor~4(%Int32.add(engine.n~5, least));
-    return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat("state ", state~2.id.toString(omitted)), " engine "), engine.n~5.toString(omitted)), " parts "), parts.count.toString(omitted));
+    let parts: Parts = new constructor~4(%Int32.add(engine.n~2, least));
+    return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat("state ", state~2.id.toString(omitted)), " engine "), engine.n~2.toString(omitted)), " parts "), parts.count.toString(omitted));
   }
 
   init {}
@@ -166,15 +166,15 @@ module modules {
 
   let base~2: Int32;
 
-  export fn sum(n~7: Int32): Int32 {
-    return %Int32.add(%Int32.add(twice(n~7), base), base~2);
+  export fn sum(n~3: Int32): Int32 {
+    return %Int32.add(%Int32.add(twice(n~3), base), base~2);
   }
 
-  export fn ruled(n~8: Int32): Int32 {
-    let rule~2: Rule = (fn ~fn~2(x~6: Int32): Int32 {
-      return %Int32.add(x~6, 3);
+  export fn ruled(n~3: Int32): Int32 {
+    let rule: Rule = (fn ~fn(x: Int32): Int32 {
+      return %Int32.add(x, 3);
     }): Rule;
-    return applied(rule~2, n~8);
+    return applied(rule, n~3);
   }
 
   let half: Ratio;
@@ -198,8 +198,8 @@ module modules {
 }
 
 module client in "client" {
-  export fn sumTwice(n~9: Int32): Int32 {
-    return %Int32.mul(sum(n~9), 2);
+  export fn sumTwice(n~3: Int32): Int32 {
+    return %Int32.mul(sum(n~3), 2);
   }
 
   init {}

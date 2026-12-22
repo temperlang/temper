@@ -20,9 +20,9 @@ module `simple-locals` {
     return %Int32.mul(3, f(i));
   }
 
-  fn enclose(i~2: Int32): Void {
-    let result: Int32 = callIt(2, (fn ~fn(j: Int32): Int32 [i~2] {
-      return %Int32.add(i~2, j);
+  fn enclose(i: Int32): Void {
+    let result: Int32 = callIt(2, (fn ~fn(j: Int32): Int32 [i] {
+      return %Int32.add(i, j);
     }): Mapper<Int32, Int32>);
     ~console.log(result.toString(omitted));
   }

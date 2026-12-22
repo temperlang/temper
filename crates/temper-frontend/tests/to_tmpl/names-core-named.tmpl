@@ -15,8 +15,8 @@ module core in "core" {
     return %String.cat("hello from ", who);
   }
 
-  export fn share(n: Int32, d: Int32): Int32 {
-    return (orelse(%Int32.div(n, d)^, 0)): Int32;
+  export fn share(n~2: Int32, d: Int32): Int32 {
+    return (orelse(%Int32.div(n~2, d)^, 0)): Int32;
   }
 
   init {}
@@ -30,9 +30,9 @@ module `core-named` {
   var builtins: Int32;
 
   class String~2 {
-    let n~2: Int32;
-    constructor constructor(n~3: Int32): String~2 {
-      this.n~2 = n~3;
+    let n: Int32;
+    constructor constructor(n~2: Int32): String~2 {
+      this.n = n~2;
     }
   }
 
@@ -54,7 +54,7 @@ module `core-named` {
     ~console.log(%String.cat("builtins is ", builtins.toString(omitted)));
     init s = "core's String";
     init mine = new constructor(3);
-    ~console.log(%String.cat(%String.cat(s, ", and mine holds "), mine.n~2.toString(omitted)));
+    ~console.log(%String.cat(%String.cat(s, ", and mine holds "), mine.n.toString(omitted)));
     ~console.log(twice(21).toString(omitted));
   }
 }

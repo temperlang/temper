@@ -56,9 +56,9 @@ module reach {
 
   let checked: Int32;
 
-  export fn shown(n~2: Int32): Int32 {
+  export fn shown(n: Int32): Int32 {
     shownCount = %Int32.add(shownCount, 1);
-    return %Int32.add(n~2, base);
+    return %Int32.add(n, base);
   }
 
   fn unreachedFunction(): Int32 {
@@ -85,9 +85,9 @@ module reach {
   }
 
   test "test parts" ~test(test: Test): Void throws Bubble {
-    let shape~2: TestShape = (upcast(new constructor(forTests(2)))): TestShape;
-    addArea(shape~2);
-    testCount = %Int32.add(testCount, shape~2.area());
+    let shape: TestShape = (upcast(new constructor(forTests(2)))): TestShape;
+    addArea(shape);
+    testCount = %Int32.add(testCount, shape.area());
     {
       let actual: Int32 = testCount;
       let expected: Int32 = 32;

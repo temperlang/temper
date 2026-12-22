@@ -10,7 +10,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected get length(): Int32;
     connected method get(index: Int32): T;
   }
-  interface Listed<T~2> {}
+  interface Listed<T> {}
   interface Console {
     connected method log(message: String): Void;
   }
@@ -55,8 +55,8 @@ module `content-tags` {
     constructor constructor~4(text~2: String): AppendParseEffect {
       this.text = text~2;
     }
-    method enactOn~2(c~2: Buffer): Void {
-      c~2.append~2(this.text);
+    method enactOn~2(c: Buffer): Void {
+      c.append~2(this.text);
     }
   }
 
@@ -65,8 +65,8 @@ module `content-tags` {
     constructor constructor~5(event~2: Mark): EventParseEffect {
       this.event = event~2;
     }
-    method enactOn~3(c~3: Buffer): Void {
-      c~3.mark(this.event);
+    method enactOn~3(c: Buffer): Void {
+      c.mark(this.event);
     }
   }
 
@@ -94,9 +94,9 @@ module `content-tags` {
     abstract method apply~2(a: Boolean, b: Boolean): Boolean;
   }
 
-  fn ignore(problem~2: String, isError~2: Boolean): Void {
-    if (isError~2) {
-      ~console.log(problem~2);
+  fn ignore(problem: String, isError: Boolean): Void {
+    if (isError) {
+      ~console.log(problem);
     }
   }
 
@@ -119,22 +119,22 @@ module `content-tags` {
   }
 
   export interface Escaper {
-    abstract method applyString(x~2: String): String;
+    abstract method applyString(x: String): String;
   }
 
   export class TextEscaper extends Escaper {
     constructor constructor~8(): TextEscaper {}
     static let instance: TextEscaper;
-    method applyString~2(x~3: String): String {
-      return %String.cat(%String.cat("[", x~3), "]");
+    method applyString~2(x: String): String {
+      return %String.cat(%String.cat("[", x), "]");
     }
   }
 
   export class QuoteEscaper extends Escaper {
     constructor constructor~9(): QuoteEscaper {}
     static let instance~2: QuoteEscaper;
-    method applyString~3(x~4: String): String {
-      return %String.cat(%String.cat("(", x~4), ")");
+    method applyString~3(x: String): String {
+      return %String.cat(%String.cat("(", x), ")");
     }
   }
 
@@ -145,8 +145,8 @@ module `content-tags` {
       this.first = first~2;
       this.second = second~2;
     }
-    method applyString~4(x~5: String): String {
-      return this.second.applyString(this.first.applyString(x~5));
+    method applyString~4(x: String): String {
+      return this.second.applyString(this.first.applyString(x));
     }
   }
 
@@ -155,11 +155,11 @@ module `content-tags` {
     constructor constructor~11(strict~2: Boolean): Picker {
       this.strict = strict~2;
     }
-    method escaperFor(inQuote: Boolean, callout~2: Callout): Escaper {
-      if (this.strict && inQuote) {
-        callout~2("a value in quotes", false);
+    method escaperFor(inQuote~2: Boolean, callout: Callout): Escaper {
+      if (this.strict && inQuote~2) {
+        callout("a value in quotes", false);
       }
-      if (inQuote) {
+      if (inQuote~2) {
         return (upcast(new constructor~10((upcast(instance)): Escaper, (upcast(instance~2)): Escaper))): Escaper;
       } else {
         return (upcast(instance)): Escaper;
@@ -185,36 +185,36 @@ module `content-tags` {
       return new constructor~11(false);
     }
     static fn sameStatePredicate(): SameState {
-      return (fn ~fn(a~2: Boolean, b~2: Boolean): Boolean {
-        return %Boolean.eq(a~2, b~2);
+      return (fn ~fn(a: Boolean, b: Boolean): Boolean {
+        return %Boolean.eq(a, b);
       }): SameState;
     }
-    static fn mergeStates(a~3: Boolean, b~3: Boolean, callout~3: Callout): Boolean {
-      if (%Boolean.not(%Boolean.eq(a~3, b~3))) {
-        callout~3("branches end in different contexts", true);
+    static fn mergeStates(a: Boolean, b: Boolean, callout: Callout): Boolean {
+      if (%Boolean.not(%Boolean.eq(a, b))) {
+        callout("branches end in different contexts", true);
       }
-      return a~3;
+      return a;
     }
-    static fn checkEndState(inQuote~2: Boolean, callout~4: Callout): Void {
+    static fn checkEndState(inQuote~2: Boolean, callout: Callout): Void {
       if (inQuote~2) {
-        callout~4("ends inside quotes", true);
+        callout("ends inside quotes", true);
       }
     }
-    static fn fromCollector(c~4: Buffer): String {
-      return c~4.toString~2();
+    static fn fromCollector(c: Buffer): String {
+      return c.toString~2();
     }
-    static fn enact(m~2: Mark, c~5: Buffer): Void {
-      c~5.mark(m~2);
+    static fn enact(m: Mark, c: Buffer): Void {
+      c.mark(m);
     }
-    private var inQuote~3: Boolean;
+    private var inQuote: Boolean;
     private let collector: Buffer;
     constructor constructor~12(): Quoting {
-      this.inQuote~3 = false;
+      this.inQuote = false;
       this.collector = new constructor~3();
     }
-    method appendSafe(x~6: String): Void {
-      let after: After = propagateOver(propagator(), this.inQuote~3, (asNullable(x~6)): String?, sameStatePredicate(), (ref(ignore)): Callout);
-      this.inQuote~3 = after.stateAfter;
+    method appendSafe(x: String): Void {
+      let after: After = propagateOver(propagator(), this.inQuote, (asNullable(x)): String?, sameStatePredicate(), (ref(ignore)): Callout);
+      this.inQuote = after.stateAfter;
       {
         let ~list: List<Effect> = after.effects;
         let ~length: Int32 = ~list.length();
@@ -226,8 +226,8 @@ module `content-tags` {
         }
       }
     }
-    method append~3(x~7: String): Void {
-      let escaped: String = picker().escaperFor(this.inQuote~3, (ref(ignore)): Callout).applyString(x~7);
+    method append~3(x: String): Void {
+      let escaped: String = picker().escaperFor(this.inQuote, (ref(ignore)): Callout).applyString(x);
       this.collector.append~2(escaped);
     }
     get accumulated~2(): String {
@@ -249,95 +249,95 @@ module `content-tags` {
     }
   }
 
-  fn branch(c~6: Boolean, x~8: String): String {
+  fn branch(c: Boolean, x: String): String {
     {
-      let collector~3: Buffer = newCollector();
+      let collector~2: Buffer = newCollector();
       {
-        collector~3.append~2(instance.applyString~2(x~8));
-        if (c~6) {
-          collector~3.append~2("''");
+        collector~2.append~2(instance.applyString~2(x));
+        if (c) {
+          collector~2.append~2("''");
         }
-        collector~3.append~2(" '");
-        collector~3.append~2(instance~2.applyString~3(instance.applyString~2(x~8)));
-        collector~3.append~2("'");
+        collector~2.append~2(" '");
+        collector~2.append~2(instance~2.applyString~3(instance.applyString~2(x)));
+        collector~2.append~2("'");
       }
-      return fromCollector(collector~3);
+      return fromCollector(collector~2);
     }
   }
 
   fn each(xs: List<String>): String {
     {
-      let collector~4: Buffer = newCollector();
+      let collector~2: Buffer = newCollector();
       {
         {
-          let ~length~2: Int32 = xs.length();
-          var ~i~2: Int32 = 0;
-          ~loop~2: while (%Int32.lt(~i~2, ~length~2)) {
-            let x~9: String = xs.get(~i~2);
-            ~i~2 = %Int32.add(~i~2, 1);
-            collector~4.append~2("'");
-            collector~4.append~2(instance~2.applyString~3(instance.applyString~2(x~9)));
-            collector~4.append~2("' ");
-            collector~4.append~2(instance.applyString~2(x~9));
-            collector~4.append~2(";");
+          let ~length: Int32 = xs.length();
+          var ~i: Int32 = 0;
+          ~loop: while (%Int32.lt(~i, ~length)) {
+            let x: String = xs.get(~i);
+            ~i = %Int32.add(~i, 1);
+            collector~2.append~2("'");
+            collector~2.append~2(instance~2.applyString~3(instance.applyString~2(x)));
+            collector~2.append~2("' ");
+            collector~2.append~2(instance.applyString~2(x));
+            collector~2.append~2(";");
           }
         }
       }
-      return fromCollector(collector~4);
+      return fromCollector(collector~2);
     }
   }
 
-  fn counted(n: Int32, x~10: String): String {
+  fn counted(n: Int32, x: String): String {
     {
-      let collector~5: Buffer = newCollector();
+      let collector~2: Buffer = newCollector();
       {
         var i: Int32 = 0;
-        ~loop~3: while (%Int32.lt(i, n)) {
+        ~loop: while (%Int32.lt(i, n)) {
           i = %Int32.add(i, 1);
           if (%Int32.eq(i, 2)) {
-            continue ~loop~3;
+            continue ~loop;
           }
-          collector~5.append~2("'");
-          collector~5.append~2(instance~2.applyString~3(instance.applyString~2(x~10)));
-          collector~5.append~2("'");
+          collector~2.append~2("'");
+          collector~2.append~2(instance~2.applyString~3(instance.applyString~2(x)));
+          collector~2.append~2("'");
           if (%Int32.eq(i, 4)) {
-            break ~loop~3;
+            break ~loop;
           }
-          collector~5.append~2(instance.applyString~2(x~10));
-          collector~5.append~2(",");
+          collector~2.append~2(instance.applyString~2(x));
+          collector~2.append~2(",");
         }
       }
-      return fromCollector(collector~5);
+      return fromCollector(collector~2);
     }
   }
 
-  fn attribute(c~7: Boolean, x~11: String): String {
+  fn attribute(c: Boolean, x: String): String {
     {
-      let collector~6: Buffer = newCollector();
+      let collector~2: Buffer = newCollector();
       {
-        collector~6.append~2("a='");
-        if (c~7) {
+        collector~2.append~2("a='");
+        if (c) {
           return "none";
         }
-        collector~6.append~2(instance~2.applyString~3(instance.applyString~2(x~11)));
-        collector~6.append~2("'");
+        collector~2.append~2(instance~2.applyString~3(instance.applyString~2(x)));
+        collector~2.append~2("'");
       }
-      return fromCollector(collector~6);
+      return fromCollector(collector~2);
     }
   }
 
-  fn opened(xs~2: List<String>): String {
+  fn opened(xs: List<String>): String {
     {
       let accumulator: Quoting = new constructor~12();
       {
         {
-          let ~length~3: Int32 = xs~2.length();
-          var ~i~3: Int32 = 0;
-          ~loop~4: while (%Int32.lt(~i~3, ~length~3)) {
-            let x~12: String = xs~2.get(~i~3);
-            ~i~3 = %Int32.add(~i~3, 1);
+          let ~length: Int32 = xs.length();
+          var ~i: Int32 = 0;
+          ~loop: while (%Int32.lt(~i, ~length)) {
+            let x: String = xs.get(~i);
+            ~i = %Int32.add(~i, 1);
             accumulator.appendSafe("'");
-            accumulator.append~3(x~12);
+            accumulator.append~3(x);
           }
         }
       }

@@ -16,15 +16,15 @@ uses `temper-core` 0.0.0-alpha.0.0 {
 module `generic-default` {
   let ~console: Console;
 
-  interface Box<T~2> {
-    abstract get item(): T~2;
+  interface Box<T> {
+    abstract get item(): T;
     method describe(prefix: String): String {
       return %String.cat(%String.cat(prefix, ": "), this.show(this.item()));
     }
     get label(): String {
       return this.describe("box");
     }
-    abstract method show(x: T~2): String;
+    abstract method show(x: T): String;
   }
 
   class TextBox extends Box<String> {
@@ -32,23 +32,23 @@ module `generic-default` {
     get item~2(): String {
       return "text";
     }
-    method show~2(x~2: String): String {
-      return %String.cat(%String.cat("'", x~2), "'");
+    method show~2(x: String): String {
+      return %String.cat(%String.cat("'", x), "'");
     }
   }
 
-  class NamedBox<T~3> extends Box<T~3> {
-    private let value: T~3;
-    private let render: Mapper<T~3, String>;
-    constructor constructor~2(value~2: T~3, render~2: Mapper<T~3, String>): NamedBox<T~3> {
+  class NamedBox<T> extends Box<T> {
+    private let value: T;
+    private let render: Mapper<T, String>;
+    constructor constructor~2(value~2: T, render~2: Mapper<T, String>): NamedBox<T> {
       this.value = value~2;
       this.render = render~2;
     }
-    get item~3(): T~3 {
+    get item~3(): T {
       return this.value;
     }
-    method show~3(x~3: T~3): String {
-      return %String.cat("named ", this.render(x~3));
+    method show~3(x: T): String {
+      return %String.cat("named ", this.render(x));
     }
   }
 

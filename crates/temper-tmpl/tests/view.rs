@@ -2,7 +2,10 @@
 //! people. The first declaration of a name, in the order the text
 //! defines them, goes bare, and later ones take `~2`, `~3`, …, so they
 //! don't renumber when unrelated code changes; a built-in type's name
-//! counts as taken. The spans section lists them in that order.
+//! counts as taken. Parameters, locals, labels, function literals, and
+//! type parameters number within their declaration, after its enclosing
+//! types' and every module-level or member name. The spans section lists
+//! them in that order.
 
 use temper_tmpl::text;
 
@@ -66,8 +69,9 @@ module triple {
     assert_eq!(view(canonical), expected);
 }
 
-/// The same names in different functions, and a shadowing local, number
-/// in the order they're defined; references follow their declarations.
+/// A shadowing local numbers after the one it shadows; another function's
+/// parameter of the same name starts over. References follow their
+/// declarations.
 #[test]
 fn same_names_number_in_order_of_definition() {
     let canonical = r#"tmpl 1 model 1 library scopes 0.0.0
@@ -101,8 +105,8 @@ module scopes {
     return x;
   }
 
-  fn g(n~2: Int32): Int32 {
-    return f(n~2);
+  fn g(n: Int32): Int32 {
+    return f(n);
   }
 
   init {}
@@ -111,8 +115,8 @@ module scopes {
     assert_eq!(view(canonical), expected);
 }
 
-/// Members and locals share the rule: a field and the constructor's
-/// parameter of the same name are told apart.
+/// A parameter numbers after members of its name, here both classes'
+/// fields, so it's never confused with one.
 #[test]
 fn members_and_locals() {
     let canonical = r#"tmpl 1 model 1 library members 0.0.0
@@ -143,8 +147,8 @@ module members#0 {
 module members {
   class Point {
     let x: Int32;
-    constructor constructor(x~2: Int32): Point {
-      this.x = x~2;
+    constructor constructor(x~3: Int32): Point {
+      this.x = x~3;
     }
     method moved(by: Int32): Point {
       return new constructor(%Int32.add(this.x, by));
@@ -152,9 +156,9 @@ module members {
   }
 
   class Line {
-    let x~3: Int32;
-    constructor constructor~2(x~4: Int32): Line {
-      this.x~3 = x~4;
+    let x~2: Int32;
+    constructor constructor~2(x~3: Int32): Line {
+      this.x~2 = x~3;
     }
   }
 
@@ -166,7 +170,7 @@ module members {
 
 /// Compiler-made names (`~loop`, `~fn` with its alternatives) number
 /// apart from people's names of the same spelling, and type parameters
-/// in types like any other declaration.
+/// in types like any other local.
 #[test]
 fn generated_names_and_type_parameters() {
     let canonical = r#"tmpl 1 model 1 library made 0.0.0
@@ -209,14 +213,14 @@ module made {
     return x;
   }
 
-  fn first<T~2>(x~2: T~2, loop: Int32): T~2 {
+  fn first<T>(x: T, loop: Int32): T {
     ~loop: while (true) {
       break ~loop;
     }
     ~loop~2: while (true) {
       break ~loop~2;
     }
-    return x~2;
+    return x;
   }
 
   fun interface Thunk {
@@ -271,8 +275,8 @@ module `` {
 }
 
 module ``~2 in "inner" {
-  fn g(`a b`~2: Int32): Int32 {
-    return `a b`~2;
+  fn g(`a b`: Int32): Int32 {
+    return `a b`;
   }
 
   init {}
@@ -309,7 +313,7 @@ module ids#{module} {{
     let other = view(&numbered([9, 4, 30, 2, 1, 7]));
     assert_eq!(one, other);
     assert_eq!(view(&numbered([0, 1, 2, 3, 4, 5])), one);
-    assert!(one.contains("fn g(n~2: Int32)"), "{one}");
+    assert!(one.contains("fn g(n: Int32)"), "{one}");
     assert!(!one.contains('#'), "{one}");
 }
 
@@ -341,7 +345,7 @@ spans {
     let spans = &shown[shown.find("spans {").expect("a spans section")..];
     assert_eq!(
         spans,
-        "spans {\n  file 0 \"spanned.temper\" 000102030405060708090a0b0c0d0e0f;\n  f 0:0-20 name 0:4-5;\n  n~2 0:30-36;\n  @2 0:15-16;\n}\n"
+        "spans {\n  file 0 \"spanned.temper\" 000102030405060708090a0b0c0d0e0f;\n  f 0:0-20 name 0:4-5;\n  n 0:30-36;\n  @2 0:15-16;\n}\n"
     );
 }
 
@@ -423,6 +427,113 @@ spans {
     let spans = &shown[shown.find("spans {").expect("a spans section")..];
     assert_eq!(
         spans,
-        "spans {\n  file 0 \"spanned.temper\" 000102030405060708090a0b0c0d0e0f;\n  f 0:0-20 name 0:4-5;\n  n 0:6-7;\n  g 0:30-50 name 0:34-35;\n  n~2 0:36-37;\n}\n"
+        "spans {\n  file 0 \"spanned.temper\" 000102030405060708090a0b0c0d0e0f;\n  f 0:0-20 name 0:4-5;\n  n 0:6-7;\n  g 0:30-50 name 0:34-35;\n  n 0:36-37;\n}\n"
+    );
+}
+
+/// Nested scopes continue their enclosing declaration's count, so a
+/// method's `T` that shadows its class's reads `T~2`, and a function
+/// literal's `x` that shadows its method's reads `x~2`; sibling methods
+/// and other functions start over. Canonical text, with ids, still reads
+/// back as written.
+#[test]
+fn nested_generics_and_shadowing() {
+    let canonical = r#"tmpl 1 model 1 library nested 0.0.0
+
+module nested#0 {
+  fun interface Fn#20<A#21> {
+    abstract method apply#22(a#23: A#21): A#21;
+  }
+
+  class Box#1<T#2> {
+    let value#3: T#2;
+    constructor constructor#4(value#5: T#2): Box#1<T#2> {
+      this.value#3 = value#5;
+    }
+    method with#6<T#7>(x#8: T#7): T#7 {
+      let f#9: Fn#20<T#7> = (fn ~fn#10(x#11: T#7): T#7 {
+        return x#11;
+      }): Fn#20<T#7>;
+      return f#9.apply#22(x#8);
+    }
+    method other#12<U#13>(x#14: U#13): U#13 {
+      return x#14;
+    }
+  }
+
+  fn id#15<T#16>(x#17: T#16): T#16 {
+    return x#17;
+  }
+
+  init {}
+}
+"#;
+    let expected = r#"tmpl 1 model 1 library nested 0.0.0
+
+module nested {
+  fun interface Fn<A> {
+    abstract method apply(a: A): A;
+  }
+
+  class Box<T> {
+    let value: T;
+    constructor constructor(value~2: T): Box<T> {
+      this.value = value~2;
+    }
+    method with<T~2>(x: T~2): T~2 {
+      let f: Fn<T~2> = (fn ~fn(x~2: T~2): T~2 {
+        return x~2;
+      }): Fn<T~2>;
+      return f.apply(x);
+    }
+    method other<U>(x: U): U {
+      return x;
+    }
+  }
+
+  fn id<T>(x: T): T {
+    return x;
+  }
+
+  init {}
+}
+"#;
+    let program = text::read(canonical).unwrap_or_else(|e| panic!("{e}\n{canonical}"));
+    assert_eq!(text::write(&program), canonical);
+    assert_eq!(text::view(&program), expected);
+}
+
+/// A new parameter, local, or type parameter in one declaration doesn't
+/// renumber another's, even of the same names.
+#[test]
+fn unrelated_edits_dont_renumber() {
+    let program = |extra: &str| {
+        format!(
+            "tmpl 1 model 1 library edits 0.0.0
+
+module edits#0 {{
+  fn f#1<T#2>(n#3: T#2{extra}): T#2 {{
+    let x#4: T#2 = n#3;
+    return x#4;
+  }}
+
+  fn g#5<T#6>(n#7: T#6): T#6 {{
+    let x#8: T#6 = n#7;
+    return x#8;
+  }}
+
+  init {{}}
+}}
+"
+        )
+    };
+    let g = |shown: &str| shown[shown.find("  fn g").expect("g")..].to_string();
+    let before = view(&program(""));
+    let after = view(&program(", x#9: Int32, n#10: Int32"));
+    assert_ne!(before, after);
+    assert_eq!(g(&before), g(&after));
+    assert!(
+        g(&before).starts_with("  fn g<T>(n: T): T {\n    let x: T = n;"),
+        "{before}"
     );
 }

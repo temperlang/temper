@@ -33,7 +33,7 @@ uses std 0.0.0-alpha.0.0 {
       method encodeToJson(x: T?, p: JsonProducer): Void;
       method decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): T? throws Bubble;
     }
-    interface JsonAdapter<T~2> {}
+    interface JsonAdapter<T> {}
     fn int32JsonAdapter(): JsonAdapter<Int32>;
     class JsonObject extends JsonSyntaxTree {
       method propertyValueOrBubble(propertyKey: String): JsonSyntaxTree throws Bubble;
@@ -45,11 +45,11 @@ uses std 0.0.0-alpha.0.0 {
 }
 
 uses `temper-core` 0.0.0-alpha.0.0 {
-  class List<T~3> extends Listed<T~3> {
+  class List<T> extends Listed<T> {
     connected get length(): Int32;
-    connected method get(index: Int32): T~3;
+    connected method get(index: Int32): T;
   }
-  interface Listed<T~4> {
+  interface Listed<T> {
     connected get isEmpty(): Boolean;
   }
   interface Console {

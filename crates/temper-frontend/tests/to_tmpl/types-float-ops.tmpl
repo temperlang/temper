@@ -36,10 +36,10 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   interface Listed<T> {
     connected method join(separator: String, stringify: Mapper<T, String>): String;
   }
-  fun interface Mapper<T~2, R> {
-    method apply(item: T~2): R;
+  fun interface Mapper<T, R> {
+    method apply(item: T): R;
   }
-  class List<T~3> extends Listed<T~3> {}
+  class List<T> extends Listed<T> {}
   class Boolean {
     connected method toString~2(): String;
   }

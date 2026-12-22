@@ -6,14 +6,14 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected constructor constructor(): ListBuilder<T>;
     connected method add(newValue: T, at?: Int32): Void;
   }
-  interface Listed<T~2> {
-    connected method join(separator: String, stringify: Mapper<T~2, String>): String;
+  interface Listed<T> {
+    connected method join(separator: String, stringify: Mapper<T, String>): String;
   }
   interface Console {
     connected method log(message: String): Void;
   }
-  fun interface Mapper<T~3, R> {
-    method apply(item: T~3): R;
+  fun interface Mapper<T, R> {
+    method apply(item: T): R;
   }
   class Int32 {
     connected method toString(radix?: Int32): String;
@@ -24,23 +24,23 @@ uses `temper-core` 0.0.0-alpha.0.0 {
 module `builder-set-negative` {
   let ~console: Console;
 
-  fn put(builder: ListBuilder<Int32>, i: Int32, value: Int32): Void {
-    builder.set(i, value);
+  fn put(builder~2: ListBuilder<Int32>, i: Int32, value: Int32): Void {
+    builder~2.set(i, value);
   }
 
-  let builder~2: ListBuilder<Int32>;
+  let builder: ListBuilder<Int32>;
 
   init {
     init ~console = getConsole(omitted);
-    init builder~2 = new constructor<Int32>();
-    builder~2.add(1, omitted);
-    builder~2.add(2, omitted);
-    put(builder~2, 1, 5);
-    ~console.log(builder~2.join(", ", (fn ~fn(n: Int32): String {
+    init builder = new constructor<Int32>();
+    builder.add(1, omitted);
+    builder.add(2, omitted);
+    put(builder, 1, 5);
+    ~console.log(builder.join(", ", (fn ~fn(n: Int32): String {
       return n.toString(omitted);
     }): Mapper<Int32, String>));
     ~console.log("before");
-    put(builder~2, %Int32.neg(1), 0);
+    put(builder, %Int32.neg(1), 0);
     ~console.log("not reached");
   }
 }
