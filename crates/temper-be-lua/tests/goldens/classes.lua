@@ -373,7 +373,98 @@ local function shape(x)
   return x
 end
 
----@param eq fun(arg0: classes.Loose|temper.Null, arg1: classes.Loose|temper.Null): boolean
+---@class classes.Theme
+---@field fg string
+---@field bg string
+---@field size integer
+---@field bold boolean
+---@field note string|temper.Null
+---@field weight fun(self: classes.Theme): string
+---@field toString fun(self: classes.Theme): string
+
+---@class classes.Theme.type: temper.Type
+---@operator call: classes.Theme
+local Theme = temper.type("classes.Theme")
+
+---@param this classes.Theme
+---@param fg string
+---@param bg string
+---@param size integer
+---@param bold boolean
+---@param note? string|temper.Null
+function Theme.constructor(this, fg, bg, size, bold, note)
+  if note == nil then
+    note = temper.null
+  end
+  this.fg = fg
+  this.bg = bg
+  this.size = size
+  this.bold = bold
+  this.note = note
+end
+
+---@param this classes.Theme
+---@return string
+function Theme.methods.weight(this)
+  if this.bold then
+    return "bold"
+  else
+    return "plain"
+  end
+end
+
+---@param this classes.Theme
+---@return string
+function Theme.methods.toString(this)
+  local string_ = this.fg .. "/" .. this.bg .. " " .. this.size .. " " .. this:weight()
+  local subject = this.note
+  return string_ .. (temper.is_null(subject) and "" or (subject --[[@as string]]))
+end
+
+with_tostring(Theme)
+
+---@param t classes.Theme
+---@param why string
+---@return classes.Theme
+local function picked(t, why)
+  temper.log(why)
+  return t
+end
+
+---@param s string
+---@return string
+local function noted(s)
+  temper.log(s)
+  return s
+end
+
+---@class classes.Tally
+---@field count integer
+---@field name string
+
+---@class classes.Tally.type: temper.Type
+---@operator call: classes.Tally
+local Tally = temper.type("classes.Tally")
+
+---@param this classes.Tally
+---@param count integer
+---@param name string
+function Tally.constructor(this, count, name)
+  this.count = count
+  this.name = name
+end
+
+---@param t classes.Tally
+---@param name string
+---@return string
+local function renamed(t, name)
+  t.count = temper.int32_add(t.count, 10)
+  return name
+end
+
+---@alias classes.LooseEq fun(a: classes.Loose|temper.Null, b: classes.Loose|temper.Null): boolean
+
+---@param eq classes.LooseEq
 ---@return string
 local function compared(eq)
   local ns = { 0, 1, -1, 2 }
@@ -617,6 +708,23 @@ end
 local st = Stock({ 4, 5 })
 st.items = { 1, 2, 3 }
 temper.log(st.count .. " " .. st.size .. " " .. st:sizeNow() .. " " .. temper.list_length(st.items))
+local plain = Theme("black", "white", 12, false)
+local loud = Theme(plain.fg, plain.bg, 20, true, "!")
+local dark = Theme(plain.bg, plain.fg, loud.size, loud.bold, loud.note)
+temper.log(plain:toString() .. " | " .. loud:toString() .. " | " .. dark:toString())
+local spread = picked(dark, "old")
+local arg = spread.bg
+local arg2 = noted("red")
+local arg3 = spread.bold
+local arg4 = spread.note
+local mixed = Theme(arg2, arg, 9, arg3, arg4)
+temper.log(mixed:toString())
+local spread2 = picked(plain, "first")
+local ordered = Theme(noted("second"), noted("third"), spread2.size, spread2.bold, spread2.note)
+temper.log(ordered:toString())
+local first = Tally(1, "a")
+local second = Tally(first.count, renamed(first, "b"))
+temper.log(first.count .. " " .. second.count .. " " .. second.name)
 temper.log(compared(function(a, b) return temper.is_null(a) and temper.is_null(b) or not temper.is_null(a) and (not temper.is_null(b) and (a --[[@as classes.Loose]]):eq(b --[[@as classes.Loose]])) end))
 temper.log(compared(function(a, b) return not (temper.is_null(a) and temper.is_null(b) or not temper.is_null(a) and (not temper.is_null(b) and (a --[[@as classes.Loose]]):eq(b --[[@as classes.Loose]]))) end))
 temper.log(compared(function(a, b) return temper.is_null(b) and temper.is_null(a) or not temper.is_null(b) and (not temper.is_null(a) and (b --[[@as classes.Loose]]):eq(a --[[@as classes.Loose]])) end))

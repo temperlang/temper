@@ -48,7 +48,7 @@ export function formatPatch(patch) {
  * @template T
  * @param {readonly T[]} left
  * @param {readonly T[]} right
- * @param {(arg0: T, arg1: T) => boolean} eq
+ * @param {Equivalence<T>} eq
  * @returns {Patch<T>}
  */
 export function diff(left, right, eq) {
@@ -207,6 +207,14 @@ export class Patch extends type() {
     return this.#changes;
   }
 }
+
+/**
+ * @template T
+ * @callback Equivalence
+ * @param {T} a
+ * @param {T} b
+ * @returns {boolean}
+ */
 
 class DiffPath extends type() {
   /** @type {number} */

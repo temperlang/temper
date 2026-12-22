@@ -310,7 +310,7 @@ gone
 ```
 
     messageBuilder.clear();
-    messageBuilder.add("Bye")
+    messageBuilder.add("Bye");
     console.log(messageBuilder.join(" ") { x => x });
 
 ```log
@@ -416,7 +416,7 @@ sizes = [small, big]
 
 C\# had a problem with these, trying to make overloads in local variables.
 
-    let something(callback: fn (Listed<String>): Void): Void {
+    let something(callback: Consumer<Listed<String>>): Void {
       callback(["Called", "with", "listed."]);
     }
     let runSomething(): Void {

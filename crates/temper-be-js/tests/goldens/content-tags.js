@@ -14,8 +14,8 @@ function ignore(problem, isError) {
  * @param {Propagator} p
  * @param {boolean} before
  * @param {string | null} known
- * @param {(arg0: boolean, arg1: boolean) => boolean} same
- * @param {(arg0: string, arg1: boolean) => void} callout
+ * @param {SameState} same
+ * @param {Callout} callout
  * @returns {After}
  */
 export function propagateOver(p, before, known, same, callout) {
@@ -178,7 +178,9 @@ export class Buffer extends type() {
 
   /** @param {Mark} m */
   mark(m) {
-    this.#sb[0] += `{${m.label}}`;
+    const t$0 = this.#sb;
+    const t$1 = `{${m.label}}`;
+    t$0[0] += t$1;
   }
 
   /** @returns {string} */
@@ -285,6 +287,19 @@ export class Propagator extends type() {
   }
 }
 
+/**
+ * @callback Callout
+ * @param {string} problem
+ * @param {boolean} isError
+ */
+
+/**
+ * @callback SameState
+ * @param {boolean} a
+ * @param {boolean} b
+ * @returns {boolean}
+ */
+
 export class Escaper extends type() {
   /** @type {(x: string) => string} */
   applyString = /** @type {any} */ (undefined);
@@ -386,7 +401,7 @@ export class Picker extends type() {
 
   /**
    * @param {boolean} inQuote
-   * @param {(arg0: string, arg1: boolean) => void} callout
+   * @param {Callout} callout
    * @returns {Escaper}
    */
   escaperFor(inQuote, callout) {
@@ -438,7 +453,7 @@ export class Quoting extends type(ContextualAutoescapingAccumulator) {
     return new Picker(false);
   }
 
-  /** @returns {(arg0: boolean, arg1: boolean) => boolean} */
+  /** @returns {SameState} */
   static sameStatePredicate() {
     return (a, b) => a === b;
   }
@@ -446,7 +461,7 @@ export class Quoting extends type(ContextualAutoescapingAccumulator) {
   /**
    * @param {boolean} a
    * @param {boolean} b
-   * @param {(arg0: string, arg1: boolean) => void} callout
+   * @param {Callout} callout
    * @returns {boolean}
    */
   static mergeStates(a, b, callout) {
@@ -458,7 +473,7 @@ export class Quoting extends type(ContextualAutoescapingAccumulator) {
 
   /**
    * @param {boolean} inQuote
-   * @param {(arg0: string, arg1: boolean) => void} callout
+   * @param {Callout} callout
    */
   static checkEndState(inQuote, callout) {
     if (inQuote) {

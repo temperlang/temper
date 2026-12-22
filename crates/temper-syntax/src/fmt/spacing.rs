@@ -94,14 +94,17 @@ impl Formatter<'_> {
         let rules = [
             // `a(); // c`, more space kept for alignment.
             (line_comment, Some(" ")),
-            // Operators the table declares as written, as `;;;`, `;;` and
-            // a marker's `:`, before `{` too.
+            // Operators the table declares as written, as `;;;` and a
+            // marker's `:`, before `{` too.
             (
                 [ra, rb]
                     .iter()
                     .any(|r| r.is_some_and(|(_, op)| op.info().spacing == AsWritten)),
                 None,
             ),
+            // Space between `;`s stays as written: three side by side
+            // lex as one `;;;`, which a pair alone can't tell.
+            (ta == ";" && tb == ";", None),
             // A tagged string hugs its tag, a word that's no operator:
             // `raw"a"` (but `return "a"`), calling it either way.
             (
@@ -132,6 +135,8 @@ impl Formatter<'_> {
                     },
                 ),
             ),
+            // A prefix operator hugs a `{` too: `...{ a }`, `-{ 1 }`.
+            (is(sa, Prefix, Tight), Some("")),
             // `{ a }`, `f {`, but `{}` as written.
             (
                 !empty && (is(sa, Open, Spaced) || is(sb, Open, Spaced) || is(sb, Close, Spaced)),

@@ -281,6 +281,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Map.constructor()",
         Connection::Static("Core", "mapConstructor"),
     ),
+    (
+        "core.type Map.forEach()",
+        Connection::Translate(mapped_for_each),
+    ),
     ("core.type MapBuilder.clear()", Connection::Method("clear")),
     (
         "core.type MapBuilder.constructor()",
@@ -291,10 +295,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Static("Core", "mapBuilderRemove"),
     ),
     ("core.type MapBuilder.set()", Connection::Method("put")),
-    (
-        "core.type Mapped.forEach()",
-        Connection::Translate(mapped_for_each),
-    ),
     ("core.type Mapped.get length()", Connection::Method("size")),
     (
         "core.type Mapped.get()",
@@ -928,22 +928,25 @@ fn result_of(t: &Translator<'_>, f: NodeId) -> TypeId {
 }
 
 /// A function value for a helper whose parameter's interface is `want`'s
-/// (its simple name), or the value's own where `None`: adapted where they
-/// differ, as `f::applyAsInt`, unless it's a lambda or method reference,
-/// which Java types by where it goes.
+/// (its simple name), or where `None`, the one that fits the value's
+/// signature by its kinds, as Kotlin's helpers take ([`Translator::shape_sam`]):
+/// adapted where they differ, as `f::applyAsInt` or `order::compare`,
+/// unless it's a lambda or method reference, which Java types by where it
+/// goes, or a conditional of them.
 fn fn_arg(t: &mut Translator<'_>, f: NodeId, want: Option<&str>) -> Result<Expr, NotYet> {
     let e = t.expr(f)?;
-    let Some(want) = want else {
-        return Ok(e);
-    };
     if matches!(e, Expr::Lambda(..) | Expr::MethodRef(..)) {
         return Ok(e);
     }
+    let want = match want {
+        Some(want) => want.to_string(),
+        None => t.shape_sam(t.node_ty(f))?.class,
+    };
     let have = t.sam(t.node_ty(f))?;
     Ok(if have.class == want {
         e
     } else {
-        Expr::MethodRef(Box::new(e), have.method.to_string())
+        crate::translate::method_ref(e, have.method)
     })
 }
 

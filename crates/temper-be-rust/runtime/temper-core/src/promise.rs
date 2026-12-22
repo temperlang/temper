@@ -135,6 +135,8 @@ pub struct SingleThreadAsyncRunner(
 );
 
 impl SingleThreadAsyncRunner {
+    // Returns the runner already wrapped, as every caller wants it.
+    #[allow(clippy::new_ret_no_self)]
     pub fn new() -> AsyncRunner {
         AsyncRunner::new(SingleThreadAsyncRunner(
             Arc::new(RwLock::new(SingleThreadAsyncRunnerStruct {
@@ -279,6 +281,15 @@ where
     T: Clone,
 {
     promise: Promise<T>,
+}
+
+impl<T> Default for PromiseBuilder<T>
+where
+    T: Clone,
+{
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl<T> PromiseBuilder<T>

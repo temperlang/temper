@@ -23,7 +23,7 @@ Every backend crate has much the same files:
 | File | Its job |
 |---|---|
 | `lib.rs` | Its `Variant` (profile, naming rules, and runtime version), its `BACKEND` description, and `translate`, which runs the pipeline and lays out the files, package files included |
-| `names.rs` | Naming rules: keywords, case (`snake_case`, `PascalCase`), and scoping |
+| `names.rs` | Naming rules: keywords, case (`snake_case`, `PascalCase`), and scoping; and how blocks denest after naming (`BLOCKS`) |
 | `translate.rs` | tmpl to the language's output tree, statement by statement |
 | `ops.rs` | How each builtin operator is spelled |
 | `connected.rs` | How each of core's `connected` declarations maps to the language's runtime, `temper-core` |

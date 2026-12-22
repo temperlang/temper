@@ -1,462 +1,462 @@
 tmpl 1 model 1 library `json-adapters` 0.0.0
 
-uses std#19 0.0.0-alpha.0.0 {
-  module json#20 {
-    interface JsonAdapter#21<T#22> {
-      method encodeToJson#24(x: T#22, p: JsonProducer#23): Void;
-      method decodeFromJson#27(t: JsonSyntaxTree#25, ic: InterchangeContext#26): T#22 throws Bubble;
+uses std 0.0.0-alpha.0.0 {
+  module json {
+    interface JsonAdapter<T> {
+      method encodeToJson(x: T, p: JsonProducer): Void;
+      method decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): T throws Bubble;
     }
-    interface JsonProducer#23 {
-      method startObject#124(): Void;
-      method objectKey#125(key: String): Void;
-      method int32Value#126(x: Int32): Void;
-      method endObject#127(): Void;
-      method stringValue#146(x: String): Void;
-      method booleanValue#147(x: Boolean): Void;
-      method float64Value#148(x: Float64): Void;
-      method int64Value#149(x: Int64): Void;
+    interface JsonProducer {
+      method startObject(): Void;
+      method objectKey(key: String): Void;
+      method int32Value(x: Int32): Void;
+      method endObject(): Void;
+      method stringValue(x: String): Void;
+      method booleanValue(x: Boolean): Void;
+      method float64Value(x: Float64): Void;
+      method int64Value(x: Int64): Void;
     }
-    interface JsonSyntaxTree#25 {}
-    interface InterchangeContext#26 {}
-    class JsonObject#130 extends JsonSyntaxTree#25 {
-      method propertyValueOrBubble#134(propertyKey: String): JsonSyntaxTree#25 throws Bubble;
-      method propertyValueOrNull#218(propertyKey: String): JsonSyntaxTree#25?;
+    interface JsonSyntaxTree {}
+    interface InterchangeContext {}
+    class JsonObject extends JsonSyntaxTree {
+      method propertyValueOrBubble(propertyKey: String): JsonSyntaxTree throws Bubble;
+      method propertyValueOrNull(propertyKey: String): JsonSyntaxTree?;
     }
-    interface JsonNumeric#132 extends JsonSyntaxTree#25 {
-      method asInt32#136(): Int32 throws Bubble;
-      method asFloat64#171(): Float64 throws Bubble;
-      method asInt64#174(): Int64 throws Bubble;
+    interface JsonNumeric extends JsonSyntaxTree {
+      method asInt32(): Int32 throws Bubble;
+      method asFloat64(): Float64 throws Bubble;
+      method asInt64(): Int64 throws Bubble;
     }
-    class OrNullJsonAdapter#150<T#151> extends JsonAdapter#21<T#151?> {
-      method encodeToJson#152(x: T#151?, p: JsonProducer#23): Void;
-      private let adapterForT#153: JsonAdapter#21<T#151>;
-      constructor constructor#154(adapterForT: JsonAdapter#21<T#151>): OrNullJsonAdapter#150<T#151>;
-      method decodeFromJson#176(t: JsonSyntaxTree#25, ic: InterchangeContext#26): T#151? throws Bubble;
+    class OrNullJsonAdapter<T~2> extends JsonAdapter<T~2?> {
+      method encodeToJson~2(x: T~2?, p: JsonProducer): Void;
+      private let adapterForT: JsonAdapter<T~2>;
+      constructor constructor(adapterForT: JsonAdapter<T~2>): OrNullJsonAdapter<T~2>;
+      method decodeFromJson~2(t: JsonSyntaxTree, ic: InterchangeContext): T~2? throws Bubble;
     }
-    fn stringJsonAdapter#155(): JsonAdapter#21<String>;
-    fn listJsonAdapter#156<T#157>(adapterForT: JsonAdapter#21<T#157>): JsonAdapter#21<List#46<T#157>>;
-    class JsonString#161 extends JsonSyntaxTree#25 {
-      let content#164: String;
+    fn stringJsonAdapter(): JsonAdapter<String>;
+    fn listJsonAdapter<T~3>(adapterForT: JsonAdapter<T~3>): JsonAdapter<List<T~3>>;
+    class JsonString extends JsonSyntaxTree {
+      let content: String;
     }
-    class JsonBoolean#165 extends JsonSyntaxTree#25 {
-      let content#168: Boolean;
+    class JsonBoolean extends JsonSyntaxTree {
+      let content~2: Boolean;
     }
-    class JsonTextProducer#261 extends JsonProducer#23 {
-      constructor constructor#263(interchangeContext?: InterchangeContext#26?): JsonTextProducer#261;
-      method toJsonString#264(): String throws Bubble;
+    class JsonTextProducer extends JsonProducer {
+      constructor constructor~2(interchangeContext?: InterchangeContext?): JsonTextProducer;
+      method toJsonString(): String throws Bubble;
     }
-    fn parseJson#267(sourceText: String): JsonSyntaxTree#25 throws Bubble;
-    class NullInterchangeContext#268 extends InterchangeContext#26 {
-      static let instance#269: NullInterchangeContext#268;
+    fn parseJson(sourceText: String): JsonSyntaxTree throws Bubble;
+    class NullInterchangeContext extends InterchangeContext {
+      static let instance: NullInterchangeContext;
     }
   }
 }
 
-uses `temper-core`#45 0.0.0-alpha.0.0 {
-  class List#46<T#47> extends Listed#48<T#47> {
-    connected get length#287(): Int32;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class List<T~4> extends Listed<T~4> {
+    connected get length(): Int32;
   }
-  interface Listed#48<T#49> {}
-  interface Console#275 {
-    connected method log#276(message: String): Void;
+  interface Listed<T~5> {}
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#282 {
-    connected method toString#283(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  class Boolean#284 {
-    connected method toString#285(): String;
+  class Boolean {
+    connected method toString~2(): String;
   }
-  connected fn getConsole#288(name?: String): Console#275;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `json-adapters`#0 {
-  let ~console#277: Console#275;
+module `json-adapters` {
+  let ~console: Console;
 
-  class PointJsonAdapter#1 extends JsonAdapter#21<Point#2> {
-    constructor constructor#30(): PointJsonAdapter#1 {}
-    method encodeToJson#28(x#119: Point#2, p#120: JsonProducer#23): Void {
-      x#119.encodeToJson#33(p#120);
+  class PointJsonAdapter extends JsonAdapter<Point> {
+    constructor constructor~3(): PointJsonAdapter {}
+    method encodeToJson~3(x: Point, p: JsonProducer): Void {
+      x.encodeToJson~4(p);
     }
-    method decodeFromJson#29(t#121: JsonSyntaxTree#25, ic#122: InterchangeContext#26): Point#2 throws Bubble {
-      return decodeFromJson#34(t#121, ic#122)^;
+    method decodeFromJson~3(t: JsonSyntaxTree, ic: InterchangeContext): Point throws Bubble {
+      return decodeFromJson~4(t, ic)^;
     }
   }
 
-  class Point#2 {
-    let x#31: Int32;
-    let y#32: Int32;
-    constructor constructor#36(x#139: Int32, y#140: Int32): Point#2 {
-      this.x#31 = x#139;
-      this.y#32 = y#140;
+  class Point {
+    let x~2: Int32;
+    let y: Int32;
+    constructor constructor~4(x~3: Int32, y~2: Int32): Point {
+      this.x~2 = x~3;
+      this.y = y~2;
     }
-    method encodeToJson#33(p#123: JsonProducer#23): Void {
-      p#123.startObject#124();
-      p#123.objectKey#125("x");
-      p#123.int32Value#126(this.x#31);
-      p#123.objectKey#125("y");
-      p#123.int32Value#126(this.y#32);
-      p#123.endObject#127();
+    method encodeToJson~4(p~2: JsonProducer): Void {
+      p~2.startObject();
+      p~2.objectKey("x");
+      p~2.int32Value(this.x~2);
+      p~2.objectKey("y");
+      p~2.int32Value(this.y);
+      p~2.endObject();
     }
-    static fn decodeFromJson#34(t#128: JsonSyntaxTree#25, ic#129: InterchangeContext#26): Point#2 throws Bubble {
-      let obj#131: JsonObject#130 = (as(t#128)^): JsonObject#130;
-      let xJson#133: JsonNumeric#132 = (as(obj#131.propertyValueOrBubble#134("x")^)^): JsonNumeric#132;
-      let x#135: Int32 = xJson#133.asInt32#136()^;
-      let yJson#137: JsonNumeric#132 = (as(obj#131.propertyValueOrBubble#134("y")^)^): JsonNumeric#132;
-      let y#138: Int32 = yJson#137.asInt32#136()^;
-      return new constructor#36(x#135, y#138);
+    static fn decodeFromJson~4(t~2: JsonSyntaxTree, ic~2: InterchangeContext): Point throws Bubble {
+      let obj: JsonObject = (as(t~2)^): JsonObject;
+      let xJson: JsonNumeric = (as(obj.propertyValueOrBubble("x")^)^): JsonNumeric;
+      let x~4: Int32 = xJson.asInt32()^;
+      let yJson: JsonNumeric = (as(obj.propertyValueOrBubble("y")^)^): JsonNumeric;
+      let y~3: Int32 = yJson.asInt32()^;
+      return new constructor~4(x~4, y~3);
     }
-    static fn jsonAdapter#35(): JsonAdapter#21<Point#2> {
-      return (upcast(new constructor#30())): JsonAdapter#21<Point#2>;
-    }
-  }
-
-  class RecordJsonAdapter#3 extends JsonAdapter#21<Record#4> {
-    constructor constructor#39(): RecordJsonAdapter#3 {}
-    method encodeToJson#37(x#141: Record#4, p#142: JsonProducer#23): Void {
-      x#141.encodeToJson#51(p#142);
-    }
-    method decodeFromJson#38(t#143: JsonSyntaxTree#25, ic#144: InterchangeContext#26): Record#4 throws Bubble {
-      return decodeFromJson#52(t#143, ic#144)^;
+    static fn jsonAdapter(): JsonAdapter<Point> {
+      return (upcast(new constructor~3())): JsonAdapter<Point>;
     }
   }
 
-  class Record#4 {
-    let name#40: String;
-    let active#41: Boolean;
-    let score#42: Float64;
-    let big#43: Int64;
-    let nickname#44: String?;
-    let points#50: List#46<Point#2>;
-    constructor constructor#54(name#178: String, active#179: Boolean, score#180: Float64, big#181: Int64, nickname#182: String?, points#183: List#46<Point#2>): Record#4 {
-      this.name#40 = name#178;
-      this.active#41 = active#179;
-      this.score#42 = score#180;
-      this.big#43 = big#181;
-      this.nickname#44 = nickname#182;
-      this.points#50 = points#183;
+  class RecordJsonAdapter extends JsonAdapter<Record> {
+    constructor constructor~5(): RecordJsonAdapter {}
+    method encodeToJson~5(x~5: Record, p~3: JsonProducer): Void {
+      x~5.encodeToJson~6(p~3);
     }
-    method encodeToJson#51(p#145: JsonProducer#23): Void {
-      p#145.startObject#124();
-      p#145.objectKey#125("name");
-      p#145.stringValue#146(this.name#40);
-      p#145.objectKey#125("is-active");
-      p#145.booleanValue#147(this.active#41);
-      p#145.objectKey#125("score");
-      p#145.float64Value#148(this.score#42);
-      p#145.objectKey#125("big");
-      p#145.int64Value#149(this.big#43);
-      p#145.objectKey#125("nickname");
-      new constructor#154<String>(stringJsonAdapter#155()).encodeToJson#152(this.nickname#44, p#145);
-      p#145.objectKey#125("points");
-      listJsonAdapter#156<Point#2>(jsonAdapter#35()).encodeToJson#24(this.points#50, p#145);
-      p#145.endObject#127();
-    }
-    static fn decodeFromJson#52(t#158: JsonSyntaxTree#25, ic#159: InterchangeContext#26): Record#4 throws Bubble {
-      let obj#160: JsonObject#130 = (as(t#158)^): JsonObject#130;
-      let nameJson#162: JsonString#161 = (as(obj#160.propertyValueOrBubble#134("name")^)^): JsonString#161;
-      let name#163: String = nameJson#162.content#164;
-      let activeJson#166: JsonBoolean#165 = (as(obj#160.propertyValueOrBubble#134("is-active")^)^): JsonBoolean#165;
-      let active#167: Boolean = activeJson#166.content#168;
-      let scoreJson#169: JsonNumeric#132 = (as(obj#160.propertyValueOrBubble#134("score")^)^): JsonNumeric#132;
-      let score#170: Float64 = scoreJson#169.asFloat64#171()^;
-      let bigJson#172: JsonNumeric#132 = (as(obj#160.propertyValueOrBubble#134("big")^)^): JsonNumeric#132;
-      let big#173: Int64 = bigJson#172.asInt64#174()^;
-      let nickname#175: String? = new constructor#154<String>(stringJsonAdapter#155()).decodeFromJson#176(obj#160.propertyValueOrBubble#134("nickname")^, ic#159)^;
-      let points#177: List#46<Point#2> = listJsonAdapter#156<Point#2>(jsonAdapter#35()).decodeFromJson#27(obj#160.propertyValueOrBubble#134("points")^, ic#159)^;
-      return new constructor#54(name#163, active#167, score#170, big#173, nickname#175, points#177);
-    }
-    static fn jsonAdapter#53(): JsonAdapter#21<Record#4> {
-      return (upcast(new constructor#39())): JsonAdapter#21<Record#4>;
+    method decodeFromJson~5(t~3: JsonSyntaxTree, ic~3: InterchangeContext): Record throws Bubble {
+      return decodeFromJson~6(t~3, ic~3)^;
     }
   }
 
-  class CircleJsonAdapter#5 extends JsonAdapter#21<Circle#6> {
-    constructor constructor#57(): CircleJsonAdapter#5 {}
-    method encodeToJson#55(x#184: Circle#6, p#185: JsonProducer#23): Void {
-      x#184.encodeToJson#59(p#185);
+  class Record {
+    let name: String;
+    let active: Boolean;
+    let score: Float64;
+    let big: Int64;
+    let nickname: String?;
+    let points: List<Point>;
+    constructor constructor~6(name~2: String, active~2: Boolean, score~2: Float64, big~2: Int64, nickname~2: String?, points~2: List<Point>): Record {
+      this.name = name~2;
+      this.active = active~2;
+      this.score = score~2;
+      this.big = big~2;
+      this.nickname = nickname~2;
+      this.points = points~2;
     }
-    method decodeFromJson#56(t#186: JsonSyntaxTree#25, ic#187: InterchangeContext#26): Circle#6 throws Bubble {
-      return decodeFromJson#60(t#186, ic#187)^;
+    method encodeToJson~6(p~4: JsonProducer): Void {
+      p~4.startObject();
+      p~4.objectKey("name");
+      p~4.stringValue(this.name);
+      p~4.objectKey("is-active");
+      p~4.booleanValue(this.active);
+      p~4.objectKey("score");
+      p~4.float64Value(this.score);
+      p~4.objectKey("big");
+      p~4.int64Value(this.big);
+      p~4.objectKey("nickname");
+      new constructor<String>(stringJsonAdapter()).encodeToJson~2(this.nickname, p~4);
+      p~4.objectKey("points");
+      listJsonAdapter<Point>(jsonAdapter()).encodeToJson(this.points, p~4);
+      p~4.endObject();
     }
-  }
-
-  class Circle#6 extends Shape#10 {
-    let radius#58: Int32;
-    constructor constructor#62(radius#194: Int32): Circle#6 {
-      this.radius#58 = radius#194;
+    static fn decodeFromJson~6(t~4: JsonSyntaxTree, ic~4: InterchangeContext): Record throws Bubble {
+      let obj~2: JsonObject = (as(t~4)^): JsonObject;
+      let nameJson: JsonString = (as(obj~2.propertyValueOrBubble("name")^)^): JsonString;
+      let name~3: String = nameJson.content;
+      let activeJson: JsonBoolean = (as(obj~2.propertyValueOrBubble("is-active")^)^): JsonBoolean;
+      let active~3: Boolean = activeJson.content~2;
+      let scoreJson: JsonNumeric = (as(obj~2.propertyValueOrBubble("score")^)^): JsonNumeric;
+      let score~3: Float64 = scoreJson.asFloat64()^;
+      let bigJson: JsonNumeric = (as(obj~2.propertyValueOrBubble("big")^)^): JsonNumeric;
+      let big~3: Int64 = bigJson.asInt64()^;
+      let nickname~3: String? = new constructor<String>(stringJsonAdapter()).decodeFromJson~2(obj~2.propertyValueOrBubble("nickname")^, ic~4)^;
+      let points~3: List<Point> = listJsonAdapter<Point>(jsonAdapter()).decodeFromJson(obj~2.propertyValueOrBubble("points")^, ic~4)^;
+      return new constructor~6(name~3, active~3, score~3, big~3, nickname~3, points~3);
     }
-    method encodeToJson#59(p#188: JsonProducer#23): Void {
-      p#188.startObject#124();
-      p#188.objectKey#125("radius");
-      p#188.int32Value#126(this.radius#58);
-      p#188.endObject#127();
-    }
-    static fn decodeFromJson#60(t#189: JsonSyntaxTree#25, ic#190: InterchangeContext#26): Circle#6 throws Bubble {
-      let obj#191: JsonObject#130 = (as(t#189)^): JsonObject#130;
-      let radiusJson#192: JsonNumeric#132 = (as(obj#191.propertyValueOrBubble#134("radius")^)^): JsonNumeric#132;
-      let radius#193: Int32 = radiusJson#192.asInt32#136()^;
-      return new constructor#62(radius#193);
-    }
-    static fn jsonAdapter#61(): JsonAdapter#21<Circle#6> {
-      return (upcast(new constructor#57())): JsonAdapter#21<Circle#6>;
-    }
-  }
-
-  class RectJsonAdapter#7 extends JsonAdapter#21<Rect#8> {
-    constructor constructor#65(): RectJsonAdapter#7 {}
-    method encodeToJson#63(x#195: Rect#8, p#196: JsonProducer#23): Void {
-      x#195.encodeToJson#68(p#196);
-    }
-    method decodeFromJson#64(t#197: JsonSyntaxTree#25, ic#198: InterchangeContext#26): Rect#8 throws Bubble {
-      return decodeFromJson#69(t#197, ic#198)^;
-    }
-  }
-
-  class Rect#8 extends Shape#10 {
-    let width#66: Int32;
-    let height#67: Int32;
-    constructor constructor#71(width#207: Int32, height#208: Int32): Rect#8 {
-      this.width#66 = width#207;
-      this.height#67 = height#208;
-    }
-    method encodeToJson#68(p#199: JsonProducer#23): Void {
-      p#199.startObject#124();
-      p#199.objectKey#125("width");
-      p#199.int32Value#126(this.width#66);
-      p#199.objectKey#125("height");
-      p#199.int32Value#126(this.height#67);
-      p#199.endObject#127();
-    }
-    static fn decodeFromJson#69(t#200: JsonSyntaxTree#25, ic#201: InterchangeContext#26): Rect#8 throws Bubble {
-      let obj#202: JsonObject#130 = (as(t#200)^): JsonObject#130;
-      let widthJson#203: JsonNumeric#132 = (as(obj#202.propertyValueOrBubble#134("width")^)^): JsonNumeric#132;
-      let width#204: Int32 = widthJson#203.asInt32#136()^;
-      let heightJson#205: JsonNumeric#132 = (as(obj#202.propertyValueOrBubble#134("height")^)^): JsonNumeric#132;
-      let height#206: Int32 = heightJson#205.asInt32#136()^;
-      return new constructor#71(width#204, height#206);
-    }
-    static fn jsonAdapter#70(): JsonAdapter#21<Rect#8> {
-      return (upcast(new constructor#65())): JsonAdapter#21<Rect#8>;
+    static fn jsonAdapter~2(): JsonAdapter<Record> {
+      return (upcast(new constructor~5())): JsonAdapter<Record>;
     }
   }
 
-  class ShapeJsonAdapter#9 extends JsonAdapter#21<Shape#10> {
-    constructor constructor#74(): ShapeJsonAdapter#9 {}
-    method encodeToJson#72(x#209: Shape#10, p#210: JsonProducer#23): Void {
-      x#209.encodeToJson#75(p#210);
+  class CircleJsonAdapter extends JsonAdapter<Circle> {
+    constructor constructor~7(): CircleJsonAdapter {}
+    method encodeToJson~7(x~6: Circle, p~5: JsonProducer): Void {
+      x~6.encodeToJson~8(p~5);
     }
-    method decodeFromJson#73(t#211: JsonSyntaxTree#25, ic#212: InterchangeContext#26): Shape#10 throws Bubble {
-      return decodeFromJson#76(t#211, ic#212)^;
+    method decodeFromJson~7(t~5: JsonSyntaxTree, ic~5: InterchangeContext): Circle throws Bubble {
+      return decodeFromJson~8(t~5, ic~5)^;
     }
   }
 
-  interface Shape#10 {
-    abstract method encodeToJson#75(p#213: JsonProducer#23): Void;
-    static fn decodeFromJson#76(t#214: JsonSyntaxTree#25, ic#215: InterchangeContext#26): Shape#10 throws Bubble {
+  class Circle extends Shape {
+    let radius: Int32;
+    constructor constructor~8(radius~2: Int32): Circle {
+      this.radius = radius~2;
+    }
+    method encodeToJson~8(p~6: JsonProducer): Void {
+      p~6.startObject();
+      p~6.objectKey("radius");
+      p~6.int32Value(this.radius);
+      p~6.endObject();
+    }
+    static fn decodeFromJson~8(t~6: JsonSyntaxTree, ic~6: InterchangeContext): Circle throws Bubble {
+      let obj~3: JsonObject = (as(t~6)^): JsonObject;
+      let radiusJson: JsonNumeric = (as(obj~3.propertyValueOrBubble("radius")^)^): JsonNumeric;
+      let radius~3: Int32 = radiusJson.asInt32()^;
+      return new constructor~8(radius~3);
+    }
+    static fn jsonAdapter~3(): JsonAdapter<Circle> {
+      return (upcast(new constructor~7())): JsonAdapter<Circle>;
+    }
+  }
+
+  class RectJsonAdapter extends JsonAdapter<Rect> {
+    constructor constructor~9(): RectJsonAdapter {}
+    method encodeToJson~9(x~7: Rect, p~7: JsonProducer): Void {
+      x~7.encodeToJson~10(p~7);
+    }
+    method decodeFromJson~9(t~7: JsonSyntaxTree, ic~7: InterchangeContext): Rect throws Bubble {
+      return decodeFromJson~10(t~7, ic~7)^;
+    }
+  }
+
+  class Rect extends Shape {
+    let width: Int32;
+    let height: Int32;
+    constructor constructor~10(width~2: Int32, height~2: Int32): Rect {
+      this.width = width~2;
+      this.height = height~2;
+    }
+    method encodeToJson~10(p~8: JsonProducer): Void {
+      p~8.startObject();
+      p~8.objectKey("width");
+      p~8.int32Value(this.width);
+      p~8.objectKey("height");
+      p~8.int32Value(this.height);
+      p~8.endObject();
+    }
+    static fn decodeFromJson~10(t~8: JsonSyntaxTree, ic~8: InterchangeContext): Rect throws Bubble {
+      let obj~4: JsonObject = (as(t~8)^): JsonObject;
+      let widthJson: JsonNumeric = (as(obj~4.propertyValueOrBubble("width")^)^): JsonNumeric;
+      let width~3: Int32 = widthJson.asInt32()^;
+      let heightJson: JsonNumeric = (as(obj~4.propertyValueOrBubble("height")^)^): JsonNumeric;
+      let height~3: Int32 = heightJson.asInt32()^;
+      return new constructor~10(width~3, height~3);
+    }
+    static fn jsonAdapter~4(): JsonAdapter<Rect> {
+      return (upcast(new constructor~9())): JsonAdapter<Rect>;
+    }
+  }
+
+  class ShapeJsonAdapter extends JsonAdapter<Shape> {
+    constructor constructor~11(): ShapeJsonAdapter {}
+    method encodeToJson~11(x~8: Shape, p~9: JsonProducer): Void {
+      x~8.encodeToJson~12(p~9);
+    }
+    method decodeFromJson~11(t~9: JsonSyntaxTree, ic~9: InterchangeContext): Shape throws Bubble {
+      return decodeFromJson~12(t~9, ic~9)^;
+    }
+  }
+
+  interface Shape {
+    abstract method encodeToJson~12(p~10: JsonProducer): Void;
+    static fn decodeFromJson~12(t~10: JsonSyntaxTree, ic~10: InterchangeContext): Shape throws Bubble {
       {
-        let obj#216: JsonObject#130 = (as(t#214)^): JsonObject#130;
-        let valueForRadius#217: JsonSyntaxTree#25? = obj#216.propertyValueOrNull#218("radius");
+        let obj~5: JsonObject = (as(t~10)^): JsonObject;
+        let valueForRadius: JsonSyntaxTree? = obj~5.propertyValueOrNull("radius");
         {
-          if (%Boolean.not(isNull(valueForRadius#217))) {
-            return (upcast(jsonAdapter#61().decodeFromJson#27((upcast(obj#216)): JsonSyntaxTree#25, ic#215)^)): Shape#10;
+          if (%Boolean.not(isNull(valueForRadius))) {
+            return (upcast(jsonAdapter~3().decodeFromJson((upcast(obj~5)): JsonSyntaxTree, ic~10)^)): Shape;
           }
-          if (isNull(valueForRadius#217)) {
-            return (upcast(jsonAdapter#70().decodeFromJson#27((upcast(obj#216)): JsonSyntaxTree#25, ic#215)^)): Shape#10;
+          if (isNull(valueForRadius)) {
+            return (upcast(jsonAdapter~4().decodeFromJson((upcast(obj~5)): JsonSyntaxTree, ic~10)^)): Shape;
           }
         }
         (bubble()^): Void;
       }
     }
-    static fn jsonAdapter#77(): JsonAdapter#21<Shape#10> {
-      return (upcast(new constructor#74())): JsonAdapter#21<Shape#10>;
+    static fn jsonAdapter~5(): JsonAdapter<Shape> {
+      return (upcast(new constructor~11())): JsonAdapter<Shape>;
     }
   }
 
-  class HelloJsonAdapter#11 extends JsonAdapter#21<Hello#12> {
-    constructor constructor#80(): HelloJsonAdapter#11 {}
-    method encodeToJson#78(x#219: Hello#12, p#220: JsonProducer#23): Void {
-      x#219.encodeToJson#82(p#220);
+  class HelloJsonAdapter extends JsonAdapter<Hello> {
+    constructor constructor~12(): HelloJsonAdapter {}
+    method encodeToJson~13(x~9: Hello, p~11: JsonProducer): Void {
+      x~9.encodeToJson~14(p~11);
     }
-    method decodeFromJson#79(t#221: JsonSyntaxTree#25, ic#222: InterchangeContext#26): Hello#12 throws Bubble {
-      return decodeFromJson#83(t#221, ic#222)^;
-    }
-  }
-
-  class Hello#12 extends Message#16 {
-    let text#81: String;
-    constructor constructor#85(text#229: String): Hello#12 {
-      this.text#81 = text#229;
-    }
-    method encodeToJson#82(p#223: JsonProducer#23): Void {
-      p#223.startObject#124();
-      p#223.objectKey#125("text");
-      p#223.stringValue#146(this.text#81);
-      p#223.objectKey#125("kind");
-      p#223.stringValue#146("hello");
-      p#223.endObject#127();
-    }
-    static fn decodeFromJson#83(t#224: JsonSyntaxTree#25, ic#225: InterchangeContext#26): Hello#12 throws Bubble {
-      let obj#226: JsonObject#130 = (as(t#224)^): JsonObject#130;
-      let textJson#227: JsonString#161 = (as(obj#226.propertyValueOrBubble#134("text")^)^): JsonString#161;
-      let text#228: String = textJson#227.content#164;
-      return new constructor#85(text#228);
-    }
-    static fn jsonAdapter#84(): JsonAdapter#21<Hello#12> {
-      return (upcast(new constructor#80())): JsonAdapter#21<Hello#12>;
+    method decodeFromJson~13(t~11: JsonSyntaxTree, ic~11: InterchangeContext): Hello throws Bubble {
+      return decodeFromJson~14(t~11, ic~11)^;
     }
   }
 
-  class ByeJsonAdapter#13 extends JsonAdapter#21<Bye#14> {
-    constructor constructor#88(): ByeJsonAdapter#13 {}
-    method encodeToJson#86(x#230: Bye#14, p#231: JsonProducer#23): Void {
-      x#230.encodeToJson#90(p#231);
+  class Hello extends Message {
+    let text: String;
+    constructor constructor~13(text~2: String): Hello {
+      this.text = text~2;
     }
-    method decodeFromJson#87(t#232: JsonSyntaxTree#25, ic#233: InterchangeContext#26): Bye#14 throws Bubble {
-      return decodeFromJson#91(t#232, ic#233)^;
+    method encodeToJson~14(p~12: JsonProducer): Void {
+      p~12.startObject();
+      p~12.objectKey("text");
+      p~12.stringValue(this.text);
+      p~12.objectKey("kind");
+      p~12.stringValue("hello");
+      p~12.endObject();
     }
-  }
-
-  class Bye#14 extends Message#16 {
-    let text#89: String;
-    constructor constructor#93(text#240: String): Bye#14 {
-      this.text#89 = text#240;
+    static fn decodeFromJson~14(t~12: JsonSyntaxTree, ic~12: InterchangeContext): Hello throws Bubble {
+      let obj~6: JsonObject = (as(t~12)^): JsonObject;
+      let textJson: JsonString = (as(obj~6.propertyValueOrBubble("text")^)^): JsonString;
+      let text~3: String = textJson.content;
+      return new constructor~13(text~3);
     }
-    method encodeToJson#90(p#234: JsonProducer#23): Void {
-      p#234.startObject#124();
-      p#234.objectKey#125("text");
-      p#234.stringValue#146(this.text#89);
-      p#234.objectKey#125("kind");
-      p#234.stringValue#146("bye");
-      p#234.endObject#127();
-    }
-    static fn decodeFromJson#91(t#235: JsonSyntaxTree#25, ic#236: InterchangeContext#26): Bye#14 throws Bubble {
-      let obj#237: JsonObject#130 = (as(t#235)^): JsonObject#130;
-      let textJson#238: JsonString#161 = (as(obj#237.propertyValueOrBubble#134("text")^)^): JsonString#161;
-      let text#239: String = textJson#238.content#164;
-      return new constructor#93(text#239);
-    }
-    static fn jsonAdapter#92(): JsonAdapter#21<Bye#14> {
-      return (upcast(new constructor#88())): JsonAdapter#21<Bye#14>;
+    static fn jsonAdapter~6(): JsonAdapter<Hello> {
+      return (upcast(new constructor~12())): JsonAdapter<Hello>;
     }
   }
 
-  class MessageJsonAdapter#15 extends JsonAdapter#21<Message#16> {
-    constructor constructor#96(): MessageJsonAdapter#15 {}
-    method encodeToJson#94(x#241: Message#16, p#242: JsonProducer#23): Void {
-      x#241.encodeToJson#97(p#242);
+  class ByeJsonAdapter extends JsonAdapter<Bye> {
+    constructor constructor~14(): ByeJsonAdapter {}
+    method encodeToJson~15(x~10: Bye, p~13: JsonProducer): Void {
+      x~10.encodeToJson~16(p~13);
     }
-    method decodeFromJson#95(t#243: JsonSyntaxTree#25, ic#244: InterchangeContext#26): Message#16 throws Bubble {
-      return decodeFromJson#98(t#243, ic#244)^;
+    method decodeFromJson~15(t~13: JsonSyntaxTree, ic~13: InterchangeContext): Bye throws Bubble {
+      return decodeFromJson~16(t~13, ic~13)^;
     }
   }
 
-  interface Message#16 {
-    abstract method encodeToJson#97(p#245: JsonProducer#23): Void;
-    static fn decodeFromJson#98(t#246: JsonSyntaxTree#25, ic#247: InterchangeContext#26): Message#16 throws Bubble {
+  class Bye extends Message {
+    let text~4: String;
+    constructor constructor~15(text~5: String): Bye {
+      this.text~4 = text~5;
+    }
+    method encodeToJson~16(p~14: JsonProducer): Void {
+      p~14.startObject();
+      p~14.objectKey("text");
+      p~14.stringValue(this.text~4);
+      p~14.objectKey("kind");
+      p~14.stringValue("bye");
+      p~14.endObject();
+    }
+    static fn decodeFromJson~16(t~14: JsonSyntaxTree, ic~14: InterchangeContext): Bye throws Bubble {
+      let obj~7: JsonObject = (as(t~14)^): JsonObject;
+      let textJson~2: JsonString = (as(obj~7.propertyValueOrBubble("text")^)^): JsonString;
+      let text~6: String = textJson~2.content;
+      return new constructor~15(text~6);
+    }
+    static fn jsonAdapter~7(): JsonAdapter<Bye> {
+      return (upcast(new constructor~14())): JsonAdapter<Bye>;
+    }
+  }
+
+  class MessageJsonAdapter extends JsonAdapter<Message> {
+    constructor constructor~16(): MessageJsonAdapter {}
+    method encodeToJson~17(x~11: Message, p~15: JsonProducer): Void {
+      x~11.encodeToJson~18(p~15);
+    }
+    method decodeFromJson~17(t~15: JsonSyntaxTree, ic~15: InterchangeContext): Message throws Bubble {
+      return decodeFromJson~18(t~15, ic~15)^;
+    }
+  }
+
+  interface Message {
+    abstract method encodeToJson~18(p~16: JsonProducer): Void;
+    static fn decodeFromJson~18(t~16: JsonSyntaxTree, ic~16: InterchangeContext): Message throws Bubble {
       {
-        let obj#248: JsonObject#130 = (as(t#246)^): JsonObject#130;
-        let valueForKind#249: JsonSyntaxTree#25? = obj#248.propertyValueOrNull#218("kind");
+        let obj~8: JsonObject = (as(t~16)^): JsonObject;
+        let valueForKind: JsonSyntaxTree? = obj~8.propertyValueOrNull("kind");
         {
-          if (%Boolean.not(isNull(valueForKind#249)) && is((nonNull(valueForKind#249)): JsonSyntaxTree#25, JsonString#161)) {
-            let subject#250: String = ((downcast((nonNull(valueForKind#249)): JsonSyntaxTree#25)): JsonString#161).content#164;
-            if (%String.eq(subject#250, "hello")) {
-              return (upcast(jsonAdapter#84().decodeFromJson#27((upcast(obj#248)): JsonSyntaxTree#25, ic#247)^)): Message#16;
-            } else if (%String.eq(subject#250, "bye")) {
-              return (upcast(jsonAdapter#92().decodeFromJson#27((upcast(obj#248)): JsonSyntaxTree#25, ic#247)^)): Message#16;
+          if (%Boolean.not(isNull(valueForKind)) && is((nonNull(valueForKind)): JsonSyntaxTree, JsonString)) {
+            let subject: String = ((downcast((nonNull(valueForKind)): JsonSyntaxTree)): JsonString).content;
+            if (%String.eq(subject, "hello")) {
+              return (upcast(jsonAdapter~6().decodeFromJson((upcast(obj~8)): JsonSyntaxTree, ic~16)^)): Message;
+            } else if (%String.eq(subject, "bye")) {
+              return (upcast(jsonAdapter~7().decodeFromJson((upcast(obj~8)): JsonSyntaxTree, ic~16)^)): Message;
             }
           }
         }
         (bubble()^): Void;
       }
     }
-    static fn jsonAdapter#99(): JsonAdapter#21<Message#16> {
-      return (upcast(new constructor#96())): JsonAdapter#21<Message#16>;
+    static fn jsonAdapter~8(): JsonAdapter<Message> {
+      return (upcast(new constructor~16())): JsonAdapter<Message>;
     }
   }
 
-  class CelsiusJsonAdapter#17 extends JsonAdapter#21<Celsius#18> {
-    constructor constructor#102(): CelsiusJsonAdapter#17 {}
-    method encodeToJson#100(x#251: Celsius#18, p#252: JsonProducer#23): Void {
-      x#251.encodeToJson#104(p#252);
+  class CelsiusJsonAdapter extends JsonAdapter<Celsius> {
+    constructor constructor~17(): CelsiusJsonAdapter {}
+    method encodeToJson~19(x~12: Celsius, p~17: JsonProducer): Void {
+      x~12.encodeToJson~20(p~17);
     }
-    method decodeFromJson#101(t#253: JsonSyntaxTree#25, ic#254: InterchangeContext#26): Celsius#18 throws Bubble {
-      return decodeFromJson#105(t#253, ic#254)^;
-    }
-  }
-
-  class Celsius#18 {
-    let degrees#103: Int32;
-    constructor constructor#107(degrees#258: Int32): Celsius#18 {
-      this.degrees#103 = degrees#258;
-    }
-    method encodeToJson#104(p#255: JsonProducer#23): Void {
-      p#255.int32Value#126(this.degrees#103);
-    }
-    static fn decodeFromJson#105(t#256: JsonSyntaxTree#25, ic#257: InterchangeContext#26): Celsius#18 throws Bubble {
-      return new constructor#107(((as(t#256)^): JsonNumeric#132).asInt32#136()^);
-    }
-    static fn jsonAdapter#106(): JsonAdapter#21<Celsius#18> {
-      return (upcast(new constructor#102())): JsonAdapter#21<Celsius#18>;
+    method decodeFromJson~19(t~17: JsonSyntaxTree, ic~17: InterchangeContext): Celsius throws Bubble {
+      return decodeFromJson~20(t~17, ic~17)^;
     }
   }
 
-  fn encode#108<T#109>(adapter#259: JsonAdapter#21<T#109>, value#260: T#109): String {
-    let p#262: JsonTextProducer#261 = new constructor#263(omitted);
-    adapter#259.encodeToJson#24(value#260, (upcast(p#262)): JsonProducer#23);
-    return (orelse(p#262.toJsonString#264()^, "bad JSON")): String;
+  class Celsius {
+    let degrees: Int32;
+    constructor constructor~18(degrees~2: Int32): Celsius {
+      this.degrees = degrees~2;
+    }
+    method encodeToJson~20(p~18: JsonProducer): Void {
+      p~18.int32Value(this.degrees);
+    }
+    static fn decodeFromJson~20(t~18: JsonSyntaxTree, ic~18: InterchangeContext): Celsius throws Bubble {
+      return new constructor~18(((as(t~18)^): JsonNumeric).asInt32()^);
+    }
+    static fn jsonAdapter~9(): JsonAdapter<Celsius> {
+      return (upcast(new constructor~17())): JsonAdapter<Celsius>;
+    }
   }
 
-  fn decode#110<T#111>(adapter#265: JsonAdapter#21<T#111>, text#266: String): T#111 throws Bubble {
-    return adapter#265.decodeFromJson#27(parseJson#267(text#266)^, (upcast(instance#269)): InterchangeContext#26)^;
+  fn encode<T~6>(adapter: JsonAdapter<T~6>, value: T~6): String {
+    let p~19: JsonTextProducer = new constructor~2(omitted);
+    adapter.encodeToJson(value, (upcast(p~19)): JsonProducer);
+    return (orelse(p~19.toJsonString()^, "bad JSON")): String;
   }
 
-  fn roundTrip#112<T#113>(adapter#270: JsonAdapter#21<T#113>, value#271: T#113): Void {
-    let text#272: String = encode#108<T#113>(adapter#270, value#271);
-    let back#273: T#113 = (orelse(decode#110<T#113>(adapter#270, text#272)^, (panic()): T#113)): T#113;
-    let again#274: String = encode#108<T#113>(adapter#270, back#273);
-    ~console#277.log#276((if (%String.eq(again#274, text#272)) text#272 else %String.cat(%String.cat(text#272, " became "), again#274)): String);
+  fn decode<T~7>(adapter~2: JsonAdapter<T~7>, text~7: String): T~7 throws Bubble {
+    return adapter~2.decodeFromJson(parseJson(text~7)^, (upcast(instance)): InterchangeContext)^;
   }
 
-  fn shadowsImport#114(): Int32 {
-    var t#278: Int32 = 0;
+  fn roundTrip<T~8>(adapter~3: JsonAdapter<T~8>, value~2: T~8): Void {
+    let text~8: String = encode<T~8>(adapter~3, value~2);
+    let back: T~8 = (orelse(decode<T~8>(adapter~3, text~8)^, (panic()): T~8)): T~8;
+    let again: String = encode<T~8>(adapter~3, back);
+    ~console.log((if (%String.eq(again, text~8)) text~8 else %String.cat(%String.cat(text~8, " became "), again)): String);
+  }
+
+  fn shadowsImport(): Int32 {
+    var t~19: Int32 = 0;
     {
-      let parseJson#279: Int32 = 2;
-      t#278 = %Int32.add(t#278, parseJson#279);
+      let parseJson~2: Int32 = 2;
+      t~19 = %Int32.add(t~19, parseJson~2);
     }
-    let tree#280: JsonSyntaxTree#25 = (orelse(parseJson#267("3")^, (panic()): JsonSyntaxTree#25)): JsonSyntaxTree#25;
-    let numeric#281: JsonNumeric#132 = (orelse((as(tree#280)^): JsonNumeric#132, (panic()): JsonNumeric#132)): JsonNumeric#132;
-    return %Int32.add(t#278, (orelse(numeric#281.asInt32#136()^, %Int32.neg(1))): Int32);
+    let tree: JsonSyntaxTree = (orelse(parseJson("3")^, (panic()): JsonSyntaxTree)): JsonSyntaxTree;
+    let numeric: JsonNumeric = (orelse((as(tree)^): JsonNumeric, (panic()): JsonNumeric)): JsonNumeric;
+    return %Int32.add(t~19, (orelse(numeric.asInt32()^, %Int32.neg(1))): Int32);
   }
 
-  let shapes#115: List#46<Shape#10>;
+  let shapes: List<Shape>;
 
-  let messages#116: List#46<Message#16>;
+  let messages: List<Message>;
 
-  let shape#117: Shape#10;
+  let shape: Shape;
 
-  let record#118: Record#4;
+  let record: Record;
 
   init {
-    init ~console#277 = getConsole#288(omitted);
-    roundTrip#112<Point#2>(jsonAdapter#35(), new constructor#36(1, %Int32.neg(2)));
-    roundTrip#112<Record#4>(jsonAdapter#53(), new constructor#54("Ada", true, 1.5, 123456789012i64, (null): String?, (list(new constructor#36(3, 4))): List#46<Point#2>));
-    init shapes#115 = (list((upcast(new constructor#62(2))): Shape#10, (upcast(new constructor#71(3, 4))): Shape#10)): List#46<Shape#10>;
-    roundTrip#112<List#46<Shape#10>>(listJsonAdapter#156<Shape#10>(jsonAdapter#77()), shapes#115);
-    init messages#116 = (list((upcast(new constructor#85("hi"))): Message#16, (upcast(new constructor#93("so long"))): Message#16)): List#46<Message#16>;
-    roundTrip#112<List#46<Message#16>>(listJsonAdapter#156<Message#16>(jsonAdapter#99()), messages#116);
-    roundTrip#112<Celsius#18>(jsonAdapter#106(), new constructor#107(21));
-    init shape#117 = (orelse(decode#110<Shape#10>(jsonAdapter#77(), "{\"height\": 6, \"width\": 5}")^, (panic()): Shape#10)): Shape#10;
+    init ~console = getConsole(omitted);
+    roundTrip<Point>(jsonAdapter(), new constructor~4(1, %Int32.neg(2)));
+    roundTrip<Record>(jsonAdapter~2(), new constructor~6("Ada", true, 1.5, 123456789012i64, (null): String?, (list(new constructor~4(3, 4))): List<Point>));
+    init shapes = (list((upcast(new constructor~8(2))): Shape, (upcast(new constructor~10(3, 4))): Shape)): List<Shape>;
+    roundTrip<List<Shape>>(listJsonAdapter<Shape>(jsonAdapter~5()), shapes);
+    init messages = (list((upcast(new constructor~13("hi"))): Message, (upcast(new constructor~15("so long"))): Message)): List<Message>;
+    roundTrip<List<Message>>(listJsonAdapter<Message>(jsonAdapter~8()), messages);
+    roundTrip<Celsius>(jsonAdapter~9(), new constructor~18(21));
+    init shape = (orelse(decode<Shape>(jsonAdapter~5(), "{\"height\": 6, \"width\": 5}")^, (panic()): Shape)): Shape;
     {
-      if (is(shape#117, Rect#8)) {
-        ~console#277.log#276(%String.cat(%String.cat(%String.cat("rect ", ((downcast(shape#117)): Rect#8).width#66.toString#283(omitted)), "x"), ((downcast(shape#117)): Rect#8).height#67.toString#283(omitted)));
+      if (is(shape, Rect)) {
+        ~console.log(%String.cat(%String.cat(%String.cat("rect ", ((downcast(shape)): Rect).width.toString(omitted)), "x"), ((downcast(shape)): Rect).height.toString(omitted)));
       } else {
-        ~console#277.log#276("not a rect");
+        ~console.log("not a rect");
       }
     }
-    init record#118 = (orelse(decode#110<Record#4>(jsonAdapter#53(), "{\"name\": \"Bo\", \"is-active\": false, \"score\": 2, \"big\": 7, \"nickname\": \"B\", \"points\": []}")^, (panic()): Record#4)): Record#4;
-    ~console#277.log#276(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(record#118.name#40, " "), record#118.active#41.toString#285()), " "), (value { let subject#286: String? = record#118.nickname#44; (if (isNull(subject#286)) "none" else (nonNull(subject#286)): String): String }): String), " "), record#118.points#50.length#287().toString#283(omitted)));
-    ~console#277.log#276((orelse((value { decode#110<Point#2>(jsonAdapter#35(), "{\"x\": 1}")^; "decoded" }): String, "no y")): String);
-    ~console#277.log#276((orelse((value { decode#110<Message#16>(jsonAdapter#99(), "{\"kind\": \"what\", \"text\": \"?\"}")^; "decoded" }): String, "no such kind")): String);
-    ~console#277.log#276(%String.cat("shadows ", shadowsImport#114().toString#283(omitted)));
+    init record = (orelse(decode<Record>(jsonAdapter~2(), "{\"name\": \"Bo\", \"is-active\": false, \"score\": 2, \"big\": 7, \"nickname\": \"B\", \"points\": []}")^, (panic()): Record)): Record;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(record.name, " "), record.active.toString~2()), " "), (value { let subject~2: String? = record.nickname; (if (isNull(subject~2)) "none" else (nonNull(subject~2)): String): String }): String), " "), record.points.length().toString(omitted)));
+    ~console.log((orelse((value { decode<Point>(jsonAdapter(), "{\"x\": 1}")^; "decoded" }): String, "no y")): String);
+    ~console.log((orelse((value { decode<Message>(jsonAdapter~8(), "{\"kind\": \"what\", \"text\": \"?\"}")^; "decoded" }): String, "no such kind")): String);
+    ~console.log(%String.cat("shadows ", shadowsImport().toString(omitted)));
   }
 }

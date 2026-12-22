@@ -26,6 +26,9 @@ language's own semantics in the [language reference](../../language/README.md).
   - [Resolutions recorded for later stages](#resolutions-recorded-for-later-stages)
   - [Core's members read from core's source](#cores-members-read-from-cores-source)
   - [Typing as methods on the settle loop's state](#typing-as-methods-on-the-settle-loops-state)
+- [Object spread and `@data` classes](#object-spread-and-data-classes)
+  - [Object spread](#object-spread)
+  - [`@data` classes](#data-classes)
 - [The main types and functions](#the-main-types-and-functions)
 - [Tests](#tests)
 - [Known weaknesses and planned changes](#known-weaknesses-and-planned-changes)
@@ -78,9 +81,10 @@ is local and cheap: one declaration, one initializer. Typing can grow a
 piece at a time, since what isn't worked out is just unknown.
 
 **Cons:** inference is weaker than a solver's: a type parameter that
-arguments bind two ways is left unknown, where Kotlin finds a common
-supertype; a local's type comes from its initializer alone, never its
-later uses. Forced results aren't memoized, since they may lack what
+arguments bind two ways is their join, or `AnyValue`, an error above a
+`@mayDowncastTo(false)` type unless the type wanted binds it, where
+Kotlin's solver weighs every constraint; a local's type comes from its
+initializer alone, never its later uses. Forced results aren't memoized, since they may lack what
 they didn't wait for, so a forced chain is worked out again on each
 read. Most typing runs after the loop, not in it
 ([settle loop, two rounds](02-settle-loop.md#two-rounds-and-passes-between-and-after)).
@@ -206,27 +210,30 @@ module (`type2/TypeSolver.kt`, `InferBounds.kt`).
 **Pros:** small and predictable; each call is solved once its arguments'
 types are known, so it fits the loop.
 
-**Cons:** a parameter bound two ways is unknown rather than joined; a
-function literal binds a type parameter only if it declares its result
-type; what Kotlin's solver infers from later uses isn't.
+**Cons:** a parameter bound several ways is joined (`AnyValue` where
+nothing closer fits) and the type wanted binds it only where that join,
+of all of them in any order, is none of them and goes above a
+`@mayDowncastTo(false)` type, an error otherwise
+([`joined_apart`](../../../crates/temper-frontend/src/types.rs)); a function
+literal that doesn't declare its result type binds one by its body's
+result only once its parameters' types are solved; what Kotlin's solver
+infers from later uses isn't.
 
 ### Invariant type parameters
 
 **Chosen:** type parameters are invariant: `List<Sub>` is never a
-`List<Super>`. Kotlin's `@out` and `@in` parse as ordinary decorations
-and are ignored. Until it's known what code relies on variance,
-[`is_subtype`](../../../crates/temper-frontend/src/types.rs) reports a
-mismatch only where an argument sets two types apart under any variance,
-so it gives no false errors, and accepts some programs that strict
-invariance would reject.
+`List<Super>`, as
+[`is_subtype`](../../../crates/temper-frontend/src/types.rs) reports.
+Kotlin's `@out` and `@in` are gone, core's too; written on a type
+parameter, each is an error saying to remove it. `Never<Sub>` is a
+`Never<Super>` by `Never`'s own rule: it has no values, and a backend's
+fallback type upcasts.
 
-**Status:** invariance is Temper's plan, since C++ and Rust can't
-express variance well, and the team treats Kotlin's invariant choices
-as deliberate. We decided (2026-10-28) to stay invariant and to
-ignore `@out` and `@in`, and asks Kotlin to drop them. Its checks are
-looser than its rule, though: it accepts programs that only variance
-would allow, which the team means to reject. That gap closes once it's
-known what code relies on `@out` and `@in`.
+**Status:** decided by the team (2026-10-28), since C++ and Rust can't
+express variance well; reported since 2026-11-26, once nothing in core,
+std, the tests, or the showcase libraries was found to rely on it.
+Kotlin Temper should drop variance too. Code that wants a list of any
+subtype takes a `List<T>` for `<T extends Super>`.
 
 ### Target typing, and the object literal as a macro that waits
 
@@ -267,7 +274,9 @@ Kotlin Temper on purpose, each with tests. Where they stand
 | Named `@fun` interfaces are nominal, and a function literal needs a type wanted ([`fun_interfaces`](../../../crates/temper-frontend/src/typing/fun_interfaces.rs)) | This compiler's decision (2026-10-29); proposed to the team |
 | Object literals take their class from the type wanted | Proposed |
 | Narrowing through `&&`, `\|\|`, `!`, `while`, and after an early exit | Proposed; accepts more than Kotlin |
-| Invariance, with `@out` and `@in` ignored | Temper's plan; this compiler's checks are looser for now |
+| Invariance, without `@out` and `@in` | Decided by the Temper team, 2026-10-28; reported since 2026-11-26 |
+| Object spread, `{ ...old, x: 2 }`, of a `@data` class ([below](#object-spread)) | Proposed (#694); Kotlin doesn't parse it |
+| `@data` classes, a checked promise of plain data ([below](#data-classes)) | Proposed (#694); Kotlin has no `@data` |
 
 The ones that reject what Kotlin accepts (nominal `@fun` interfaces,
 fields first) mean a library can pass one compiler and fail the other
@@ -363,6 +372,107 @@ object literals, overloads renaming a call's key), and every table is
 context that borrows the tree and scopes and owns its tables would make
 it testable on its own.
 
+## Object spread and `@data` classes
+
+### Object spread
+
+`{ ...old, b: e }` (#694;
+[`place_spread`](../../../crates/temper-frontend/src/typing/object_literals.rs))
+is sugar for the object literal that gives every constructor parameter,
+so it goes through the same constructor call. Kotlin doesn't parse it.
+
+- **Syntax:** a property `\... old`, first, after any `class: C`; another
+  spread, or one later, is "Only one spread, written first, is supported
+  in an object literal for now".
+- **When:** in typing's round, even with `class: C`, once `old`'s type
+  is known.
+- **Which class:** `old`'s, which must be a class, not nullable ("A
+  spread needs a value of a class type, not Shape"), and `@data` (below;
+  "Spreads need a @data class; Square isn't one"); `class: C` must name
+  it ("A spread of Sq builds Sq, so class: may name only Sq, not
+  Other"). The type wanted is checked against it as for the written-out
+  literal, through the block to its `new`, so a generic class's type
+  arguments are solved from it and mismatches report the arguments. Not
+  yet where a type parameter binds two ways, `{ ...ints, second: "s" }`,
+  which generic calls in general miss (branch `instantiated-argument-checks`).
+  A value whose type is unknown has its error reported already, which the
+  spread fails with too.
+- **What it copies:** each constructor parameter not given, from
+  `old`'s property of that name, which `@data` makes public. A null
+  there, as for any null passed to a defaulted parameter, takes the
+  default, which `@data` allows only where the property can't hold
+  null (below), so the copy is the value read.
+- **What it becomes:** `do { let spread#1 = old; new C(spread#1.a, e) }`:
+  `old` once, first, then the given values in the order written, the
+  copies among them in the parameters' order, placed as for any object
+  literal (temporaries only where the given values aren't in order).
+  Where `old` is a name nothing can reassign (a parameter, `this`, or a
+  non-`var` local or top-level name, not narrowed by a check, whose
+  narrowed type a temporary keeps), there's no `spread#1`: the copies
+  read it directly, `new C(old.a, e)`, which given values can't change,
+  so the order holds and output reads as written by hand. One with
+  nothing to copy keeps `spread#1`, so `old` is still read where it's
+  written, and definite assignment sees that read. The copies passed as they are reach tmpl marked, `copy(spread#1.a)`,
+  for targets with their own copy forms
+  ([tmpl, spreads](05-tmpl.md#spreads)).
+
+Each copy is read at its parameter's place, as the written-out literal
+reads it, so a given value that sets a `var` of `old` is seen by the
+copies after it; but one that assigns a `var` holding `old` another
+object isn't, as `old` was held in `spread#1` where it's written.
+
+Tests: settle/types.cases, "a spread copies the properties it doesn't
+give", "a spread reads each copy at its parameter's place", "a spread
+of a checked name keeps a temporary", "a spread that gives every
+property still reads old", and "spreads report what they can't copy".
+
+### `@data` classes
+
+`@data` (#694, 2026-11-26;
+[`check_data`](../../../crates/temper-frontend/src/classes.rs)) is a
+checked promise that a class is plain data, so a spread can copy it by
+its constructor's parameters. Kotlin has no `@data`. Its rules, each
+broken one an error naming it ("@data class Field may declare only its
+constructor's properties and methods, not property twice"), are kept
+conservative, as loosening later is compatible and tightening isn't:
+
+- It's a class, not an interface, and not `@connected`; on a `let` or
+  function it's "@data applies only to classes", reported once
+  expansion settles, for any `@data` not used up by a class.
+- Each constructor parameter is a property (no `@noProperty`), public,
+  and not a `var` if the class is `@imu`. One without a visibility is
+  public (2026-11-26), as interface members need none: `@data` marks it
+  `MEMBER_PUBLIC` as the class is lowered, before the visibility check,
+  which still needs one on methods. An explicit `public` stays legal.
+- **Defaults** (2026-11-26;
+  [`check_data_defaults`](../../../crates/temper-frontend/src/typing/object_literals.rs),
+  once typed): a `@data` object round-trips, constructed from its own
+  properties with the same values, a promise of `@data`'s own that
+  spreads rely on. Passing null gives a parameter's default, so a
+  property that can hold null may default only to null ("@data class
+  C's property x can hold null, so it may default only to null: rebuilding
+  a C from its properties would turn its null into the default", at the
+  property's name). A `var` can hold null if its type may (nullable,
+  `Null`, or a type parameter, which may be bound to a nullable type);
+  any other property, only if its default's type may. Other defaults,
+  even ones that read earlier parameters or call functions, never run
+  for a round trip.
+- No other property: no field, getter, or setter, static or not; and no
+  constructor of its own, so the implied one only stores its
+  parameters.
+- Methods, static or not, and supertypes are fine.
+
+It's checked as the class is made, by its members' syntax, except for
+defaults, which typing checks; a class that keeps to the other rules is
+marked `CLASS_DATA`, and `data` in tmpl (`Facts::DATA`). One that breaks
+one of them isn't `@data` to a spread; a bad default is an error, but
+the class stays `@data`. `@imu` is read only for this check; this
+compiler doesn't otherwise check it yet.
+
+Tests: settle/types.cases, "@data classes keep to their rules", "a
+@data property that can hold null may default only to null", and "@data
+properties are public by default".
+
 ## The main types and functions
 
 ### Types
@@ -449,9 +559,9 @@ it testable on its own.
 - **`Never` without its `T`:** a backend can't get the fallback type, and
   a `Never<A>` used as an unrelated `B` isn't reported. Planned before
   more of code generation relies on it.
-- **Weaker inference than Kotlin's solver** in places: type parameters
-  bound two ways, results of function literals that don't declare them,
-  generators and `async` blocks, and list literals without a common
+- **Weaker inference than Kotlin's solver** in places: results of
+  function literals that don't declare them, generators and `async`
+  blocks, and list literals without a common
   type (notes/typing.md, "Every expression typed", "Left").
 - **Flow facts are narrower than their design:** no `var` narrowing,
   ranges, or definite assignment yet.

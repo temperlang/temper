@@ -143,12 +143,13 @@ enum Home {
     Other { library: String, path: String },
 }
 
-/// Each module's home, by [`ModuleId`]: std's under its root
+/// Each of the view's modules' home, by [`ModuleId`]: std's under its root
 /// ([`Library::std_root`](crate::library::Library::std_root)), other
 /// libraries' under their roots, and the rest the library's own, whose
-/// root is the directory of its first file's module (or the library root
-/// holding it).
-fn homes(s: &Settled, library: &str) -> Vec<Home> {
+/// root is its root of [`Library::libraries`](crate::library::Library::libraries)
+/// by its name, else the directory of its first file's module (or the
+/// library root holding it).
+fn homes(s: &Settled, library: &str) -> HashMap<ModuleId, Home> {
     let lib = &s.library;
     let main = lib
         .files
@@ -162,39 +163,47 @@ fn homes(s: &Settled, library: &str) -> Vec<Home> {
         let rest = dir.strip_prefix(root)?.strip_prefix('/')?;
         Some(rest.trim_end_matches('/').to_string())
     };
-    let own_root = (lib.libraries.iter())
-        .map(|(_, root)| root.as_str())
-        .filter(|root| under(main, root).is_some())
-        .max_by_key(|root| root.len())
-        .unwrap_or(main)
-        .to_string();
-    (lib.modules.iter())
-        .map(|m| {
-            if let Some(path) = lib.std_path(&m.dir) {
-                let path = path.trim_end_matches('/').to_string();
-                if library == "std" {
-                    return Home::Own(path);
-                }
-                return Home::Other {
-                    library: "std".into(),
-                    path,
-                };
+    // The library's root, by its name, as an arena shared by several
+    // libraries holds others' files first ([`crate::library_cache`]);
+    // else the deepest library root holding its first file.
+    let named = (lib.libraries.iter()).find(|(name, _)| name == library);
+    let own_root = match named {
+        Some((_, root)) => root.clone(),
+        None => (lib.libraries.iter())
+            .map(|(_, root)| root.as_str())
+            .filter(|root| under(main, root).is_some())
+            .max_by_key(|root| root.len())
+            .unwrap_or(main)
+            .to_string(),
+    };
+    let home = |m: &crate::library::Module| {
+        if let Some(path) = lib.std_path(&m.dir) {
+            let path = path.trim_end_matches('/').to_string();
+            if library == "std" {
+                return Home::Own(path);
             }
-            let other = (lib.libraries.iter())
-                .filter(|(_, root)| *root != own_root)
-                .filter_map(|(name, root)| Some((name, root, under(&m.dir, root)?)))
-                .max_by_key(|(_, root, _)| root.len());
-            match (other, under(&m.dir, &own_root)) {
-                (Some((_, root, _)), Some(_)) if root.len() <= own_root.len() => {
-                    Home::Own(under(&m.dir, &own_root).unwrap_or_default())
-                }
-                (Some((name, _, path)), _) => Home::Other {
-                    library: name.clone(),
-                    path,
-                },
-                (None, own) => Home::Own(own.unwrap_or_else(|| m.dir.trim_matches('/').into())),
+            return Home::Other {
+                library: "std".into(),
+                path,
+            };
+        }
+        let other = (lib.libraries.iter())
+            .filter(|(_, root)| *root != own_root)
+            .filter_map(|(name, root)| Some((name, root, under(&m.dir, root)?)))
+            .max_by_key(|(_, root, _)| root.len());
+        match (other, under(&m.dir, &own_root)) {
+            (Some((_, root, _)), Some(_)) if root.len() <= own_root.len() => {
+                Home::Own(under(&m.dir, &own_root).unwrap_or_default())
             }
-        })
+            (Some((name, _, path)), _) => Home::Other {
+                library: name.clone(),
+                path,
+            },
+            (None, own) => Home::Own(own.unwrap_or_else(|| m.dir.trim_matches('/').into())),
+        }
+    };
+    (s.modules.iter())
+        .map(|m| (m.id, home(&lib.modules[m.id.0 as usize])))
         .collect()
 }
 
@@ -202,7 +211,7 @@ fn homes(s: &Settled, library: &str) -> Vec<Home> {
 /// modules, with what it uses of core, std, and other libraries, its
 /// errors as tmpl's `Error`s. Fails with what isn't covered yet.
 pub fn to_tmpl(settled: &Settled, library: &str) -> Result<Program, NotYet> {
-    translate(settled, library, None)
+    crate::timings::time("tmpl", || translate(settled, library, None))
 }
 
 /// Every gap in a library's translation, not only the first: each
@@ -224,14 +233,13 @@ fn translate(
     library: &str,
     gaps: Option<&mut Vec<NotYet>>,
 ) -> Result<Program, NotYet> {
-    let lib = &settled.library;
     // Code with errors fails where it runs, as tmpl's `Error`s, each
     // with the message reported where it is (notes/tmpl/nodes.md, "Level
     // 1: Errors stay values").
     // Type-only errors keep the value as written, which dynamically
     // typed targets run.
     let errors = |type_only: bool| {
-        (lib.diagnostics.iter())
+        (settled.diagnostics())
             .filter(|d| d.level == Level::Error && d.message.type_only() == type_only)
             .map(|d| ((d.span.start, d.span.end), d.message.text()))
             .collect()
@@ -269,6 +277,7 @@ fn translate(
         type_params: HashMap::new(),
         gaps: gaps.is_some().then(Vec::new),
         catching: Vec::new(),
+        pure_core: Default::default(),
     };
     let result = translate_with(&mut t);
     if let (Some(out), Some(found)) = (gaps, t.gaps.take()) {
@@ -283,7 +292,7 @@ fn translate_with(t: &mut Translator) -> Tx<()> {
     // class, then the classes' members, then bodies.
     let mut own = Vec::new();
     for module in &settled.modules {
-        if let Home::Own(path) = &t.homes[module.id.0 as usize] {
+        if let Home::Own(path) = &t.homes[&module.id] {
             let decl = if path.is_empty() {
                 let name = t.b.program().library.name.clone();
                 t.b.module(&name)
@@ -386,8 +395,8 @@ struct Translator<'a> {
     externals: HashMap<DeclId, DeclId>,
     /// The module's `~console`, and the call that first needed it.
     console: Option<(DeclId, FNode)>,
-    /// Each settled module's home, by [`ModuleId`].
-    homes: Vec<Home>,
+    /// Each of the view's modules' home ([`homes`]).
+    homes: HashMap<ModuleId, Home>,
     /// Modules by their scopes.
     scopes: HashMap<ScopeId, ModuleId>,
     /// Other libraries' `uses` declarations, by name.
@@ -421,6 +430,8 @@ struct Translator<'a> {
     /// `orelse` bodies the translation is, where what may bubble is
     /// caught, so a division that may fail is fine in one that can't.
     catching: Vec<DeclId>,
+    /// Core's pure declarations, for values whose results are dropped.
+    pure_core: temper_tmpl::analysis::PureCore,
 }
 
 impl Translator<'_> {
@@ -712,12 +723,11 @@ impl Translator<'_> {
                 ft::STRING,
                 ft::ANY_VALUE,
             ];
-            if !scalar.contains(&t) {
-                if let Some(d) = self.core_decl(crate::builtins::TYPES[i as usize]) {
-                    if self.b.program().decls.type_params(d).is_empty() {
-                        return Ok(self.b.nominal(d));
-                    }
-                }
+            if !scalar.contains(&t)
+                && let Some(d) = self.core_decl(crate::builtins::TYPES[i as usize])
+                && self.b.program().decls.type_params(d).is_empty()
+            {
+                return Ok(self.b.nominal(d));
             }
         }
         Ok(match t {
@@ -908,6 +918,12 @@ impl Translator<'_> {
             self.b.set_connected(d, &backends);
         }
         self.externals.insert(c, d);
+        // A `@fun` interface's `apply`, which its type stands for.
+        if decl.facts.contains(Facts::FUN)
+            && let Some(apply) = temper_tmpl::analysis::fun_apply(cat, c)
+        {
+            self.external(apply);
+        }
         d
     }
 
@@ -1041,14 +1057,14 @@ impl Translator<'_> {
         let Some(module) = self.module_of(symbol) else {
             return Ok(None);
         };
-        let Home::Other { library, path } = self.homes[module.0 as usize].clone() else {
+        let Some(Home::Other { library, path }) = self.homes.get(&module).cloned() else {
             return Ok(None);
         };
         let owner = self.external_module(&library, &path);
-        let (name, _, init) = core::let_parts(&self.s.library.tree, decl);
+        let (name, ..) = core::let_parts(&self.s.library.tree, decl);
         let name = self.name_of(name).to_string();
         let var = self.data(decl) & LET_VAR != 0;
-        let d = match init.filter(|&i| self.kind(i) == NodeKind::Fn) {
+        let d = match core::declared_fn(&self.s.library.tree, decl) {
             Some(f) => {
                 // A generic one's type parameters first, which its
                 // signature names, as std's `listJsonAdapter<T>`.
@@ -1126,7 +1142,7 @@ impl Translator<'_> {
         let Some(module) = self.module_of(symbol) else {
             return Ok(None);
         };
-        let Home::Other { library, path } = self.homes[module.0 as usize].clone() else {
+        let Some(Home::Other { library, path }) = self.homes.get(&module).cloned() else {
             return Ok(None);
         };
         let s = self.s.scopes.symbol(symbol);
@@ -1462,8 +1478,15 @@ impl Translator<'_> {
         let ids: Vec<DeclId> = made.iter().map(|m| m.0).collect();
         self.b.set_type_params(owner, &ids);
         for (d, symbol, tp) in made {
-            match self.s.typing.types.bound_of(symbol) {
-                Some(b) if b != ft::ANY_VALUE && self.s.typing.types.is_known(b) => {
+            // Not another type parameter, as `T` in `<T, U extends T>`,
+            // which not every backend can say.
+            let types = &self.s.typing.types;
+            match types.bound_of(symbol) {
+                Some(b)
+                    if b != ft::ANY_VALUE
+                        && types.is_known(b)
+                        && !matches!(types.get(b), FTypeData::Param(_)) =>
+                {
                     let b = self.ty(b, tp)?;
                     self.b.set_bounds(d, &[b]);
                 }
@@ -1541,13 +1564,8 @@ impl Translator<'_> {
             self.bodiless.insert(node);
             return Ok(());
         }
-        let is_fn = init.is_some_and(|i| self.kind(i) == NodeKind::Fn);
         let name = self.name_of(name).to_string();
-        let decl = if is_fn {
-            if var {
-                return self.not_yet(node, "a function in a var");
-            }
-            let f = init.unwrap();
+        let decl = if let Some(f) = core::declared_fn(&self.s.library.tree, node) {
             let decl = self
                 .b
                 .declare(DeclKind::Function, &name, self.module, TypeId::NONE);
@@ -1873,6 +1891,17 @@ impl Translator<'_> {
             }
             NodeKind::Call => {
                 let call = self.expr(node)?;
+                // A value alone runs only what may do something, as a `Void`
+                // literal's last value (`fn (n) { f(n) * 2 }` runs `f(n)`).
+                let ran =
+                    temper_tmpl::analysis::discarded(self.b.program(), &mut self.pure_core, call);
+                if ran != [call] {
+                    for value in ran {
+                        let stmt = self.b.expr_statement(value);
+                        out.push(self.made(stmt, node));
+                    }
+                    return Ok(());
+                }
                 // `panic()` alone, typed by its place.
                 let call = self.fit(call, TypeId::VOID);
                 self.b.expr_statement(call)
@@ -1928,13 +1957,7 @@ impl Translator<'_> {
     /// lets a run of function `let`s use each other, as a group
     /// ([`temper_tmpl::analysis::function_groups`]).
     fn predeclare_functions(&mut self, children: &[FNode]) -> Tx<()> {
-        let is_fn_let = |t: &Self, c: FNode| {
-            t.kind(c) == NodeKind::Let
-                && t.data(c) & LET_VAR == 0
-                && core::let_parts(&t.s.library.tree, c)
-                    .2
-                    .is_some_and(|i| t.kind(i) == NodeKind::Fn)
-        };
+        let is_fn_let = |t: &Self, c: FNode| core::declared_fn(&t.s.library.tree, c).is_some();
         let mut i = 0;
         while i < children.len() {
             let mut end = i;
@@ -1972,8 +1995,7 @@ impl Translator<'_> {
 
     fn let_stmt(&mut self, node: FNode) -> Tx<NodeId> {
         let init = core::let_parts(&self.s.library.tree, node).2;
-        if init.is_some_and(|i| self.kind(i) == NodeKind::Fn)
-            && self.refers_to(init.unwrap(), node)
+        if (core::declared_fn(&self.s.library.tree, node)).is_some_and(|f| self.refers_to(f, node))
             && !self.decls.contains_key(&node)
         {
             return self.not_yet(node, "a local function that calls itself here");
@@ -2490,15 +2512,16 @@ impl Translator<'_> {
             };
             let continues = self.continues_to(body, node);
             // `do { body } while (cond)`: `next` checks.
-            if let Some((cond, then)) = self.while_shape(next, node) {
-                if self.kind(then) == NodeKind::Block && self.children(then).is_empty() {
-                    if continues {
-                        return self.not_yet(node, "continue in a do … while loop");
-                    }
-                    let body = self.block(body)?;
-                    let cond = self.condition(cond)?;
-                    return Ok(self.b.do_while(label, body, cond));
+            if let Some((cond, then)) = self.while_shape(next, node)
+                && self.kind(then) == NodeKind::Block
+                && self.children(then).is_empty()
+            {
+                if continues {
+                    return self.not_yet(node, "continue in a do … while loop");
                 }
+                let body = self.block(body)?;
+                let cond = self.condition(cond)?;
+                return Ok(self.b.do_while(label, body, cond));
             }
             // `for (…; cond; next) { body }`, `next` copied before each
             // `continue`, which a step that declares or loops can't be.
@@ -2678,14 +2701,14 @@ impl Translator<'_> {
         // own type, which runs on where the target runs ill-typed code.
         let span = self.s.library.tree.span(node);
         let span = (span.start, span.end);
-        if self.as_written != Some(span) {
-            if let Some(message) = self.type_errors.get(&span).cloned() {
-                let outer = self.as_written.replace(span);
-                let value = self.expr(node);
-                self.as_written = outer;
-                let made = self.b.type_error(TypeId::NONE, &message, value?);
-                return Ok(self.own(made, node));
-            }
+        if self.as_written != Some(span)
+            && let Some(message) = self.type_errors.get(&span).cloned()
+        {
+            let outer = self.as_written.replace(span);
+            let value = self.expr(node);
+            self.as_written = outer;
+            let made = self.b.type_error(TypeId::NONE, &message, value?);
+            return Ok(self.own(made, node));
         }
         let lib = &self.s.library;
         match self.kind(node) {
@@ -2746,17 +2769,16 @@ impl Translator<'_> {
                 let Some(decl) = decl else {
                     return self.not_yet(node, "a name not declared here");
                 };
-                let made = match self.b.program().decls.get(decl).kind {
-                    DeclKind::Local | DeclKind::Param => {
-                        let read = self.b.local(decl);
-                        let read = self.own(read, node);
-                        return self.narrowed(read, node);
-                    }
+                // A null or `is` check may have narrowed a local's or a
+                // module `let`'s value.
+                let read = match self.b.program().decls.get(decl).kind {
+                    DeclKind::Local | DeclKind::Param => self.b.local(decl),
                     DeclKind::ModuleLet => self.b.get_module_let(decl),
                     DeclKind::Function => return self.function_ref(decl, node),
                     _ => return self.not_yet(node, "a function as a value"),
                 };
-                Ok(self.own(made, node))
+                let read = self.own(read, node);
+                self.narrowed(read, node)
             }
             NodeKind::Call => self.call(node),
             NodeKind::If => self.if_value(node),
@@ -2925,8 +2947,29 @@ impl Translator<'_> {
         Ok(self.own(made, node))
     }
 
-    /// A block's value: its last part's, after its statements.
+    /// A block's value: its last part's, after its statements. A block
+    /// with a type-only error, as an `if`'s branch that doesn't fit the
+    /// type wanted, is in an `Error` with its value, as [`Self::expr`]
+    /// makes one, so no value of another type, as a function's, reaches
+    /// the branch's place.
     fn block_value(&mut self, node: FNode, ty: TypeId) -> Tx<NodeId> {
+        let span = self.s.library.tree.span(node);
+        let span = (span.start, span.end);
+        if self.kind(node) == NodeKind::Block
+            && self.as_written != Some(span)
+            && let Some(message) = self.type_errors.get(&span).cloned()
+        {
+            let outer = self.as_written.replace(span);
+            let value = self.block_value(node, ty);
+            self.as_written = outer;
+            let made = self.b.type_error(TypeId::NONE, &message, value?);
+            return Ok(self.own(made, node));
+        }
+        // One whose value is wanted, as `do { c.p = v }`'s: the value
+        // assigned ([`Self::expr`]).
+        if self.kind(node) == NodeKind::Assign && ty != TypeId::VOID {
+            return self.expr(node);
+        }
         if self.kind(node) == NodeKind::Assign {
             // An assignment's value, as `(x = 1) orelse …`'s: the
             // assignment, then `void`.
@@ -3066,16 +3109,37 @@ impl Translator<'_> {
         Ok(values)
     }
 
+    /// Where a call's `at`th value is among its children, its callee
+    /// first, past type arguments' `\typeArg T` pairs, if it has one.
+    fn value_place(&self, children: &[FNode], at: usize) -> Option<usize> {
+        let mut values = 0;
+        let mut place = 1;
+        while place < children.len() {
+            let name = self.s.library.symbol(children[place]);
+            if name.is_some_and(|n| self.s.library.names.get(n) == "typeArg") {
+                place += 2;
+                continue;
+            }
+            if values == at {
+                return Some(place);
+            }
+            values += 1;
+            place += 1;
+        }
+        None
+    }
+
     fn call(&mut self, node: FNode) -> Tx<NodeId> {
         let mut children = self.children(node).to_vec();
-        // A trailing block goes where typing placed it: before arguments
-        // for parameters after it, which are optional.
+        // A trailing block goes where typing placed it, among the values
+        // passed, past any type arguments: before arguments for
+        // parameters after it, which are optional.
         if let Some(&at) = self.s.typing.trailing_blocks.get(&node) {
-            if at + 2 > children.len() {
-                return self.not_yet(node, "a trailing block after parameters left out");
-            }
             let block = children.pop().unwrap();
-            children.insert(1 + at, block);
+            let Some(place) = self.value_place(&children, at) else {
+                return self.not_yet(node, "a trailing block after parameters left out");
+            };
+            children.insert(place, block);
         }
         let (callee, args) = (children[0], &children[1..]);
         let f = self.function_of(callee);
@@ -3084,6 +3148,18 @@ impl Translator<'_> {
         }
         if f == Some(Function::As) {
             return self.as_cast(node, args);
+        }
+        if let (Some(Function::Angle), Some(&base)) = (f, args.first()) {
+            return self.given_type_args(node, base);
+        }
+        // `p.apply(…)` of a `@fun` interface's value is `p(…)`.
+        if let Some(value) = self.s.applied_fun(node) {
+            return self.call_value(node, value, args);
+        }
+        // Unary `+`, which typing lets only numbers take, is its operand,
+        // as in Kotlin Temper.
+        if let (Some(Function::Add), [operand]) = (f, args) {
+            return self.expr(*operand);
         }
         match self.s.typing.resolved(node) {
             Some(&Resolved::Decl(d)) if self.is_member(d) || self.kind(d) == NodeKind::Class => {
@@ -3162,6 +3238,13 @@ impl Translator<'_> {
                 // A local function, or a local holding a function value.
                 self.call_value(node, callee, args)
             }
+            // A local function not declared yet: one after a statement
+            // that isn't one, which isn't in a run with the caller
+            // ([`Self::predeclare_functions`]).
+            Some(&Resolved::Decl(d)) if core::declared_fn(&self.s.library.tree, d).is_some() => {
+                let what = "a call of a local function declared after a statement between them";
+                self.not_yet(node, what)
+            }
             Some(Resolved::Decl(_)) => self.not_yet(node, "a call of a member or constructor"),
             Some(Resolved::NullCheck) => self.null_check(node, f, args),
             // A bodiless `@connected` function, which typing calls as a
@@ -3213,9 +3296,7 @@ impl Translator<'_> {
         let top = self
             .let_symbol(decl)
             .is_some_and(|s| self.module_of(s).is_some());
-        let init = core::let_parts(&self.s.library.tree, decl).2;
-        top && self.kind(decl) == NodeKind::Let
-            && init.is_some_and(|i| self.kind(i) == NodeKind::Fn)
+        top && core::declared_fn(&self.s.library.tree, decl).is_some()
     }
 
     /// `object` in a callee `object.name`, if it's one.
@@ -3243,6 +3324,14 @@ impl Translator<'_> {
         };
         if key == "String.cat" {
             return self.cat(node, &args);
+        }
+        // A conversion to core's `@fun` interface, as `Mapper(f)`, after
+        // the type `new` names.
+        let converts = key
+            .strip_suffix(".constructor")
+            .is_some_and(crate::typing::is_core_fun_name);
+        if converts {
+            return self.fun_conversion(args.get(1..).unwrap_or(&[]), node);
         }
         if key == "doPure" {
             return self.do_pure(node, &args);
@@ -3385,10 +3474,10 @@ impl Translator<'_> {
             if let Some(op) = Op::named(key) {
                 return self.op(node, op, Some(object), &args);
             }
-            if args.is_empty() {
-                if let Some(made) = self.core_as_op(node, key, object)? {
-                    return Ok(made);
-                }
+            if args.is_empty()
+                && let Some(made) = self.core_as_op(node, key, object)?
+            {
+                return Ok(made);
             }
             return self.core_method(node, key, object, &args);
         }
@@ -3398,7 +3487,7 @@ impl Translator<'_> {
         let kind = self.b.program().decls.get(member).kind;
         match (kind, method) {
             (DeclKind::Field, false) => {
-                let receiver = self.expr(object)?;
+                let receiver = self.core_receiver(object)?;
                 let made = self.b.get_field(member, receiver);
                 Ok(self.own(made, node))
             }
@@ -3408,12 +3497,12 @@ impl Translator<'_> {
                 Ok(self.own(made, node))
             }
             (DeclKind::Getter, false) => {
-                let receiver = self.expr(object)?;
+                let receiver = self.core_receiver(object)?;
                 let made = self.b.call_method(member, receiver, &[]);
                 Ok(self.own(made, node))
             }
             (DeclKind::Method, true) => {
-                let receiver = self.expr(object)?;
+                let receiver = self.core_receiver(object)?;
                 let values = self.args_for(node, member, &args)?;
                 let made = self.b.call_method(member, receiver, &values);
                 Ok(self.own(made, node))
@@ -3453,6 +3542,7 @@ impl Translator<'_> {
         Ok(Some(self.own(made, node)))
     }
 
+    // docs: if-change(docs/language/builtins.md#fn-char)
     /// `char'a'`, the code point of a single character, as an `Int32`
     /// constant, as Kotlin makes it.
     fn char_tag(&mut self, node: FNode, args: &[FNode]) -> Tx<NodeId> {
@@ -3481,6 +3571,7 @@ impl Translator<'_> {
         let made = self.b.int32(code);
         Ok(self.own(made, node))
     }
+    // docs: end
 
     /// `raw"…"`: its text as written, escapes and all, as a constant;
     /// with no interpolations so far.
@@ -3504,6 +3595,20 @@ impl Translator<'_> {
         Ok(self.own(made, node))
     }
 
+    /// The receiver of a builtin type's member: `object`, or a type
+    /// parameter's value upcast to its bound, whose member it is, as
+    /// backends translate a builtin member by its receiver's type.
+    fn core_receiver(&mut self, object: FNode) -> Tx<NodeId> {
+        let value = self.expr(object)?;
+        let p = self.b.program();
+        if let TypeData::TypeParam { decl } = p.types.get(p.nodes.ty(value))
+            && let Some(&bound) = p.decls.supers(decl).first()
+        {
+            return Ok(self.fit(value, bound));
+        }
+        Ok(value)
+    }
+
     /// A call of core's method `key` on `object`, with the type arguments
     /// typing solved, or of a static function of its type, or of an
     /// instance extension, a top-level function, with `object` first.
@@ -3519,7 +3624,7 @@ impl Translator<'_> {
         }
         match decl.kind {
             DeclKind::Method => {
-                let mut receiver = self.expr(object)?;
+                let mut receiver = self.core_receiver(object)?;
                 // A non-generic owner's type, a supertype's method as
                 // `StringIndex`'s `compareTo`, `StringIndexOption`'s.
                 let owner = self.b.program().decls.get(member).owner;

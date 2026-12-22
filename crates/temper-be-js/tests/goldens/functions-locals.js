@@ -35,7 +35,7 @@ function nestBlock(b) {
   return b();
 }
 
-/** @param {() => void} b */
+/** @param {BlockBody} b */
 function nestBlockVoid(b) {
   b();
 }
@@ -205,9 +205,19 @@ function gatherHandlers(hub) {
   return items;
 }
 
+/**
+ * @callback BlockBody
+ */
+
+/**
+ * @template T
+ * @callback Handler
+ * @param {T} item
+ */
+
 /** @template T */
 class Hub extends type() {
-  /** @type {((arg0: T) => void)[]} */
+  /** @type {Handler<T>[]} */
   #handlers;
 
   constructor() {
@@ -215,7 +225,7 @@ class Hub extends type() {
     this.#handlers = [];
   }
 
-  /** @param {(arg0: T) => void} handler */
+  /** @param {Handler<T>} handler */
   onAction(handler) {
     this.#handlers.push(handler);
   }

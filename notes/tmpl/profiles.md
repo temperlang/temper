@@ -1,5 +1,9 @@
 # tmpl: profiles and lowering
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [tmpl design](README.md).
 
 ## Level 1: One model, high-level to low-level, chosen by profile
@@ -71,7 +75,7 @@ kept; otherwise lowered):
 | Choice | Python | Rust | Others |
 |---|---|---|---|
 | Failure | exceptions | results | exceptions everywhere else (Lua's `error` and `pcall`) |
-| Function types | plain | plain | named in Java (by signature, as Kotlin's); plain elsewhere |
+| Function types | aliases | aliases | `@fun` interfaces named in Java (core's role names the JDK's); aliases of the host's function type in JS, C++, and Lua; C#'s `Func`/`Action` |
 | Module init | eager | first use | C++ first use; Java, C# class init; JS, Lua eager |
 | Module `var`s | plain | synchronized | C++, C#, Java synchronized; JS, Lua plain |
 
@@ -81,13 +85,13 @@ itself, as Kotlin's do, from `analysis::assigned_captures` for cells:
 
 | Backend | Function type | Literal | Assigned capture |
 |---|---|---|---|
-| Python | `Callable[[A], R]` | `lambda` for one expression, else a nested `def`; made by a factory where it captures a loop's `let`s | `nonlocal`, or `global` for the init block's |
-| Rust | `Arc<dyn Fn(A) -> R + Send + Sync>` | `move` closure in an `Arc`, after clones; a plain closure where core takes `&dyn Fn` | `Arc<RwLock<T>>`, `temper_core::read_locked` |
-| JS | JSDoc `(arg0: A) => R` | arrow for one expression, else a `function` | native |
-| Java | `java.util.function`'s by signature, else one synthesized in `PKG.function` | lambda, or a typed local for statements | a local class's `value` |
-| C# | `Func<A, R>`, `Action<A>` | lambda with typed parameters, else a local function | native |
-| C++ | `std::function<R(A)>` | `[=]` lambda, or an `auto` local for statements | `std::shared_ptr<T>` |
-| Lua | LuaCATS `fun(arg0: A): R` | `function(x) return … end` for one expression, else a `local function` | native |
+| Python | `Callable[[A], R]`; a `@fun` interface its `TypeAlias` of one (inline for core's, or a generic one whose `Callable` names its type parameters out of order) | `lambda` for one expression, else a nested `def`; made by a factory where it captures a loop's `let`s | `nonlocal`, or `global` for the init block's |
+| Rust | `Arc<dyn Fn(A) -> R + Send + Sync>`; a `@fun` interface its `type` alias of one (inline for core's, or one with a type parameter it doesn't name) | `move` closure in an `Arc`, after clones; a plain closure where core takes `&dyn Fn` | `Arc<RwLock<T>>`, `temper_core::read_locked` |
+| JS | JSDoc `(arg0: A) => R`; a `@fun` interface its `@callback` (inline for core's), `@typedef`'d again in the public module | arrow for one expression, else a `function` | native |
+| Java | a `@fun` interface's own `@FunctionalInterface` interface, core's role names the JDK's (`Function`, `Predicate`, `Comparator`, …); a function type `java.util.function`'s by signature, else one synthesized in `PKG.function` | lambda, or a typed local for statements | a local class's `value` |
+| C# | `Func<A, R>`, `Action<A>` for a `@fun` interface or function type alike (core's `Comparator` is `Comparison<T>`), the interface's name in an XML doc `<param>` | lambda with typed parameters, else a local function | native |
+| C++ | `std::function<R(A)>`; a `@fun` interface its `using` alias of one (inline for core's), passed by `const &` too | `[=]` lambda, or an `auto` local for statements | `std::shared_ptr<T>` |
+| Lua | LuaCATS `fun(arg0: A): R`; a `@fun` interface its `@alias`, generic too, named by its qualified name across modules and libraries (inline for core's) | `function(x) return … end` for one expression, else a `local function` | native |
 
 **As built, parameters' defaults (2026-11-01, Proposed):** no profile
 feature or lowering pass; each backend presents an optional parameter
@@ -265,8 +269,7 @@ Kotlin's `globalConsole` is too.
 [names.md](names.md#as-built-2026-10-30)): two locals of a function share
 a name only when their blocks don't nest, since `let` can't declare a
 name twice in one block, and an inner one would shadow an outer one from
-the start of its block. A tmpl block inside a block keeps its braces
-only where [denesting](#denesting-blocks) leaves it.
+the start of its block. A tmpl block inside a block keeps its braces.
 
 **Versions** (Proposed): `@temperlang/core` 0.6.0, as Kotlin's; generated
 code needs ES2020 (BigInt) and ES modules, so Node 14 or later, and is
@@ -654,34 +657,6 @@ pub struct Pass {
 `lower` runs, in the fixed order, each pass whose feature the profile
 lacks and the program uses, and validates after each in tests and
 debug builds. Subset A needs one pass for Python.
-
-### Denesting blocks
-
-Lowerings make blocks freely (`for` loops, `assert`s, `when`, content
-tags), since each swaps one node for one. `temper_tmpl::blocks::denest`,
-run last, after naming, by each backend that writes blocks, puts a
-block's statements in its parent's (a block's or a block's value's)
-where no name changes meaning:
-
-- it's its parent block's only statement;
-- it declares nothing (no `let` or function literal, its own or its
-  blocks' values');
-- each name it declares is its function's alone (`UniqueNames`: C++,
-  C#, Java, JS); or
-- the backend may declare a name again (`Redeclares`: Rust).
-
-Lua (`KeepLets`) takes the first two only, as `do … end` frees its
-locals' slots toward 200. Unique names suffice because naming keeps a
-local off any module-level or imported name its function refers to
-anywhere (`referred`), and the names backends make (`temporary`,
-`fresh`) avoid every name in the function, not only those in scope.
-A `void` block's value standing as a statement is a block. Loop bodies,
-branches, and case bodies stay, so locals are fresh each time round.
-Python writes no blocks and skips the pass. Each backend's rule is
-`names::BLOCKS`.
-
-Not yet: the hoisting steps' block values (JS's `let t$1; { … }`), and
-Rust's `void` `orelse` fallbacks written as blocks.
 
 ### Statements out of expressions (`hoist`)
 

@@ -1,82 +1,82 @@
 tmpl 1 model 1 library blocks 0.0.0
 
-uses `temper-core`#16 0.0.0-alpha.0.0 {
-  interface Console#17 {
-    connected method log#18(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#22 {
-    connected method toString#23(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn getConsole#24(name?: String): Console#17;
+  connected fn getConsole(name?: String): Console;
 }
 
-module blocks#0 {
-  let ~console#19: Console#17;
+module blocks {
+  let ~console: Console;
 
-  fn helper#1(): Int32 {
+  fn helper(): Int32 {
     return 1;
   }
 
-  fn shadowed#2(): Int32 {
-    var t#7: Int32 = 0;
+  fn shadowed(): Int32 {
+    var t: Int32 = 0;
     {
-      let helper#8: Int32 = 5;
-      t#7 = %Int32.add(t#7, helper#8);
+      let helper~2: Int32 = 5;
+      t = %Int32.add(t, helper~2);
     }
-    return %Int32.add(t#7, helper#1());
+    return %Int32.add(t, helper());
   }
 
-  fn chain#3(n#9: Int32): Int32 {
-    let d#10: Int32;
-    if (%Int32.eq(n#9, 0)) {
-      d#10 = 10;
-    } else if (%Int32.eq(n#9, 1)) {
-      d#10 = 11;
+  fn chain(n: Int32): Int32 {
+    let d: Int32;
+    if (%Int32.eq(n, 0)) {
+      d = 10;
+    } else if (%Int32.eq(n, 1)) {
+      d = 11;
     } else {
-      d#10 = 12;
+      d = 12;
     }
-    return %Int32.add(d#10, n#9);
+    return %Int32.add(d, n);
   }
 
-  fn again#4(n#11: Int32): Int32 {
-    var d#12: Int32;
-    if (%Int32.gt(n#11, 0)) {
-      d#12 = n#11;
+  fn again(n~2: Int32): Int32 {
+    var d~2: Int32;
+    if (%Int32.gt(n~2, 0)) {
+      d~2 = n~2;
     } else {
-      d#12 = %Int32.neg(n#11);
+      d~2 = %Int32.neg(n~2);
     }
-    d#12 = %Int32.add(d#12, 1);
-    return d#12;
+    d~2 = %Int32.add(d~2, 1);
+    return d~2;
   }
 
-  fn partial#5(n#13: Int32): Int32 {
-    var total#14: Int32 = 0;
-    var d#15: Int32;
-    if (%Int32.gt(n#13, 0)) {
-      d#15 = n#13;
-      total#14 = %Int32.add(total#14, d#15);
+  fn partial(n~3: Int32): Int32 {
+    var total: Int32 = 0;
+    var d~3: Int32;
+    if (%Int32.gt(n~3, 0)) {
+      d~3 = n~3;
+      total = %Int32.add(total, d~3);
     } else {
-      ~console#19.log#18("none");
+      ~console.log("none");
     }
-    return total#14;
+    return total;
   }
 
-  fn unset#6(n#20: Int32): Int32 {
-    let d#21: Int32;
-    if (%Int32.gt(n#20, 0)) {
-      d#21 = %Int32.mul(n#20, 2);
+  fn unset(n~4: Int32): Int32 {
+    let d~4: Int32;
+    if (%Int32.gt(n~4, 0)) {
+      d~4 = %Int32.mul(n~4, 2);
     } else {
-      ~console#19.log#18("unset");
+      ~console.log("unset");
     }
-    return n#20;
+    return n~4;
   }
 
   init {
-    init ~console#19 = getConsole#24(omitted);
-    ~console#19.log#18(%String.cat("shadowed ", shadowed#2().toString#23(omitted)));
-    ~console#19.log#18(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("chain ", chain#3(0).toString#23(omitted)), " "), chain#3(1).toString#23(omitted)), " "), chain#3(2).toString#23(omitted)));
-    ~console#19.log#18(%String.cat(%String.cat(%String.cat("again ", again#4(2).toString#23(omitted)), " "), again#4(%Int32.neg(3)).toString#23(omitted)));
-    ~console#19.log#18(%String.cat(%String.cat(%String.cat("partial ", partial#5(2).toString#23(omitted)), " "), partial#5(0).toString#23(omitted)));
-    ~console#19.log#18(%String.cat(%String.cat(%String.cat("unset ", unset#6(3).toString#23(omitted)), " "), unset#6(0).toString#23(omitted)));
+    init ~console = getConsole(omitted);
+    ~console.log(%String.cat("shadowed ", shadowed().toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("chain ", chain(0).toString(omitted)), " "), chain(1).toString(omitted)), " "), chain(2).toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat("again ", again(2).toString(omitted)), " "), again(%Int32.neg(3)).toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat("partial ", partial(2).toString(omitted)), " "), partial(0).toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat("unset ", unset(3).toString(omitted)), " "), unset(0).toString(omitted)));
   }
 }

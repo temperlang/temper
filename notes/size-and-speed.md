@@ -1,5 +1,9 @@
 # Size and speed
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [rewrite plan](README.md).
 
 ## 12. Size: today vs. target
@@ -253,7 +257,8 @@ with Kotlin's warm times (`run=kotlin-warm`) and the ratios.
 
 For the token change, the old and new lexer alternated directly took
 18–22 ms and 8.2–9.3 ms. Of the ~57 ms for parsing, lexing is ~9 ms, the token
-adapters ~12 ms and the parser ~39 ms (`compat/bench_parse.py`).
+adapters ~12 ms and the parser ~39 ms (`compat/bench_parse.py`, since
+removed with the Kotlin comparisons).
 
 Settling adds 34–38 ms over the module step on the same 818 files
 (`compat/bench_settle.py`, which alternates the two), including copying
@@ -288,7 +293,8 @@ paragraph blocks instead of a scan.
 
 ### Interpreter
 
-`compat/bench_interp.py` runs the loops in `benchmarks/interp/` at two
+`compat/bench_interp.py` (removed with the Kotlin comparisons,
+2026-12-07) ran the loops in `benchmarks/interp/` at two
 sizes, so the difference gives the cost per iteration without startup or
 compiling. Ours runs as `run-temper` processes; Kotlin's in one JVM per
 benchmark (`compat/oracle/InterpBench.java`), which builds and runs the

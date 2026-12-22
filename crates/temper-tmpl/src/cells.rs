@@ -39,10 +39,10 @@ pub fn copy_captured_params(p: &Program) -> Option<Program> {
                     _ => return,
                 };
                 for &param in p.nodes.list(ps) {
-                    if let Node::Param { decl } = p.nodes.get(param) {
-                        if params.contains(&decl) {
-                            bodies.push((decl, body));
-                        }
+                    if let Node::Param { decl } = p.nodes.get(param)
+                        && params.contains(&decl)
+                    {
+                        bodies.push((decl, body));
                     }
                 }
             });

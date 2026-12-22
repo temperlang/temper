@@ -215,7 +215,10 @@ class Kelpto:
 
     def render(self, text: str) -> tuple[str, list[str]]:
         safe = self.render_safe(self.parser.parse(text), self.policy)
-        return safe.html, [f"{r.kind} {r.name}" for r in safe.removals]
+        # An anchor on a line of its own (RFC 689) is a paragraph to
+        # CommonMark; keep the anchor, not the paragraph's space.
+        html = re.sub(r'<p>(<a id="[^"]+"></a>)</p>', r"\1", safe.html)
+        return html, [f"{r.kind} {r.name}" for r in safe.removals]
 
 
 # Diagrams
@@ -460,8 +463,13 @@ def md_anchors(text: str) -> set[str]:
     for line in text.splitlines():
         if line.startswith("```"):
             fenced = not fenced
-        elif not fenced and (m := re.match(r"#{1,6}\s+(.*)", line)):
-            base = slug(re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", m.group(1)))
+        elif not fenced:
+            # `<a id="x"></a>` anchors, alone or in a heading (RFC 689).
+            found.update(re.findall(r'<a id="([^"]+)"></a>', line))
+            if not (m := re.match(r"#{1,6}\s+(.*)", line)):
+                continue
+            heading = re.sub(r"</?a\b[^>]*>", "", m.group(1))
+            base = slug(re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading))
             n = counts.get(base, 0)
             counts[base] = n + 1
             found.add(base if n == 0 else f"{base}-{n}")

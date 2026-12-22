@@ -11,7 +11,7 @@ use temper_syntax::tree::Span;
 
 const MAIN: FileId = FileId(0);
 
-fn analyze(source: &str) -> Analysis {
+fn analyze(source: &str) -> Analysis<'_> {
     let mut library = Library::new();
     library.add_file("main.temper", source, SourceKind::Standalone);
     load_imports(&Sources::memory(&[]), &mut library);
@@ -370,8 +370,8 @@ fn builtin_members_complete() {
     assert!(names_of(&found).contains(&"fromCodePoint"), "{found:?}");
     // `console`'s, which core declares a `Console`, alone or before more.
     let log = ("log".to_string(), Some("log(message: String): Void".into()));
-    assert_eq!(completed("console."), [log.clone()]);
-    assert_eq!(completed("console.l"), [log.clone()]);
+    assert_eq!(completed("console."), std::slice::from_ref(&log));
+    assert_eq!(completed("console.l"), std::slice::from_ref(&log));
     let source = "console.
 let after = 1;
 ";
@@ -646,6 +646,48 @@ fn rename_reaches_object_literals() {
     assert!(renamed.contains("make(x: Int)"), "{renamed}");
 }
 
+/// A spread's `old`, `{ ...p }`, is a use of `p` once, whether its
+/// copies read it directly, it's held in a temporary (a `var`), or
+/// nothing is copied.
+#[test]
+fn spreads_reference_old_once() {
+    let source = r#"@data class P(public n: Int, public m: Int, public k: Int) {}
+let p = new P(1, 2, 3);
+var v = p;
+let q = { ...p, n: 0 };
+let r = { ...p, n: 1, m: 2, k: 3 };
+let s = { ...v, n: 4 };
+"#;
+    let a = analyze(source);
+    for (needle, name) in [("...p, n: 0", "p"), ("...p, n: 1", "p"), ("...v", "v")] {
+        let h = a.hover(MAIN, at(source, needle, 0, 3)).unwrap();
+        assert_eq!(h.name.as_deref(), Some(name), "{needle}");
+        assert_eq!(h.ty.as_deref(), Some("P"), "{needle}");
+    }
+    let refs = a.references(MAIN, at(source, "...p", 0, 3), true);
+    let starts: Vec<u32> = refs.iter().map(|r| r.span.start).collect();
+    assert_eq!(
+        starts,
+        [
+            at(source, "p =", 0, 0),
+            at(source, "p;", 0, 0),
+            at(source, "...p", 0, 3),
+            at(source, "...p", 1, 3)
+        ]
+    );
+    let refs = a.references(MAIN, at(source, "...v", 0, 3), true);
+    assert_eq!(refs.len(), 2);
+    let edits = a.rename(MAIN, at(source, "...p", 1, 3), "old").unwrap();
+    let renamed = edited(source, edits);
+    assert!(renamed.contains("let old = new P"), "{renamed}");
+    assert!(renamed.contains("var v = old;"), "{renamed}");
+    assert!(renamed.contains("{ ...old, n: 0 }"), "{renamed}");
+    assert!(
+        renamed.contains("{ ...old, n: 1, m: 2, k: 3 }"),
+        "{renamed}"
+    );
+}
+
 #[test]
 fn document_symbols() {
     let a = analyze(STACK);
@@ -906,7 +948,7 @@ class Box<T> {
   public get size(): Int { 1 }
 }
 let greet(name: String, box: Box<String>): String { name }
-let each(f: fn (Int): Void): Void { f(1) }
+let each(f: Consumer<Int>): Void { f(1) }
 each { (n: Int): Void => console.log(n.toString()) }
 let keyed(m: Map<String, Int>): Boolean { m.isEmpty }
 "#;
@@ -931,9 +973,10 @@ fn hover_on_types_in_signatures() {
     assert_eq!(shown("Int { 1", 0, 0), "builtin Int: Int32");
     let int = a.hover(MAIN, at(TYPED, "Int { 1", 0, 0)).unwrap();
     assert!(int.doc.is_some_and(|d| d.contains("*Int32*")));
-    // A function type's, and a block's parameters and result.
-    assert_eq!(shown("Int): Void):", 0, 0), "builtin Int: Int32");
-    assert_eq!(shown("Void): Void", 0, 7), "builtin Void");
+    // A `@fun` interface's type and its argument, and a block's
+    // parameters and result.
+    assert_eq!(shown("Consumer<Int>", 0, 0), "builtin Consumer<T>");
+    assert_eq!(shown("Int>): Void", 0, 0), "builtin Int: Int32");
     assert_eq!(shown("Int): Void =>", 0, 0), "builtin Int: Int32");
     assert_eq!(shown("Void =>", 0, 0), "builtin Void");
     // A generic builtin, with core's type parameters.
@@ -1019,6 +1062,8 @@ const BUILTIN_USES: &[(&str, &str, &str)] = &[
     (">=", "let a = 1 >= 2;", ">="),
     ("==", "let a = 1 == 2;", "=="),
     ("!=", "let a = 1 != 2;", "!="),
+    ("===", "let a = 1 === 2;", "==="),
+    ("!==", "let a = 1 !== 2;", "!=="),
     ("!", "let a = !true;", "!"),
     ("&", "let a = 1 & 2;", "&"),
     ("|", "let a = 1 | 2;", "|"),
@@ -1082,6 +1127,8 @@ const UNDECLARED: &[(&str, &str)] = &[
     (">=", "operator"),
     ("==", "operator"),
     ("!=", "operator"),
+    ("===", "operator"),
+    ("!==", "operator"),
     ("!", "operator"),
     ("&", "operator"),
     ("|", "operator"),
@@ -1297,7 +1344,7 @@ let p = perimeter(1);
 ```
 "#;
 
-fn analyze_md(source: &str) -> Analysis {
+fn analyze_md(source: &str) -> Analysis<'_> {
     let mut library = Library::new();
     library.add_file("main.temper.md", source, SourceKind::Markdown);
     load_imports(&Sources::memory(&[]), &mut library);
@@ -1339,5 +1386,113 @@ fn signature_help_shows_prose_docs() {
     assert_eq!(
         help.doc.as_deref(),
         Some("`area` is the area of a square.\n\nIt's side times side.")
+    );
+}
+
+const FUNS: &str = r#"
+@fun interface IntOp(x: Int): Int;
+let twice(f: IntOp, keep: Predicate<Int>): Int { if (keep(1)) { f(f(1)) } else { 0 } }
+"#;
+
+/// Hovering a `@fun` interface's name, a library's or core's, or a value
+/// of one shows its `apply`'s shape too, with its parameters' names:
+/// `IntOp = fn (x: Int32): Int32`, `Predicate<Int32> = fn (item: Int32):
+/// Boolean`.
+#[test]
+fn hover_shows_fun_interface_shapes() {
+    let a = analyze(FUNS);
+    let shape = |needle: &str, nth: usize| {
+        let h = a.hover(MAIN, at(FUNS, needle, nth, 1)).unwrap();
+        (h.headline(), h.shape)
+    };
+    let (headline, s) = shape("IntOp", 0);
+    assert_eq!(
+        s.as_deref(),
+        Some("IntOp = fn (x: Int32): Int32"),
+        "{headline}"
+    );
+    let (headline, s) = shape("IntOp", 1);
+    assert_eq!(
+        s.as_deref(),
+        Some("IntOp = fn (x: Int32): Int32"),
+        "{headline}"
+    );
+    let (headline, s) = shape("(f: IntOp", 0);
+    assert_eq!(
+        s.as_deref(),
+        Some("IntOp = fn (x: Int32): Int32"),
+        "{headline}"
+    );
+    let (headline, s) = shape("keep:", 0);
+    assert_eq!(
+        s.as_deref(),
+        Some("Predicate<Int32> = fn (item: Int32): Boolean"),
+        "{headline}"
+    );
+    let (headline, s) = shape("Predicate", 0);
+    assert_eq!(
+        s.as_deref(),
+        Some("Predicate<T> = fn (item: T): Boolean"),
+        "{headline}"
+    );
+    // Another type has none.
+    let (_, s) = shape("twice", 0);
+    assert_eq!(s, None);
+}
+
+/// A `let` whose value is a function literal, with a `@fun` interface's
+/// type, is a value of that type, not a function: `let inc: IntOp`.
+#[test]
+fn hover_on_a_fun_interface_valued_let() {
+    const INC: &str = r#"
+@fun interface IntOp(x: Int): Int;
+let inc: IntOp = fn (x: Int): Int { x + 1 };
+let two = inc(1);
+"#;
+    let a = analyze(INC);
+    for nth in [0, 1] {
+        let h = a.hover(MAIN, at(INC, "inc", nth, 1)).unwrap();
+        assert_eq!(h.headline(), "let inc: IntOp", "{nth}");
+        assert_eq!(h.shape.as_deref(), Some("IntOp = fn (x: Int32): Int32"));
+    }
+}
+
+/// A method's parameter has its declared type, even in an interface
+/// that nothing uses.
+#[test]
+fn hover_on_a_parameter_of_an_unused_interface() {
+    const UNUSED: &str = r#"
+interface Shape { area(z: Int): Int; }
+"#;
+    let a = analyze(UNUSED);
+    let h = a.hover(MAIN, at(UNUSED, "z:", 0, 0)).unwrap();
+    assert_eq!(h.headline(), "parameter z: Int32");
+}
+
+/// Every client shows a hover from one place: the LSP its Markdown, a
+/// code block with the headline and the shape, then the doc; the
+/// playground its JSON, every field, with the span the client counts.
+#[test]
+fn hover_renders_markdown_and_json() {
+    const DOCUMENTED: &str =
+        "/** Ops on \"ints\". */\n@fun interface IntOp(x: Int): Int;\nlet n: Int = 1;\n";
+    let a = analyze(DOCUMENTED);
+    let h = a.hover(MAIN, at(DOCUMENTED, "IntOp", 0, 1)).unwrap();
+    assert_eq!(
+        h.markdown(),
+        "```temper\ninterface IntOp\nIntOp = fn (x: Int32): Int32\n```\n\nOps on \"ints\"."
+    );
+    assert_eq!(
+        h.json(3, 8),
+        "{\"from\":3,\"to\":8,\"name\":\"IntOp\",\"kind\":\"interface\",\"type\":\"IntOp\",\
+         \"doc\":\"Ops on \\\"ints\\\".\",\"shape\":\"IntOp = fn (x: Int32): Int32\"}"
+    );
+    // Without a shape or a doc, just the headline, and nulls.
+    let h = a.hover(MAIN, at(DOCUMENTED, "n:", 0, 0)).unwrap();
+    assert_eq!(h.markdown(), "```temper\nlet n: Int32\n```");
+    assert_eq!(
+        h.json(0, 1),
+        "{\"from\":0,\"to\":1,\"name\":\"n\",\"kind\":\"let\",\"type\":\"Int32\",\
+         \"doc\":null,\"shape\":null}"
     );
 }

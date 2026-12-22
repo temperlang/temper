@@ -1,6 +1,7 @@
 //! Denesting blocks: a block standing as a statement in another block,
 //! or in a block's value, replaced by its statements where no name
-//! changes meaning (notes/tmpl/profiles.md, "Denesting blocks").
+//! changes meaning (docs/internals/detail/05-tmpl.md, "Denesting
+//! blocks").
 //! Lowerings make blocks freely, as `for` loops, `assert`s, and macros
 //! do, since each swaps one node for one.
 //!
@@ -228,13 +229,14 @@ impl<'p> Pass<'p> {
         }
         // A lone block among the statements: its parent's scope holds
         // nothing else.
-        if let (true, Some(only), Some((s, own))) = (scope, sum.only, lone) {
-            if only == s && sum.count == 1 {
-                self.flat.insert(s);
-                changed = true;
-                sum = Summary::EMPTY;
-                sum.join(own);
-            }
+        if let (true, Some(only), Some((s, own))) = (scope, sum.only, lone)
+            && only == s
+            && sum.count == 1
+        {
+            self.flat.insert(s);
+            changed = true;
+            sum = Summary::EMPTY;
+            sum.join(own);
         }
         if changed || self.voided.contains(&id) {
             self.changed.push(id);

@@ -37,7 +37,7 @@ pub(crate) fn chain(n: i32) -> i32 {
 }
 
 pub(crate) fn again(n: i32) -> i32 {
-    let mut d: i32 = if n > 0 { n } else { n.wrapping_neg() };
+    let mut d = if n > 0 { n } else { n.wrapping_neg() };
     d = d.wrapping_add(1);
     d
 }

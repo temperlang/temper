@@ -14,6 +14,72 @@ pub(crate) fn init() -> temper_core::Result<()> {
             t.next_safe();
             t.next_safe();
             t.next_safe();
+            let passed: temper_core::List<i32> =
+                passing(Arc::new(vec![1, 2, 3]), Arc::new(move |i: i32| i != 2));
+            println!("passing {}", temper_core::ListedTrait::len(&passed));
+            WIDE_SUM
+                .set(Arc::new(
+                    move |a1: i32,
+                          a2: i32,
+                          a3: i32,
+                          a4: i32,
+                          a5: i32,
+                          a6: i32,
+                          a7: i32,
+                          a8: i32,
+                          a9: i32,
+                          a10: i32,
+                          a11: i32,
+                          a12: i32,
+                          a13: i32,
+                          a14: i32,
+                          a15: i32,
+                          a16: i32,
+                          a17: i32| {
+                        a1.wrapping_add(a2)
+                            .wrapping_add(a3)
+                            .wrapping_add(a4)
+                            .wrapping_add(a5)
+                            .wrapping_add(a6)
+                            .wrapping_add(a7)
+                            .wrapping_add(a8)
+                            .wrapping_add(a9)
+                            .wrapping_add(a10)
+                            .wrapping_add(a11)
+                            .wrapping_add(a12)
+                            .wrapping_add(a13)
+                            .wrapping_add(a14)
+                            .wrapping_add(a15)
+                            .wrapping_add(a16)
+                            .wrapping_add(a17)
+                    },
+                ))
+                .unwrap_or_else(|_| panic!());
+            let risky = Arc::new(move |n: i32| {
+                if n > 0 {
+                    Ok(n.wrapping_mul(2))
+                } else {
+                    Err(temper_core::Error::new())
+                }
+            });
+            let down: temper_core::List<i32> = ordered_by(
+                Arc::new(vec![2, 3, 1]),
+                Arc::new(move |a: i32, b: i32| b.wrapping_sub(a)),
+            );
+            let tagged: temper_core::List<Arc<String>> = mapped_all(
+                Arc::new(vec![1, 2]),
+                Arc::new(move |i: i32| Arc::new(format!("#{i}"))),
+            );
+            println!(
+                "shapes {} {} {} {} {} {} {}",
+                temper_core::ListedTrait::len(&kept_or(Arc::new(vec![1, 2, 3]), None)),
+                temper_core::ListedTrait::len(&kept_or(Arc::new(vec![1, 2, 3]), Some(above(1)))),
+                temper_core::ListedTrait::get(&down, 0),
+                temper_core::ListedTrait::get(&tagged, 1),
+                guarded(risky.clone(), 0),
+                guarded(risky.clone(), 4),
+                wide_applied(wide_sum())
+            );
             println!("fibonacci {}", shown(take(fibonacci(), 10)));
             println!("collatz {}", shown(take(collatz(6), 100)));
             let fib: temper_core::SafeGenerator<i32> = fibonacci();
@@ -195,13 +261,16 @@ pub fn later(n: i32) -> temper_core::Promise<i32> {
     pb.promise()
 }
 
+/// Parameters: `i`.
+pub type Tick = Arc<dyn Fn(i32) + Send + Sync>;
+
 pub(crate) fn generated<T: Clone + Send + Sync + 'static>(
     make: Arc<dyn Fn() -> temper_core::SafeGenerator<T> + Send + Sync>,
 ) -> temper_core::SafeGenerator<T> {
     make()
 }
 
-pub fn ticks(n: i32, each: Arc<dyn Fn(i32) + Send + Sync>) -> temper_core::SafeGenerator<()> {
+pub fn ticks(n: i32, each: Tick) -> temper_core::SafeGenerator<()> {
     generated({
         let each = each.clone();
         Arc::new(move || {
@@ -243,6 +312,88 @@ pub fn ticks(n: i32, each: Arc<dyn Fn(i32) + Send + Sync>) -> temper_core::SafeG
             })
         })
     })
+}
+
+pub fn passing(
+    items: impl temper_core::ToList<i32>,
+    test: Arc<dyn Fn(i32) -> bool + Send + Sync>,
+) -> temper_core::List<i32> {
+    let items = items.to_list();
+    temper_core::listed::filter(&items, &*test)
+}
+
+pub fn kept_or(
+    items: impl temper_core::ToList<i32>,
+    test: Option<Arc<dyn Fn(i32) -> bool + Send + Sync>>,
+) -> temper_core::List<i32> {
+    let items = items.to_list();
+    if let Some(test) = &test {
+        temper_core::listed::filter(&items, &**test)
+    } else {
+        items.clone()
+    }
+}
+
+pub fn ordered_by(
+    items: impl temper_core::ToList<i32>,
+    order: Arc<dyn Fn(i32, i32) -> i32 + Send + Sync>,
+) -> temper_core::List<i32> {
+    let items = items.to_list();
+    temper_core::listed::sorted(&items, &*order)
+}
+
+pub fn mapped_all<TIn: Clone + Send + Sync + 'static, TOut: Clone + Send + Sync + 'static>(
+    items: impl temper_core::ToList<TIn>,
+    f: Arc<dyn Fn(TIn) -> TOut + Send + Sync>,
+) -> temper_core::List<TOut> {
+    let items = items.to_list();
+    temper_core::listed::map(&items, &*f)
+}
+
+pub fn above(n: i32) -> Arc<dyn Fn(i32) -> bool + Send + Sync> {
+    Arc::new(move |i: i32| i > n)
+}
+
+/// Parameters: `n`.
+pub type Risky = Arc<dyn Fn(i32) -> temper_core::Result<i32> + Send + Sync>;
+
+pub fn guarded(f: Risky, n: i32) -> i32 {
+    f(n).unwrap_or(-1)
+}
+
+/// Parameters: `a1`, `a2`, `a3`, `a4`, `a5`, `a6`, `a7`, `a8`, `a9`, `a10`, `a11`, `a12`, `a13`, `a14`, `a15`, `a16`, `a17`.
+pub type Wide = Arc<
+    dyn Fn(
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+        ) -> i32
+        + Send
+        + Sync,
+>;
+
+static WIDE_SUM: OnceLock<Wide> = OnceLock::new();
+
+pub fn wide_sum() -> Wide {
+    crate::support::initialized(|| WIDE_SUM.get()).clone()
+}
+
+pub fn wide_applied(f: Wide) -> i32 {
+    f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
 }
 
 pub(crate) fn started_at<T: Clone + Send + Sync + 'static>(

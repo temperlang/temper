@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using TemperLang.Core;
 
 namespace Libraries;
@@ -99,7 +98,7 @@ public static class LibrariesGlobal
     {
         try
         {
-            IReadOnlyList<double> more = Listed.ToReadOnlyList(Enumerable.Select(Scaled(grid).Values, (double x) => x * x * x));
+            IReadOnlyList<double> more = Listed.Map(Scaled(grid).Values, (double x) => x * x * x);
             return more;
         }
         catch
@@ -109,6 +108,7 @@ public static class LibrariesGlobal
         }
     }
 
+    /// <param name="f"><c>void Consumer&lt;double&gt;(double item)</c></param>
     internal static void Each(IReadOnlyList<double> values, Action<double> f)
     {
         int i = 0;
@@ -204,7 +204,7 @@ public static class LibrariesGlobal
                 return x;
             }
         }
-        return Listed.ToReadOnlyList(Enumerable.Select(t1.Values, (Func<double, double>)fn));
+        return Listed.Map(t1.Values, (Func<double, double>)fn);
     }
 
     internal static int ByteAt(IReadOnlyList<int> digits, bool @short, int c)
@@ -324,7 +324,7 @@ public static class LibrariesGlobal
         {
             found = null;
         }
-        return Listed.Join(Listed.ToReadOnlyList(Enumerable.Select(Listed.CreateReadOnlyList<int>(1, 2), (int x) => found == null)), ",", (bool b) => b ? "true" : "false");
+        return Listed.Join(Listed.Map(Listed.CreateReadOnlyList<int>(1, 2), (int x) => found == null), ",", (bool b) => b ? "true" : "false");
     }
 
     internal static string Bidi()
@@ -384,7 +384,7 @@ public static class LibrariesGlobal
     }
 
     public static bool SameHeld<T>(Held<T>? a, Held<T>? b)
-        where T : IShown
+        where T : class, IShown
     {
         Held<T>? left = a;
         Held<T>? right = b;

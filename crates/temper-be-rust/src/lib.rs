@@ -426,10 +426,10 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
         if host_dirs.contains(dir) {
             items.push(tree::Item::HostMod);
         }
-        if package == "std" {
-            if let Some(s) = STD_SUPPORT.iter().find(|s| s.module == dir) {
-                items.push(tree::Item::SupportMod(s.public));
-            }
+        if package == "std"
+            && let Some(s) = STD_SUPPORT.iter().find(|s| s.module == dir)
+        {
+            items.push(tree::Item::SupportMod(s.public));
         }
         if let Some((_, own)) = files.iter().find(|(path, _)| path == dir) {
             items.extend(own.iter().cloned());

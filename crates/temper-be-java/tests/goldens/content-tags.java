@@ -1,8 +1,6 @@
 package content_tags;
 
 import java.util.List;
-import java.util.function.BiConsumer;
-import java.util.function.BiPredicate;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -19,7 +17,7 @@ public final class ContentTagsGlobal {
         }
     }
 
-    public static After propagateOver(Propagator p, boolean before, @Nullable String known, BiPredicate<Boolean, Boolean> same, BiConsumer<String, Boolean> callout) {
+    public static After propagateOver(Propagator p, boolean before, @Nullable String known, SameState same, Callout callout) {
         if (known == null) {
             return new After(List.<Effect>of(), before);
         }
@@ -28,10 +26,10 @@ public final class ContentTagsGlobal {
         }
         int angles = Core.stringSplit(known, "<").size();
         if (angles > 1) {
-            callout.accept("angle bracket in fixed text", false);
+            callout.apply("angle bracket in fixed text", false);
         }
-        if (!same.test(before, before)) {
-            callout.accept("states differ from themselves", true);
+        if (!same.apply(before, before)) {
+            callout.apply("states differ from themselves", true);
         }
         int quotes = Core.stringSplit(known, p.quote).size() - 1;
         return new After(List.<Effect>of(new AppendParseEffect(known)), quotes % 2 == 1 ? !before : before);

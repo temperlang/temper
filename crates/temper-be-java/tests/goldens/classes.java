@@ -2,7 +2,6 @@ package classes;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.BiPredicate;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -10,6 +9,8 @@ import temper.core.Nullable;
 
 public final class ClassesGlobal {
     private ClassesGlobal() {}
+
+    static final Console console;
 
     static @Nullable Loose maybeLoose(int n) {
         if (n == 0) {
@@ -23,7 +24,22 @@ public final class ClassesGlobal {
         return x;
     }
 
-    static String compared(BiPredicate<@Nullable Loose, @Nullable Loose> eq) {
+    static Theme picked(Theme t, String why) {
+        console.log(why);
+        return t;
+    }
+
+    static String noted(String s) {
+        console.log(s);
+        return s;
+    }
+
+    static String renamed(Tally t, String name) {
+        t.count = t.count + 10;
+        return name;
+    }
+
+    static String compared(LooseEq eq) {
         List<Integer> ns = List.<Integer>of(0, 1, -1, 2);
         List<String> out = new ArrayList<>();
         int length = ns.size();
@@ -36,7 +52,7 @@ public final class ClassesGlobal {
             while (i2 < length2) {
                 int b = Core.listGet(ns, i2);
                 i2 = i2 + 1;
-                out.add(eq.test(maybeLoose(a), maybeLoose(b)) ? "T" : "f");
+                out.add(eq.apply(maybeLoose(a), maybeLoose(b)) ? "T" : "f");
             }
         }
         return Core.listJoinObj(out, "", s -> s);
@@ -62,7 +78,7 @@ public final class ClassesGlobal {
         return t;
     }
 
-    static <T> T orFail(boolean ok, T x, Failing<T> f) {
+    static <T extends @Nullable Object> T orFail(boolean ok, T x, Failing<T> f) {
         if (ok) {
             return x;
         } else {
@@ -71,7 +87,7 @@ public final class ClassesGlobal {
     }
 
     static {
-        Console console = Core.getConsole(Logger.getLogger("classes"));
+        console = Core.getConsole(Logger.getLogger("classes"));
         Rect r = new Rect(2, 3);
         console.log(r.toString());
         console.log(Integer.toString(r.getArea()));
@@ -122,10 +138,27 @@ public final class ClassesGlobal {
         Stock st = new Stock(List.<Integer>of(4, 5));
         st.setItems(List.<Integer>of(1, 2, 3));
         console.log(st.count + " " + st.size + " " + st.sizeNow() + " " + st.getItems().size());
+        Theme plain = new Theme("black", "white", 12, false);
+        Theme loud = new Theme(plain.fg, plain.bg, 20, true, "!");
+        Theme dark = new Theme(plain.bg, plain.fg, loud.size, loud.bold, loud.note);
+        console.log(plain.toString() + " | " + loud.toString() + " | " + dark.toString());
+        Theme spread = picked(dark, "old");
+        String arg = spread.bg;
+        String arg2 = noted("red");
+        boolean arg3 = spread.bold;
+        @Nullable String arg4 = spread.note;
+        Theme mixed = new Theme(arg2, arg, 9, arg3, arg4);
+        console.log(mixed.toString());
+        Theme spread2 = picked(plain, "first");
+        Theme ordered = new Theme(noted("second"), noted("third"), spread2.size, spread2.bold, spread2.note);
+        console.log(ordered.toString());
+        Tally first = new Tally(1, "a");
+        Tally second = new Tally(first.count, renamed(first, "b"));
+        console.log(first.count + " " + second.count + " " + second.name);
         console.log(compared((a, b) -> a == null ? b == null : b == null ? false : a.eq(b)));
         console.log(compared((a, b) -> !(a == null ? b == null : b == null ? false : a.eq(b))));
         console.log(compared((a, b) -> b == null ? a == null : a == null ? false : b.eq(a)));
-        BiPredicate<@Nullable Loose, @Nullable Loose> fn4 = (a, b) -> {
+        LooseEq fn4 = (a, b) -> {
             if (a == null) {
                 return false;
             }

@@ -157,7 +157,7 @@ Again, demo calling both exported and unexported functions.
 And reuse the same hider instance just for fun.
 
     let hider = new Hider(3);
-    console.log("new Hider(3).plus(4): ${hider.plus(4)}")
+    console.log("new Hider(3).plus(4): ${hider.plus(4)}");
 
 ```log ~interp ~no-connected
 new Hider(3).plus(4): 7
