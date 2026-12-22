@@ -11,7 +11,7 @@ namespace too, and `Parts` one above `parts/regex`'s), and both regex
 modules' classes of functions are `RegexGlobal`. This module's own
 `Engine` shares its name with `state`'s, which C++ keeps apart. The
 ninth, `garage`, imports all of `state` with `let { ... }`, but
-declares its own sealed `Engine` in another of its files and imports
+declares its own sealed `Engine` in a file read after it and imports
 `core`'s `Ratio` as `Parts`: its explicit names beat the wildcard's.
 
 Imports name functions, a `let`, and a `var`, which an import copies

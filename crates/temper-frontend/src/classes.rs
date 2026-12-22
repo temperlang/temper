@@ -1891,7 +1891,7 @@ impl Settle {
             if !s.complete && !forced {
                 return Err(Fact::ScopeComplete(id));
             }
-            for &(name, symbol) in s.names.iter().rev() {
+            for (name, symbol) in self.scopes.listed(id) {
                 if !seen.insert(name) {
                     continue;
                 }

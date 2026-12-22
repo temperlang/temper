@@ -12,8 +12,15 @@ use temper_syntax::tree::Span;
 const MAIN: FileId = FileId(0);
 
 fn analyze(source: &str) -> Analysis<'_> {
+    analyze_files(&[("main.temper", source)])
+}
+
+/// A library of the files given, `FileId`s in their order.
+fn analyze_files(files: &[(&str, &str)]) -> Analysis<'static> {
     let mut library = Library::new();
-    library.add_file("main.temper", source, SourceKind::Standalone);
+    for (path, source) in files {
+        library.add_file(path, source, SourceKind::Standalone);
+    }
     load_imports(&Sources::memory(&[]), &mut library);
     Analysis::new(settle(library))
 }
@@ -570,19 +577,10 @@ fn references_across_uses() {
 
 #[test]
 fn references_across_files() {
-    let mut library = Library::new();
-    library.add_file(
-        "a.temper",
-        "export let shared = 1;\n",
-        SourceKind::Standalone,
-    );
-    library.add_file(
-        "b.temper",
-        "let b = shared + shared;\n",
-        SourceKind::Standalone,
-    );
-    load_imports(&Sources::memory(&[]), &mut library);
-    let a = Analysis::new(settle(library));
+    let a = analyze_files(&[
+        ("a.temper", "export let shared = 1;\n"),
+        ("b.temper", "let b = shared + shared;\n"),
+    ]);
     let refs = a.references(FileId(1), 9, true);
     let files: Vec<u32> = refs.iter().map(|r| r.file.0).collect();
     assert_eq!(files, [0, 1, 1]);
@@ -758,6 +756,53 @@ fn signature_help() {
     // Not in a call, or in a string.
     assert_eq!(a.signature_help(MAIN, at(SHAPES, "far", 0, 0)), None);
     assert_eq!(a.signature_help(MAIN, at(SHAPES, "\"a\"", 0, 1)), None);
+}
+
+/// A module's own `hello` and `Foo` beat those a wildcard import
+/// brings, before or after it, for editors as for the compiler: signature
+/// help, members after `Foo.`, and completion's kinds and types all see
+/// the module's own.
+#[test]
+fn own_names_beat_wildcard_imports() {
+    let m = "export let hello(fromM: Int): String { \"m\" }\n\
+             export class Foo() { public static mStatic(): Int { 1 } }\n";
+    let own = "let hello(own: String): String { own }\n\
+               class Foo() { public static ownStatic(): Int { 2 } }\n";
+    let wild = "let { ... } = import(\"../m\");\n";
+    let uses = "let x = hello(\"a\");\nlet y = Foo.ownStatic();\nconsole.log(x);\n";
+    for n in [format!("{own}{wild}{uses}"), format!("{wild}{own}{uses}")] {
+        let a = analyze_files(&[("m/m.temper", m), ("n/n.temper", &n)]);
+        let errors: Vec<String> = (a.settled.library.diagnostics.iter())
+            .filter(|d| d.level == Level::Error)
+            .map(|d| d.message.text())
+            .collect();
+        assert_eq!(errors, Vec::<String>::new(), "{n}");
+        let file = FileId(1);
+        let help = a.signature_help(file, at(&n, "hello(\"a", 0, 6));
+        assert_eq!(
+            help.map(|h| h.label),
+            Some("hello(own: String): String".to_string()),
+            "{n}"
+        );
+        let members = a.completions(file, at(&n, "Foo.ownStatic", 0, 4));
+        let members: Vec<&str> = members.iter().map(|c| c.name.as_str()).collect();
+        assert!(members.contains(&"ownStatic"), "{members:?} {n}");
+        assert!(!members.contains(&"mStatic"), "{members:?} {n}");
+        let found = a.completions(file, at(&n, "console.log(x)", 0, 12));
+        let of = |name: &str| {
+            let c = found.iter().find(|c| c.name == name).expect(name);
+            (c.kind, c.detail.clone())
+        };
+        assert_eq!(
+            of("hello"),
+            (
+                DeclKind::Function,
+                Some("hello(own: String): String".to_string())
+            ),
+            "{n}"
+        );
+        assert_eq!(of("Foo").0, DeclKind::Class, "{n}");
+    }
 }
 
 #[test]

@@ -55,7 +55,9 @@ pub struct Scope {
     pub kind: ScopeKind,
     /// The node that made it: a block, function, loop or class.
     pub node: NodeId,
-    /// Its symbols in order of declaration.
+    /// Its symbols in order of declaration, each at its slot, even one
+    /// withdrawn from lookups ([`Scopes::withdraw`]); to list what names
+    /// mean, read [`Scopes::listed`].
     pub names: Vec<(NameId, SymbolId)>,
     pub complete: bool,
 }
@@ -121,6 +123,8 @@ pub struct Symbol {
     /// The symbol of the same name declared before it in its scope, if
     /// any ([`Scopes::named`]).
     shadows: Option<SymbolId>,
+    /// Taken out of lookups ([`Scopes::withdraw`]).
+    withdrawn: bool,
 }
 
 impl Symbol {
@@ -218,6 +222,7 @@ impl Scopes {
                 hidden: Span::default(),
                 input: false,
                 shadows: None,
+                withdrawn: false,
             });
             scopes.hidden.insert(builtin, id);
         }
@@ -289,6 +294,7 @@ impl Scopes {
             hidden: Span::default(),
             input: false,
             shadows,
+            withdrawn: false,
         });
         id
     }
@@ -308,6 +314,7 @@ impl Scopes {
             hidden: Span::default(),
             input: false,
             shadows: None,
+            withdrawn: false,
         });
         id
     }
@@ -353,6 +360,7 @@ impl Scopes {
         let Symbol { owner, name, .. } = *self.symbol(id);
         let rest: Vec<SymbolId> = self.named(owner, name).filter(|&b| b != id).collect();
         self.link(owner, name, &rest);
+        self.symbols[id.0 as usize].withdrawn = true;
     }
 
     /// Makes `list`, latest first, the symbols of a name in a scope.
@@ -364,6 +372,12 @@ impl Scopes {
         for (i, &b) in list.iter().enumerate() {
             self.symbols[b.0 as usize].shadows = list.get(i + 1).copied();
         }
+    }
+
+    /// A scope's symbols, latest first, but those withdrawn from lookups:
+    /// what to scan for what its names mean, as completion does.
+    pub fn listed(&self, scope: ScopeId) -> impl Iterator<Item = (NameId, SymbolId)> + '_ {
+        (self.get(scope).names.iter().rev().copied()).filter(|&(_, b)| !self.symbol(b).withdrawn)
     }
 
     /// The symbols of a name declared in a scope, latest first.
@@ -483,7 +497,7 @@ impl Scopes {
         names: &'a Names,
     ) -> impl Iterator<Item = (NameId, SymbolId)> + 'a {
         let core = scope == BUILTINS;
-        (self.get(scope).names.iter().rev().copied()).filter(move |&(n, b)| {
+        self.listed(scope).filter(move |&(n, b)| {
             let symbol = self.symbol(b);
             match symbol.kind {
                 SymbolKind::Builtin(Builtin::Macro(_)) => false,

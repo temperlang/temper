@@ -1,6 +1,7 @@
 // The module's own `Engine`, which `garage.temper`'s wildcard import of
 // `state`, with its own `Engine`, doesn't hide: a module's explicit
-// names beat a wildcard's, in any of its files. Sealed, so only this
-// module's classes may extend it.
+// names beat a wildcard's, in any of its files, even one read after
+// the wildcard's, as this one is. Sealed, so only this module's classes
+// may extend it.
 sealed interface Engine {}
 class Diesel(public n: Int) extends Engine {}

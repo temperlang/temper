@@ -212,7 +212,8 @@ impl Settle {
             let statement = self.make_let(target_name, ty, Some(value), 0, span, decl);
             self.import_lets.insert(statement);
             if i >= named {
-                self.wildcard_lets.insert(statement, shown.clone());
+                self.wildcard_lets
+                    .insert(statement, (imported.scope, shown.clone()));
             }
             statements.push(statement);
         }

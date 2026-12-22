@@ -421,14 +421,15 @@ pub(crate) struct Settle {
     /// ([`Settle::same_import`]).
     pub(crate) import_lets: HashSet<NodeId>,
     /// Those that `...` stands for, in `let { ... } = import(…)`, each
-    /// with the path it imports. Any explicit declaration of the name at
-    /// the module's top level beats one, which is then withdrawn and
-    /// dropped ([`Settle::declare`]).
-    pub(crate) wildcard_lets: HashMap<NodeId, String>,
+    /// with the scope of the module it imports and the path that names
+    /// it. Any explicit declaration of the name at the module's top level
+    /// beats one, which is then withdrawn and dropped
+    /// ([`Settle::declare`]).
+    pub(crate) wildcard_lets: HashMap<NodeId, (ScopeId, String)>,
     /// The names that wildcard imports of different exports both bring
     /// to a module, with no explicit declaration yet, by scope and name:
-    /// the paths imported, for the error where one is used.
-    ambiguous: HashMap<(ScopeId, NameId), Vec<String>>,
+    /// the modules imported, each once, for the error where one is used.
+    ambiguous: HashMap<(ScopeId, NameId), Vec<(ScopeId, String)>>,
     /// The uses reported as ambiguous, each once.
     ambiguous_uses: HashSet<NodeId>,
     /// Each module's tests, by their `let`s' names, and the name its
@@ -954,9 +955,9 @@ impl Settle {
         let Symbol { owner, name, .. } = *self.scopes.symbol(b);
         let first = self.wildcard_lets[&other_decl].clone();
         let path = self.wildcard_lets[&let_node].clone();
-        let paths = self.ambiguous.entry((owner, name)).or_insert(vec![first]);
-        if !paths.contains(&path) {
-            paths.push(path);
+        let modules = self.ambiguous.entry((owner, name)).or_insert(vec![first]);
+        if !modules.iter().any(|m| m.0 == path.0) {
+            modules.push(path);
         }
     }
 
@@ -1083,7 +1084,11 @@ impl Settle {
         // A wildcard import's name, found before its module is complete,
         // may yet yield to an explicit declaration, which then reports
         // the use, as for one that resolved past it; once complete, two
-        // wildcard imports of it are ambiguous.
+        // wildcard imports of it are ambiguous. Only a forced lookup
+        // finds one early (no macro is imported), and none is forced
+        // while its module is incomplete: reading comes first in run
+        // order ([`Engine`]), and a module's reading waits only on
+        // imports, which fail when forced. So the report is a guard.
         if let Lookup::Found(b) = result
             && self.wildcard_decl(b).is_some()
         {
@@ -1091,12 +1096,12 @@ impl Settle {
             if settles && !self.scopes.get(owner).complete {
                 self.passed.entry((owner, name)).or_default().push(span);
             }
-            if let Some(paths) = self.ambiguous.get(&(owner, name))
+            if let Some(modules) = self.ambiguous.get(&(owner, name))
                 && self.ambiguous_uses.insert(node)
             {
                 let message = Message::AmbiguousWildcard {
                     name: self.lib.names.get(name).to_string(),
-                    paths: paths.clone(),
+                    paths: modules.iter().map(|m| m.1.clone()).collect(),
                 };
                 self.lib.report(Level::Error, message, span);
             }
