@@ -681,10 +681,7 @@ impl<'a> Translator<'a> {
                     self.builder(class, decl)?;
                 }
                 Node::Method { decl, .. } => {
-                    // An error's `Display` is its message.
-                    if is_plain_to_string(p, decl) && !self.fails_decl(decl) && !failure {
-                        display = true;
-                    }
+                    display |= self.display_hook(decl);
                     let mut member = self.method_member(m, This::Class, Params::Method)?;
                     if self.is_eq_hook(class, decl) {
                         eq_hook = Some(decl);
@@ -959,9 +956,13 @@ impl<'a> Translator<'a> {
     }
 
     /// Whether a method is a plain `toString()` that's its class's
-    /// `Display`.
+    /// `Display`: not an error's, whose `Display` is its message, so its
+    /// own `toString()` is an inherent `to_string()` alone.
     pub(crate) fn display_hook(&self, method: DeclId) -> bool {
-        self.own(method) && is_plain_to_string(self.p, method) && !self.fails_decl(method)
+        self.own(method)
+            && is_plain_to_string(self.p, method)
+            && !self.fails_decl(method)
+            && !self.is_error(self.p.decls.get(method).owner)
     }
 
     /// `impl ShapeTrait for Rect`: `clone_boxed`, and each of the

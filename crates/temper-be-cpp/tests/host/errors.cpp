@@ -92,6 +92,9 @@ int main() {
         std::shared_ptr<lib::SignError> e = result.error();
         if (auto bad = std::dynamic_pointer_cast<lib::BadSign>(e)) {
             std::cout << "sign BadSign " << bad->get_text().str() << ": " << e->what() << "\n";
+            // `what()` is the message; its own `toString()` is a method.
+            std::cout << "BadSign message " << bad->get_message().str() << ", toString "
+                      << bad->toString().str() << "\n";
         } else if (std::dynamic_pointer_cast<lib::EmptyText>(e)) {
             std::cout << "sign EmptyText: " << e->get_message().str() << "\n";
         }

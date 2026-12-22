@@ -41,6 +41,8 @@ for _, text in ipairs({ "x", "" }) do
     ---@cast e errors-interop.BadSign
     print("sign BadSign: " .. tostring(e))
     assert(e.text == "x")
+    -- `tostring(e)` is the message; its own `toString()` is a method.
+    print("BadSign message " .. e.message .. ", toString " .. e:toString())
   else
     print("sign EmptyText: " .. tostring(e))
   end

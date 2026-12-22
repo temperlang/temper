@@ -8,6 +8,10 @@ public final class BadSign extends SignException {
         this.text = text;
     }
 
+    public String toString() {
+        return "BadSign(" + this.text + ")";
+    }
+
     public String getMessage() {
         return "bad sign (text: " + this.text + ")";
     }

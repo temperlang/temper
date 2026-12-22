@@ -41,6 +41,9 @@ module `errors-interop` {
     constructor constructor~2(text~2: String): BadSign {
       this.text = text~2;
     }
+    method toString~2(): String {
+      return %String.cat(%String.cat("BadSign(", this.text), ")");
+    }
     get message~3(): String {
       return %String.cat(%String.cat("bad sign (text: ", this.text), ")");
     }

@@ -30,6 +30,7 @@ struct Range;
 struct Wrapped;
 struct SyntaxProblem;
 struct Unexpected;
+struct Labeled;
 struct Keyed;
 struct Detailed;
 
@@ -123,6 +124,14 @@ struct Unexpected : public virtual SyntaxProblem {
   static std::shared_ptr<Unexpected> make(int32_t offset, temper::core::Str const & message);
   int32_t get_offset() const;
   temper::core::Str get_message() const override;
+};
+
+struct Labeled : public virtual DeclaredErrorsError {
+  int32_t code;
+  static std::shared_ptr<Labeled> make(int32_t code);
+  temper::core::Str toString() const;
+  temper::core::Str get_message() const override;
+  int32_t get_code() const;
 };
 
 struct Keyed : public std::enable_shared_from_this<Keyed> {
@@ -495,7 +504,7 @@ std::shared_ptr<Wrapped> Wrapped::make(std::shared_ptr<NotFound> const & inner, 
 }
 
 core::Str Wrapped::get_message() const {
-  return "wrapped (inner: NotFound, any: " + (dynamic_cast<NotFound const *>(this->any.get()) != nullptr ? TEMPER_STR("NotFound") : dynamic_cast<ConfigError const *>(this->any.get()) != nullptr ? TEMPER_STR("ConfigError") : dynamic_cast<Retry const *>(this->any.get()) != nullptr ? TEMPER_STR("Retry") : dynamic_cast<Range const *>(this->any.get()) != nullptr ? TEMPER_STR("Range") : dynamic_cast<Wrapped const *>(this->any.get()) != nullptr ? TEMPER_STR("Wrapped") : dynamic_cast<Unexpected const *>(this->any.get()) != nullptr ? TEMPER_STR("Unexpected") : dynamic_cast<Detailed const *>(this->any.get()) != nullptr ? TEMPER_STR("Detailed") : TEMPER_STR("DeclaredErrorsError")) + ", maybe: " + (this->maybe == nullptr ? TEMPER_STR("null") : dynamic_cast<NotFound const *>(this->maybe.get()) != nullptr ? TEMPER_STR("NotFound") : dynamic_cast<ConfigError const *>(this->maybe.get()) != nullptr ? TEMPER_STR("ConfigError") : dynamic_cast<Retry const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Retry") : dynamic_cast<Range const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Range") : dynamic_cast<Wrapped const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Wrapped") : dynamic_cast<Unexpected const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Unexpected") : dynamic_cast<Detailed const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Detailed") : TEMPER_STR("DeclaredErrorsError")) + ", all: List)";
+  return "wrapped (inner: NotFound, any: " + (dynamic_cast<NotFound const *>(this->any.get()) != nullptr ? TEMPER_STR("NotFound") : dynamic_cast<ConfigError const *>(this->any.get()) != nullptr ? TEMPER_STR("ConfigError") : dynamic_cast<Retry const *>(this->any.get()) != nullptr ? TEMPER_STR("Retry") : dynamic_cast<Range const *>(this->any.get()) != nullptr ? TEMPER_STR("Range") : dynamic_cast<Wrapped const *>(this->any.get()) != nullptr ? TEMPER_STR("Wrapped") : dynamic_cast<Unexpected const *>(this->any.get()) != nullptr ? TEMPER_STR("Unexpected") : dynamic_cast<Labeled const *>(this->any.get()) != nullptr ? TEMPER_STR("Labeled") : dynamic_cast<Detailed const *>(this->any.get()) != nullptr ? TEMPER_STR("Detailed") : TEMPER_STR("DeclaredErrorsError")) + ", maybe: " + (this->maybe == nullptr ? TEMPER_STR("null") : dynamic_cast<NotFound const *>(this->maybe.get()) != nullptr ? TEMPER_STR("NotFound") : dynamic_cast<ConfigError const *>(this->maybe.get()) != nullptr ? TEMPER_STR("ConfigError") : dynamic_cast<Retry const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Retry") : dynamic_cast<Range const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Range") : dynamic_cast<Wrapped const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Wrapped") : dynamic_cast<Unexpected const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Unexpected") : dynamic_cast<Labeled const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Labeled") : dynamic_cast<Detailed const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Detailed") : TEMPER_STR("DeclaredErrorsError")) + ", all: List)";
 }
 
 std::shared_ptr<NotFound> Wrapped::get_inner() const {
@@ -527,6 +536,24 @@ int32_t Unexpected::get_offset() const {
 
 core::Str Unexpected::get_message() const {
   return this->message;
+}
+
+std::shared_ptr<Labeled> Labeled::make(int32_t code) {
+  std::shared_ptr<Labeled> self = std::make_shared<Labeled>();
+  self->code = code;
+  return self;
+}
+
+core::Str Labeled::toString() const {
+  return "labeled " + std::to_string(this->code);
+}
+
+core::Str Labeled::get_message() const {
+  return "labeled (code: " + std::to_string(this->code) + ")";
+}
+
+int32_t Labeled::get_code() const {
+  return this->code;
 }
 
 static core::Expected<core::Str, std::shared_ptr<NotFound>> joined(std::shared_ptr<std::vector<core::Str>> const & keys) {
@@ -895,42 +922,46 @@ void global_init_init() {
     std::shared_ptr<core::Failure> anyError = core::to_base<core::Failure>(unexpected);
     core::Str value13 = problem->get_message();
     core::Console::log(temper_globals::console.value, unexpected->message + " at " + std::to_string(unexpected->offset) + "; " + value13 + "; " + anyError->get_message());
-    core::Str value14;
+    std::shared_ptr<Labeled> labeled = Labeled::make(7);
+    std::shared_ptr<DeclaredErrorsError> labeledError = core::to_base<DeclaredErrorsError>(labeled);
+    core::Str value14 = labeled->get_message();
+    core::Console::log(temper_globals::console.value, value14 + "; " + labeledError->get_message() + "; " + labeled->toString() + "; " + labeled->toString());
+    core::Str value15;
     auto joinedResult = declared_errors::joined(core::List::make<core::Str>(TEMPER_STR("a"), TEMPER_STR("b"), TEMPER_STR("a")));
     if (joinedResult.has_value()) {
-      value14 = *joinedResult;
+      value15 = *joinedResult;
     } else {
-      value14 = TEMPER_STR("?");
+      value15 = TEMPER_STR("?");
     }
-    core::Str value15 = value14;
-    core::Str value16;
+    core::Str value16 = value15;
+    core::Str value17;
     auto joinedResult2 = declared_errors::joined(core::List::make<core::Str>(TEMPER_STR("a"), TEMPER_STR("q")));
     if (joinedResult2.has_value()) {
-      value16 = *joinedResult2;
+      value17 = *joinedResult2;
     } else {
       std::shared_ptr<NotFound> e9 = joinedResult2.error();
-      value16 = "no " + e9->key;
+      value17 = "no " + e9->key;
     }
-    core::Console::log(temper_globals::console.value, value15 + " " + value16);
-    core::Str value17 = declared_errors::parityOf(TEMPER_STR("b"));
-    core::Str value = value17 + " " + declared_errors::parityOf(TEMPER_STR("p")) + " ";
-    core::Str value18 = value;
-    int32_t value19;
+    core::Console::log(temper_globals::console.value, value16 + " " + value17);
+    core::Str value18 = declared_errors::parityOf(TEMPER_STR("b"));
+    core::Str value = value18 + " " + declared_errors::parityOf(TEMPER_STR("p")) + " ";
+    core::Str value19 = value;
+    int32_t value20;
     auto deepResult = Keyed::make(TEMPER_STR("a"))->deep(4);
     if (deepResult.has_value()) {
-      value19 = *deepResult;
+      value20 = *deepResult;
     } else {
-      value19 = -1;
+      value20 = -1;
     }
-    int32_t value20 = value19;
-    int32_t value21;
+    int32_t value21 = value20;
+    int32_t value22;
     auto deepResult2 = Keyed::make(TEMPER_STR("k"))->deep(4);
     if (deepResult2.has_value()) {
-      value21 = *deepResult2;
+      value22 = *deepResult2;
     } else {
-      value21 = -1;
+      value22 = -1;
     }
-    core::Console::log(temper_globals::console.value, value18 + std::to_string(value20) + " " + std::to_string(value21));
+    core::Console::log(temper_globals::console.value, value19 + std::to_string(value21) + " " + std::to_string(value22));
     int32_t details;
     auto detailedResult = detailed();
     if (detailedResult.has_value()) {

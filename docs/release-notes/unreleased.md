@@ -963,7 +963,10 @@ raised with `error(x)`, so host code catches them with
 and `message` are the message, `cause` the cause (an error's own member
 named `cause` is `cause_` in Lua), and `temper run` reports one nothing
 handles with its causes. An error's `message` is its type's own getter's, or else its
-type's name and public fields, as `not found (key: y)`; an error a
+type's name and public fields, as `not found (key: y)`, whatever
+`toString()` the type has (Temper's `"${e}"`, and the host's `toString()`
+in C#, Java, and JS, but a plain method where the host's string form of
+an error is its message: Python, Rust, C++, and Lua); an error a
 `throw new` makes while handling another has that one as its `cause`,
 and throwing an error that already exists never changes its cause; and one nothing
 handles ends the run saying its message, where it was thrown, and its

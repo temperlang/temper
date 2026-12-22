@@ -571,6 +571,9 @@ public static class DeclaredErrorsGlobal
         DeclaredErrorsException problem = unexpected;
         Exception anyError = unexpected;
         console.Log(unexpected.Message + " at " + unexpected.Offset.ToString(CultureInfo.InvariantCulture) + "; " + problem.Message + "; " + anyError.Message);
+        Labeled labeled = new Labeled(7);
+        DeclaredErrorsException labeledError = labeled;
+        console.Log(labeled.Message + "; " + labeledError.Message + "; " + labeled.ToString() + "; " + labeled.ToString());
         string t9;
         try
         {

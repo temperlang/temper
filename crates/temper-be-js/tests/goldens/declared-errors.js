@@ -612,7 +612,7 @@ class Wrapped extends DeclaredErrorsError {
 
   /** @returns {string} */
   get message() {
-    return `wrapped (inner: NotFound, any: ${this.#any instanceof NotFound ? "NotFound" : this.#any instanceof ConfigError ? "ConfigError" : this.#any instanceof Retry ? "Retry" : this.#any instanceof Range ? "Range" : this.#any instanceof Wrapped ? "Wrapped" : this.#any instanceof Unexpected ? "Unexpected" : this.#any instanceof Detailed ? "Detailed" : "DeclaredErrorsError"}, maybe: ${this.#maybe == null ? "null" : this.#maybe instanceof NotFound ? "NotFound" : this.#maybe instanceof ConfigError ? "ConfigError" : this.#maybe instanceof Retry ? "Retry" : this.#maybe instanceof Range ? "Range" : this.#maybe instanceof Wrapped ? "Wrapped" : this.#maybe instanceof Unexpected ? "Unexpected" : this.#maybe instanceof Detailed ? "Detailed" : "DeclaredErrorsError"}, all: List)`;
+    return `wrapped (inner: NotFound, any: ${this.#any instanceof NotFound ? "NotFound" : this.#any instanceof ConfigError ? "ConfigError" : this.#any instanceof Retry ? "Retry" : this.#any instanceof Range ? "Range" : this.#any instanceof Wrapped ? "Wrapped" : this.#any instanceof Unexpected ? "Unexpected" : this.#any instanceof Labeled ? "Labeled" : this.#any instanceof Detailed ? "Detailed" : "DeclaredErrorsError"}, maybe: ${this.#maybe == null ? "null" : this.#maybe instanceof NotFound ? "NotFound" : this.#maybe instanceof ConfigError ? "ConfigError" : this.#maybe instanceof Retry ? "Retry" : this.#maybe instanceof Range ? "Range" : this.#maybe instanceof Wrapped ? "Wrapped" : this.#maybe instanceof Unexpected ? "Unexpected" : this.#maybe instanceof Labeled ? "Labeled" : this.#maybe instanceof Detailed ? "Detailed" : "DeclaredErrorsError"}, all: List)`;
   }
 }
 
@@ -650,6 +650,32 @@ class Unexpected extends SyntaxProblem {
   /** @returns {string} */
   get message() {
     return this.#message;
+  }
+}
+
+class Labeled extends DeclaredErrorsError {
+  /** @type {number} */
+  #code;
+
+  /** @param {number} code */
+  constructor(code) {
+    super();
+    this.#code = code;
+  }
+
+  /** @returns {number} */
+  get code() {
+    return this.#code;
+  }
+
+  /** @returns {string} */
+  toString() {
+    return `labeled ${this.#code}`;
+  }
+
+  /** @returns {string} */
+  get message() {
+    return `labeled (code: ${this.#code})`;
   }
 }
 
@@ -1002,6 +1028,9 @@ const unexpected = new Unexpected(4, "unexpected `)`");
 const problem = unexpected;
 const anyError = unexpected;
 console.log(`${unexpected.message} at ${unexpected.offset}; ${problem.message}; ${anyError.message}`);
+const labeled = new Labeled(7);
+const labeledError = labeled;
+console.log(`${labeled.message}; ${labeledError.message}; ${labeled.toString()}; ${labeled.toString()}`);
 /** @type {string} */
 let t$11;
 try {

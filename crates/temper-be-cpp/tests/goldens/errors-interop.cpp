@@ -36,6 +36,7 @@ struct SignError : public virtual ErrorsInteropError {};
 struct BadSign : public virtual SignError {
   temper::core::Str text;
   static std::shared_ptr<BadSign> make(temper::core::Str const & text);
+  temper::core::Str toString() const;
   temper::core::Str get_message() const override;
   temper::core::Str get_text() const;
 };
@@ -104,6 +105,10 @@ std::shared_ptr<BadSign> BadSign::make(core::Str const & text) {
   std::shared_ptr<BadSign> self = std::make_shared<BadSign>();
   self->text = text;
   return self;
+}
+
+core::Str BadSign::toString() const {
+  return "BadSign(" + this->text + ")";
 }
 
 core::Str BadSign::get_message() const {

@@ -63,8 +63,13 @@ public final class ErrorsInterop {
                 ErrorsInteropGlobal.sign(text);
             } catch (SignException e) {
                 System.out.println("sign " + e.getClass().getSimpleName() + ": " + e.getMessage());
-                if (e instanceof BadSign && !((BadSign) e).getText().equals("x")) {
-                    throw new AssertionError("text");
+                if (e instanceof BadSign) {
+                    if (!((BadSign) e).getText().equals("x")) {
+                        throw new AssertionError("text");
+                    }
+                    // Its own `toString()` overrides `Throwable`'s; the
+                    // message stays.
+                    System.out.println("BadSign message " + e.getMessage() + ", toString " + e);
                 }
             }
         }

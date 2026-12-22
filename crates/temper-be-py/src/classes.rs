@@ -15,7 +15,8 @@
 //! `@staticmethod`. Private and protected members start with `_`.
 //!
 //! Protocols (notes/tmpl/surface.md, "Operators and protocols"): a
-//! plain `toString()` is also `__str__`, and an `@operator("==")` method
+//! plain `toString()` is also `__str__`, except an error's, whose
+//! `__str__` is its message, and an `@operator("==")` method
 //! is also `__eq__`, so `==` calls it. Where a class inherits default
 //! members of one name from several interfaces, Temper's choice (the
 //! first breadth-first) can differ from Python's method resolution
@@ -470,6 +471,9 @@ impl Translator<'_> {
             }
         }
         let mut properties = BTreeSet::new();
+        // An error's `__str__` is its message, from its root, so its own
+        // `toString()` is a method alone.
+        let failure = temper_tmpl::declared_errors::is_below_root(p, decl);
         for &m in members {
             // A std member this backend connects, as `Test.bail()` or
             // `Regex.compiledFound()`, isn't declared, as Kotlin's.
@@ -499,7 +503,7 @@ impl Translator<'_> {
                         let name = self.member_name(d);
                         let def = self.def(m, d, params, Some(block), name.clone(), Vec::new())?;
                         body.push(def);
-                        if is_plain_to_string(p, d) {
+                        if is_plain_to_string(p, d) && !failure {
                             body.push(self.str_hook(&name));
                         }
                         if self.is_eq_hook(d) {
@@ -652,7 +656,6 @@ impl Translator<'_> {
         Ok(())
     }
 
-    /// `__str__`, by a plain `toString()`.
     /// What a library's error root, an `Exception`, adds: `message`,
     /// abstract unless it has its own, and `__str__` giving it, unless it
     /// has its own, as Temper's errors read in Python (`str(e)`, a
@@ -684,6 +687,7 @@ impl Translator<'_> {
         }
     }
 
+    /// `__str__`, by a plain `toString()`, except an error's.
     fn str_hook(&self, to_string: &str) -> Stmt {
         Stmt::Def {
             decorators: Vec::new(),

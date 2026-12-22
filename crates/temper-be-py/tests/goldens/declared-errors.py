@@ -358,7 +358,7 @@ class _Wrapped(_DeclaredErrorsError):
 
     @property
     def message(self, /) -> str:
-        return f"wrapped (inner: NotFound, any: {'NotFound' if isinstance(self._any, _NotFound) else 'ConfigError' if isinstance(self._any, _ConfigError) else 'Retry' if isinstance(self._any, _Retry) else 'Range' if isinstance(self._any, _Range) else 'Wrapped' if isinstance(self._any, _Wrapped) else 'Unexpected' if isinstance(self._any, _Unexpected) else 'Detailed' if isinstance(self._any, _Detailed) else 'DeclaredErrorsError'}, maybe: {'null' if self._maybe is None else 'NotFound' if isinstance(self._maybe, _NotFound) else 'ConfigError' if isinstance(self._maybe, _ConfigError) else 'Retry' if isinstance(self._maybe, _Retry) else 'Range' if isinstance(self._maybe, _Range) else 'Wrapped' if isinstance(self._maybe, _Wrapped) else 'Unexpected' if isinstance(self._maybe, _Unexpected) else 'Detailed' if isinstance(self._maybe, _Detailed) else 'DeclaredErrorsError'}, all: List)"
+        return f"wrapped (inner: NotFound, any: {'NotFound' if isinstance(self._any, _NotFound) else 'ConfigError' if isinstance(self._any, _ConfigError) else 'Retry' if isinstance(self._any, _Retry) else 'Range' if isinstance(self._any, _Range) else 'Wrapped' if isinstance(self._any, _Wrapped) else 'Unexpected' if isinstance(self._any, _Unexpected) else 'Labeled' if isinstance(self._any, _Labeled) else 'Detailed' if isinstance(self._any, _Detailed) else 'DeclaredErrorsError'}, maybe: {'null' if self._maybe is None else 'NotFound' if isinstance(self._maybe, _NotFound) else 'ConfigError' if isinstance(self._maybe, _ConfigError) else 'Retry' if isinstance(self._maybe, _Retry) else 'Range' if isinstance(self._maybe, _Range) else 'Wrapped' if isinstance(self._maybe, _Wrapped) else 'Unexpected' if isinstance(self._maybe, _Unexpected) else 'Labeled' if isinstance(self._maybe, _Labeled) else 'Detailed' if isinstance(self._maybe, _Detailed) else 'DeclaredErrorsError'}, all: List)"
 
 
 class _SyntaxProblem(_DeclaredErrorsError):
@@ -381,6 +381,25 @@ class _Unexpected(_SyntaxProblem):
     @property
     def message(self, /) -> str:
         return self._message
+
+
+class _Labeled(_DeclaredErrorsError):
+    __slots__ = ('_code',)
+    _code: int
+
+    def __init__(self, /, code: int) -> None:
+        self._code = code
+
+    @property
+    def code(self, /) -> int:
+        return self._code
+
+    def to_string(self, /) -> str:
+        return f'labeled {self._code}'
+
+    @property
+    def message(self, /) -> str:
+        return f'labeled (code: {self._code})'
 
 
 def _joined(keys: _Sequence[str], /) -> str:
@@ -651,6 +670,9 @@ _unexpected: _Unexpected = _Unexpected(4, 'unexpected `)`')
 _problem: _DeclaredErrorsError = _unexpected
 _any_error: Exception = _unexpected
 _console.log(f'{_unexpected.message} at {_unexpected.offset}; {str(_problem)}; {str(_any_error)}')
+_labeled: _Labeled = _Labeled(7)
+_labeled_error: _DeclaredErrorsError = _labeled
+_console.log(f'{str(_labeled)}; {str(_labeled_error)}; {_labeled.to_string()}; {_labeled.to_string()}')
 _t_11: str
 try:
     _t_11 = _joined(('a', 'b', 'a'))

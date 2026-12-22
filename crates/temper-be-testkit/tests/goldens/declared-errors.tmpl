@@ -327,7 +327,7 @@ module `declared-errors` {
       this.all = all~2;
     }
     get message~8(): String {
-      return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("wrapped (inner: ", "NotFound"), ", any: "), (if (is(this.any, NotFound)) "NotFound" else (if (is(this.any, ConfigError)) "ConfigError" else (if (is(this.any, Retry)) "Retry" else (if (is(this.any, Range)) "Range" else (if (is(this.any, Wrapped)) "Wrapped" else (if (is(this.any, Unexpected)) "Unexpected" else (if (is(this.any, Detailed)) "Detailed" else "DeclaredErrorsError"): String): String): String): String): String): String): String), ", maybe: "), (if (isNull(this.maybe)) "null" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, NotFound)) "NotFound" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, ConfigError)) "ConfigError" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, Retry)) "Retry" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, Range)) "Range" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, Wrapped)) "Wrapped" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, Unexpected)) "Unexpected" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, Detailed)) "Detailed" else "DeclaredErrorsError"): String): String): String): String): String): String): String): String), ", all: "), "List"), ")");
+      return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("wrapped (inner: ", "NotFound"), ", any: "), (if (is(this.any, NotFound)) "NotFound" else (if (is(this.any, ConfigError)) "ConfigError" else (if (is(this.any, Retry)) "Retry" else (if (is(this.any, Range)) "Range" else (if (is(this.any, Wrapped)) "Wrapped" else (if (is(this.any, Unexpected)) "Unexpected" else (if (is(this.any, Labeled)) "Labeled" else (if (is(this.any, Detailed)) "Detailed" else "DeclaredErrorsError"): String): String): String): String): String): String): String): String), ", maybe: "), (if (isNull(this.maybe)) "null" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, NotFound)) "NotFound" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, ConfigError)) "ConfigError" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, Retry)) "Retry" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, Range)) "Range" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, Wrapped)) "Wrapped" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, Unexpected)) "Unexpected" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, Labeled)) "Labeled" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, Detailed)) "Detailed" else "DeclaredErrorsError"): String): String): String): String): String): String): String): String): String), ", all: "), "List"), ")");
     }
   }
 
@@ -351,6 +351,23 @@ module `declared-errors` {
   let problem: DeclaredErrorsError;
 
   let anyError: Error;
+
+  class Labeled extends DeclaredErrorsError {
+    let code~2: Int32;
+    constructor constructor~15(code~3: Int32): Labeled {
+      this.code~2 = code~3;
+    }
+    method toString~4(): String {
+      return %String.cat("labeled ", this.code~2.toString(omitted));
+    }
+    get message~11(): String {
+      return %String.cat(%String.cat("labeled (code: ", this.code~2.toString(omitted)), ")");
+    }
+  }
+
+  let labeled: Labeled;
+
+  let labeledError: DeclaredErrorsError;
 
   fn joined(keys: List<String>): String throws NotFound {
     let add: fn (Int32): String throws NotFound = (fn ~fn~2(i: Int32): String throws NotFound [keys, add] {
@@ -383,7 +400,7 @@ module `declared-errors` {
 
   class Keyed {
     let key~10: String;
-    constructor constructor~15(key~11: String): Keyed {
+    constructor constructor~16(key~11: String): Keyed {
       this.key~10 = key~11;
     }
     method deep(n~3: Int32): Int32 throws NotFound {
@@ -410,7 +427,7 @@ module `declared-errors` {
     let source: String;
     let stackTrace: String;
     let helpLink: String;
-    constructor constructor~16(data~2: Int32, source~2: String, stackTrace~2: String, helpLink~2: String): Detailed {
+    constructor constructor~17(data~2: Int32, source~2: String, stackTrace~2: String, helpLink~2: String): Detailed {
       this.data = data~2;
       this.source = source~2;
       this.stackTrace = stackTrace~2;
@@ -419,13 +436,13 @@ module `declared-errors` {
     method getCause(): String {
       return %String.cat(%String.cat(this.source, ":"), this.data.toString(omitted));
     }
-    get message~11(): String {
+    get message~12(): String {
       return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("detailed (data: ", this.data.toString(omitted)), ", source: "), this.source), ", stackTrace: "), this.stackTrace), ", helpLink: "), this.helpLink), ")");
     }
   }
 
   fn detailed(): Int32 throws Detailed {
-    (throw(new constructor~16(4, "src", "trace", "help"))^): Void;
+    (throw(new constructor~17(4, "src", "trace", "help"))^): Void;
   }
 
   let details: Int32;
@@ -517,8 +534,11 @@ module `declared-errors` {
     init problem = (upcast(unexpected)): DeclaredErrorsError;
     init anyError = (upcast(unexpected)): Error;
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(unexpected.message~9, " at "), unexpected.offset.toString(omitted)), "; "), ((upcast(problem)): Error).message()), "; "), anyError.message()));
+    init labeled = new constructor~15(7);
+    init labeledError = (upcast(labeled)): DeclaredErrorsError;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(((upcast(labeled)): Error).message(), "; "), ((upcast(labeledError)): Error).message()), "; "), labeled.toString~4()), "; "), labeled.toString~4()));
     ~console.log(%String.cat(%String.cat((orelse(joined((list("a", "b", "a")): List<String>)^, "?")): String, " "), (catch(joined((list("a", "q")): List<String>)^, e~16: NotFound, %String.cat("no ", e~16.key))): String));
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(parityOf("b"), " "), parityOf("p")), " "), ((orelse(new constructor~15("a").deep(4)^, %Int32.neg(1))): Int32).toString(omitted)), " "), ((orelse(new constructor~15("k").deep(4)^, %Int32.neg(1))): Int32).toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(parityOf("b"), " "), parityOf("p")), " "), ((orelse(new constructor~16("a").deep(4)^, %Int32.neg(1))): Int32).toString(omitted)), " "), ((orelse(new constructor~16("k").deep(4)^, %Int32.neg(1))): Int32).toString(omitted)));
     init details = (catch(detailed()^, e~17: Detailed, (value { ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(e~17.data.toString(omitted), " "), e~17.source), " "), e~17.stackTrace), " "), e~17.helpLink), " "), e~17.getCause())); 0 }): Int32)): Int32;
     (orelse(noted("z")^, void)): Void;
     (catch(noted("a")^, e~18: NotFound, (value { ~console.log(%String.cat("missing ", e~18.key)); void }): Void)): Void;

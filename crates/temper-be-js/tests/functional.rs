@@ -1455,6 +1455,7 @@ fn errors_interop(
                 "NotFound z: not found (key: z)",
                 "base true, Error true, name NotFound, NotFound: not found (key: y)",
                 "sign BadSign: bad sign (text: x)",
+                "BadSign message bad sign (text: x), String BadSign(x)",
                 "sign EmptyText: no text",
                 "LookupFailed port lookup failed (name: port), caused by NotFound not found (key: port)",
                 "made before lookup failed (name: early)",

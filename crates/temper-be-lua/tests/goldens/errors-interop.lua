@@ -34,6 +34,7 @@ local SignError = temper.type("errors-interop.SignError", ErrorsInteropError)
 
 ---@class errors-interop.BadSign: errors-interop.SignError
 ---@field text string
+---@field toString fun(self: errors-interop.BadSign): string
 ---@field message string
 
 ---@class errors-interop.BadSign.type: temper.Type
@@ -44,6 +45,12 @@ local BadSign = temper.type("errors-interop.BadSign", SignError)
 ---@param text string
 function BadSign.constructor(this, text)
   this.text = text
+end
+
+---@param this errors-interop.BadSign
+---@return string
+function BadSign.methods.toString(this)
+  return "BadSign(" .. this.text .. ")"
 end
 
 ---@param this errors-interop.BadSign

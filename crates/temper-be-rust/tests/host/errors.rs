@@ -65,7 +65,16 @@ fn main() {
 
     for text in ["x", ""] {
         match errors_interop::sign(text) {
-            Err(SignError::BadSign(e)) => println!("sign BadSign {}: {e}", e.text()),
+            Err(SignError::BadSign(e)) => {
+                println!("sign BadSign {}: {e}", e.text());
+                // `Display` is the message; its own `toString()` is an
+                // inherent `to_string()`, which `ToString`'s gives way to.
+                println!(
+                    "BadSign message {}, to_string {}",
+                    e.message(),
+                    e.to_string()
+                );
+            }
             Err(SignError::EmptyText(e)) => println!("sign EmptyText: {e}"),
             Ok(n) => println!("sign {n}"),
         }

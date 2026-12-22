@@ -29,6 +29,11 @@ no caller should handle, is a [snippet/builtin/panic] instead.
        * otherwise it's the type's name in lowercase words, then its public
        * fields' names and values, as `not found (key: y)` for
        * `class NotFound(public key: String) extends LookupError {}`.
+       * A type's own `toString()` leaves the message as it is: it's how
+       * Temper shows the error, as in `"${e}"`, and how C#, Java, and
+       * JavaScript show it too, while Python's `str(e)`, Rust's
+       * `Display`, C++'s `what()`, and Lua's `tostring(e)` stay the
+       * message, and the `toString()` is a plain method there.
        */
       @connected
       public get message(): String;

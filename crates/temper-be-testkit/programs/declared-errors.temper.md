@@ -315,6 +315,22 @@ core's `Error`:
 unexpected `)` at 4; unexpected `)`; unexpected `)`
 ```
 
+A type's own `toString()` is how Temper shows it, by a call or in a
+string, and leaves its message as it was, read as itself or as its
+root:
+
+    class Labeled(public code: Int) extends DeclaredErrorsError {
+      public toString(): String { "labeled ${code}" }
+    }
+
+    let labeled = new Labeled(7);
+    let labeledError: DeclaredErrorsError = labeled;
+    console.log("${labeled.message}; ${labeledError.message}; ${labeled.toString()}; ${labeled}");
+
+```log
+labeled (code: 7); labeled (code: 7); labeled 7; labeled 7
+```
+
 ## Local functions
 
 Local functions that declare errors, as any function may: one that

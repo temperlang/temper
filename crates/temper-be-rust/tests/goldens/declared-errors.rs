@@ -184,6 +184,15 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 problem.message(),
                 any_error.message()
             );
+            let labeled = Labeled::new(7);
+            let labeled_error = DeclaredErrorsError::new(labeled.clone());
+            println!(
+                "{}; {}; {}; {}",
+                labeled.message(),
+                labeled_error.message(),
+                labeled.to_string(),
+                labeled.to_string()
+            );
             println!(
                 "{} {}",
                 joined(Arc::new(vec![
@@ -447,6 +456,7 @@ pub(crate) enum DeclaredErrorsError {
     Range(Range),
     Wrapped(Wrapped),
     SyntaxProblem(SyntaxProblem),
+    Labeled(Labeled),
     Detailed(Detailed),
 }
 
@@ -458,6 +468,7 @@ temper_core::impl_failure_enum!(
     Range(Range),
     Wrapped(Wrapped),
     SyntaxProblem(SyntaxProblem),
+    Labeled(Labeled),
     Detailed(Detailed)
 );
 
@@ -886,6 +897,8 @@ impl Wrapped {
                 Arc::new("Wrapped".to_string())
             } else if temper_core::is::<Unexpected>(self.0.any.clone()) {
                 Arc::new("Unexpected".to_string())
+            } else if temper_core::is::<Labeled>(self.0.any.clone()) {
+                Arc::new("Labeled".to_string())
             } else if temper_core::is::<Detailed>(self.0.any.clone()) {
                 Arc::new("Detailed".to_string())
             } else {
@@ -905,6 +918,8 @@ impl Wrapped {
                 Arc::new("Wrapped".to_string())
             } else if temper_core::is::<Unexpected>(self.0.maybe.clone().unwrap()) {
                 Arc::new("Unexpected".to_string())
+            } else if temper_core::is::<Labeled>(self.0.maybe.clone().unwrap()) {
+                Arc::new("Labeled".to_string())
             } else if temper_core::is::<Detailed>(self.0.maybe.clone().unwrap()) {
                 Arc::new("Detailed".to_string())
             } else {
@@ -952,6 +967,35 @@ impl Unexpected {
 temper_core::impl_failure!(Unexpected, message, cause);
 
 temper_core::impl_any_value_trait!(Unexpected, [SyntaxProblem, DeclaredErrorsError]);
+
+struct LabeledStruct {
+    code: i32,
+    cause: temper_core::Cause,
+}
+
+#[derive(Clone)]
+pub(crate) struct Labeled(Arc<LabeledStruct>);
+
+impl Labeled {
+    pub fn new(code: i32) -> Labeled {
+        Labeled(Arc::new(LabeledStruct {
+            code,
+            cause: temper_core::Cause::new(),
+        }))
+    }
+
+    pub fn to_string(&self) -> Arc<String> {
+        Arc::new(format!("labeled {}", self.0.code))
+    }
+
+    pub fn message(&self) -> Arc<String> {
+        Arc::new(format!("labeled (code: {})", self.0.code))
+    }
+}
+
+temper_core::impl_failure!(Labeled, message, cause);
+
+temper_core::impl_any_value_trait!(Labeled, [DeclaredErrorsError]);
 
 pub(crate) fn joined(keys: impl temper_core::ToList<Arc<String>>) -> Result<Arc<String>, NotFound> {
     let keys = keys.to_list();

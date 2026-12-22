@@ -2734,6 +2734,7 @@ fn errors_interop() {
                     "base BadSign ?",
                     "both 0",
                     "sign BadSign x: bad sign (text: x)",
+                    "BadSign message bad sign (text: x), toString BadSign(x)",
                     "sign EmptyText: no text",
                     "LookupFailed lookup failed (name: port), caused by not found (key: port), \
                      a NotFound cause 1, what lookup failed (name: port)",

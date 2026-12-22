@@ -20,6 +20,11 @@ public sealed class BadSign : SignException
         }
     }
 
+    public override string ToString()
+    {
+        return "BadSign(" + this.text + ")";
+    }
+
     public override string Message
     {
         get

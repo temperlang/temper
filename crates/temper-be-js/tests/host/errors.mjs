@@ -50,8 +50,10 @@ for (const text of ["x", ""]) {
   } catch (e) {
     if (!(e instanceof SignError)) throw e;
     console.log(`sign ${e.name}: ${e.message}`);
-    if (e instanceof BadSign && e.text !== "x") {
-      throw new Error("text");
+    if (e instanceof BadSign) {
+      if (e.text !== "x") throw new Error("text");
+      // Its own `toString()` is its string form; `message` stays.
+      console.log(`BadSign message ${e.message}, String ${String(e)}`);
     }
   }
 }

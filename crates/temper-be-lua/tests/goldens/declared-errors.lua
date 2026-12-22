@@ -4,7 +4,7 @@ local temper = require("temper-core")
 local ready
 ---@type temper.PromiseBuilder
 local later
-local Unexpected, Detailed
+local Unexpected, Labeled, Detailed
 
 ---@class declared-errors.DeclaredErrorsError
 ---@field message string
@@ -400,7 +400,7 @@ end
 ---@param this declared-errors.Wrapped
 ---@return string
 function Wrapped.get.message(this)
-  return "wrapped (inner: NotFound, any: " .. (temper.instance_of(this.any, NotFound) and "NotFound" or (temper.instance_of(this.any, ConfigError) and "ConfigError" or (temper.instance_of(this.any, Retry) and "Retry" or (temper.instance_of(this.any, Range) and "Range" or (temper.instance_of(this.any, Wrapped) and "Wrapped" or (temper.instance_of(this.any, Unexpected) and "Unexpected" or (temper.instance_of(this.any, Detailed) and "Detailed" or "DeclaredErrorsError"))))))) .. ", maybe: " .. (temper.is_null(this.maybe) and "null" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], NotFound) and "NotFound" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], ConfigError) and "ConfigError" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Retry) and "Retry" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Range) and "Range" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Wrapped) and "Wrapped" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Unexpected) and "Unexpected" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Detailed) and "Detailed" or "DeclaredErrorsError")))))))) .. ", all: List)"
+  return "wrapped (inner: NotFound, any: " .. (temper.instance_of(this.any, NotFound) and "NotFound" or (temper.instance_of(this.any, ConfigError) and "ConfigError" or (temper.instance_of(this.any, Retry) and "Retry" or (temper.instance_of(this.any, Range) and "Range" or (temper.instance_of(this.any, Wrapped) and "Wrapped" or (temper.instance_of(this.any, Unexpected) and "Unexpected" or (temper.instance_of(this.any, Labeled) and "Labeled" or (temper.instance_of(this.any, Detailed) and "Detailed" or "DeclaredErrorsError")))))))) .. ", maybe: " .. (temper.is_null(this.maybe) and "null" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], NotFound) and "NotFound" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], ConfigError) and "ConfigError" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Retry) and "Retry" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Range) and "Range" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Wrapped) and "Wrapped" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Unexpected) and "Unexpected" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Labeled) and "Labeled" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Detailed) and "Detailed" or "DeclaredErrorsError"))))))))) .. ", all: List)"
 end
 
 ---@class declared-errors.SyntaxProblem: declared-errors.DeclaredErrorsError
@@ -422,6 +422,33 @@ Unexpected = temper.type("declared-errors.Unexpected", SyntaxProblem)
 function Unexpected.constructor(this, offset, message)
   this.offset = offset
   this.message = message
+end
+
+---@class declared-errors.Labeled: declared-errors.DeclaredErrorsError
+---@field code integer
+---@field toString fun(self: declared-errors.Labeled): string
+---@field message string
+
+---@class declared-errors.Labeled.type: temper.Type
+---@operator call: declared-errors.Labeled
+Labeled = temper.type("declared-errors.Labeled", DeclaredErrorsError)
+
+---@param this declared-errors.Labeled
+---@param code integer
+function Labeled.constructor(this, code)
+  this.code = code
+end
+
+---@param this declared-errors.Labeled
+---@return string
+function Labeled.methods.toString(this)
+  return "labeled " .. this.code
+end
+
+---@param this declared-errors.Labeled
+---@return string
+function Labeled.get.message(this)
+  return "labeled (code: " .. this.code .. ")"
 end
 
 ---@param keys string[]
@@ -783,6 +810,9 @@ local unexpected = Unexpected(4, "unexpected `)`")
 local problem = unexpected
 local anyError = unexpected
 temper.log(unexpected.message .. " at " .. unexpected.offset .. "; " .. temper.error_message(problem) .. "; " .. temper.error_message(anyError))
+local labeled = Labeled(7)
+local labeledError = labeled
+temper.log(temper.error_message(labeled) .. "; " .. temper.error_message(labeledError) .. "; " .. labeled:toString() .. "; " .. labeled:toString())
 ---@type string
 local t_16
 if not temper.catch(function()

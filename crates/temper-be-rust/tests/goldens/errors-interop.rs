@@ -112,6 +112,10 @@ impl BadSign {
         }))
     }
 
+    pub fn to_string(&self) -> Arc<String> {
+        Arc::new(format!("BadSign({})", self.0.text))
+    }
+
     pub fn message(&self) -> Arc<String> {
         Arc::new(format!("bad sign (text: {})", self.0.text))
     }

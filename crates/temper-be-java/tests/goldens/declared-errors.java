@@ -406,6 +406,9 @@ public final class DeclaredErrorsGlobal {
         DeclaredErrorsException problem = unexpected;
         RuntimeException anyError = unexpected;
         console.log(unexpected.message + " at " + unexpected.offset + "; " + Core.errorMessage(problem) + "; " + Core.errorMessage(anyError));
+        Labeled labeled = new Labeled(7);
+        DeclaredErrorsException labeledError = labeled;
+        console.log(Core.errorMessage(labeled) + "; " + Core.errorMessage(labeledError) + "; " + labeled.toString() + "; " + labeled.toString());
         String t13;
         try {
             t13 = joined(List.<String>of("a", "b", "a"));
