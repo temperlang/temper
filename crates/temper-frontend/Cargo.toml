@@ -28,6 +28,7 @@ core-bodies = []
 temper-os = { path = "../temper-os" }
 # Which file names a library may hold, as bundles need (RFC 719).
 temper-file-names = { path = "../temper-file-names" }
+temper-semver = { path = "../temper-semver" }
 temper-syntax = { path = "../temper-syntax" }
 temper-tmpl = { path = "../temper-tmpl" }
 # As Kotlin Temper's Rust backend for std `net`, but without gzip; rustls

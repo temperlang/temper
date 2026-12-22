@@ -628,6 +628,7 @@ dependencies = [
  "temper-frontend",
  "temper-funtests",
  "temper-os",
+ "temper-semver",
  "temper-syntax",
  "temper-tmpl",
  "ureq",
@@ -660,6 +661,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "temper-semver"
+version = "0.7.0"
+
+[[package]]
 name = "temper-syntax"
 version = "0.7.0"
 
@@ -668,6 +673,7 @@ name = "temper-tmpl"
 version = "0.7.0"
 dependencies = [
  "temper-os",
+ "temper-semver",
 ]
 
 [[package]]

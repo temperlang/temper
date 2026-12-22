@@ -203,7 +203,10 @@ fn dependencies(p: &Program, tests: bool) -> String {
         let name = name.as_str();
         lines.push(match version {
             "0.0.0" | "" => name.to_string(),
-            v => format!("{name}=={}", version::respell(v, Spelling::Python)),
+            v => format!(
+                "{name}=={}",
+                temper_tmpl::spell_version(v, Spelling::Python)
+            ),
         });
     }
     lines.sort();
@@ -388,7 +391,10 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 "#,
         project = names::project_name(&project),
-        version = quoted(&version::respell(p.version_or_default(), Spelling::Python)),
+        version = quoted(&temper_tmpl::spell_version(
+            p.version_or_default(),
+            Spelling::Python
+        )),
         description = quoted(meta.get("description").unwrap_or("")),
         license = quoted(license),
         dependencies = dependencies(p, false),

@@ -2,6 +2,7 @@
 
 - [🆕 `temper bundle`](#-temper-bundle)
 - [🚨Breaking change: file names every system can hold](#breaking-change-file-names-every-system-can-hold)
+- [A library's `version` may be any semantic version](#a-librarys-version-may-be-any-semantic-version)
 - [🚨Breaking change: a module's top-level names are declared once](#breaking-change-a-modules-top-level-names-are-declared-once)
 - [🚨Breaking change: map walks are a `Map`'s; list walks see changes](#breaking-change-map-walks-are-a-maps-list-walks-see-changes)
 - [🚨Breaking change: Rest parameter syntax removed.](#breaking-change-rest-parameter-syntax-removed)
@@ -65,6 +66,21 @@ zero-width space or not in Unicode NFC, or `Readme.md` beside
 `README.md`, which macOS and Windows make one file: a tarball of both
 made on Linux would unpack wrong on a Mac. Rename the file, or list it
 in a `.temperignore` if the library doesn't need it.
+
+## A library's `version` may be any semantic version
+
+`version` in `config.temper.md` takes any
+[semantic version](https://semver.org/), as `1.0.2-wip` or
+`1.0.2+build.5`; before, only `1.2.3` and pre-releases `alpha.N`,
+`beta.N`, and `rc.N` were allowed. Each backend spells it as its
+package tools take it: Python as `1.0.2.dev0`, LuaRocks as
+`1.0.2.pre.0.wip`, and Maven as `1.0.2-SNAPSHOT`, which Maven Central
+won't publish, for `1.0.2-wip`, without build identifiers
+([the rules](../internals/detail/06-backends.md#library-version-rules)).
+Some registries can't then take every later version: PyPI, for one,
+takes only one pre-release of each release outside `alpha.N`, `beta.N`,
+and `rc.N`
+([pre-releases on package registries](../backends/README.md#pre-releases)).
 
 ## 🚨Breaking change: a module's top-level names are declared once
 

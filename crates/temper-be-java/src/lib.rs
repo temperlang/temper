@@ -514,6 +514,18 @@ fn pom_metadata(p: &Program, library: &str) -> String {
     out
 }
 
+/// A library's version as its `pom.xml` names it: std's as it is, since
+/// std is Temper's own, published under Temper's version; any other's
+/// as [`temper_tmpl::spell_version`] spells it for Maven, without build
+/// identifiers, and with a pre-release as a snapshot, which Maven Central
+/// won't publish as a release.
+fn maven_version(library: &str, version: &str) -> String {
+    match library {
+        "std" => version.to_string(),
+        _ => temper_tmpl::spell_version(version, temper_tmpl::version::Spelling::Maven),
+    }
+}
+
 /// The package description, as Kotlin's `pomXml` writes it for a library
 /// without tests: Maven Central's metadata and plugins, the Java release,
 /// and the main class for the jar's manifest and `exec:java`.
@@ -525,7 +537,7 @@ fn pom(
     tests: &[String],
     variant: &Variant,
 ) -> String {
-    let version = temper_tmpl::xml_text(p.version_or_default());
+    let version = temper_tmpl::xml_text(&maven_version(library, p.version_or_default()));
     let (group, artifact) = coordinates(p, library);
     // Each library used, by its coordinates; for the tests alone, in
     // their scope.
@@ -546,7 +558,10 @@ fn pom(
       <type>jar</type>
       <scope>{scope}</scope>
     </dependency>"#,
-                temper_tmpl::xml_text(temper_tmpl::version_or_default(version)),
+                temper_tmpl::xml_text(&maven_version(
+                    name,
+                    temper_tmpl::version_or_default(version)
+                )),
             )
         })
         .collect::<Vec<_>>()
@@ -764,6 +779,23 @@ fn pom(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn maven_gets_releases_and_snapshots() {
+        let cases = [
+            ("geometry", "1.2.0", "1.2.0"),
+            // Maven would sort by build identifiers, so they're dropped.
+            ("geometry", "1.2.0+b.7", "1.2.0"),
+            // Maven Central doesn't take a pre-release as a release.
+            ("geometry", "1.2.0-wip", "1.2.0-SNAPSHOT"),
+            ("geometry", "1.2.0-rc.1+b.7", "1.2.0-SNAPSHOT"),
+            // std is Temper's own, under Temper's version.
+            ("std", "0.5.1-alpha.0.5", "0.5.1-alpha.0.5"),
+        ];
+        for (library, version, expected) in cases {
+            assert_eq!(maven_version(library, version), expected, "{version}");
+        }
+    }
 
     #[test]
     fn maven_spellings() {

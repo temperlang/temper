@@ -48,6 +48,42 @@ fn spelled(spelling: Spelling) -> Vec<String> {
     sequence().iter().map(|v| v.spell(spelling)).collect()
 }
 
+/// Libraries' versions, which may be any semantic version, in order,
+/// with pre-releases that aren't Temper's stages: each ecosystem sorts
+/// one before its release, though not every ecosystem sorts such
+/// pre-releases of one release among themselves as SemVer does
+/// (`temper_tmpl::spell_version`).
+fn library_spelled(spelling: Spelling) -> Vec<String> {
+    let sequence = [
+        "1.0.1",
+        "1.0.2-wip",
+        "1.0.2",
+        "1.0.3-0.3.7",
+        "1.0.3",
+        "1.1.0-beta",
+        "1.1.0-beta.x",
+        "1.1.0-rc.1",
+        "1.1.0",
+        "2.0.0-x-y",
+        "2.0.0",
+    ];
+    let spelled = sequence
+        .iter()
+        .map(|v| temper_tmpl::spell_version(v, spelling));
+    match spelling {
+        // A dash in an identifier would read as the revision's.
+        Spelling::Rockspec => spelled.filter(|v| !v.contains("x-y")).collect(),
+        // Pre-releases outside Temper's stages are all `.dev0`, equal;
+        // for Maven, every pre-release of a release is its snapshot.
+        Spelling::Python | Spelling::Maven => {
+            let mut all: Vec<String> = spelled.collect();
+            all.dedup();
+            all
+        }
+        _ => spelled.collect(),
+    }
+}
+
 /// A tool's output, where it ran: each script prints `wrong: …` for a
 /// version out of order or not in its canonical form, then `checked`.
 /// Without `checked`, the tool couldn't run.
@@ -108,6 +144,15 @@ fn quoted_list(versions: &[String]) -> String {
 
 #[test]
 fn python_packaging() {
+    python_packaging_sorts("PEP 440", &spelled(Spelling::Python));
+}
+
+#[test]
+fn python_packaging_libraries() {
+    python_packaging_sorts("PEP 440, libraries", &library_spelled(Spelling::Python));
+}
+
+fn python_packaging_sorts(name: &str, texts: &[String]) {
     let script = format!(
         "try:
     from pip._vendor.packaging.version import Version, InvalidVersion
@@ -129,10 +174,10 @@ for a, b in zip(versions, versions[1:]):
         print('wrong:', a, '>=', b)
 print('checked')
 ",
-        quoted_list(&spelled(Spelling::Python))
+        quoted_list(texts)
     );
     let output = run(Command::new(tool("PYTHON", "python3")).args(["-I", "-c", &script]));
-    report("PEP 440", output);
+    report(name, output);
 }
 
 fn node_semver() -> Option<PathBuf> {
@@ -146,8 +191,17 @@ fn node_semver() -> Option<PathBuf> {
 
 #[test]
 fn npm_semver() {
+    npm_semver_sorts("npm", &spelled(Spelling::SemVer));
+}
+
+#[test]
+fn npm_semver_libraries() {
+    npm_semver_sorts("npm, libraries", &library_spelled(Spelling::SemVer));
+}
+
+fn npm_semver_sorts(name: &str, texts: &[String]) {
     let Some(dir) = node_semver() else {
-        return report("npm", None);
+        return report(name, None);
     };
     let script = format!(
         "const semver = require({dir:?});
@@ -164,11 +218,11 @@ for (let i = 0; i + 1 < texts.length; i++) {{
 }}
 console.log('checked');
 ",
-        quoted_list(&spelled(Spelling::SemVer)),
+        quoted_list(texts),
         dir = dir.to_string_lossy(),
     );
     report(
-        "npm",
+        name,
         run(Command::new(tool("NODE", "node")).args(["-e", &script])),
     );
 }
@@ -189,14 +243,22 @@ fn maven_artifact() -> Option<PathBuf> {
 
 #[test]
 fn maven_comparable_version() {
+    maven_sorts("Maven", &spelled(Spelling::Maven));
+}
+
+#[test]
+fn maven_comparable_version_libraries() {
+    maven_sorts("Maven, libraries", &library_spelled(Spelling::Maven));
+}
+
+fn maven_sorts(name: &str, versions: &[String]) {
     let Some(jar) = maven_artifact() else {
-        return report("Maven", None);
+        return report(name, None);
     };
-    let versions = spelled(Spelling::SemVer);
     let out = Command::new(tool("JAVA", "java"))
         .arg("-jar")
         .arg(&jar)
-        .args(&versions)
+        .args(versions)
         .output();
     // Its main prints `a < b` (or `==`, `>`) for each version and the next.
     let output = out.ok().and_then(|out| {
@@ -216,7 +278,7 @@ fn maven_comparable_version() {
         lines.push("checked".into());
         Some(lines.join("\n"))
     });
-    report("Maven", output);
+    report(name, output);
 }
 
 fn nuget_versioning(dotnet: &str) -> Option<PathBuf> {
@@ -237,9 +299,18 @@ fn nuget_versioning(dotnet: &str) -> Option<PathBuf> {
 
 #[test]
 fn nuget_versioning_order() {
+    nuget_versioning_sorts("NuGet", &spelled(Spelling::SemVer));
+}
+
+#[test]
+fn nuget_versioning_libraries() {
+    nuget_versioning_sorts("NuGet, libraries", &library_spelled(Spelling::SemVer));
+}
+
+fn nuget_versioning_sorts(name: &str, texts: &[String]) {
     let dotnet = tool("DOTNET", "dotnet");
     let Some(dll) = nuget_versioning(&dotnet) else {
-        return report("NuGet", None);
+        return report(name, None);
     };
     let script = format!(
         "#r @\"{}\"
@@ -259,7 +330,7 @@ for i in 0 .. parsed.Length - 2 do
 printfn \"checked\"
 ",
         dll.display(),
-        spelled(Spelling::SemVer)
+        texts
             .iter()
             .map(|v| format!("\"{v}\""))
             .collect::<Vec<_>>()
@@ -273,7 +344,7 @@ printfn \"checked\"
         .env("DOTNET_NOLOGO", "1")
         .env("DOTNET_SKIP_FIRST_TIME_EXPERIENCE", "1"));
     let _ = fs::remove_file(file);
-    report("NuGet", output);
+    report(name, output);
 }
 
 /// LuaRocks' own Lua modules: in `LUAROCKS_MODULES`, as CI has them
@@ -296,8 +367,17 @@ fn luarocks_modules() -> Option<PathBuf> {
 
 #[test]
 fn luarocks_vers() {
+    luarocks_vers_sorts("LuaRocks", &spelled(Spelling::Rockspec));
+}
+
+#[test]
+fn luarocks_vers_libraries() {
+    luarocks_vers_sorts("LuaRocks, libraries", &library_spelled(Spelling::Rockspec));
+}
+
+fn luarocks_vers_sorts(name: &str, texts: &[String]) {
     let Some(dir) = luarocks_modules() else {
-        return report("LuaRocks", None);
+        return report(name, None);
     };
     let script = format!(
         "package.path = {path:?} .. package.path
@@ -313,10 +393,10 @@ end
 print('checked')
 ",
         path = format!("{}/?.lua;", dir.display()),
-        list = quoted_list(&spelled(Spelling::Rockspec)),
+        list = quoted_list(texts),
     );
     report(
-        "LuaRocks",
+        name,
         run(Command::new(tool("LUA", "lua")).args(["-e", &script])),
     );
 }
