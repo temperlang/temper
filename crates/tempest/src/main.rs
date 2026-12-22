@@ -203,6 +203,7 @@ struct Flags {
     /// `bundle`'s `--library`s.
     libraries: Vec<String>,
     bundle_extras: Option<String>,
+    strict_rev: bool,
     clean: bool,
     verbose: bool,
     log: LogFormat,
@@ -234,6 +235,7 @@ const OPTIONS: &[(&str, Option<&str>, bool)] = &[
     ("prod", None, false),
     ("exclude-library", None, true),
     ("bundle-extras", None, true),
+    ("strict-rev", None, false),
     ("clean", None, false),
     ("verbose", Some("v"), false),
     ("logformat", None, true),
@@ -317,6 +319,7 @@ fn parse(command: &str, args: &[String], allowed: &[&str], positional: usize) ->
             "exec-before" => flags.exec.push(value),
             "exclude-library" => flags.exclude_libraries.push(value),
             "bundle-extras" => once(&mut flags.bundle_extras)?,
+            "strict-rev" => flags.strict_rev = true,
             "backend" => {
                 if !flags.backends.contains(&value) {
                     flags.backends.push(value);
@@ -483,7 +486,6 @@ fn test_command(args: &[String]) -> u8 {
         "library",
         "backend",
         "no-connected",
-        "prod",
         "timings",
         "clean",
         "verbose",
@@ -595,6 +597,7 @@ fn bundle_command(args: &[String]) -> u8 {
         "library",
         "exclude-library",
         "bundle-extras",
+        "strict-rev",
         "backend",
         "output-directory",
         "prod",
@@ -619,38 +622,37 @@ fn bundle_command(args: &[String]) -> u8 {
     // Every file the build reads, kept as read, for the snapshot.
     let sources = flags.sources().keeping_reads();
     let root = flags.root(&sources, ".");
-    let extras = match flags.bundle_extras.as_deref().map(bundle::parse_extras) {
-        None => Default::default(),
-        Some(Ok(extras)) => extras,
-        Some(Err(why)) => {
-            eprintln!("temper bundle: {why}");
-            return 2;
-        }
-    };
-    let request = bundle::Request {
-        only: &flags.libraries,
-        exclude: &flags.exclude_libraries,
-        extras: &extras,
-        backends: &chosen,
-        prod: flags.prod,
-        out_dir: Path::new(flags.output.as_deref().unwrap_or(".")),
-        log: flags.log,
-        git: &temper_driver::git::Git,
-    };
     let mut err = io::stderr();
-    // What the build says goes to stderr, so stdout has only the
-    // bundles' lines.
-    let made = bundle::bundle(&sources, &root, &request, &mut io::stderr(), &mut err);
+    let mut problems = bundle::Problems::new(flags.log, &mut err);
+    let extras = match flags.bundle_extras.as_deref() {
+        None => Some(bundle::Extras::default()),
+        Some(json) => bundle::parse_extras(json, &mut problems),
+    };
+    let made = extras.and_then(|extras| {
+        let request = bundle::Request {
+            only: &flags.libraries,
+            exclude: &flags.exclude_libraries,
+            extras: &extras,
+            backends: &chosen,
+            prod: flags.prod,
+            strict_rev: flags.strict_rev,
+            out_dir: Path::new(flags.output.as_deref().unwrap_or(".")),
+            git: &temper_driver::git::Git,
+        };
+        // What the build says goes to stderr, so stdout has only the
+        // bundles' lines.
+        bundle::bundle(&sources, &root, &request, &mut io::stderr(), &mut problems)
+    });
     match made {
-        Ok(made) => {
+        Some(made) => {
             for made in made {
                 println!("{}  {}", made.sha256, slashed_path(&made.path));
             }
             finish(flags.log, "Bundle", true)
         }
-        Err(problems) => {
+        None => {
             if flags.log == LogFormat::Text {
-                let some = match problems {
+                let some = match problems.count {
                     1 => "a problem".to_string(),
                     n => format!("{n} problems"),
                 };

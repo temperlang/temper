@@ -4031,15 +4031,16 @@ fn bundle_each_library_but_those_excluded() {
             ),
             (
                 &["--bundle-extras", r#"{"libraries": {"a": {"readme": []}}}"#],
-                2,
-                "\"readme\" isn't an extra",
+                1,
+                "$.libraries[\"a\"]: \"readme\" isn't an extra (readmes is)",
             ),
             (
                 &["--bundle-extras", r#"{"a": {}}"#],
-                2,
-                "\"a\" isn't an extra (legalese and libraries are)",
+                1,
+                "$: \"a\" isn't an extra (legalese and libraries are)",
             ),
-            (&["--bundle-extras", "[]"], 2, "not a JSON object"),
+            (&["--bundle-extras", "[]"], 1, "$ should be an object"),
+            (&["--bundle-extras", "{"], 1, "isn't JSON"),
         ] {
             let (got, _, names, stderr) = bundles(extra);
             assert_eq!((got, names.len()), (code, 0), "{extra:?}: {stderr}");
@@ -4233,17 +4234,38 @@ fn bundle_what_was_built() {
         let mut expected = json.clone();
         expected.as_object_mut().unwrap().remove("source");
         assert_eq!(meta(&without), expected);
+        // --strict-rev needs Git to vouch for the files, as it does here
+        // with it, but can't without.
+        let mut strict = args.to_vec();
+        strict.extend(["--strict-rev", "--logformat", "json"]);
+        let (code, _, stderr) = tempest_in(dir, &strict, &[]);
+        assert_eq!(code, 0, "{stderr}");
+        let (code, _, stderr) = tempest_in(dir, &strict, &[("PATH", &no_git)]);
+        assert_eq!(code, 1, "{stderr}");
+        assert!(stderr.contains("\"StrictRevNoGit\""), "{stderr}");
         fs::remove_dir(&no_git).unwrap();
         // An edit, not committed, is what's built from, and the bundle
         // says what isn't as committed: the edit, and a file not added.
         fs::write(format!("{dir}/src/a.temper.md"), "    export let x = 2;\n").unwrap();
         fs::write(format!("{dir}/src/b temper.md"), "    export let y = 3;\n").unwrap();
+        // Under --strict-rev, that's an error, and no bundle is written.
+        let before = fs::read(&path).unwrap();
+        let (code, _, stderr) = tempest_in(dir, &strict, &[]);
+        assert_eq!(code, 1, "{stderr}");
+        let said: Vec<serde_json::Value> = (stderr.lines())
+            .map(|line| serde_json::from_str(line).unwrap_or_else(|_| panic!("{line}")))
+            .filter(|r: &serde_json::Value| r["template"] == "Uncommitted")
+            .collect();
+        assert_eq!(said.len(), 1, "{stderr}");
+        assert_eq!(said[0]["level"], "error");
+        assert_eq!(said[0]["values"][0], "a");
+        assert_eq!(said[0]["values"][2], "src/a.temper.md");
+        assert_eq!(said[0]["values"][3], 2);
+        assert_eq!(fs::read(&path).unwrap(), before);
+        // Otherwise it's bundled, and listed in the bundle, but not said.
         let (code, _, stderr) = tempest_in(dir, &args, &[]);
         assert_eq!(code, 0, "{stderr}");
-        assert!(
-            stderr.contains("warning: a: src/a.temper.md and 1 more aren't as commit "),
-            "{stderr}"
-        );
+        assert!(!stderr.contains("src/a.temper.md"), "{stderr}");
         let edited = bundle_entries(&path);
         assert_eq!(
             edited["workroot-snapshot/src/a.temper.md"],

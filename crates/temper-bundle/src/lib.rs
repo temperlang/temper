@@ -144,41 +144,98 @@ pub fn is_semver(text: &str) -> bool {
         && build.is_none_or(|b| b.split('.').all(identifier))
 }
 
-/// Why a bundle couldn't be made.
+/// Why a bundle couldn't be made, as data, so a caller can report it as
+/// it reports anything: [`Problem::template`] names it, as a log record's
+/// template; [`Problem::values`] are what its text is made from; and its
+/// [`Display`](std::fmt::Display) is that text.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Problem(pub String);
+pub enum Problem {
+    /// A name `part` can't hold, and why, as [`path_problem`] says.
+    BadName {
+        part: String,
+        name: String,
+        why: String,
+    },
+    /// Two of `part`'s names that macOS or Windows would make one.
+    NamesCollide {
+        part: String,
+        first: String,
+        second: String,
+    },
+    /// The tarball couldn't be put together: what the archiver said.
+    Unarchivable(String),
+}
+
+impl Problem {
+    /// Its log record's template.
+    pub fn template(&self) -> &'static str {
+        match self {
+            Problem::BadName { .. } => "BundleNameBad",
+            Problem::NamesCollide { .. } => "BundleNamesCollide",
+            Problem::Unarchivable(_) => "BundleUnarchivable",
+        }
+    }
+
+    /// What its text is made from, in order.
+    pub fn values(&self) -> Vec<&str> {
+        match self {
+            Problem::BadName { part, name, why } => vec![part, name, why],
+            Problem::NamesCollide {
+                part,
+                first,
+                second,
+            } => vec![part, first, second],
+            Problem::Unarchivable(why) => vec![why],
+        }
+    }
+}
 
 impl std::fmt::Display for Problem {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
+        match self {
+            Problem::BadName { part, name, why } => write!(f, "{part}: {name:?}: {why}"),
+            Problem::NamesCollide {
+                part,
+                first,
+                second,
+            } => write!(
+                f,
+                "{part}: {first:?} and {second:?} differ only in case or Unicode spelling"
+            ),
+            Problem::Unarchivable(why) => write!(f, "writing the bundle: {why}"),
+        }
     }
 }
 
 impl std::error::Error for Problem {}
 
-/// Whether a part's names are ones a bundle may hold
+/// Every way a part's names aren't ones a bundle may hold
 /// ([`temper_file_names`]): a translation's, `temper.out/BACKEND`, by its
 /// safety rules, which its backend names its files within; any other's,
 /// the snapshot's, the READMEs', and legalese's, by its portability
-/// rules too, which
-/// the compiler held the library's files to as it found them.  And no two
-/// names may differ only in case or Unicode spelling.
-pub fn check_names(part: &str, files: &Files) -> Result<(), Problem> {
+/// rules too, which the compiler held the library's files to as it found
+/// them.  And no two names may differ only in case or Unicode spelling.
+pub fn check_names(part: &str, files: &Files) -> Vec<Problem> {
     let rules = match part.starts_with("temper.out/") {
         true => Rules::Output,
         false => Rules::Source,
     };
-    for name in files.keys() {
-        if let Some(why) = path_problem(name, rules) {
-            return Err(Problem(format!("{part}: {name:?}: {why}")));
-        }
-    }
-    if let Some((first, second)) = collisions(files.keys().map(String::as_str)).first() {
-        return Err(Problem(format!(
-            "{part}: {first:?} and {second:?} differ only in case or Unicode spelling"
-        )));
-    }
-    Ok(())
+    let bad = (files.keys()).filter_map(|name| {
+        path_problem(name, rules).map(|why| Problem::BadName {
+            part: part.into(),
+            name: name.clone(),
+            why,
+        })
+    });
+    let collide =
+        (collisions(files.keys().map(String::as_str)).into_iter()).map(|(first, second)| {
+            Problem::NamesCollide {
+                part: part.into(),
+                first: first.into(),
+                second: second.into(),
+            }
+        });
+    bad.chain(collide).collect()
 }
 
 /// The compiler that built a bundle, as `tools.json`'s `temper`.
@@ -337,17 +394,21 @@ impl Bundle {
     }
 
     /// The `.tar.gz`, reproducibly: entries sorted by name, each with mode
-    /// 644, time 0, and no owners; gzip's header has no time or name.
+    /// 644, time 0, and no owners; gzip's header has no time or name.  Or
+    /// every problem with its names, or, should archiving fail, why.
     #[cfg(feature = "tarball")]
-    pub fn tarball(&self) -> Result<Vec<u8>, Problem> {
-        for (part, files) in self.parts() {
-            check_names(&part, files)?;
+    pub fn tarball(&self) -> Result<Vec<u8>, Vec<Problem>> {
+        let problems: Vec<Problem> = (self.parts().into_iter())
+            .flat_map(|(part, files)| check_names(&part, files))
+            .collect();
+        if !problems.is_empty() {
+            return Err(problems);
         }
         let mut all = self.contents();
         all.insert(FILES_TXT.to_string(), self.files_txt().into_bytes());
         all.insert(BUNDLE_JSON.to_string(), self.bundle_json().into_bytes());
         let top = self.top();
-        let io = |e: std::io::Error| Problem(format!("writing the bundle: {e}"));
+        let io = |e: std::io::Error| vec![Problem::Unarchivable(e.to_string())];
         let mut tar = tar::Builder::new(Vec::new());
         tar.mode(tar::HeaderMode::Deterministic);
         for (name, bytes) in &all {
@@ -694,18 +755,32 @@ mod tests {
     fn refuses_bad_names() {
         for bad in ["a\nb", "a\\b", "a/../b", "./a", "cafe\u{301}.md"] {
             let f = files(&[(bad, b"")]);
-            assert!(check_names("source", &f).is_err(), "{bad:?}");
+            assert!(!check_names("source", &f).is_empty(), "{bad:?}");
         }
-        assert!(check_names("source", &files(&[("README.md", b""), ("readme.md", b"")])).is_err());
-        assert!(check_names("source", &files(&[("café.md", b""), ("日本語.md", b"")])).is_ok());
+        let pair = files(&[("README.md", b""), ("readme.md", b"")]);
+        assert_eq!(
+            check_names("source", &pair),
+            [Problem::NamesCollide {
+                part: "source".into(),
+                first: "README.md".into(),
+                second: "readme.md".into(),
+            }]
+        );
+        assert!(check_names("source", &files(&[("café.md", b""), ("日本語.md", b"")])).is_empty());
+        // Every one, not just the first.
+        let two = files(&[("aux.md", b""), ("nul.md", b"")]);
+        let problems = check_names("source", &two);
+        assert_eq!(problems.len(), 2, "{problems:?}");
+        assert_eq!(problems[0].template(), "BundleNameBad");
+        assert_eq!(problems[0].values()[..2], ["source", "aux.md"]);
     }
 
     #[test]
     fn translations_named_as_their_backends_choose() {
         let aux = files(&[("aux.js", b"")]);
-        assert!(check_names("workroot-snapshot", &aux).is_err());
-        assert!(check_names("readmes", &aux).is_err());
-        assert!(check_names("temper.out/js", &aux).is_ok());
+        assert!(!check_names("workroot-snapshot", &aux).is_empty());
+        assert!(!check_names("readmes", &aux).is_empty());
+        assert!(check_names("temper.out/js", &aux).is_empty());
         for unsafe_anywhere in [
             ".git/hooks/post-checkout",
             "GIT~1/config",
@@ -713,7 +788,7 @@ mod tests {
         ] {
             let f = files(&[(unsafe_anywhere, b"")]);
             assert!(
-                check_names("temper.out/js", &f).is_err(),
+                !check_names("temper.out/js", &f).is_empty(),
                 "{unsafe_anywhere}"
             );
         }

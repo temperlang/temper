@@ -131,8 +131,8 @@ const CLEAN: &str = "    --clean
 ";
 
 const PROD: &str = "    --prod
-            Build for production, leaving out test code (RFC 685; for
-            now, this changes nothing).
+            Build for production, leaving out test code (Temper RFC
+            685; for now, this changes nothing).
 ";
 
 const STD: &str = "    --std DIR
@@ -177,9 +177,10 @@ pub fn command(name: &str) -> Option<String> {
              any READMEs and license files its extras give; and in .tempermeta,\n\
              each file's SHA-256, dirHashes, the compiler, the Git commit checked\n\
              out, and any files that aren't as that commit has them, which keep\n\
-             the bundle from being published. It doesn't run the tests; run\n\
-             temper test first. It prints each bundle's SHA-256 and path. If any\n\
-             library can't be bundled, it says why for each, and writes no bundle.\n\
+             the bundle from being published, quietly unless --strict-rev is\n\
+             given. It doesn't run the tests; run temper test first. It prints\n\
+             each bundle's SHA-256 and path. If any library can't be bundled,\n\
+             it says why for each, and writes no bundle.\n\
              \n\
              Options:\n\
              {WORKROOT}\
@@ -201,6 +202,10 @@ pub fn command(name: &str) -> Option<String> {
              \x20           the current directory. In the bundle, each is named\n\
              \x20           by its path from the deepest directory holding it,\n\
              \x20           the others, and the work root.\n\
+             \x20   --strict-rev\n\
+             \x20           Abort unless a locally installed git shows that no\n\
+             \x20           file the build read is untracked or unstaged: each\n\
+             \x20           is as the commit checked out has it.\n\
              {BACKEND}\
              \x20           Defaults to csharp, java, js, lua, py, and rust.\n\
              \x20   -o, --output-directory DIR\n\
@@ -228,7 +233,7 @@ pub fn command(name: &str) -> Option<String> {
              \x20           that runs out fails alone. none for no limit.\n\
              {TIMEOUT}\
              \x20           Default 600.\n\
-             {CLEAN}{NO_CONNECTED}{PROD}{VERBOSE}{LOGFORMAT}{STD}{TIMINGS}"
+             {CLEAN}{NO_CONNECTED}{VERBOSE}{LOGFORMAT}{STD}{TIMINGS}"
         ),
         "run" => format!(
             "usage: temper run --library NAME -b BACKEND [OPTION]...\n\

@@ -45,7 +45,7 @@ the same wherever they're taken:
 | `-o DIR`, `--output-directory DIR` | `init`, `build`, `run`, `bundle` | Where to write |
 | `--library NAME` | `test`, `run`, `bundle` | A library, by its dashed name (`foo-bar`). `bundle` takes it more than once |
 | `--std DIR` | `build`, `test`, `run`, `bundle`, `repl`, `serve` | Read Temper's std library from DIR instead of the copy built in |
-| `--prod` | `build`, `test`, `bundle` | A production build ([RFC 685](https://github.com/temperlang/rfcs/blob/main/rfcs/685-testonly/README.md)), which doesn't exist yet, so for now it changes nothing |
+| `--prod` | `build`, `bundle` | A production build ([Temper RFC 685](https://github.com/temperlang/rfcs/blob/main/rfcs/685-testonly/README.md)), which doesn't exist yet, so for now it changes nothing |
 | `--timeout S\|none` | `test`, `run` | Seconds each command a backend's tools start may take ([below](#what-tools-start)) |
 | `--timings` | `build`, `test`, `run`, `bundle` | At the end, print [how long each phase took](#timings) |
 
@@ -150,7 +150,7 @@ bundle` checks every name again.
 ## `build`
 
     temper build [-w DIR] [-ign FILE] [-b BACKEND]... [--no-connected] [-v] [--logformat text|json]
-    temper build [same] [-o DIR] [--std DIR] [--timings]
+    temper build [same] [-o DIR] [--prod] [--std DIR] [--timings]
 
 Writes `temper.out/BACKEND/LIBRARY/` for each library and backend,
 with each backend's runtime beside them as `temper-core`. Without `-b`,
@@ -299,7 +299,7 @@ terminal would stop; Temper has no way to read it.
 
 ## `bundle`
 
-    temper bundle [-w DIR] [--library NAME]... [--exclude-library NAME]... [--bundle-extras JSON]
+    temper bundle [-w DIR] [--library NAME]... [--exclude-library NAME]... [--bundle-extras JSON] [--strict-rev]
     temper bundle [same] [-b BACKEND]... [-o DIR] [--prod] [--logformat text|json] [--std DIR] [--timings]
 
 Builds the work root, as `build` would, then makes a bundle for
@@ -324,10 +324,12 @@ extras give; and in `legalese/`, the license and notice files they
 give. `.tempermeta/` says what's in it: each file's SHA-256,
 each part's digest, the compiler, and, where Git can say, the commit
 checked out, with any file the build read that isn't as that commit has
-it, which keeps the bundle from being published; that's a warning, not
-an error, so a bundle of work in progress can still be made and looked
-at. Git isn't needed: without it, the bundles are the same but name no
-commit. A file the build reads, host code included, is in the snapshot
+it, which keeps the bundle from being published. That isn't reported,
+so a bundle of work in progress can still be made and looked at,
+unless `--strict-rev` is given: then it aborts unless a locally
+installed `git` shows that no file the build read is untracked or
+unstaged, as a release should. Git isn't needed otherwise: without it,
+the bundles are the same but name no commit. A file the build reads, host code included, is in the snapshot
 whether Git tracks it or not, so keep files like `.npmrc` and `.env`
 out of a library's directories, or list them in a
 [`.temperignore`](#ignore-files), which the build, and so the bundle,
