@@ -15,8 +15,12 @@
 //!   .tempermeta/source/uncommitted
 //!                                 the snapshot's files that aren't as
 //!                                 that commit has them, if any
+//!   legalese/                     license, notice, and copyright files
+//!                                 given for the bundle, by their paths
+//!                                 from the extras' root, as `LICENSE-MIT`
 //!   readmes/                      READMEs given for the bundle, by their
-//!                                 own names, as `README.ja.md`
+//!                                 paths from the extras' root, as
+//!                                 `README.ja.md` or `src/bar/README.md`
 //!   workroot-snapshot/            the files the build read, by their
 //!                                 paths under the work root
 //!   temper.out/BACKEND/           each backend's translation
@@ -36,11 +40,22 @@
 //! and kept apart, in `readmes/`, where a reader may choose among them,
 //! as by a locale in their names.  They inform readers and aren't built
 //! from, so they may come from anywhere, have a digest of their own, and
-//! aren't checked against any commit.  Every digest is in-toto's `dirHash`
-//! ([`dir_hash`]), which depends only on files' names and contents, not
-//! on how the tarball is encoded or compressed.  The tarball itself is
-//! reproducible ([`Bundle::tarball`]): the same files give the same
-//! bytes.
+//! aren't checked against any commit.  So too *legalese*, license,
+//! notice, and copyright files, which often sit at a repository's top,
+//! outside every library, and apply to the whole of it, so a reader can
+//! tell `LICENSE-MIT` from `docs/NOTICE` and say what they mean, as a
+//! registry's license inference might.
+//!
+//! READMEs and legalese are named by their paths from the *extras'
+//! root*: the deepest directory holding the work root and every one of
+//! them, `bundle.json`'s `extras.parentsOfWorkRoot` parents of the work
+//! root.  So where each was, relative to the snapshot, is the work
+//! root's `..` that many times, then its path: nothing in a bundle
+//! names a machine's directories, or depends on where it was made from.  Every digest
+//! is in-toto's `dirHash` ([`dir_hash`]), which depends only on files'
+//! names and contents, not on how the tarball is encoded or compressed.
+//! The tarball itself is reproducible ([`Bundle::tarball`]): the same
+//! files give the same bytes.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -63,6 +78,8 @@ pub const FILES_TXT: &str = ".tempermeta/files.txt";
 pub const SNAPSHOT: &str = "workroot-snapshot";
 /// The directory holding the READMEs.
 pub const READMES: &str = "readmes";
+/// The directory holding license, notice, and copyright files.
+pub const LEGALESE: &str = "legalese";
 /// `.tempermeta/tools.json`: the compiler that built the bundle.
 pub const TOOLS_JSON: &str = ".tempermeta/tools.json";
 
@@ -142,7 +159,8 @@ impl std::error::Error for Problem {}
 /// Whether a part's names are ones a bundle may hold
 /// ([`temper_file_names`]): a translation's, `temper.out/BACKEND`, by its
 /// safety rules, which its backend names its files within; any other's,
-/// the snapshot's and the READMEs', by its portability rules too, which
+/// the snapshot's, the READMEs', and legalese's, by its portability
+/// rules too, which
 /// the compiler held the library's files to as it found them.  And no two
 /// names may differ only in case or Unicode spelling.
 pub fn check_names(part: &str, files: &Files) -> Result<(), Problem> {
@@ -196,8 +214,16 @@ pub struct Bundle {
     /// commit, nothing is listed. A bundle that lists any doesn't match
     /// its commit, so it can't be rebuilt from it, and isn't published.
     pub uncommitted: Vec<String>,
-    /// READMEs, by their file names, no directories.
+    /// READMEs, by their paths from the extras' root.
     pub readmes: Files,
+    /// License, notice, and copyright files, by their paths from the
+    /// extras' root.
+    pub legalese: Files,
+    /// How many parents of the work root the extras' root is: the
+    /// deepest directory holding the work root and every README and
+    /// legalese file, so where each was is the work root's `..` that many
+    /// times, then its path.
+    pub extras_parents: usize,
     /// The compiler that built it.
     pub compiler: Compiler,
     /// Each backend's translation, by the backend's name.
@@ -216,13 +242,16 @@ impl Bundle {
         format!("{}-{}", self.name, self.version_named())
     }
 
-    /// Every part, by its directory: the snapshot, the READMEs if any,
-    /// and each `temper.out/BACKEND`.  Each has a digest of its own in
+    /// Every part, by its directory: the snapshot, the READMEs and
+    /// legalese if any, and each `temper.out/BACKEND`.  Each has a digest of its own in
     /// `bundle.json`, and every file outside `.tempermeta` is in one.
     pub fn parts(&self) -> Vec<(String, &Files)> {
         let mut parts = vec![(SNAPSHOT.to_string(), &self.snapshot)];
         if !self.readmes.is_empty() {
             parts.push((READMES.to_string(), &self.readmes));
+        }
+        if !self.legalese.is_empty() {
+            parts.push((LEGALESE.to_string(), &self.legalese));
         }
         let outputs =
             (self.outputs.iter()).map(|(backend, files)| (format!("temper.out/{backend}"), files));
@@ -292,6 +321,10 @@ impl Bundle {
         // Inserted in order, so sorted whether or not some crate turns on
         // serde_json's `preserve_order`.
         let mut top = Map::new();
+        if !self.readmes.is_empty() || !self.legalese.is_empty() {
+            let extras = json!({ "parentsOfWorkRoot": self.extras_parents });
+            top.insert("extras".into(), extras);
+        }
         top.insert("format".into(), FORMAT.into());
         top.insert("name".into(), self.name.clone().into());
         top.insert("parts".into(), Value::Object(parts));
@@ -307,9 +340,6 @@ impl Bundle {
     /// 644, time 0, and no owners; gzip's header has no time or name.
     #[cfg(feature = "tarball")]
     pub fn tarball(&self) -> Result<Vec<u8>, Problem> {
-        if let Some(nested) = self.readmes.keys().find(|n| n.contains('/')) {
-            return Err(Problem(format!("{READMES}: {nested:?} is in a directory")));
-        }
         for (part, files) in self.parts() {
             check_names(&part, files)?;
         }
@@ -373,6 +403,8 @@ mod tests {
             git_head: Some("b1cd380a5e852efce4ea2748ec4de33279957142".into()),
             uncommitted: Vec::new(),
             readmes: Files::new(),
+            legalese: Files::new(),
+            extras_parents: 0,
             compiler: Compiler {
                 version: "9.8.7-test".into(),
                 commit: Some("49701d18c1b2a1f9d6e3c0a7b8e5f4d3c2b1a090".into()),
@@ -481,9 +513,9 @@ mod tests {
         b.version = "1.0.0-rc.1+b.5".into();
         assert_eq!(b.top(), "tiny-1.0.0-rc.1");
         assert!(b.bundle_json().contains(r#""version": "1.0.0-rc.1+b.5""#));
-        let bytes = b.tarball().unwrap();
+        #[cfg(feature = "tarball")]
         assert!(
-            entries(&bytes)
+            entries(&b.tarball().unwrap())
                 .iter()
                 .all(|(n, _)| n.starts_with("tiny-1.0.0-rc.1/"))
         );
@@ -586,7 +618,36 @@ mod tests {
             ]
         );
         assert!(b.files_txt().contains("  readmes/README.ja.md\n"));
-        b.readmes = files(&[("docs/README.md", b"")]);
+    }
+
+    /// Legalese keeps the paths it was given by, directories and all, and
+    /// has a digest of its own.
+    #[cfg(feature = "tarball")]
+    #[test]
+    fn legalese_by_its_paths() {
+        let mut b = tiny();
+        b.legalese = files(&[("LICENSE-MIT", b"mit\n"), ("docs/NOTICE", b"n\n")]);
+        b.extras_parents = 1;
+        assert_eq!(b.source_dir_hash(), tiny().source_dir_hash());
+        let json: Value = serde_json::from_str(&b.bundle_json()).unwrap();
+        assert_eq!(json["extras"]["parentsOfWorkRoot"], 1);
+        assert!(!tiny().bundle_json().contains("extras"), "none, so no root");
+        assert_eq!(
+            json["parts"]["legalese"]["dirHash"],
+            dir_hash(&b.legalese).as_str()
+        );
+        let names: Vec<String> = (entries(&b.tarball().unwrap()).into_iter())
+            .map(|(n, _)| n)
+            .filter(|n| n.contains("/legalese/"))
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "tiny-1.0.0/legalese/LICENSE-MIT",
+                "tiny-1.0.0/legalese/docs/NOTICE"
+            ]
+        );
+        b.legalese = files(&[("aux/LICENSE", b"")]);
         assert!(b.tarball().is_err());
     }
 

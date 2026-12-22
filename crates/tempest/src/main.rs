@@ -200,6 +200,8 @@ struct Flags {
     no_connected: bool,
     prod: bool,
     exclude_libraries: Vec<String>,
+    /// `bundle`'s `--library`s.
+    libraries: Vec<String>,
     bundle_extras: Option<String>,
     clean: bool,
     verbose: bool,
@@ -302,6 +304,8 @@ fn parse(command: &str, args: &[String], allowed: &[&str], positional: usize) ->
             "workroot" => once(&mut flags.workroot)?,
             "ignorefile" => once(&mut flags.ignorefile)?,
             "output-directory" => once(&mut flags.output)?,
+            // `bundle` takes any number; the others, one.
+            "library" if command == "bundle" => flags.libraries.push(value),
             "library" => once(&mut flags.library)?,
             "port" => once(&mut flags.port)?,
             "tokens" => once(&mut flags.tokens)?,
@@ -588,11 +592,13 @@ fn bundle_command(args: &[String]) -> u8 {
     let allowed = [
         "std",
         "workroot",
+        "library",
         "exclude-library",
         "bundle-extras",
         "backend",
         "output-directory",
         "prod",
+        "timings",
         "logformat",
     ];
     let flags = match parse("bundle", args, &allowed, 0) {
@@ -622,6 +628,7 @@ fn bundle_command(args: &[String]) -> u8 {
         }
     };
     let request = bundle::Request {
+        only: &flags.libraries,
         exclude: &flags.exclude_libraries,
         extras: &extras,
         backends: &chosen,
@@ -641,8 +648,14 @@ fn bundle_command(args: &[String]) -> u8 {
             }
             finish(flags.log, "Bundle", true)
         }
-        Err(why) => {
-            eprintln!("temper bundle: {why}");
+        Err(problems) => {
+            if flags.log == LogFormat::Text {
+                let some = match problems {
+                    1 => "a problem".to_string(),
+                    n => format!("{n} problems"),
+                };
+                eprintln!("temper bundle: {some}, so no bundle was written");
+            }
             finish(flags.log, "Bundle", false)
         }
     }

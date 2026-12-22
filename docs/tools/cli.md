@@ -43,11 +43,11 @@ the same wherever they're taken:
 | `-v`, `--verbose` | `build`, `test`, `run` | Say more: what was written, every test's result, what the code logs, and [hints](#diagnostics) |
 | `--logformat text\|json` | `build`, `test`, `run`, `bundle` | [How it reports](#logging) |
 | `-o DIR`, `--output-directory DIR` | `init`, `build`, `run`, `bundle` | Where to write |
-| `--library NAME` | `test`, `run` | A library, by its dashed name (`foo-bar`) |
+| `--library NAME` | `test`, `run`, `bundle` | A library, by its dashed name (`foo-bar`). `bundle` takes it more than once |
 | `--std DIR` | `build`, `test`, `run`, `bundle`, `repl`, `serve` | Read Temper's std library from DIR instead of the copy built in |
 | `--prod` | `build`, `test`, `bundle` | A production build ([RFC 685](https://github.com/temperlang/rfcs/blob/main/rfcs/685-testonly/README.md)), which doesn't exist yet, so for now it changes nothing |
 | `--timeout S\|none` | `test`, `run` | Seconds each command a backend's tools start may take ([below](#what-tools-start)) |
-| `--timings` | `build`, `test`, `run` | At the end, print [how long each phase took](#timings) |
+| `--timings` | `build`, `test`, `run`, `bundle` | At the end, print [how long each phase took](#timings) |
 
 Backends of Temper's earlier releases that aren't available yet
 (`cppv`, `data`, `java8`, and `mypyc`) [say so](#not-available-yet).
@@ -299,26 +299,39 @@ terminal would stop; Temper has no way to read it.
 
 ## `bundle`
 
-    temper bundle [-w DIR] [--exclude-library NAME]... [--bundle-extras JSON] [-b BACKEND]...
-    temper bundle [same] [-o DIR] [--prod] [--logformat text|json] [--std DIR]
+    temper bundle [-w DIR] [--library NAME]... [--exclude-library NAME]... [--bundle-extras JSON]
+    temper bundle [same] [-b BACKEND]... [-o DIR] [--prod] [--logformat text|json] [--std DIR] [--timings]
 
 Builds the work root, as `build` would, then makes a bundle for
-publishing, `NAME-VERSION.tar.gz`, for each library in it but those
-`--exclude-library` names, in the current directory or `-o DIR`, and
-prints each one's SHA-256 and path. A library's version is its
-config's, or `0.0.0-unversioned` where it gives none; build identifiers
-(`+…`) are in the bundle but not its name. If any library to bundle, or
-one it uses, has errors, or a backend fails it, no bundle is written.
+publishing, `NAME-VERSION.tar.gz`, for each library in it, in the
+current directory or `-o DIR`, and prints each one's SHA-256 and path.
+With neither `--library` nor `--exclude-library`, that's every library
+in the work root; `--library` chooses which, or `--exclude-library`
+which not, but not both. A library's version is its config's, or
+`0.0.0-unversioned` where it gives none; build identifiers (`+…`) are
+in the bundle but not its name.
+
+It's all or nothing: if any library to bundle, or one it uses, has
+errors, or a backend fails it, or its extras can't be read, no bundle
+is written. It goes on past the first, though, saying what's wrong with
+each, as [records](#logging) under `--logformat json`, and exits 1.
 
 Each bundle holds what the build read and wrote: in
 `workroot-snapshot/`, the files it read for the library and the
 libraries it uses, as it read them; in `temper.out/BACKEND/`, each
-backend's translation, tests included; and in `readmes/`, the READMEs
-its extras give. `.tempermeta/` says what's in it: each file's SHA-256,
+backend's translation, tests included; in `readmes/`, the READMEs its
+extras give; and in `legalese/`, the license and notice files they
+give. `.tempermeta/` says what's in it: each file's SHA-256,
 each part's digest, the compiler, and, where Git can say, the commit
 checked out, with any file the build read that isn't as that commit has
-it, which keeps the bundle from being published. Git isn't needed:
-without it, the bundles are the same but name no commit. It doesn't run
+it, which keeps the bundle from being published; that's a warning, not
+an error, so a bundle of work in progress can still be made and looked
+at. Git isn't needed: without it, the bundles are the same but name no
+commit. A file the build reads, host code included, is in the snapshot
+whether Git tracks it or not, so keep files like `.npmrc` and `.env`
+out of a library's directories, or list them in a
+[`.temperignore`](#ignore-files), which the build, and so the bundle,
+skips. It doesn't run
 the tests; run `test` first. A library whose files have names a bundle
 can't hold doesn't build ([file names](#file-names)), and each bundle is
 checked again as it's written. The tarball is reproducible: the same
@@ -326,14 +339,32 @@ files make the same bytes. temperlang/rfcs' `rfcs/719-library-bundles`
 describes the format.
 
 *Extras* are what goes in a bundle that isn't source: what may live
-outside the work root, as a README about a whole project, or that a
-scan for sources wouldn't find. `--bundle-extras` gives them as a JSON
-object keyed by library name; for now, the only extra is `readmes`, a
-list of paths from the current directory, each going in `readmes/` by
-its file name, so `README.md` and `README.ja.md` can sit side by side:
+outside the work root, as a license or a README about a whole project,
+or that a scan for sources wouldn't find. `--bundle-extras` gives them
+as a JSON object, its paths from the current directory:
 
-    temper bundle --bundle-extras '{"foo-core": {"readmes": ["README.md", "README.fr.md"]},
-                                    "foo-bar": {"readmes": ["src/bar/README.md"]}}'
+- `legalese`, a list of license, notice, and copyright files for every
+  bundle, which go in `legalese/`.
+- `libraries`, an object keyed by library name, each giving that
+  library's own: for now, `readmes`, a list of READMEs, which go in
+  `readmes/`.
+
+In a bundle, each is named by its path from the *extras' root*: the
+deepest directory that holds the work root and all of that bundle's
+extras. With `-w src`, a `LICENSE` beside `src` and a `src/bar/README.md`
+give `legalese/LICENSE` and `readmes/src/bar/README.md`, and
+`bundle.json` says the extras' root is the work root's parent
+(`"extras": {"parentsOfWorkRoot": 1}`), so a tool can find where each
+came from. So the bundle is the same from whatever directory `temper
+bundle` runs, and names no directory above that root. Paths are
+simplified as written, `..` and all; a symbolic link is followed only to
+read the file. Extras whose only common directory with the work root is
+the file system's root, or that are on another drive, are an error:
+their names would say where they are on the machine.
+
+    temper bundle --bundle-extras '{"legalese": ["LICENSE-APACHE", "LICENSE-MIT", "NOTICE"],
+                                    "libraries": {"foo-core": {"readmes": ["README.md", "README.fr.md"]},
+                                                  "foo-bar": {"readmes": ["src/bar/README.md"]}}}'
 
 A key it doesn't know is an error, so a misspelling doesn't leave
 something out. A tarball keeps no owner and gives every file mode
@@ -453,9 +484,10 @@ messages, have `/` between their parts, on Windows too):
 
 ## Logging
 
-With `--logformat json`, `build`, `test`, and `run` write one JSON
-record per line, for tools, all on standard error, in place of their
-text (what `run`'s program prints still goes to standard output):
+With `--logformat json`, `build`, `test`, `run`, and `bundle` write one
+JSON record per line, for tools, all on standard error, in place of
+their text (what `run`'s program prints, and the bundles `bundle`
+lists, still go to standard output):
 
 ```text
 { "level": "error", "template": "UndeclaredName", "pos": { "loc": "lib/a.temper", "left": 51, "right": 57 }, "values": [], "message": "tripel has not been declared" }

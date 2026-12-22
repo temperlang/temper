@@ -2,9 +2,13 @@
 //! `rfcs/719-library-bundles`; the format is [`temper_bundle`]'s).
 //!
 //! - **The work root, as other commands take it.**  It's built once, and
-//!   each library in it gets a bundle, but those excluded: a project
-//!   publishes the libraries it means to, the others being, say,
-//!   examples or tools.
+//!   each library in it gets a bundle, or those chosen, or all but those
+//!   excluded: a project publishes the libraries it means to, the others
+//!   being, say, examples or tools.
+//! - **All or nothing, and every problem said.**  A library that can't be
+//!   bundled doesn't stop the others being tried, so one run says all
+//!   that's wrong, but if any can't, none is written, so a run leaves
+//!   no partial set to publish.
 //! - **The build is the authority.**  A library's snapshot is the files
 //!   the build read for it and the libraries it uses, as it read them:
 //!   the sources keep every file read ([`Sources::keeping_reads`]), so
@@ -16,12 +20,18 @@
 //!   bundling, as it should, but nothing here does: a test run reads the
 //!   files apart from the build anyway, so it couldn't vouch for the
 //!   bundled bytes.
-//! - **Extras** are what goes in a bundle that isn't source: READMEs, so
-//!   far ([`Extras`]).  They're given, by library, not found, since one
-//!   may be outside every library, as a README about a whole project,
-//!   and the scan can't tell them from what the build reads.  Each README
-//!   goes in `readmes/` by its file name, so `README.md` and
-//!   `README.ja.md` can sit side by side.
+//! - **Extras** are what goes in a bundle that isn't source ([`Extras`]):
+//!   legalese, for every bundle, and READMEs, by library.  They're given,
+//!   not found, since one may be outside every library, as a license or
+//!   a README about a whole project, and the scan can't tell them from
+//!   what the build reads.  Paths to them are from the current directory,
+//!   but each goes in `readmes/` or `legalese/` by its path from the
+//!   extras' root ([`placed`]), the deepest directory that holds the work
+//!   root and all of the bundle's extras, so a bundle is the same from
+//!   whatever directory it's made, and names nothing above that root.
+//!   Paths are simplified by their text, `..` and all, not by following
+//!   symbolic links, so each is named as given; a link is followed only
+//!   to read the file.
 //! - **Git** is optional ([`crate::git`]): it names the commit checked
 //!   out, and says which of a snapshot's files aren't as that commit has
 //!   them ([`uncommitted`]).  What the build read is what's bundled
@@ -36,7 +46,9 @@ use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use temper_bundle::{Bundle, Compiler, Files, UNVERSIONED, is_semver, sha256_hex};
+use temper_frontend::library_tests::problem;
 use temper_frontend::log::LogFormat;
+use temper_frontend::log::record;
 use temper_frontend::project::{CONFIG_FILE, LibrarySources, find_libraries};
 use temper_frontend::sources::Sources;
 use temper_os::path::slashed;
@@ -44,10 +56,13 @@ use temper_tmpl::Backend;
 
 /// What to bundle, and how.
 pub struct Request<'a> {
+    /// The libraries to bundle, by name; or, if none, all but those
+    /// excluded.
+    pub only: &'a [String],
     /// Libraries not to bundle, by name.
     pub exclude: &'a [String],
-    /// What goes in libraries' bundles besides what's built, by library.
-    pub extras: &'a BTreeMap<String, Extras>,
+    /// What goes in bundles besides what's built.
+    pub extras: &'a Extras,
     pub backends: &'a [&'static Backend],
     /// A production build, when there is one (RFC 685).
     pub prod: bool,
@@ -59,47 +74,83 @@ pub struct Request<'a> {
     pub git: &'a dyn GitTool,
 }
 
-/// What goes in a library's bundle that isn't source, as
-/// `--bundle-extras` gives it: a JSON object keyed by library name, each
-/// value an object of extras, so far only `readmes`, a list of paths.
+/// What goes in bundles that isn't source, as `--bundle-extras` gives
+/// it: a JSON object with `legalese`, a list of paths, for every bundle,
+/// and `libraries`, an object keyed by library name, each value an
+/// object of that library's extras, so far only `readmes`, a list of
+/// paths.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Extras {
+    /// License, notice, and copyright files, by relative path, for every
+    /// bundle's `legalese/` directory.
+    pub legalese: Vec<PathBuf>,
+    /// Each library's own, by its name.
+    pub libraries: BTreeMap<String, LibraryExtras>,
+}
+
+/// What goes in one library's bundle that isn't source.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct LibraryExtras {
     /// READMEs, by path, for its `readmes/` directory.
     pub readmes: Vec<PathBuf>,
 }
 
-/// `--bundle-extras`' JSON, by library name; or why it isn't extras.
-/// A key an extras object doesn't know is an error, not ignored, so a
-/// misspelling doesn't quietly leave something out.
-pub fn parse_extras(json: &str) -> Result<BTreeMap<String, Extras>, String> {
+/// `--bundle-extras`' JSON; or why it isn't extras. A key it doesn't
+/// know is an error, not ignored, so a misspelling doesn't quietly leave
+/// something out.
+pub fn parse_extras(json: &str) -> Result<Extras, String> {
     use serde_json::Value;
     let not = |why: String| Err(format!("--bundle-extras: {why}"));
-    let Ok(Value::Object(libraries)) = serde_json::from_str::<Value>(json) else {
-        return not("not a JSON object keyed by library name".into());
-    };
-    let mut out = BTreeMap::new();
-    for (library, value) in libraries {
-        let Value::Object(fields) = value else {
-            return not(format!("{library}'s extras aren't an object"));
+    let paths = |what: &str, value: Value| -> Result<Vec<PathBuf>, String> {
+        let Value::Array(items) = value else {
+            return Err(format!("--bundle-extras: {what} isn't a list"));
         };
-        let mut extras = Extras::default();
-        for (key, value) in fields {
-            match (key.as_str(), value) {
-                ("readmes", Value::Array(paths)) => {
-                    for path in paths {
-                        let Value::String(path) = path else {
-                            return not(format!("{library}'s readmes aren't all paths"));
-                        };
-                        extras.readmes.push(PathBuf::from(path));
+        (items.into_iter())
+            .map(|item| match item {
+                Value::String(path) => Ok(PathBuf::from(path)),
+                _ => Err(format!("--bundle-extras: {what} aren't all paths")),
+            })
+            .collect()
+    };
+    let Ok(Value::Object(top)) = serde_json::from_str::<Value>(json) else {
+        return not("not a JSON object".into());
+    };
+    let mut extras = Extras::default();
+    for (key, value) in top {
+        match key.as_str() {
+            "legalese" => extras.legalese = paths("legalese", value)?,
+            "libraries" => {
+                let Value::Object(libraries) = value else {
+                    return not("libraries isn't an object keyed by library name".into());
+                };
+                for (library, value) in libraries {
+                    let Value::Object(fields) = value else {
+                        return not(format!("{library}'s extras aren't an object"));
+                    };
+                    let mut own = LibraryExtras::default();
+                    for (key, value) in fields {
+                        match key.as_str() {
+                            "readmes" => {
+                                own.readmes = paths(&format!("{library}'s readmes"), value)?
+                            }
+                            key => {
+                                return not(format!(
+                                    "{library}: {key:?} isn't an extra (readmes is)"
+                                ));
+                            }
+                        }
                     }
+                    extras.libraries.insert(library, own);
                 }
-                ("readmes", _) => return not(format!("{library}'s readmes aren't a list")),
-                (key, _) => return not(format!("{library}: {key:?} isn't an extra (readmes is)")),
+            }
+            key => {
+                return not(format!(
+                    "{key:?} isn't an extra (legalese and libraries are)"
+                ));
             }
         }
-        out.insert(library, extras);
     }
-    Ok(out)
+    Ok(extras)
 }
 
 /// The SHA-256 of the executable at `path`, after any symbolic links,
@@ -115,9 +166,13 @@ pub struct Made {
     pub sha256: String,
 }
 
-/// Makes a bundle for each library under `root` but those excluded,
-/// writing what the build says to `out` and `err`; or why it couldn't,
-/// having written none. `sources` should keep what's read
+/// Why a bundle can't be made: a log record's template, and its text.
+type Why = (&'static str, String);
+
+/// Makes a bundle for each library under `root` that's chosen, writing
+/// what the build says to `out` and `err`, and each problem to `err` as
+/// [`Request::log`] says; or, if there were any, how many, having
+/// written no bundle. `sources` should keep what's read
 /// ([`Sources::keeping_reads`]), or no library has a snapshot.
 pub fn bundle(
     sources: &Sources,
@@ -125,30 +180,50 @@ pub fn bundle(
     request: &Request,
     out: &mut dyn Write,
     err: &mut dyn Write,
-) -> Result<Vec<Made>, String> {
+) -> Result<Vec<Made>, usize> {
+    let mut problems = 0;
+    let say = |err: &mut dyn Write, (template, text): Why| {
+        problem(request.log, err, template, &text, &[]);
+        1
+    };
     let classes = crate::Registry::built_in().config_classes();
     let libraries = find_libraries(sources, root, &classes);
-    let named = |name: &str| libraries.iter().any(|l| l.config.name == name);
-    for name in request.exclude.iter().chain(request.extras.keys()) {
-        if !named(name) {
-            return Err(format!("no library named {name} under {root}"));
+    let chosen = match choose(&libraries, root, request) {
+        Ok(chosen) => chosen,
+        Err(whys) => {
+            for why in whys {
+                problems += say(err, why);
+            }
+            return Err(problems);
         }
-    }
-    if let Some(name) = request.extras.keys().find(|n| request.exclude.contains(n)) {
-        return Err(format!("{name} has extras but is excluded"));
-    }
-    let chosen: Vec<&LibrarySources> = (libraries.iter())
-        .filter(|l| !request.exclude.contains(&l.config.name))
-        .collect();
-    if chosen.is_empty() {
-        return Err(format!("no library under {root} to bundle"));
-    }
-    // Each library's version and READMEs, checked before building.
+    };
+    // Legalese, and each library's version and READMEs, checked before
+    // building. Paths are from the current directory, as the work root's.
+    let cwd = std::env::current_dir().unwrap_or_default();
+    let work_root = lexical(&cwd, Path::new(root));
+    let legalese = match read_extras(&cwd, "legalese", &request.extras.legalese) {
+        Ok(legalese) => legalese,
+        Err(why) => {
+            problems += say(err, ("ExtrasUnreadable", why));
+            Vec::new()
+        }
+    };
     let mut given = Vec::new();
     for library in &chosen {
-        let extras = request.extras.get(&library.config.name);
-        let readmes = readmes(extras.map_or(&[][..], |e| &e.readmes))?;
-        given.push((*library, version(library)?, readmes));
+        let own = request.extras.libraries.get(&library.config.name);
+        let extras = read_extras(&cwd, "README", own.map_or(&[][..], |e| &e.readmes))
+            .map_err(|why| ("ExtrasUnreadable", why))
+            .and_then(|readmes| {
+                placed(&work_root, &legalese, &readmes).map_err(|why| ("ExtrasOutOfReach", why))
+            });
+        match (version(library), extras) {
+            (Ok(version), Ok(extras)) => given.push((*library, version, extras)),
+            (version, extras) => {
+                for why in [version.err(), extras.err()].into_iter().flatten() {
+                    problems += say(err, why);
+                }
+            }
+        }
     }
 
     let options = build::Options {
@@ -156,38 +231,121 @@ pub fn bundle(
         keep_written: true,
         ..build::Options::default()
     };
-    let built = build::build(sources, root, request.backends, options, out, err)
-        .ok_or_else(|| format!("nothing under {root} to build"))?;
-    let mut bundles = Vec::new();
-    for (library, version, readmes) in given {
-        bundles.push(library_bundle(
-            &built, root, library, version, readmes, request, err,
-        )?);
+    let Some(built) = build::build(sources, root, request.backends, options, out, err) else {
+        let why = ("NothingToBuild", format!("nothing under {root} to build"));
+        return Err(problems + say(err, why));
+    };
+    let mut tarballs = Vec::new();
+    for (library, version, extras) in given {
+        let made = library_bundle(&built, root, library, version, extras, request, err)
+            .map_err(|why| ("NotBundled", why))
+            .and_then(|b| match b.tarball() {
+                Ok(bytes) => Ok((b.top(), bytes)),
+                Err(p) => Err(("NotBundled", format!("{}: {}", b.name, p.0))),
+            });
+        match made {
+            Ok(tarball) => tarballs.push(tarball),
+            Err(why) => problems += say(err, why),
+        }
     }
-    std::fs::create_dir_all(request.out_dir)
-        .map_err(|e| format!("{}: {e}", request.out_dir.display()))?;
+    if problems > 0 {
+        return Err(problems);
+    }
+    write_all(request.out_dir, tarballs).map_err(|why| say(err, why))
+}
+
+/// The libraries `request` chooses; or every reason it doesn't make
+/// sense: a name no library has, extras for one not chosen, or none
+/// chosen.
+fn choose<'l>(
+    libraries: &'l [LibrarySources],
+    root: &str,
+    request: &Request,
+) -> Result<Vec<&'l LibrarySources>, Vec<Why>> {
+    let named = |name: &str| libraries.iter().any(|l| l.config.name == name);
+    let mut whys: Vec<Why> = Vec::new();
+    if !request.only.is_empty() && !request.exclude.is_empty() {
+        let why = "--library and --exclude-library don't go together";
+        whys.push(("BundleChoice", why.into()));
+    }
+    let given = (request.only.iter())
+        .chain(request.exclude)
+        .chain(request.extras.libraries.keys());
+    let mut unknown: Vec<&String> = given.filter(|n| !named(n)).collect();
+    unknown.sort();
+    unknown.dedup();
+    for name in unknown {
+        whys.push((
+            "NoSuchLibrary",
+            format!("no library named {name} under {root}"),
+        ));
+    }
+    let wanted = |name: &String| match request.only {
+        [] => !request.exclude.contains(name),
+        only => only.contains(name),
+    };
+    for name in (request.extras.libraries.keys()).filter(|n| named(n) && !wanted(n)) {
+        let why = format!("{name} has extras but isn't bundled");
+        whys.push(("BundleChoice", why));
+    }
+    let chosen: Vec<&LibrarySources> = (libraries.iter())
+        .filter(|l| wanted(&l.config.name))
+        .collect();
+    if chosen.is_empty() && whys.is_empty() {
+        whys.push(("BundleChoice", format!("no library under {root} to bundle")));
+    }
+    match whys.is_empty() {
+        true => Ok(chosen),
+        false => Err(whys),
+    }
+}
+
+/// Writes each bundle, by its top directory's name, in `dir`: each to a
+/// name of its own first, then all renamed, so a failure leaves none
+/// written, nor any bundle that was there before changed.
+fn write_all(dir: &Path, tarballs: Vec<(String, Vec<u8>)>) -> Result<Vec<Made>, Why> {
+    let unwritable =
+        |path: &Path, e: std::io::Error| ("BundleUnwritable", format!("{}: {e}", path.display()));
+    std::fs::create_dir_all(dir).map_err(|e| unwritable(dir, e))?;
+    let mut written: Vec<(PathBuf, PathBuf, String)> = Vec::new();
+    let mut failed = None;
+    for (top, bytes) in &tarballs {
+        let path = dir.join(format!("{top}.tar.gz"));
+        let part = dir.join(format!(".{top}.tar.gz.part"));
+        match std::fs::write(&part, bytes) {
+            Ok(()) => written.push((part, path, sha256_hex(bytes))),
+            Err(e) => {
+                failed = Some(unwritable(&part, e));
+                break;
+            }
+        }
+    }
+    if let Some(why) = failed {
+        for (part, ..) in &written {
+            let _ = std::fs::remove_file(part);
+        }
+        return Err(why);
+    }
     let mut made = Vec::new();
-    for bundle in bundles {
-        let bytes = bundle.tarball().map_err(|p| p.0)?;
-        let path = request.out_dir.join(format!("{}.tar.gz", bundle.top()));
-        std::fs::write(&path, &bytes).map_err(|e| format!("{}: {e}", path.display()))?;
-        made.push(Made {
-            path,
-            sha256: sha256_hex(&bytes),
-        });
+    for (part, path, sha256) in written {
+        std::fs::rename(&part, &path).map_err(|e| unwritable(&path, e))?;
+        made.push(Made { path, sha256 });
     }
     Ok(made)
 }
 
 /// A library's version: only its config's, which is in the snapshot, so
 /// the source's digest covers it; or [`UNVERSIONED`] where it gives none.
-fn version(library: &LibrarySources) -> Result<String, String> {
+fn version(library: &LibrarySources) -> Result<String, Why> {
     let name = &library.config.name;
     match library.config.get("version") {
         None => Ok(UNVERSIONED.to_string()),
-        Some(v) if !is_semver(v) => Err(format!(
-            "{}/{CONFIG_FILE}: {name}'s version, {v}, isn't a semantic version",
-            library.root
+        Some(v) if !is_semver(v) => Err((
+            "NotSemVer",
+            format!(
+                "{}/{CONFIG_FILE}: {name}'s version, {v}, isn't a semantic version",
+                library.root
+            ),
         )),
         Some(v) => Ok(v.to_string()),
     }
@@ -200,7 +358,7 @@ fn library_bundle(
     root: &str,
     library: &LibrarySources,
     version: String,
-    readmes: Files,
+    extras: Placed,
     request: &Request,
     err: &mut dyn Write,
 ) -> Result<Bundle, String> {
@@ -260,18 +418,31 @@ fn library_bundle(
                 n - 1
             ),
         };
-        let _ = writeln!(
-            err,
+        let text = format!(
             "warning: {name}: {which}, so its bundle can't be published \
              (.tempermeta/source/uncommitted lists what differs)"
         );
+        let _ = match request.log {
+            LogFormat::Text => writeln!(err, "{text}"),
+            LogFormat::Json => {
+                let values = [name.as_str().into(), commit.into(), first.as_str().into()];
+                let text = text.trim_start_matches("warning: ");
+                writeln!(
+                    err,
+                    "{}",
+                    record("warning", "Uncommitted", None, &values, text)
+                )
+            }
+        };
     }
     Ok(Bundle {
         version,
         snapshot,
         git_head,
         uncommitted,
-        readmes,
+        readmes: extras.readmes,
+        legalese: extras.legalese,
+        extras_parents: extras.parents,
         compiler: Compiler {
             version: crate::version::built().to_string(),
             commit: crate::version::commit_full().map(str::to_string),
@@ -282,25 +453,96 @@ fn library_bundle(
     })
 }
 
-/// The READMEs' texts by their file names; or why they can't be read, or
-/// two share a name.
-fn readmes(paths: &[PathBuf]) -> Result<Files, String> {
-    let mut readmes = Files::new();
-    let mut from: BTreeMap<String, &Path> = BTreeMap::new();
-    for path in paths {
+/// An extras file: where it is, absolute and simplified ([`lexical`]),
+/// and its bytes.
+type Extra = (PathBuf, Vec<u8>);
+
+/// Each extras file, from `paths`, which are from `cwd`; or why one
+/// can't be read, `what` saying what it was to be.
+fn read_extras(cwd: &Path, what: &str, paths: &[PathBuf]) -> Result<Vec<Extra>, String> {
+    let read = |path: &PathBuf| {
         let shown = slashed(&path.to_string_lossy());
-        let name = (path.file_name())
-            .and_then(|n| n.to_str())
-            .ok_or_else(|| format!("README {shown} has no file name"))?
-            .to_string();
-        let bytes = std::fs::read(path).map_err(|e| format!("README {shown}: {e}"))?;
-        if let Some(other) = from.insert(name.clone(), path) {
-            let other = slashed(&other.to_string_lossy());
-            return Err(format!("READMEs {other} and {shown} are both named {name}"));
+        // Read through any symbolic link, but named by the path given.
+        let bytes = std::fs::read(path).map_err(|e| format!("{what} {shown}: {e}"))?;
+        Ok((lexical(cwd, path), bytes))
+    };
+    paths.iter().map(read).collect()
+}
+
+/// `path`, absolute from `cwd`, with `.` and `..` simplified away by its
+/// text, not by following symbolic links, so a path is named as given;
+/// `..` at the top stays at the top.
+fn lexical(cwd: &Path, path: &Path) -> PathBuf {
+    use std::path::Component;
+    let mut out = PathBuf::new();
+    for component in cwd.join(path).components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if matches!(out.components().next_back(), Some(Component::Normal(_))) {
+                    out.pop();
+                }
+            }
+            other => out.push(other),
         }
-        readmes.insert(name, bytes);
     }
-    Ok(readmes)
+    out
+}
+
+/// A bundle's extras, named from their root: the deepest directory that
+/// holds the work root and every one of them.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Placed {
+    /// How many parents of the work root the extras' root is.
+    parents: usize,
+    readmes: Files,
+    legalese: Files,
+}
+
+/// The legalese and READMEs, by their paths from their root, which is
+/// the work root's `parents`th parent; or why they can't be: their root
+/// would be the file system's, or they share none with the work root, as
+/// on different drives, so their names would say where they are on the
+/// machine; or one isn't UTF-8.
+fn placed(work_root: &Path, legalese: &[Extra], readmes: &[Extra]) -> Result<Placed, String> {
+    use std::path::Component;
+    let dir = |path: &Path| path.parent().unwrap_or(path).to_path_buf();
+    let all = legalese.iter().chain(readmes);
+    let mut root: Vec<Component> = work_root.components().collect();
+    for (path, _) in all.clone() {
+        let parent = dir(path);
+        let shared = (root.iter())
+            .zip(parent.components())
+            .take_while(|(a, b)| *a == b)
+            .count();
+        root.truncate(shared);
+        if !root.iter().any(|c| matches!(c, Component::Normal(_))) {
+            let shown = slashed(&path.to_string_lossy());
+            return Err(format!(
+                "{shown} and the work root share no directory but the file \
+                 system's root, so its name would say where it is; put the \
+                 extras and the work root in one directory"
+            ));
+        }
+    }
+    let root: PathBuf = root.iter().collect();
+    let name = |path: &Path| -> Result<String, String> {
+        let rest = path.strip_prefix(&root).unwrap_or(path);
+        let parts: Option<Vec<&str>> = rest.components().map(|c| c.as_os_str().to_str()).collect();
+        parts
+            .map(|parts| parts.join("/"))
+            .ok_or_else(|| format!("{} isn't UTF-8", path.display()))
+    };
+    let files = |extras: &[Extra]| -> Result<Files, String> {
+        (extras.iter())
+            .map(|(path, bytes)| Ok((name(path)?, bytes.clone())))
+            .collect()
+    };
+    Ok(Placed {
+        parents: work_root.components().count() - root.components().count(),
+        readmes: files(readmes)?,
+        legalese: files(legalese)?,
+    })
 }
 
 /// The library and those it uses, directly or not, by name.
@@ -557,20 +799,47 @@ mod tests {
     }
 
     #[test]
-    fn readmes_by_file_name() {
-        let dir = std::env::temp_dir().join(format!("readmes-{}", std::process::id()));
-        std::fs::create_dir_all(dir.join("docs")).unwrap();
-        std::fs::write(dir.join("README.md"), "en").unwrap();
-        std::fs::write(dir.join("docs/README.ja.md"), "ja").unwrap();
-        std::fs::write(dir.join("docs/README.md"), "again").unwrap();
-        let got = readmes(&[dir.join("README.md"), dir.join("docs/README.ja.md")]).unwrap();
+    fn paths_simplify_by_their_text() {
+        let cwd = Path::new("/w/project/src");
         assert_eq!(
-            got.keys().collect::<Vec<_>>(),
-            ["README.ja.md", "README.md"]
+            lexical(cwd, Path::new("../LICENSE")),
+            Path::new("/w/project/LICENSE")
         );
-        let twice = readmes(&[dir.join("README.md"), dir.join("docs/README.md")]);
-        assert!(twice.unwrap_err().contains("are both named README.md"));
-        assert!(readmes(&[dir.join("missing.md")]).is_err());
-        std::fs::remove_dir_all(dir).unwrap();
+        assert_eq!(
+            lexical(cwd, Path::new("./a/./b/../c")),
+            Path::new("/w/project/src/a/c")
+        );
+        assert_eq!(lexical(cwd, Path::new("/x/../../y")), Path::new("/y"));
+    }
+
+    #[test]
+    fn extras_are_named_from_their_shared_root() {
+        let extra = |p: &str| (PathBuf::from(p), p.as_bytes().to_vec());
+        let work_root = Path::new("/w/project/src");
+        let legalese = [extra("/w/project/LICENSE"), extra("/w/project/docs/NOTICE")];
+        let readmes = [extra("/w/project/src/bar/README.md")];
+        let got = placed(work_root, &legalese, &readmes).unwrap();
+        assert_eq!(got.parents, 1);
+        assert_eq!(
+            got.legalese.keys().collect::<Vec<_>>(),
+            ["LICENSE", "docs/NOTICE"]
+        );
+        assert_eq!(
+            got.readmes.keys().collect::<Vec<_>>(),
+            ["src/bar/README.md"]
+        );
+        // All within the work root: no climb.
+        let inside = placed(work_root, &[], &[extra("/w/project/src/README.md")]).unwrap();
+        assert_eq!(
+            (
+                inside.parents,
+                inside.readmes.keys().next().unwrap().as_str()
+            ),
+            (0, "README.md")
+        );
+        // Nothing but the file system's root in common.
+        let far = placed(work_root, &[extra("/etc/LICENSE")], &[]);
+        assert!(far.unwrap_err().contains("share no directory"));
+        assert_eq!(placed(work_root, &[], &[]).unwrap(), Placed::default());
     }
 }

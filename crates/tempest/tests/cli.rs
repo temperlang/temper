@@ -12,11 +12,28 @@ fn tempest(args: &[&str]) -> (i32, String, String) {
 
 /// [`tempest`] with more environment variables.
 fn tempest_with(args: &[&str], vars: &[(&str, &str)]) -> (i32, String, String) {
-    let output = Command::new(env!("CARGO_BIN_EXE_temper"))
-        .args(args)
-        .envs(vars.iter().copied())
-        .output()
-        .unwrap();
+    run_temper(
+        Command::new(env!("CARGO_BIN_EXE_temper"))
+            .args(args)
+            .envs(vars.iter().copied()),
+    )
+}
+
+/// [`tempest_with`] run from `dir`.
+#[cfg(feature = "js")]
+fn tempest_in(dir: &str, args: &[&str], vars: &[(&str, &str)]) -> (i32, String, String) {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_temper"));
+    run_temper(
+        command
+            .args(args)
+            .envs(vars.iter().copied())
+            .current_dir(dir),
+    )
+}
+
+/// The exit code, stdout, and stderr of a `temper` command.
+fn run_temper(command: &mut Command) -> (i32, String, String) {
+    let output = command.output().unwrap();
     let text = |b: Vec<u8>| String::from_utf8(b).unwrap();
     (
         output.status.code().unwrap(),
@@ -3947,6 +3964,34 @@ fn bundle_each_library_but_those_excluded() {
         let (code, _, names, stderr) = bundles(&["--exclude-library", "tools"]);
         assert_eq!(code, 0, "{stderr}");
         assert_eq!(names, ["a-0.0.0-unversioned.tar.gz"]);
+        // Or those chosen.
+        let (code, _, names, stderr) = bundles(&["--library", "tools"]);
+        assert_eq!(code, 0, "{stderr}");
+        assert_eq!(names, ["tools-0.0.0-unversioned.tar.gz"]);
+        let (code, _, names, stderr) = bundles(&["--library", "tools", "--library", "a"]);
+        assert_eq!((code, names.len()), (0, 2), "{stderr}");
+        // Every problem is said, each library's too, and none is bundled.
+        let missing =
+            r#"{"libraries": {"a": {"readmes": ["no-a.md"]}, "tools": {"readmes": ["no-t.md"]}}}"#;
+        let (code, _, names, stderr) = bundles(&["--bundle-extras", missing]);
+        assert_eq!((code, names.len()), (1, 0), "{stderr}");
+        for why in [
+            "README no-a.md",
+            "README no-t.md",
+            "2 problems, so no bundle",
+        ] {
+            assert!(stderr.contains(why), "{stderr}");
+        }
+        // As JSON records, one a line, under --logformat json.
+        let (code, _, _, stderr) = bundles(&["--bundle-extras", missing, "--logformat", "json"]);
+        assert_eq!(code, 1, "{stderr}");
+        let records: Vec<serde_json::Value> = (stderr.lines())
+            .map(|line| serde_json::from_str(line).unwrap_or_else(|_| panic!("{line}")))
+            .collect();
+        let unreadable = (records.iter())
+            .filter(|r| r["template"] == "ExtrasUnreadable")
+            .count();
+        assert_eq!(unreadable, 2, "{stderr}");
         // Mistakes make no bundles.
         for (extra, code, why) in [
             (
@@ -3959,15 +4004,40 @@ fn bundle_each_library_but_those_excluded() {
                     "--exclude-library",
                     "tools",
                     "--bundle-extras",
-                    r#"{"tools": {}}"#,
+                    r#"{"libraries": {"tools": {}}}"#,
                 ],
                 1,
-                "tools has extras but is excluded",
+                "tools has extras but isn't bundled",
             ),
             (
-                &["--bundle-extras", r#"{"a": {"readme": []}}"#],
+                &[
+                    "--library",
+                    "a",
+                    "--bundle-extras",
+                    r#"{"libraries": {"tools": {}}}"#,
+                ],
+                1,
+                "tools has extras but isn't bundled",
+            ),
+            (
+                &["--library", "a", "--exclude-library", "tools"],
+                1,
+                "don't go together",
+            ),
+            (
+                &["--library", "x", "--library", "y"],
+                1,
+                "no library named y",
+            ),
+            (
+                &["--bundle-extras", r#"{"libraries": {"a": {"readme": []}}}"#],
                 2,
                 "\"readme\" isn't an extra",
+            ),
+            (
+                &["--bundle-extras", r#"{"a": {}}"#],
+                2,
+                "\"a\" isn't an extra (legalese and libraries are)",
             ),
             (&["--bundle-extras", "[]"], 2, "not a JSON object"),
         ] {
@@ -4031,7 +4101,16 @@ fn bundle_what_was_built() {
         let path = format!("{out}/a-1.0.0.tar.gz");
         let readme = format!("{dir}/README.md");
         let readme_ja = format!("{dir}/README.ja.md");
-        let extras = serde_json::json!({ "a": { "readmes": [&readme, &readme_ja] } }).to_string();
+        // Legalese by paths from where temper runs, which outside a
+        // library it doesn't build from.
+        fs::write(format!("{dir}/LICENSE-MIT"), "MIT\n").unwrap();
+        fs::create_dir_all(format!("{dir}/docs")).unwrap();
+        fs::write(format!("{dir}/docs/NOTICE"), "Notice\n").unwrap();
+        let extras = serde_json::json!({
+            "legalese": ["LICENSE-MIT", "./docs/NOTICE"],
+            "libraries": { "a": { "readmes": [&readme, &readme_ja] } },
+        })
+        .to_string();
         let args = [
             "bundle",
             "-w",
@@ -4044,7 +4123,7 @@ fn bundle_what_was_built() {
             "-o",
             &out,
         ];
-        let (code, stdout, stderr) = tempest(&args);
+        let (code, stdout, stderr) = tempest_in(dir, &args, &[]);
         assert_eq!(code, 0, "{stderr}");
         assert!(!stderr.contains("warning"), "as committed: {stderr}");
         let (hash, named) = stdout.trim_end().split_once("  ").unwrap();
@@ -4075,6 +4154,14 @@ fn bundle_what_was_built() {
             ],
             "the READMEs given, apart from the snapshot"
         );
+        let legalese: Vec<(&str, &str)> = (entries.iter())
+            .filter_map(|(n, t)| Some((n.strip_prefix("legalese/")?, t.as_str())))
+            .collect();
+        assert_eq!(
+            legalese,
+            [("LICENSE-MIT", "MIT\n"), ("docs/NOTICE", "Notice\n")],
+            "legalese by the paths given"
+        );
         assert!(
             entries.contains_key("temper.out/js/index.js"),
             "{entries:?}"
@@ -4086,7 +4173,10 @@ fn bundle_what_was_built() {
         let json = meta(&entries);
         let parts = json["parts"].as_object().unwrap();
         let names: Vec<&str> = parts.keys().map(String::as_str).collect();
-        assert_eq!(names, ["readmes", "temper.out/js", "workroot-snapshot"]);
+        assert_eq!(
+            names,
+            ["legalese", "readmes", "temper.out/js", "workroot-snapshot"]
+        );
         assert_eq!(
             parts["workroot-snapshot"]["dirHash"]
                 .as_str()
@@ -4119,7 +4209,7 @@ fn bundle_what_was_built() {
         );
         assert!(!tools.contains("modified"), "{tools}");
         // The same again, byte for byte.
-        let (code, again, stderr) = tempest(&args);
+        let (code, again, stderr) = tempest_in(dir, &args, &[]);
         assert_eq!(code, 0, "{stderr}");
         assert_eq!(
             (again.as_str(), fs::read(&path).unwrap()),
@@ -4129,7 +4219,7 @@ fn bundle_what_was_built() {
         // for the commit it can't name: Git only adds to it.
         let no_git = format!("{dir}/no-git-on-path");
         fs::create_dir_all(&no_git).unwrap();
-        let (code, _, stderr) = tempest_with(&args, &[("PATH", &no_git)]);
+        let (code, _, stderr) = tempest_in(dir, &args, &[("PATH", &no_git)]);
         assert_eq!(code, 0, "{stderr}");
         let without = bundle_entries(&path);
         let differ: Vec<&str> = (entries.keys().chain(without.keys()))
@@ -4148,7 +4238,7 @@ fn bundle_what_was_built() {
         // says what isn't as committed: the edit, and a file not added.
         fs::write(format!("{dir}/src/a.temper.md"), "    export let x = 2;\n").unwrap();
         fs::write(format!("{dir}/src/b temper.md"), "    export let y = 3;\n").unwrap();
-        let (code, _, stderr) = tempest(&args);
+        let (code, _, stderr) = tempest_in(dir, &args, &[]);
         assert_eq!(code, 0, "{stderr}");
         assert!(
             stderr.contains("warning: a: src/a.temper.md and 1 more aren't as commit "),
@@ -4175,8 +4265,11 @@ fn bundle_what_was_built() {
             stdout.trim_end().ends_with("/a-0.0.0-unversioned.tar.gz"),
             "{stdout}"
         );
+        // READMEs are named by their paths from the extras' root, so two
+        // of one name can both go in.
         let src_readme = format!("{dir}/src/README.md");
-        let same_name = serde_json::json!({ "a": { "readmes": [&readme, &src_readme] } });
+        let same_name =
+            serde_json::json!({ "libraries": { "a": { "readmes": [&readme, &src_readme] } } });
         let same_name = same_name.to_string();
         let (code, _, stderr) = tempest(&[
             "bundle",
@@ -4189,8 +4282,40 @@ fn bundle_what_was_built() {
             "-o",
             &out,
         ]);
-        assert_eq!(code, 1);
-        assert!(stderr.contains("are both named README.md"), "{stderr}");
+        assert_eq!(code, 0, "{stderr}");
+        let both: Vec<String> = (bundle_entries(&format!("{out}/a-0.0.0-unversioned.tar.gz")))
+            .into_keys()
+            .filter(|n| n.starts_with("readmes/"))
+            .collect();
+        assert_eq!(both, ["readmes/README.md", "readmes/src/README.md"]);
+        // Extras above the work root: their root is its parent, which
+        // bundle.json counts, and the bundle is the same wherever temper
+        // runs from, the paths being from there.
+        let from = |cwd: &str, work_root: &str, license: &str, out: &str| {
+            let extras = serde_json::json!({ "legalese": [license] }).to_string();
+            let args = [
+                "bundle",
+                "-w",
+                work_root,
+                "-b",
+                "js",
+                "--bundle-extras",
+                &extras,
+                "-o",
+                out,
+            ];
+            let (code, stdout, stderr) = tempest_in(cwd, &args, &[]);
+            assert_eq!(code, 0, "{stderr}");
+            fs::read(stdout.trim_end().split_once("  ").unwrap().1).unwrap()
+        };
+        let src = format!("{dir}/src");
+        let above = from(dir, "src", "LICENSE-MIT", &format!("{dir}/out-above"));
+        let within = from(&src, ".", "../LICENSE-MIT", &format!("{dir}/out-within"));
+        assert!(above == within, "the same bundle from either directory");
+        let path = format!("{dir}/out-above/a-0.0.0-unversioned.tar.gz");
+        let entries = bundle_entries(&path);
+        assert_eq!(entries["legalese/LICENSE-MIT"], "MIT\n");
+        assert_eq!(meta(&entries)["extras"]["parentsOfWorkRoot"], 1);
         // The version is only ever the config's.
         let (code, _, stderr) = tempest(&["bundle", "-w", dir, "--version", "1.0.1", "-o", &out]);
         assert_eq!(code, 2, "{stderr}");

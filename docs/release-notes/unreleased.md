@@ -1,5 +1,7 @@
 # Unreleased
 
+- [🆕 `temper bundle` and `--prod`](#-temper-bundle-and---prod)
+- [🚨Breaking change: file names every system can hold](#breaking-change-file-names-every-system-can-hold)
 - [🚨Breaking change: map walks are a `Map`'s; list walks see changes](#breaking-change-map-walks-are-a-maps-list-walks-see-changes)
 - [🚨Breaking change: Rest parameter syntax removed.](#breaking-change-rest-parameter-syntax-removed)
 - [Auto operator implementation](#auto-operator-implementation)
@@ -39,6 +41,39 @@
 - [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
 - [🆕 `temper fmt`](#-temper-fmt)
 - [🚨Breaking change: `\x` escapes are ASCII](#breaking-change-x-escapes-are-ascii)
+
+## 🆕 `temper bundle` and `--prod`
+
+`temper bundle` builds the work root and makes a bundle for publishing,
+`NAME-VERSION.tar.gz`, for every library in it unless `--library`
+names which, or `--exclude-library` which not
+([`bundle`](../tools/cli.md#bundle); temperlang/rfcs'
+`rfcs/719-library-bundles` describes the format). A bundle holds the
+files the build read for the library, as it read them, its translation
+for each backend, any READMEs and license or notice files
+`--bundle-extras` gives, and what says
+what's in it: each file's SHA-256, the compiler, and, where Git can say,
+the commit checked out and any file that isn't as that commit has it.
+The same files make the same bytes. It doesn't run tests, so run
+`temper test` first. If any library can't be bundled, it says why for
+each, and writes none.
+
+`build`, `test`, and `bundle` take `--prod`, for a production build
+([RFC 685](https://github.com/temperlang/rfcs/blob/main/rfcs/685-testonly/README.md)),
+which doesn't exist yet, so for now it changes nothing.
+
+## 🚨Breaking change: file names every system can hold
+
+Every name in a library's files and directories must be one Windows,
+macOS, and Linux can all hold, or it's an error, as a parse error is,
+whatever the command, `FileNameError` in JSON logs
+([file names](../tools/cli.md#file-names)). A library that built before
+may not now if it has, say, `aux.temper.md` (a Windows device name),
+`foo~1.js` (which looks like a Windows short name), a name with a
+zero-width space or not in Unicode NFC, or `Readme.md` beside
+`README.md`, which macOS and Windows make one file: a tarball of both
+made on Linux would unpack wrong on a Mac. Rename the file, or list it
+in a `.temperignore` if the library doesn't need it.
 
 ## 🚨Breaking change: map walks are a `Map`'s; list walks see changes
 

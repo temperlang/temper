@@ -521,14 +521,25 @@ fn read_by_library(
             continue;
         };
         if let Some((_, root, files)) = read.iter_mut().find(|(_, r, _)| *r == owner.root) {
-            let rel = (path.strip_prefix(root.as_str()))
-                .unwrap_or(path)
-                .trim_start_matches('/');
-            files.insert(rel.to_string(), text.as_bytes().to_vec());
+            files.insert(under(root, path), text.as_bytes().to_vec());
         }
     }
     read.retain(|(_, _, files)| !files.is_empty());
     read
+}
+
+/// `path` from `root`, `/`-separated, without `.` components: by whole
+/// components, so a root of `.` doesn't take the dot off `.temperignore`,
+/// and `./a` and `a` are one file.
+fn under(root: &str, path: &str) -> String {
+    let rel = Path::new(path)
+        .strip_prefix(root)
+        .unwrap_or(Path::new(path));
+    let parts: Vec<String> = (rel.components())
+        .filter(|c| !matches!(c, std::path::Component::CurDir))
+        .map(|c| c.as_os_str().to_string_lossy().into_owned())
+        .collect();
+    parts.join("/")
 }
 
 /// Writes a backend's runtime as `temper-core` in its directory, as
@@ -541,4 +552,18 @@ fn write_runtime(writer: &mut Writer, backend: &temper_tmpl::Backend) -> Result<
         .map(|(p, t)| (format!("temper-core/{p}"), t))
         .collect();
     writer.library("temper-core", &pairs)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::under;
+
+    #[test]
+    fn paths_from_the_root_by_whole_components() {
+        assert_eq!(under(".", ".temperignore"), ".temperignore");
+        assert_eq!(under(".", "./.temperignore"), ".temperignore");
+        assert_eq!(under("src", "src/.temperignore"), ".temperignore");
+        assert_eq!(under("src", "src/lib/a.temper.md"), "lib/a.temper.md");
+        assert_eq!(under("/w/src", "/w/src/./a.temper.md"), "a.temper.md");
+    }
 }

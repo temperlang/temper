@@ -12,7 +12,7 @@ pub const COMMANDS: &[(&str, &str, bool)] = &[
     ),
     (
         "bundle",
-        "Tests a library, then builds it into a tarball for publishing.",
+        "Builds the work root, then makes its libraries' bundles for publishing.",
         true,
     ),
     (
@@ -169,29 +169,38 @@ pub fn command(name: &str) -> Option<String> {
             "usage: temper bundle [OPTION]...\n\
              \n\
              Builds the work root, then makes NAME-VERSION.tar.gz for each library\n\
-             in it, a bundle for publishing, VERSION being its config's, or\n\
-             0.0.0-unversioned where it gives none, without any build identifiers\n\
-             (+...): its translation for each backend; in workroot-snapshot, the\n\
-             files the build read for it and the libraries it uses; in readmes,\n\
-             any READMEs its extras give; and in .tempermeta, each file's SHA-256,\n\
-             dirHashes, the compiler, the Git commit checked out, and any files\n\
-             that aren't as that commit has them, which keep the bundle from being\n\
-             published. It doesn't run the tests; run temper test first.\n\
-             It prints each bundle's SHA-256 and path.\n\
+             in it, a bundle for publishing; --library or --exclude-library may\n\
+             narrow which. VERSION is its config's, or 0.0.0-unversioned where it\n\
+             gives none, without any build identifiers (+...). A bundle holds its\n\
+             translation for each backend; in workroot-snapshot, the files the\n\
+             build read for it and the libraries it uses; in readmes and legalese,\n\
+             any READMEs and license files its extras give; and in .tempermeta,\n\
+             each file's SHA-256, dirHashes, the compiler, the Git commit checked\n\
+             out, and any files that aren't as that commit has them, which keep\n\
+             the bundle from being published. It doesn't run the tests; run\n\
+             temper test first. It prints each bundle's SHA-256 and path. If any\n\
+             library can't be bundled, it says why for each, and writes no bundle.\n\
              \n\
              Options:\n\
              {WORKROOT}\
+             \x20   --library NAME\n\
+             \x20           A library to bundle, by its dashed name, and not the\n\
+             \x20           others. May be given more than once.\n\
              \x20   --exclude-library NAME\n\
              \x20           A library not to bundle, by its dashed name, as an\n\
-             \x20           example or a tool that isn't published. May be given\n\
-             \x20           more than once.\n\
+             \x20           example or a tool that isn't published, the others\n\
+             \x20           being bundled. May be given more than once, but not\n\
+             \x20           with --library.\n\
              \x20   --bundle-extras JSON\n\
              \x20           What goes in bundles that isn't source, and may be\n\
-             \x20           outside the work root, by library: for now, READMEs,\n\
-             \x20           each in the bundle's readmes directory by its file\n\
-             \x20           name, as {{\"foo\": {{\"readmes\": [\"README.md\",\n\
-             \x20           \"README.ja.md\"]}}}}. Paths are from the current\n\
-             \x20           directory.\n\
+             \x20           outside the work root: legalese, as LICENSE and\n\
+             \x20           NOTICE files, in every bundle's legalese directory;\n\
+             \x20           and by library, READMEs, in its bundle's readmes\n\
+             \x20           directory, as {{\"legalese\": [\"LICENSE\"], \"libraries\":\n\
+             \x20           {{\"foo\": {{\"readmes\": [\"README.md\"]}}}}}}. Paths are from\n\
+             \x20           the current directory. In the bundle, each is named\n\
+             \x20           by its path from the deepest directory holding it,\n\
+             \x20           the others, and the work root.\n\
              {BACKEND}\
              \x20           Defaults to csharp, java, js, lua, py, and rust.\n\
              \x20   -o, --output-directory DIR\n\
