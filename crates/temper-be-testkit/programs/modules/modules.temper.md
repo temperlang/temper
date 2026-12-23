@@ -1,6 +1,6 @@
 # Modules
 
-A library of eight modules: this one, `helpers`, and `helpers/deep`,
+A library of nine modules: this one, `helpers`, and `helpers/deep`,
 which `helpers` imports too, and which run in that order, each after
 those it imports; `core`, whose C# namespace would hide the runtime's
 class `Core`; `client`, which imports this one, as a library's tests
@@ -9,7 +9,10 @@ may, so this one can't run it first; and `machine`, which uses
 module. C# namespaces would hide those classes there (`State` is a
 namespace too, and `Parts` one above `parts/regex`'s), and both regex
 modules' classes of functions are `RegexGlobal`. This module's own
-`Engine` shares its name with `state`'s, which C++ keeps apart.
+`Engine` shares its name with `state`'s, which C++ keeps apart. The
+ninth, `garage`, imports all of `state` with `let { ... }`, but
+declares its own sealed `Engine` in a file read after it and imports
+`core`'s `Ratio` as `Parts`: its explicit names beat the wildcard's.
 
 Imports name functions, a `let`, and a `var`, which an import copies
 when it runs, as the interpreter and Kotlin's backends read it, so
@@ -97,4 +100,14 @@ Host code copies them too (be-java's and be-js's `tests/host`).
 
 ```log
 spot 1 5 t - c 4
+```
+
+`garage`'s `Engine` and `Parts` are its own and `core`'s, though it
+imports all of `state`'s exports too.
+
+    let { garage } = import("./garage");
+    console.log(garage());
+
+```log
+diesel 2 parts 2 state 3
 ```

@@ -235,6 +235,26 @@
             </configuration>
           </execution>
           <execution>
+            <id>modules.garage.GarageMain</id>
+            <goals>
+              <!-- Run in the Maven VM via `mvn compile exec:java@modules.garage.GarageMain` -->
+              <goal>java</goal>
+              <!-- Run in a forked JVM via `mvn compile exec:exec@modules.garage.GarageMain` -->
+              <goal>exec</goal>
+            </goals>
+            <configuration>
+              <!-- Used by exec:java -->
+              <mainClass>modules.garage.GarageMain</mainClass>
+              <!-- Used by exec:exec -->
+              <executable>java</executable>
+              <arguments>
+                <argument>-classpath</argument>
+                <argument>${project.build.outputDirectory}</argument>
+                <argument>modules.garage.GarageMain</argument>
+              </arguments>
+            </configuration>
+          </execution>
+          <execution>
             <id>modules.ModulesMain</id>
             <goals>
               <!-- Run in the Maven VM via `mvn compile exec:java@modules.ModulesMain` -->

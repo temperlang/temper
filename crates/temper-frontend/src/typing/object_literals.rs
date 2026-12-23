@@ -121,7 +121,16 @@ impl Settle {
         // Scopes are as complete as they'll be, now that expansion has
         // settled.
         let found = self.matching_classes(&names, scope, true)?;
+        let wanted_class = wanted.and_then(|t| self.wanted_decl(t)).map(|(_, c)| c);
         match self.literal_class(wanted, &names, &found) {
+            // A class found by name, not the type wanted, may be a
+            // wildcard import's that's ambiguous: then the literal fails.
+            Ok((symbol, class))
+                if wanted_class != Some(class)
+                    && let Some(index) = self.report_ambiguous(symbol, call) =>
+            {
+                self.rewrite(call, NodeKind::Error, index, &[]);
+            }
             Ok((symbol, class)) => {
                 let target = self.lib.tree.children(call)[1];
                 let span = self.lib.tree.span(target);

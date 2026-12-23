@@ -36,7 +36,7 @@ use crate::core;
 use crate::engine::{Engine, ItemId, Next};
 use crate::extensions::StaticExtension;
 use crate::library::{Diagnostic, Level, Library, Message, ModuleId};
-use crate::scope::{BUILTINS, Lookup, ScopeId, ScopeKind, Scopes, SymbolId, SymbolKind};
+use crate::scope::{BUILTINS, Lookup, ScopeId, ScopeKind, Scopes, Symbol, SymbolId, SymbolKind};
 use crate::timings::Timer;
 use crate::typing::Typing;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -202,6 +202,10 @@ impl Settle {
             extensions: Vec::new(),
             imports: Vec::new(),
             import_lets: HashSet::new(),
+            wildcard_lets: HashMap::new(),
+            wildcards: Vec::new(),
+            ambiguous: HashMap::new(),
+            ambiguous_uses: HashMap::new(),
             overloads: HashMap::new(),
             tests: Vec::new(),
             test_runners: Vec::new(),
@@ -417,6 +421,21 @@ pub(crate) struct Settle {
     /// two files of a module may each import the same name
     /// ([`Settle::same_import`]).
     pub(crate) import_lets: HashSet<NodeId>,
+    /// Those that `...` stands for, in `let { ... } = import(…)`, each
+    /// with its import's index in [`Settle::wildcards`]. Any explicit
+    /// declaration of the name at the module's top level beats one, which
+    /// is then withdrawn and dropped ([`Settle::declare`]).
+    pub(crate) wildcard_lets: HashMap<NodeId, usize>,
+    /// Each `let { ... } = import(…)`'s module: its scope and the path
+    /// that names it.
+    pub(crate) wildcards: Vec<(ScopeId, String)>,
+    /// The names that wildcard imports of different exports both bring
+    /// to a module, with no explicit declaration yet, by scope and name:
+    /// the imports, one per module, for the error where one is used.
+    ambiguous: HashMap<(ScopeId, NameId), Vec<usize>>,
+    /// The uses reported as ambiguous, each once, with its report's
+    /// index ([`Settle::report_ambiguous`]).
+    ambiguous_uses: HashMap<NodeId, u32>,
     /// Each module's tests, by their `let`s' names, and the name its
     /// `runTestCases` is imported as (`testing`).
     pub(crate) tests: Vec<(ModuleId, NodeId)>,
@@ -629,6 +648,25 @@ impl Settle {
                 self.set_children(node, &children);
             }
         }
+        self.drop_removed(node);
+        if let Some(m) = self.modules.iter().position(|&s| s == scope) {
+            self.module_blocks[m] -= 1;
+            if self.module_blocks[m] > 0 {
+                return Outcome::Done;
+            }
+            // A wildcard import's `let` may yield to a declaration in a
+            // file read later ([`Settle::yield_wildcards`]).
+            for f in self.lib.modules[m].files.clone() {
+                self.drop_removed(self.lib.files[f.0 as usize].root);
+            }
+        }
+        self.scopes.complete(scope);
+        self.engine.publish(Fact::ScopeComplete(scope));
+        Outcome::Done
+    }
+
+    /// Drops a block's statements that are [`Settle::removed`].
+    fn drop_removed(&mut self, node: NodeId) {
         let children = self.lib.tree.children(node);
         if children.iter().any(|c| self.removed.contains(c)) {
             let kept: Vec<NodeId> = children
@@ -638,15 +676,6 @@ impl Settle {
                 .collect();
             self.set_children(node, &kept);
         }
-        if let Some(m) = self.modules.iter().position(|&s| s == scope) {
-            self.module_blocks[m] -= 1;
-            if self.module_blocks[m] > 0 {
-                return Outcome::Done;
-            }
-        }
-        self.scopes.complete(scope);
-        self.engine.publish(Fact::ScopeComplete(scope));
-        Outcome::Done
     }
 
     /// Expands a statement as far as needed to see whether it declares
@@ -817,12 +846,18 @@ impl Settle {
         // its own scope, so redeclaring an earlier input's name is fine,
         // and so is importing the same export under the same name in
         // two files, as each says what it needs: either means the same.
-        if kind == SymbolKind::TopLevel
-            && !self.repl_scopes.contains(&scope)
-            && (self.scopes.get(scope).names.iter()).any(|&(n, b)| {
+        // A wildcard import's name yields to any other
+        // ([`Settle::yield_wildcards`]).
+        let module_level = kind == SymbolKind::TopLevel && !self.repl_scopes.contains(&scope);
+        let wildcard = module_level && self.wildcard_lets.contains_key(&let_node);
+        if module_level && !wildcard {
+            self.yield_wildcards(scope, name);
+        }
+        if module_level
+            && !wildcard
+            && (self.scopes.named(scope, name)).any(|b| {
                 let symbol = self.scopes.symbol(b);
-                n == name
-                    && matches!(symbol.kind, SymbolKind::TopLevel | SymbolKind::Namespace)
+                matches!(symbol.kind, SymbolKind::TopLevel | SymbolKind::Namespace)
                     && !symbol.decl.is_some_and(|d| self.same_import(d, let_node))
             })
         {
@@ -831,9 +866,13 @@ impl Settle {
             self.lib
                 .report(Level::Error, Message::Redeclared(text), span);
         }
+        let existing = self.scopes.named(scope, name).next().filter(|_| wildcard);
         let b = self
             .scopes
             .declare(scope, name, kind, Some(let_node), mutable);
+        if let Some(other) = existing {
+            self.wildcard_yields(let_node, b, other);
+        }
         if kind == SymbolKind::Member
             && is_let
             && self.lib.tree.data(let_node) & core::MEMBER_NO_PROPERTY != 0
@@ -875,7 +914,10 @@ impl Settle {
         if self.exports.remove(&let_node) && kind == SymbolKind::TopLevel {
             self.scopes.export(b);
         }
-        let uses = self.passed.get(&(scope, name)).cloned().unwrap_or_default();
+        // No use sees a wildcard import's declaration that yielded.
+        let uses = (self.passed.get(&(scope, name)).cloned())
+            .filter(|_| existing.is_none())
+            .unwrap_or_default();
         let symbol = *self.scopes.symbol(b);
         let uses = uses
             .into_iter()
@@ -885,6 +927,85 @@ impl Settle {
             self.lib
                 .report(Level::Error, Message::DeclaredAfterUse(text), span);
         }
+    }
+
+    /// Withdraws wildcard imports' declarations of `name` at a module's
+    /// top level, `scope`, where something explicit declares it: a
+    /// declaration of the module's own, in any of its files, a named
+    /// import, or a namespace. No order says which a use means, so the
+    /// explicit one always does.
+    pub(crate) fn yield_wildcards(&mut self, scope: ScopeId, name: NameId) {
+        let wildcards: Vec<SymbolId> = (self.scopes.named(scope, name))
+            .filter(|&b| self.wildcard_decl(b).is_some())
+            .collect();
+        for b in wildcards {
+            self.withdraw_wildcard(b);
+        }
+    }
+
+    /// `b`, a wildcard import's declaration from `let_node`, where
+    /// `other` declares the name already, yields to it. If `other` is
+    /// another wildcard import's, of a different export, the name is
+    /// ambiguous, unless something explicit declares it too
+    /// ([`Settle::report_ambiguous`] reports a use).
+    fn wildcard_yields(&mut self, let_node: NodeId, b: SymbolId, other: SymbolId) {
+        self.withdraw_wildcard(b);
+        let Some(other_decl) = self.wildcard_decl(other) else {
+            return;
+        };
+        if self.same_import(other_decl, let_node) {
+            return;
+        }
+        let Symbol { owner, name, .. } = *self.scopes.symbol(b);
+        let first = self.wildcard_lets[&other_decl];
+        let import = self.wildcard_lets[&let_node];
+        let wildcards = &self.wildcards;
+        let imports = self.ambiguous.entry((owner, name)).or_insert(vec![first]);
+        if !imports
+            .iter()
+            .any(|&i| wildcards[i].0 == wildcards[import].0)
+        {
+            imports.push(import);
+        }
+    }
+
+    /// Reports a use at `node` of `b`, if `b` is a wildcard import's
+    /// declaration of a name that wildcard imports of other exports bring
+    /// too ([`Settle::wildcard_yields`]), once per use, returning the
+    /// report's index. Every way of finding a symbol for a use checks
+    /// here: a name, an instance extension's call, and an object
+    /// literal's class.
+    pub(crate) fn report_ambiguous(&mut self, b: SymbolId, node: NodeId) -> Option<u32> {
+        self.wildcard_decl(b)?;
+        if let Some(&index) = self.ambiguous_uses.get(&node) {
+            return Some(index);
+        }
+        let Symbol { owner, name, .. } = *self.scopes.symbol(b);
+        let imports = self.ambiguous.get(&(owner, name))?;
+        let message = Message::AmbiguousWildcard {
+            name: self.lib.names.get(name).to_string(),
+            paths: (imports.iter())
+                .map(|&i| self.wildcards[i].1.clone())
+                .collect(),
+        };
+        let index = self
+            .lib
+            .report(Level::Error, message, self.lib.tree.span(node));
+        self.ambiguous_uses.insert(node, index);
+        Some(index)
+    }
+
+    /// The wildcard import's `let` that declares `b`, if one does.
+    fn wildcard_decl(&self, b: SymbolId) -> Option<NodeId> {
+        (self.scopes.symbol(b).decl).filter(|d| self.wildcard_lets.contains_key(d))
+    }
+
+    /// Takes a wildcard import's declaration out of lookups, and its
+    /// `let` out of its file once the module is read, so backends see
+    /// only the declaration that won.
+    fn withdraw_wildcard(&mut self, b: SymbolId) {
+        self.scopes.withdraw(b);
+        self.removed.extend(self.scopes.symbol(b).decl);
     }
 
     /// Whether two `let`s both stand for imports of the same export.
@@ -993,6 +1114,23 @@ impl Settle {
             if found_in != Some(s) {
                 self.passed.entry((s, name)).or_default().push(span);
             }
+        }
+        // A wildcard import's name, found before its module is complete,
+        // may yet yield to an explicit declaration, which then reports
+        // the use, as for one that resolved past it; once complete, two
+        // wildcard imports of it are ambiguous. Only a forced lookup
+        // finds one early (no macro is imported), and none is forced
+        // while its module is incomplete: reading comes first in run
+        // order ([`Engine`]), and a module's reading waits only on
+        // imports, which fail when forced. So the report is a guard.
+        if let Lookup::Found(b) = result
+            && self.wildcard_decl(b).is_some()
+        {
+            let owner = self.scopes.symbol(b).owner;
+            if settles && !self.scopes.get(owner).complete {
+                self.passed.entry((owner, name)).or_default().push(span);
+            }
+            self.report_ambiguous(b, node);
         }
         if let Lookup::Found(b) = result
             && let Some(decl) = self.scopes.symbol(b).decl
@@ -1162,7 +1300,12 @@ impl Settle {
         }
         let name = self.lib.name(node).unwrap();
         match self.lookup(scope, name, node, false, forced) {
-            Lookup::Found(b) => self.scopes.resolve(node, b),
+            // An ambiguous name is no symbol, so nothing follows from
+            // whichever module's came first.
+            Lookup::Found(b) => match self.report_ambiguous(b, node) {
+                Some(index) => self.rewrite(node, NodeKind::Error, index, &[]),
+                None => self.scopes.resolve(node, b),
+            },
             Lookup::Wait(s) => return Err(Fact::ScopeComplete(s)),
             Lookup::Missing => match self.core_binding(node, name) {
                 Some(b) => self.scopes.resolve(node, b),

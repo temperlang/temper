@@ -1,5 +1,6 @@
 import { type } from "@temperlang/core";
 import { Ratio, ratioOf, share } from "./core.js";
+import { garage } from "./garage.js";
 import { applied, base, bump, calls, intDoubled, twice } from "./helpers.js";
 import { greet } from "./helpers/deep.js";
 import { describe } from "./machine.js";
@@ -95,3 +96,4 @@ let t$4;
 const both = t$4;
 const names = `${tag.name ?? "-"} ${both.first ?? "-"} ${both.second ?? "-"}`;
 console.log(`spot ${moved.x} ${moved.y} ${names} ${tag.with_(1)}`);
+console.log(garage());

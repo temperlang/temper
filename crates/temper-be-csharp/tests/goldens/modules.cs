@@ -1,4 +1,5 @@
 using Modules.Core;
+using Modules.Garage;
 using Modules.Helpers;
 using Modules.Helpers.Deep;
 using Modules.Machine;
@@ -58,5 +59,6 @@ public static class ModulesGlobal
         string? subject3 = both.Second;
         string names = (subject == null ? "-" : subject) + " " + (subject2 == null ? "-" : subject2) + " " + (subject3 == null ? "-" : subject3);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"spot {moved.X} {moved.Y} {names} {tag.With(1)}"));
+        console.Log(GarageGlobal.Garage());
     }
 }
