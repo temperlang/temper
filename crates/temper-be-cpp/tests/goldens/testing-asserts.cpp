@@ -70,16 +70,17 @@ namespace asserts {
 
 namespace core = temper::core;
 
+#ifdef TEMPER_TESTS
 namespace temper_globals {
 
 static core::GlobalSlot<std::shared_ptr<std::vector<std::shared_ptr<Vec2>>>> unitVecs;
 
 }  // namespace temper_globals
+#endif  // TEMPER_TESTS
 
 static double normSquared(std::shared_ptr<Vec2> const & vec);
 
 std::shared_ptr<Vec2> Vec2::make(double x, double y) {
-  global_init_init();
   std::shared_ptr<Vec2> self = std::make_shared<Vec2>();
   self->x = x;
   self->y = y;
@@ -166,8 +167,10 @@ int32_t keptForTests(std::shared_ptr<TestHelper> const & helper) {
 
 void global_init_init() {
   core::init_once([] {
+#ifdef TEMPER_TESTS
     temper_globals::unitVecs.construct();
     temper_globals::unitVecs.value = core::List::make<std::shared_ptr<Vec2>>(Vec2::make(1.0, 0.0), Vec2::make(0.0, 1.0));
+#endif  // TEMPER_TESTS
   });
 }
 

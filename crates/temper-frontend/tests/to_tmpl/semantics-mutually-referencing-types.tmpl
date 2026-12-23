@@ -46,5 +46,7 @@ module `mutually-referencing-types` {
     init stuffedBar = new constructor((asNullable(nonEmptyFoo)): Foo?);
     ~console.log(%String.cat("emptyFoo.x has Foo -> ", %Boolean.not(isNull(emptyFoo.x~3)).toString()));
     ~console.log(%String.cat("nonEmptyFoo.x has Foo -> ", %Boolean.not(isNull(nonEmptyFoo.x~3)).toString()));
+    ~console.log(%String.cat("nonEmptyBar.x has Foo -> ", %Boolean.not(isNull(nonEmptyBar.x)).toString()));
+    ~console.log(%String.cat("stuffedBar.x has Foo -> ", %Boolean.not(isNull(stuffedBar.x)).toString()));
   }
 }

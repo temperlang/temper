@@ -412,6 +412,10 @@ fn test_parts_apart() {
             "TestShape",
             "TestSquare",
             "add_area",
+            "TestPair",
+            "test_pairs",
+            "test_pair_groups",
+            "TEST_PAIR_GROUPS",
         ];
         let unreached = [
             "unreached_function",
@@ -419,6 +423,8 @@ fn test_parts_apart() {
             "UnreachedInterface",
             "unreached_value",
             "UNREACHED_VALUE",
+            "unreached_pair",
+            "UNREACHED_PAIR",
         ];
         kit::check_test_parts_apart(lines, &tests_only, &unreached);
         // `checked`'s static is the library's, set by its init, and its

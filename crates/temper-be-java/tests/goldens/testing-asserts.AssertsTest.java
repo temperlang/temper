@@ -5,6 +5,8 @@ import temper.core.Core;
 import temper.std.testing.Test;
 
 public final class AssertsTest {
+    static final List<Vec2> unitVecs;
+
     static void assertMoreThings(Test t, TestHelper helper, List<List<String>> strings) {
         {
             int i = 0;
@@ -37,6 +39,11 @@ public final class AssertsTest {
 
     static int keptForTests(TestHelper helper) {
         return sumOf(helper);
+    }
+
+    static {
+        AssertsGlobal.initStatics();
+        unitVecs = List.<Vec2>of(new Vec2(1.0, 0.0), new Vec2(0.0, 1.0));
     }
 
     @org.junit.jupiter.api.Test
@@ -81,10 +88,10 @@ public final class AssertsTest {
         Test test = new Test();
         try {
             {
-                int length = AssertsGlobal.unitVecs.size();
+                int length = unitVecs.size();
                 int i = 0;
                 while (i < length) {
-                    Vec2 vec = Core.listGet(AssertsGlobal.unitVecs, i);
+                    Vec2 vec = Core.listGet(unitVecs, i);
                     i = i + 1;
                     {
                         double actual = AssertsGlobal.normSquared(vec);

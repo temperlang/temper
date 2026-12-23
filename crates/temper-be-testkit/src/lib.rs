@@ -365,21 +365,25 @@ pub const AS_TESTS: [&str; 1] = ["reach"];
 
 /// What only the shared `reach` program's tests reach, by their Temper
 /// names, each of which a backend spells its own way.
-pub const REACH_TESTS_ONLY: [&str; 6] = [
+pub const REACH_TESTS_ONLY: [&str; 9] = [
     "forTests",
     "testFactor",
     "testCount",
     "TestShape",
     "TestSquare",
     "addArea",
+    "TestPair",
+    "testPairs",
+    "testPairGroups",
 ];
 
 /// What nothing in the shared `reach` program reaches.
-pub const REACH_UNREACHED: [&str; 4] = [
+pub const REACH_UNREACHED: [&str; 5] = [
     "unreachedFunction",
     "UnreachedClass",
     "UnreachedInterface",
     "unreachedValue",
+    "unreachedPair",
 ];
 
 /// Whether `line` mentions `name` as a whole name, not inside a longer

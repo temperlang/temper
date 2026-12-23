@@ -94,8 +94,9 @@ That's `normSquared` here.
 
 ## Module values used only by tests
 
-A module value read only by tests still has to be visible to them, wherever a
-backend puts its tests.
+A module value read only by tests, built of literals and a class whose
+constructor only sets fields, goes where the tests are, and is set before they
+run.
 
     let unitVecs = [new Vec2(1.0, 0.0), new Vec2(0.0, 1.0)];
 

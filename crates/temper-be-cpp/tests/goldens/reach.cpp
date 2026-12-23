@@ -2,6 +2,7 @@
 #pragma once
 
 #include <temper-core/any_value.hpp>
+#include <temper-core/nullable_param.hpp>
 #include <cstdint>
 #include <memory>
 #ifdef TEMPER_TESTS
@@ -21,6 +22,7 @@ int32_t shown(int32_t n);
 #ifdef TEMPER_TESTS
 struct TestShape;
 struct TestSquare;
+struct TestPair;
 
 struct TestShape : public virtual temper::core::AnyValueBase {
   virtual int32_t area() const = 0;
@@ -33,6 +35,15 @@ struct TestSquare : public virtual TestShape {
   int32_t get_side() const;
 };
 
+struct TestPair : public std::enable_shared_from_this<TestPair> {
+  int32_t n;
+  int32_t twice;
+  static std::shared_ptr<TestPair> make(int32_t n, temper::core::NullableParam<int32_t> twice);
+  static std::shared_ptr<TestPair> make(int32_t n);
+  int32_t get_n() const;
+  int32_t get_twice() const;
+};
+
 // Tests, which `test.cpp` runs.
 void testParts(std::shared_ptr<temper_std::Test> const & test);
 #endif
@@ -43,6 +54,7 @@ void testParts(std::shared_ptr<temper_std::Test> const & test);
 #include <reach/init.hpp>
 
 #include <temper-core/str.hpp>
+#include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/casting.hpp>
 #include <temper-core/int.hpp>
@@ -50,6 +62,7 @@ void testParts(std::shared_ptr<temper_std::Test> const & test);
 #include <mutex>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace reach {
 
@@ -68,6 +81,7 @@ namespace temper_globals {
 
 static core::GlobalSlot<int32_t> testFactor;
 static core::GlobalSlot<int32_t> testCount;
+static core::GlobalSlot<std::shared_ptr<std::vector<std::shared_ptr<std::vector<std::shared_ptr<TestPair>>>>>> testPairGroups;
 
 }  // namespace temper_globals
 #endif  // TEMPER_TESTS
@@ -119,6 +133,26 @@ static int32_t forTests(int32_t n) {
 static void addArea(std::shared_ptr<TestShape> const & shape) {
   store(temper_globals::testCount.value, core::Int::add(load(temper_globals::testCount.value), shape->area()));
 }
+
+std::shared_ptr<TestPair> TestPair::make(int32_t n, core::NullableParam<int32_t> twice) {
+  std::shared_ptr<TestPair> self = std::make_shared<TestPair>();
+  int32_t twice2 = twice == nullptr ? core::Int::mul(n, 2) : twice.value;
+  self->n = n;
+  self->twice = twice2;
+  return self;
+}
+
+std::shared_ptr<TestPair> TestPair::make(int32_t n) {
+  return make(n, nullptr);
+}
+
+int32_t TestPair::get_n() const {
+  return this->n;
+}
+
+int32_t TestPair::get_twice() const {
+  return this->twice;
+}
 #endif  // TEMPER_TESTS
 
 void global_init_init() {
@@ -134,8 +168,11 @@ void global_init_init() {
 #ifdef TEMPER_TESTS
     temper_globals::testFactor.construct();
     temper_globals::testCount.construct();
+    temper_globals::testPairGroups.construct();
     temper_globals::testFactor.value = core::Int::mul(temper_globals::base.value, 2);
     temper_globals::testCount.value = 0;
+    std::shared_ptr<std::vector<std::shared_ptr<TestPair>>> testPairs = core::List::make<std::shared_ptr<TestPair>>(TestPair::make(1, 2), TestPair::make(3));
+    temper_globals::testPairGroups.value = core::List::make<std::shared_ptr<std::vector<std::shared_ptr<TestPair>>>>(testPairs, core::List::make<std::shared_ptr<TestPair>>(TestPair::make(-4, -8)));
 #endif  // TEMPER_TESTS
   });
 }
@@ -174,6 +211,34 @@ void testParts(std::shared_ptr<temper_std::Test> const & test) {
     int32_t actual = load(temper_globals::shownCount.value);
     int32_t expected = 1;
     test->assert_(actual == expected, [=]() -> core::Str { return "expected shownCount == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+  }
+  int32_t pairs = 0;
+  {
+    int32_t length = core::List::length<std::shared_ptr<std::vector<std::shared_ptr<TestPair>>>>(temper_globals::testPairGroups.value);
+    int32_t i = 0;
+    while (i < length) {
+      std::shared_ptr<std::vector<std::shared_ptr<TestPair>>> group = core::List::get<std::shared_ptr<std::vector<std::shared_ptr<TestPair>>>>(temper_globals::testPairGroups.value, i);
+      i = core::Int::add(i, 1);
+      {
+        int32_t length2 = core::List::length<std::shared_ptr<TestPair>>(group);
+        int32_t i2 = 0;
+        while (i2 < length2) {
+          std::shared_ptr<TestPair> pair = core::List::get<std::shared_ptr<TestPair>>(group, i2);
+          i2 = core::Int::add(i2, 1);
+          {
+            int32_t actual = pair->twice;
+            int32_t expected = core::Int::mul(pair->n, 2);
+            test->assert_(actual == expected, [=]() -> core::Str { return "expected pair.twice == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+          }
+          pairs = core::Int::add(pairs, 1);
+        }
+      }
+    }
+  }
+  {
+    int32_t actual = pairs;
+    int32_t expected = 3;
+    test->assert_(actual == expected, [=]() -> core::Str { return "expected pairs == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
 }
 

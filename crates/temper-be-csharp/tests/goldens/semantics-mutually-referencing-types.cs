@@ -14,5 +14,7 @@ public static class MutuallyReferencingTypesGlobal
         Bar stuffedBar = new Bar(nonEmptyFoo);
         console.Log("emptyFoo.x has Foo -> " + (emptyFoo.X != null ? "true" : "false"));
         console.Log("nonEmptyFoo.x has Foo -> " + (nonEmptyFoo.X != null ? "true" : "false"));
+        console.Log("nonEmptyBar.x has Foo -> " + (nonEmptyBar.X != null ? "true" : "false"));
+        console.Log("stuffedBar.x has Foo -> " + (stuffedBar.X != null ? "true" : "false"));
     }
 }

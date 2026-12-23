@@ -4,9 +4,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
     static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
     INIT_ONCE
         .get_or_init(|| {
-            UNIT_VECS
-                .set(Arc::new(vec![Vec2::new(1.0, 0.0), Vec2::new(0.0, 1.0)]))
-                .unwrap_or_else(|_| panic!());
+            #[cfg(test)]
+            {
+                UNIT_VECS
+                    .set(Arc::new(vec![Vec2::new(1.0, 0.0), Vec2::new(0.0, 1.0)]))
+                    .unwrap_or_else(|_| panic!());
+            }
             Ok(())
         })
         .clone()
@@ -53,13 +56,6 @@ temper_core::impl_any_value_trait!(Vec2, []);
 
 pub(crate) fn norm_squared(vec: Vec2) -> f64 {
     vec.0.x * vec.0.x + vec.0.y * vec.0.y
-}
-
-static UNIT_VECS: OnceLock<temper_core::List<Vec2>> = OnceLock::new();
-
-#[cfg(test)]
-pub(crate) fn unit_vecs() -> temper_core::List<Vec2> {
-    crate::support::initialized(|| UNIT_VECS.get()).clone()
 }
 
 #[allow(dead_code)]
@@ -142,6 +138,14 @@ pub(crate) fn assert_more_things(
         i = i.wrapping_add(1);
     }
     Ok(())
+}
+
+#[cfg(test)]
+static UNIT_VECS: OnceLock<temper_core::List<Vec2>> = OnceLock::new();
+
+#[cfg(test)]
+pub(crate) fn unit_vecs() -> temper_core::List<Vec2> {
+    crate::support::initialized(|| UNIT_VECS.get()).clone()
 }
 
 #[cfg(test)]

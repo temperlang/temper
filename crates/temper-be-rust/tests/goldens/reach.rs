@@ -17,6 +17,14 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     .set(base().wrapping_mul(2))
                     .unwrap_or_else(|_| panic!());
                 *TEST_COUNT.write().unwrap() = Some(0);
+                let test_pairs: temper_core::List<TestPair> =
+                    Arc::new(vec![TestPair::new(1, Some(2)), TestPair::new(3, None)]);
+                TEST_PAIR_GROUPS
+                    .set(Arc::new(vec![
+                        test_pairs.clone(),
+                        Arc::new(vec![TestPair::new(-4, Some(-8))]),
+                    ]))
+                    .unwrap_or_else(|_| panic!());
             }
             Ok(())
         })
@@ -157,6 +165,35 @@ pub(crate) fn add_area(shape: TestShape) {
 }
 
 #[cfg(test)]
+struct TestPairStruct {
+    n: i32,
+    twice: i32,
+}
+
+#[cfg(test)]
+#[derive(Clone)]
+pub(crate) struct TestPair(Arc<TestPairStruct>);
+
+#[cfg(test)]
+impl TestPair {
+    pub fn new(n: i32, twice: Option<i32>) -> TestPair {
+        let twice = twice.unwrap_or_else(|| n.wrapping_mul(2));
+        TestPair(Arc::new(TestPairStruct { n, twice }))
+    }
+}
+
+#[cfg(test)]
+temper_core::impl_any_value_trait!(TestPair, []);
+
+#[cfg(test)]
+static TEST_PAIR_GROUPS: OnceLock<temper_core::List<temper_core::List<TestPair>>> = OnceLock::new();
+
+#[cfg(test)]
+pub(crate) fn test_pair_groups() -> temper_core::List<temper_core::List<TestPair>> {
+    crate::support::initialized(|| TEST_PAIR_GROUPS.get()).clone()
+}
+
+#[cfg(test)]
 mod tests {
     use std::sync::Arc;
 
@@ -212,6 +249,47 @@ mod tests {
                     Arc::new(format!(
                         "expected shownCount == ({expected4}) not ({actual4})"
                     ))
+                }),
+            );
+        }
+        let mut pairs: i32 = 0;
+        {
+            let length = temper_core::ListedTrait::len(&super::test_pair_groups());
+            let mut i: i32 = 0;
+            while i < length {
+                let group: temper_core::List<super::TestPair> =
+                    temper_core::ListedTrait::get(&super::test_pair_groups(), i);
+                i = i.wrapping_add(1);
+                {
+                    let length2 = temper_core::ListedTrait::len(&group);
+                    let mut i2: i32 = 0;
+                    while i2 < length2 {
+                        let pair = temper_core::ListedTrait::get(&group, i2);
+                        i2 = i2.wrapping_add(1);
+                        {
+                            let actual5 = pair.0.twice;
+                            let expected5 = pair.0.n.wrapping_mul(2);
+                            test.assert(
+                                actual5 == expected5,
+                                Arc::new(move || {
+                                    Arc::new(format!(
+                                        "expected pair.twice == ({expected5}) not ({actual5})"
+                                    ))
+                                }),
+                            );
+                        }
+                        pairs = pairs.wrapping_add(1);
+                    }
+                }
+            }
+        }
+        {
+            let actual6 = pairs;
+            let expected6: i32 = 3;
+            test.assert(
+                actual6 == expected6,
+                Arc::new(move || {
+                    Arc::new(format!("expected pairs == ({expected6}) not ({actual6})"))
                 }),
             );
         }

@@ -1,4 +1,4 @@
-from asserts.asserts import Vec2, _norm_squared, _unit_vecs
+from asserts.asserts import Vec2, _norm_squared
 from collections.abc import Callable, Sequence
 from temper_core import float64_to_string, float_eq, int_add, list_get
 from temper_std.testing import Test
@@ -51,6 +51,9 @@ def _sum_of(helper: _TestHelper, /) -> int:
 
 def _kept_for_tests(helper: _TestHelper, /) -> int:  # pyright: ignore[reportUnusedFunction]
     return _sum_of(helper)
+
+
+_unit_vecs: Sequence[Vec2] = (Vec2(1.0, 0.0), Vec2(0.0, 1.0))
 
 
 class TestAsserts(TestCase):
