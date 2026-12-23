@@ -75,7 +75,13 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected get length(): Int32;
     connected method get(index: Int32): T;
   }
-  interface Listed<T~2> {}
+  interface Listed<T~2> {
+    connected method join(separator: String, stringify: Mapper<T~2, String>): String;
+  }
+  class ListBuilder<T~3> extends Listed<T~3> {
+    connected constructor constructor~8(): ListBuilder<T~3>;
+    connected method add(newValue: T~3, at?: Int32): Void;
+  }
   interface Console {
     connected method log(message: String): Void;
   }
@@ -96,6 +102,9 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   }
   interface MapKey<EQ> {}
   class Map<K~2 extends MapKey<K~2>, V~2> extends Mapped<K~2, V~2> {}
+  fun interface Mapper<T~4, R> {
+    method apply~2(item: T~4): R;
+  }
   connected fn getConsole(name?: String): Console;
 }
 
@@ -137,6 +146,16 @@ module match {
   let replaced: String;
 
   let notReplaced: String;
+
+  let words: ListBuilder<String>;
+
+  var going: Boolean;
+
+  var spelled: String;
+
+  let letterW: Regex;
+
+  let fromRegex: String;
 
   let noMatch: String;
 
@@ -227,6 +246,24 @@ module match {
       return "hi";
     }): Replacer);
     ~console.log(%String.cat("not replaced: ", notReplaced));
+    init words = new constructor~8<String>();
+    {
+      var n: Int32 = 0;
+      ~loop~2: while (%Int32.lt(n, 2)) {
+        words.add(%String.cat("w", n.toString~2(omitted)), omitted);
+        n = %Int32.add(n, 1);
+      }
+    }
+    init going = true;
+    init spelled = words.join(",", (fn ~fn~3(s: String): String {
+      return s;
+    }): Mapper<String, String>);
+    init letterW = ((upcast(new constructor~5("w"))): RegexNode).compiled();
+    init fromRegex = (if (going) letterW.replace(spelled, (fn ~fn~4(m: Match): String {
+      spelled = "z";
+      return "W";
+    }): Replacer) else "none"): String;
+    ~console.log(%String.cat("replaced argument: ", fromRegex));
     init noMatch = (orelse(catcher.find("not here", omitted)^.full.value, "sorry")): String;
     ~console.log(%String.cat("No match says ", noMatch));
     init or = ((upcast(new constructor((list((upcast(new constructor~5("ab"))): RegexNode, (upcast(new constructor~5("bc"))): RegexNode)): List<RegexNode>))): RegexNode).compiled().data;
@@ -271,7 +308,7 @@ module match {
       let ~list: List<String> = ((upcast(new constructor((list((upcast(new constructor~5("\n"))): RegexNode, (upcast(new constructor~2((list((upcast(new constructor~5("\r"))): RegexNode, (upcast(new constructor~3((upcast(new constructor~5("\n"))): RegexNode, 0, (asNullable(1)): Int32?, (asNullable(false)): Boolean?))): RegexNode)): List<RegexNode>))): RegexNode)): List<RegexNode>))): RegexNode).compiled().split(comboLines);
       let ~length~2: Int32 = ~list.length();
       var ~i~2: Int32 = 0;
-      ~loop~2: while (%Int32.lt(~i~2, ~length~2)) {
+      ~loop~3: while (%Int32.lt(~i~2, ~length~2)) {
         let line: String = ~list.get(~i~2);
         ~i~2 = %Int32.add(~i~2, 1);
         ~console.log(%String.cat(line, ";"));

@@ -83,26 +83,6 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   connected fn getConsole(name?: String): Console;
 }
 
-uses std 0.0.0-alpha.0.0 {
-  module regex {
-    class Regex {
-      method replace(text: String, replacer: Replacer): String;
-    }
-    interface RegexNode {
-      method compiled(): Regex;
-    }
-    class CodePoints extends CodePart {
-      let value~3: String;
-      constructor constructor~5(value: String): CodePoints;
-    }
-    interface CodePart extends RegexNode {}
-    fun interface Replacer {
-      method apply~6(match: Match): String;
-    }
-    class Match {}
-  }
-}
-
 module `callback-changes` {
   let ~console: Console;
 
@@ -244,7 +224,7 @@ module `callback-changes` {
   let lastStep: String;
 
   fun interface Hook {
-    abstract method apply~7(): Void;
+    abstract method apply~6(): Void;
   }
 
   fn keptText(s~2: String, cb: Hook): String {
@@ -259,7 +239,7 @@ module `callback-changes` {
 
   class Wrapped {
     let s~3: String;
-    constructor constructor~6(s~4: String): Wrapped {
+    constructor constructor~5(s~4: String): Wrapped {
       this.s~3 = s~4;
     }
     method read(cb~3: Hook): String {
@@ -288,7 +268,7 @@ module `callback-changes` {
   }
 
   class Keeper extends Keeps {
-    constructor constructor~7(): Keeper {}
+    constructor constructor~6(): Keeper {}
     method keep~2(s~6: String, cb~8: Hook): String {
       cb~8();
       return s~6;
@@ -301,7 +281,7 @@ module `callback-changes` {
 
   class Kept {
     let s~8: String;
-    constructor constructor~8(s~9: String, cb~10: Hook): Kept {
+    constructor constructor~7(s~9: String, cb~10: Hook): Kept {
       cb~10();
       this.s~8 = s~9;
     }
@@ -309,7 +289,7 @@ module `callback-changes` {
 
   class Outer {
     let inner: Wrapped;
-    constructor constructor~9(inner~2: Wrapped): Outer {
+    constructor constructor~8(inner~2: Wrapped): Outer {
       this.inner = inner~2;
     }
   }
@@ -331,10 +311,10 @@ module `callback-changes` {
     let a: String = keptText(mine, (fn ~fn~6(): Void [mine] {
       mine = "p";
     }): Hook);
-    let b~2: String = new constructor~7().keep~2(mine, (fn ~fn~7(): Void [mine] {
+    let b~2: String = new constructor~6().keep~2(mine, (fn ~fn~7(): Void [mine] {
       mine = "q";
     }): Hook);
-    let c~2: Kept = new constructor~8(mine, (fn ~fn~8(): Void [mine] {
+    let c~2: Kept = new constructor~7(mine, (fn ~fn~8(): Void [mine] {
       mine = "r";
     }): Hook);
     return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(a, " "), b~2), " "), c~2.s~8), " "), mine);
@@ -349,9 +329,9 @@ module `callback-changes` {
   let fromInner: String;
 
   fn fromLocalReceiver(): String {
-    var w~4: Wrapped = new constructor~6(showWords((upcast(words(2))): Listed<String>));
+    var w~4: Wrapped = new constructor~5(showWords((upcast(words(2))): Listed<String>));
     return w~4.read((fn ~fn~9(): Void [w~4] {
-      w~4 = new constructor~6("y");
+      w~4 = new constructor~5("y");
     }): Hook);
   }
 
@@ -368,7 +348,7 @@ module `callback-changes` {
 
   class Holder {
     var onPress: Hook;
-    constructor constructor~10(onPress~2: Hook): Holder {
+    constructor constructor~9(onPress~2: Hook): Holder {
       this.onPress = onPress~2;
     }
     method press(): Void {
@@ -429,13 +409,7 @@ module `callback-changes` {
 
   var listed: String;
 
-  var replaced: String;
-
-  let letterW: Regex;
-
   let fromListItem: Boolean;
-
-  let fromRegex: String;
 
   let t: ListBuilder<Int32>;
 
@@ -580,7 +554,7 @@ module `callback-changes` {
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("generator reassigning ", firstStep), " "), lastStep), " "), stepped(current)));
     init spoken = showWords((upcast(words(3))): Listed<String>);
     init spokenList = words(3).toList();
-    init wrapped = new constructor~6(showWords((upcast(words(2))): Listed<String>));
+    init wrapped = new constructor~5(showWords((upcast(words(2))): Listed<String>));
     init fromModule = keptText(spoken, (fn ~fn~32(): Void {
       spoken = "x";
     }): Hook);
@@ -588,35 +562,35 @@ module `callback-changes` {
       spokenList = (list()): List<String>;
     }): Hook);
     init fromField = keptText(wrapped.s~3, (fn ~fn~34(): Void {
-      wrapped = new constructor~6("y");
+      wrapped = new constructor~5("y");
     }): Hook);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("arguments ", fromModule), " "), fromModuleList.toString(omitted)), " "), fromField), " "), fromLocal()), " "), spoken));
-    init held = new constructor~6(showWords((upcast(words(2))): Listed<String>));
-    init holding = new constructor~9(new constructor~6(showWords((upcast(words(2))): Listed<String>)));
+    init held = new constructor~5(showWords((upcast(words(2))): Listed<String>));
+    init holding = new constructor~8(new constructor~5(showWords((upcast(words(2))): Listed<String>)));
     init fromReceiver = held.read((fn ~fn~35(): Void {
-      held = new constructor~6("y");
+      held = new constructor~5("y");
     }): Hook);
     init fromInner = holding.inner.read((fn ~fn~36(): Void {
-      holding = new constructor~9(new constructor~6("y"));
+      holding = new constructor~8(new constructor~5("y"));
     }): Hook);
     init hook = (fn ~fn~37(): Void {}): Hook;
     init hooked = "none";
     hook = hookOf(showWords((upcast(words(2))): Listed<String>));
     hook();
-    init holder = new constructor~10((fn ~fn~38(): Void {}): Hook);
+    init holder = new constructor~9((fn ~fn~38(): Void {}): Hook);
     init pressed = "none";
     holder.onPress = pressOf(showWords((upcast(words(2))): Listed<String>));
     holder.press();
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("receivers ", fromReceiver), " "), fromInner), " "), fromLocalReceiver()), " "), hooked), " "), pressed));
-    init wrappedToo = new constructor~6(showWords((upcast(words(2))): Listed<String>));
+    init wrappedToo = new constructor~5(showWords((upcast(words(2))): Listed<String>));
     init mapped = new constructor~2<String, String>((list(new constructor~3<String, String>("a", showWords((upcast(words(2))): Listed<String>)))): List<Pair<String, String>>);
     init told = showWords((upcast(words(2))): Listed<String>);
     init toldStatic = showWords((upcast(words(2))): Listed<String>);
-    init chained = new constructor~9(new constructor~6(showWords((upcast(words(2))): Listed<String>)));
+    init chained = new constructor~8(new constructor~5(showWords((upcast(words(2))): Listed<String>)));
     init count = 1;
-    init keeps = (upcast(new constructor~7())): Keeps;
+    init keeps = (upcast(new constructor~6())): Keeps;
     init fromObject = keptWrapped(wrappedToo, (fn ~fn~39(): Void {
-      wrappedToo = new constructor~6("y");
+      wrappedToo = new constructor~5("y");
     }): Hook);
     init fromMap = keptMapped(mapped, (fn ~fn~40(): Void {
       mapped = new constructor~2<String, String>((list()): List<Pair<String, String>>);
@@ -628,7 +602,7 @@ module `callback-changes` {
       toldStatic = "z";
     }): Hook);
     init fromChain = keptText(chained.inner.s~3, (fn ~fn~43(): Void {
-      chained = new constructor~9(new constructor~6("y"));
+      chained = new constructor~8(new constructor~5("y"));
     }): Hook);
     init fromGenerator = stepped(generated<String>((fn generator ~fn~44(): SafeGenerator<String> {
       var g~3: String = showWords((upcast(words(2))): Listed<String>);
@@ -648,30 +622,24 @@ module `callback-changes` {
     }): Hook);
     init going = true;
     init listed = showWords((upcast(words(2))): Listed<String>);
-    init replaced = showWords((upcast(words(2))): Listed<String>);
-    init letterW = ((upcast(new constructor~5("w"))): RegexNode).compiled();
     init fromListItem = going && %Int32.eq(keptLength((upcast((list(listed)): List<String>)): Listed<String>, (fn ~fn~47(): Void {
       listed = "z";
     }): Hook), 1);
-    init fromRegex = (if (going) letterW.replace(replaced, (fn ~fn~48(m~4: Match): String {
-      replaced = "z";
-      return "W";
-    }): Replacer) else "none"): String;
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("more arguments ", fromObject), " "), fromMap), " "), fromInterface), " "), fromStatic), " "), fromChain), " "), fromGenerator), " "), fromNested()), " "), fromCount.toString(omitted)), " "), fromListItem.toString~2()), " "), fromRegex));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("more arguments ", fromObject), " "), fromMap), " "), fromInterface), " "), fromStatic), " "), fromChain), " "), fromGenerator), " "), fromNested()), " "), fromCount.toString(omitted)), " "), fromListItem.toString~2()));
     init t = ((list(3, 1, 2)): List<Int32>).toListBuilder();
-    t.sort((fn ~fn~49(a~3: Int32, z~3: Int32): Int32 {
+    t.sort((fn ~fn~48(a~3: Int32, z~3: Int32): Int32 {
       t.set(0, 99);
       return %Int32.sub(a~3, z~3);
     }): Comparator<Int32>);
     init u = ((list(3, 1, 2)): List<Int32>).toListBuilder();
-    u.sort((fn ~fn~50(a~4: Int32, z~4: Int32): Int32 {
+    u.sort((fn ~fn~49(a~4: Int32, z~4: Int32): Int32 {
       let last: Int32 = u.removeLast();
       u.add(%Int32.add(last, 10), omitted);
       return %Int32.sub(a~4, z~4);
     }): Comparator<Int32>);
     ~console.log(%String.cat(%String.cat(%String.cat("same length ", show((upcast(t)): Listed<Int32>)), " "), show((upcast(u)): Listed<Int32>)));
     init s~12 = ((list(3, 1, 2)): List<Int32>).toListBuilder();
-    s~12.sort((fn ~fn~51(a~5: Int32, z~5: Int32): Int32 {
+    s~12.sort((fn ~fn~50(a~5: Int32, z~5: Int32): Int32 {
       if (%Int32.lt(s~12.length~2(), 40)) {
         s~12.add(0, omitted);
       }

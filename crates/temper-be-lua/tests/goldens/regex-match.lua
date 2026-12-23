@@ -21,6 +21,8 @@ local Dot = require("std/regex").Dot
 local text
 ---@type string
 local moreText
+---@type string
+local spelled
 
 ---@param group std.regex.Group
 local function checkGroup(group)
@@ -85,6 +87,27 @@ local replaced = catcher:replace(moreText, fn)
 temper.log("replaced: " .. replaced)
 local notReplaced = catcher:replace("nope", function(match) return "hi" end)
 temper.log("not replaced: " .. notReplaced)
+local words = temper.listbuilder_constructor()
+do
+  local n = 0
+  while n < 2 do
+    temper.listbuilder_add(words, "w" .. n)
+    n = temper.int32_add(n, 1)
+  end
+end
+local going = true
+spelled = temper.listed_join(words, ",", function(s) return s end)
+local letterW = CodePoints("w"):compiled()
+
+---@param m std.regex.Match
+---@return string
+local function fn4(m)
+  spelled = "z"
+  return "W"
+end
+
+local fromRegex = going and letterW:replace(spelled, fn4) or "none"
+temper.log("replaced argument: " .. fromRegex)
 ---@type string
 local noMatch
 if not temper.pcall(function()

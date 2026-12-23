@@ -10,7 +10,6 @@ static class Program
         global::TemperLang.Core.Async.BeginTopLevel();
         try
         {
-            RuntimeHelpers.RunClassConstructor(typeof(TemperLang.Std.Regex.RegexGlobal).TypeHandle);
             RuntimeHelpers.RunClassConstructor(typeof(CallbackChanges.CallbackChangesGlobal).TypeHandle);
         }
         finally

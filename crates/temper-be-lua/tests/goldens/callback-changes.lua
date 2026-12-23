@@ -1,8 +1,4 @@
 local temper = require("temper-core")
-local Regex = require("std/regex").Regex
-local RegexNode = require("std/regex").RegexNode
-local CodePoints = require("std/regex").CodePoints
-local Match = require("std/regex").Match
 
 ---@type integer[]
 local f
@@ -66,8 +62,6 @@ local chained
 local count
 ---@type string
 local listed
----@type string
-local replaced
 ---@type integer[]
 local t
 ---@type integer[]
@@ -681,61 +675,50 @@ end
 local fromCount = keptCount(count, fn29)
 local going = true
 listed = showWords(words(2))
-replaced = showWords(words(2))
-local letterW = CodePoints("w"):compiled()
 
 local function fn30()
   listed = "z"
 end
 
 local fromListItem = going and keptLength({ listed }, fn30) == 1
-
----@param m std.regex.Match
----@return string
-local function fn31(m)
-  replaced = "z"
-  return "W"
-end
-
-local fromRegex = going and letterW:replace(replaced, fn31) or "none"
-temper.log("more arguments " .. fromObject .. " " .. fromMap .. " " .. fromInterface .. " " .. fromStatic .. " " .. fromChain .. " " .. fromGenerator .. " " .. fromNested() .. " " .. fromCount .. " " .. tostring(fromListItem) .. " " .. fromRegex)
+temper.log("more arguments " .. fromObject .. " " .. fromMap .. " " .. fromInterface .. " " .. fromStatic .. " " .. fromChain .. " " .. fromGenerator .. " " .. fromNested() .. " " .. fromCount .. " " .. tostring(fromListItem))
 t = temper.list_tolistbuilder({ 3, 1, 2 })
 
 ---@param a integer
 ---@param z integer
 ---@return integer
-local function fn32(a, z)
+local function fn31(a, z)
   temper.listbuilder_set(t, 0, 99)
   return temper.int32_sub(a, z)
 end
 
-temper.listbuilder_sort(t, fn32)
+temper.listbuilder_sort(t, fn31)
 u = temper.list_tolistbuilder({ 3, 1, 2 })
 
 ---@param a integer
 ---@param z integer
 ---@return integer
-local function fn33(a, z)
+local function fn32(a, z)
   local last = temper.listbuilder_removelast(u)
   temper.listbuilder_add(u, temper.int32_add(last, 10))
   return temper.int32_sub(a, z)
 end
 
-temper.listbuilder_sort(u, fn33)
+temper.listbuilder_sort(u, fn32)
 temper.log("same length " .. show(t) .. " " .. show(u))
 s = temper.list_tolistbuilder({ 3, 1, 2 })
 
 ---@param a integer
 ---@param z integer
 ---@return integer
-local function fn34(a, z)
+local function fn33(a, z)
   if temper.listbuilder_length(s) < 40 then
     temper.listbuilder_add(s, 0)
   end
   return temper.int32_sub(a, z)
 end
 
-temper.listbuilder_sort(s, fn34)
+temper.listbuilder_sort(s, fn33)
 temper.log("sorted " .. temper.listbuilder_length(s))
 
 return {}

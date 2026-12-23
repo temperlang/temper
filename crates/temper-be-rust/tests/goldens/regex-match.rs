@@ -1,4 +1,4 @@
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, OnceLock, RwLock};
 
 pub(crate) fn init() -> temper_core::Result<()> {
     static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
@@ -150,6 +150,35 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 Arc::new(move |_match: temper_std::regex::Match| Arc::new("hi".to_string())),
             );
             println!("not replaced: {not_replaced}");
+            let words: temper_core::ListBuilder<Arc<String>> = temper_core::listed::new_builder();
+            {
+                let mut n: i32 = 0;
+                while n < 2 {
+                    temper_core::listed::add(&words, Arc::new(format!("w{n}")), None);
+                    n = n.wrapping_add(1);
+                }
+            }
+            let going = true;
+            *SPELLED.write().unwrap() = Some(temper_core::listed::join(
+                &words,
+                Arc::new(",".to_string()),
+                &(|s: Arc<String>| s.clone()),
+            ));
+            let letter_w = temper_std::regex::RegexNodeTrait::compiled(
+                &temper_std::regex::CodePoints::new("w"),
+            );
+            let from_regex = if going {
+                letter_w.replace(
+                    spelled(),
+                    Arc::new(move |_m: temper_std::regex::Match| {
+                        *SPELLED.write().unwrap() = Some(Arc::new("z".to_string()));
+                        Arc::new("W".to_string())
+                    }),
+                )
+            } else {
+                Arc::new("none".to_string())
+            };
+            println!("replaced argument: {from_regex}");
             let no_match =
                 (|| Ok::<_, temper_core::Error>(catcher.find("not here", None)?.full().value()))()
                     .unwrap_or_else(|_| Arc::new("sorry".to_string()));
@@ -429,4 +458,10 @@ static MORE_TEXT: OnceLock<Arc<String>> = OnceLock::new();
 
 pub(crate) fn more_text() -> Arc<String> {
     crate::support::initialized(|| MORE_TEXT.get()).clone()
+}
+
+static SPELLED: RwLock<Option<Arc<String>>> = RwLock::new(None);
+
+pub(crate) fn spelled() -> Arc<String> {
+    crate::support::initialized(|| SPELLED.read().unwrap().clone())
 }

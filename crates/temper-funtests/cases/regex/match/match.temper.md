@@ -146,6 +146,29 @@ replaced: 🌍-e1-🌎-d10-🌏
 not replaced: nope
 ```
 
+An argument read from a variable is the variable's value when the call
+begins, even where the callback reassigns it, here where an `if`'s
+branch holds the call (C++ once passed a reference to the variable's
+storage, so the callee saw the new value). The text is made at run
+time, so that reading it once freed is a use after free that
+AddressSanitizer reports:
+
+    let words = new ListBuilder<String>();
+    for (var n = 0; n < 2; n += 1) { words.add("w${n}"); }
+    var going = true;
+    var spelled = words.join(",") { (s: String): String => s };
+    let letterW = new CodePoints("w").compiled();
+    let fromRegex = if (going) {
+      letterW.replace(spelled) { (m): String => spelled = "z"; "W" }
+    } else {
+      "none"
+    };
+    console.log("replaced argument: ${fromRegex}");
+
+```log
+replaced argument: W0,W1
+```
+
 ### No match
 
 And when we have no match, can use `orelse` for a default result.

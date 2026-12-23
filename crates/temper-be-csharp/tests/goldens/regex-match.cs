@@ -10,6 +10,7 @@ public static class MatchGlobal
     internal static readonly ILoggingConsole console;
     internal static readonly string text;
     internal static readonly string moreText;
+    internal static string spelled;
 
     internal static void CheckGroup(Group group)
     {
@@ -79,6 +80,25 @@ public static class MatchGlobal
         console.Log("replaced: " + replaced);
         string notReplaced = catcher.Replace("nope", (global::TemperLang.Std.Regex.Match match) => "hi");
         console.Log("not replaced: " + notReplaced);
+        IList<string> words = new List<string>();
+        {
+            int n = 0;
+            while (n < 2)
+            {
+                words.Add("w" + n.ToString(CultureInfo.InvariantCulture));
+                n = n + 1;
+            }
+        }
+        bool going = true;
+        spelled = Listed.Join(words, ",", (string s) => s);
+        Regex letterW = ((IRegexNode)new CodePoints("w")).Compiled();
+        string fn4(global::TemperLang.Std.Regex.Match m)
+        {
+            spelled = "z";
+            return "W";
+        }
+        string fromRegex = going ? letterW.Replace(spelled, fn4) : "none";
+        console.Log("replaced argument: " + fromRegex);
         string noMatch;
         try
         {

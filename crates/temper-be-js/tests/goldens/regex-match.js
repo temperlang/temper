@@ -1,4 +1,9 @@
-import { listedGet, mappedGet, stringCountBetween } from "@temperlang/core";
+import {
+  listedGet,
+  listedJoin,
+  mappedGet,
+  stringCountBetween,
+} from "@temperlang/core";
 import {
   Begin,
   Capture,
@@ -85,6 +90,35 @@ const replaced = catcher.replace(moreText, fn);
 console.log(`replaced: ${replaced}`);
 const notReplaced = catcher.replace("nope", (match) => "hi");
 console.log(`not replaced: ${notReplaced}`);
+/** @type {string[]} */
+const words = [];
+{
+  let n = 0;
+  while (n < 2) {
+    words.push(`w${n}`);
+    n = (n + 1) | 0;
+  }
+}
+let going = true;
+let spelled = listedJoin(words, ",", (s) => s);
+const letterW = /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("w"))).compiled();
+/** @type {string} */
+let t$0;
+if (going) {
+  /**
+   * @param {Match} m
+   * @returns {string}
+   */
+  function fn4(m) {
+    spelled = "z";
+    return "W";
+  }
+  t$0 = letterW.replace(spelled, fn4);
+} else {
+  t$0 = "none";
+}
+const fromRegex = t$0;
+console.log(`replaced argument: ${fromRegex}`);
 /** @type {string} */
 let noMatch;
 try {
@@ -113,13 +147,13 @@ console.log(`negated basic false: ${negatedBasic.found(nbFalse)}`);
 const simplerLines = "It was the best of times.\nIt was the worst of times.";
 console.log(/** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodeSet(Object.freeze([]), true))), 1, null, false))).compiled().find(simplerLines).full.value);
 /** @type {string} */
-let t$0;
+let t$1;
 try {
-  t$0 = /** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodeSet(Object.freeze([]), false))), 1, null, false))).compiled().find(simplerLines).full.value;
+  t$1 = /** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodeSet(Object.freeze([]), false))), 1, null, false))).compiled().find(simplerLines).full.value;
 } catch {
-  t$0 = "-";
+  t$1 = "-";
 }
-console.log(t$0);
+console.log(t$1);
 const notLow = /** @type {RegexNode} */ (/** @type {unknown} */ (oneOrMore(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodeSet(Object.freeze([/** @type {CodePart} */ (/** @type {unknown} */ (new CodeRange(0, 47)))]), true)))))).compiled();
 console.log(`not low: ${notLow.find("-/a🌍-").full.value}`);
 console.log(`not space or >: ${/** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodeSet(Object.freeze([/** @type {CodePart} */ (/** @type {unknown} */ (new CodePoints("\t"))), /** @type {CodePart} */ (/** @type {unknown} */ (new CodePoints("\n"))), /** @type {CodePart} */ (/** @type {unknown} */ (new CodePoints(" "))), /** @type {CodePart} */ (/** @type {unknown} */ (new CodePoints(">")))]), true))), 1, null, false))).compiled().find("ab>c").full.value}`);

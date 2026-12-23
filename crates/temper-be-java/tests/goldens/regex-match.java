@@ -1,5 +1,6 @@
 package match;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
@@ -26,6 +27,7 @@ public final class MatchGlobal {
     static final Console console;
     static final String text;
     static final String moreText;
+    static String spelled;
 
     static void checkGroup(Group group) {
         String name = group.name;
@@ -85,6 +87,23 @@ public final class MatchGlobal {
         console.log("replaced: " + replaced);
         String notReplaced = catcher.replace("nope", match2 -> "hi");
         console.log("not replaced: " + notReplaced);
+        List<String> words = new ArrayList<>();
+        {
+            int n = 0;
+            while (n < 2) {
+                words.add("w" + n);
+                n = n + 1;
+            }
+        }
+        boolean going = true;
+        spelled = Core.listJoinObj(words, ",", s -> s);
+        Regex letterW = new CodePoints("w").compiled();
+        Replacer fn4 = m -> {
+            spelled = "z";
+            return "W";
+        };
+        String fromRegex = going ? letterW.replace(spelled, fn4) : "none";
+        console.log("replaced argument: " + fromRegex);
         String noMatch;
         try {
             noMatch = catcher.find("not here").full.value;

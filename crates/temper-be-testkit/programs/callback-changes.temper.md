@@ -270,10 +270,9 @@ And so are an object and a map, an argument of an interface's method
 and of a static one, a field of a field, a local `var` of a generator,
 and one that a function literal in a function literal assigns; an
 `Int`, which every backend copies; and, where a choice's part holds the
-call, as `&&`'s right or an `if`'s branch does, a list literal's item,
-and an argument of std's regex `replace`:
+call, as `&&`'s right does, a list literal's item (regex's `match` test
+has an argument of std's regex `replace` that an `if`'s branch holds):
 
-    let { CodePoints } = import("std/regex");
     var wrappedToo = new Wrapped(showWords(words(2)));
     var mapped = new Map<String, String>([new Pair("a", showWords(words(2)))]);
     var told = showWords(words(2));
@@ -303,15 +302,8 @@ and an argument of std's regex `replace`:
     let fromCount = keptCount(count) { (): Void => count = 2; };
     var going = true;
     var listed = showWords(words(2));
-    var replaced = showWords(words(2));
-    let letterW = new CodePoints("w").compiled();
     let fromListItem = going && keptLength([listed]) { (): Void => listed = "z"; } == 1;
-    let fromRegex = if (going) {
-      letterW.replace(replaced) { (m): String => replaced = "z"; "W" }
-    } else {
-      "none"
-    };
-    console.log("more arguments ${fromObject} ${fromMap} ${fromInterface} ${fromStatic} ${fromChain} ${fromGenerator} ${fromNested()} ${fromCount} ${fromListItem} ${fromRegex}");
+    console.log("more arguments ${fromObject} ${fromMap} ${fromInterface} ${fromStatic} ${fromChain} ${fromGenerator} ${fromNested()} ${fromCount} ${fromListItem}");
 
 A map has no walks while it's built: `forEach` and `toListWith` are a
 `Map`'s, which nothing changes, so a `MapBuilder` is walked as its
@@ -372,7 +364,7 @@ type parameters 6 3
 generator reassigning first done w0
 arguments w0,w1,w2 3 w0,w1 w0,w1 p q r x
 receivers w0,w1 w0,w1 w0,w1 w0,w1 w0,w1
-more arguments w0,w1 w0,w1 w0,w1 w0,w1 w0,w1 w0,w1 w0,w1 1 true W0,W1
+more arguments w0,w1 w0,w1 w0,w1 w0,w1 w0,w1 w0,w1 w0,w1 1 true
 ```
 
 ```log

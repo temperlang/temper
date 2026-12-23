@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using TemperLang.Core;
-using TemperLang.Std.Regex;
 using Hook = System.Action;
 
 namespace CallbackChanges;
@@ -40,7 +39,6 @@ public static class CallbackChangesGlobal
     internal static Outer chained;
     internal static int count;
     internal static string listed;
-    internal static string replaced;
     internal static readonly IList<int> t;
     internal static readonly IList<int> u;
     internal static readonly IList<int> s;
@@ -523,38 +521,30 @@ public static class CallbackChangesGlobal
         int fromCount = KeptCount(count, fn29);
         bool going = true;
         listed = ShowWords(Listed.AsReadOnly(Words(2)));
-        replaced = ShowWords(Listed.AsReadOnly(Words(2)));
-        Regex letterW = ((IRegexNode)new CodePoints("w")).Compiled();
         void fn30()
         {
             listed = "z";
         }
         bool fromListItem = going && KeptLength(Listed.CreateReadOnlyList<string>(listed), fn30) == 1;
-        string fn31(Match m)
-        {
-            replaced = "z";
-            return "W";
-        }
-        string fromRegex = going ? letterW.Replace(replaced, fn31) : "none";
-        console.Log("more arguments " + fromObject + " " + fromMap + " " + fromInterface + " " + fromStatic + " " + fromChain + " " + fromGenerator + " " + FromNested() + " " + fromCount.ToString(CultureInfo.InvariantCulture) + " " + (fromListItem ? "true" : "false") + " " + fromRegex);
+        console.Log("more arguments " + fromObject + " " + fromMap + " " + fromInterface + " " + fromStatic + " " + fromChain + " " + fromGenerator + " " + FromNested() + " " + fromCount.ToString(CultureInfo.InvariantCulture) + " " + (fromListItem ? "true" : "false"));
         t = new List<int>(Listed.CreateReadOnlyList<int>(3, 1, 2));
-        int fn32(int a, int z)
+        int fn31(int a, int z)
         {
             Listed.Set(t, 0, 99);
             return a - z;
         }
-        Listed.Sort(t, (Comparison<int>)fn32);
+        Listed.Sort(t, (Comparison<int>)fn31);
         u = new List<int>(Listed.CreateReadOnlyList<int>(3, 1, 2));
-        int fn33(int a, int z)
+        int fn32(int a, int z)
         {
             int last = Listed.RemoveLast(u);
             u.Add(last + 10);
             return a - z;
         }
-        Listed.Sort(u, (Comparison<int>)fn33);
+        Listed.Sort(u, (Comparison<int>)fn32);
         console.Log("same length " + Show(Listed.AsReadOnly(t)) + " " + Show(Listed.AsReadOnly(u)));
         s = new List<int>(Listed.CreateReadOnlyList<int>(3, 1, 2));
-        int fn34(int a, int z)
+        int fn33(int a, int z)
         {
             if (s.Count < 40)
             {
@@ -562,7 +552,7 @@ public static class CallbackChangesGlobal
             }
             return a - z;
         }
-        Listed.Sort(s, (Comparison<int>)fn34);
+        Listed.Sort(s, (Comparison<int>)fn33);
         console.Log("sorted " + s.Count.ToString(CultureInfo.InvariantCulture));
     }
 }

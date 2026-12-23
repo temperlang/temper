@@ -29,11 +29,6 @@ from temper_core import (
     map_constructor as _map_constructor,
     mapped_to_list as _mapped_to_list,
 )
-from temper_std.regex import (
-    CodePoints as _CodePoints,
-    Match as _Match,
-    Regex as _Regex,
-)
 from types import MappingProxyType as _MappingProxyType
 from typing import (
     Any as _Any,
@@ -585,8 +580,6 @@ def _fn29() -> None:
 _from_count: int = _kept_count(_count, _fn29)
 _going: bool = True
 _listed: str = _show_words(_words(2))
-_replaced: str = _show_words(_words(2))
-_letter_w: _Regex = _CodePoints('w').compiled()
 _t_4: bool
 _t_4 = _going
 if _t_4:
@@ -596,45 +589,35 @@ if _t_4:
         _listed = 'z'
     _t_4 = _kept_length(_t_3, _fn30) == 1
 _from_list_item: bool = _t_4
-_t_5: str
-if _going:
-    def _fn31(m: _Match, /) -> str:
-        global _replaced
-        _replaced = 'z'
-        return 'W'
-    _t_5 = _letter_w.replace(_replaced, _fn31)
-else:
-    _t_5 = 'none'
-_from_regex: str = _t_5
-_console.log(f'more arguments {_from_object} {_from_map} {_from_interface} {_from_static} {_from_chain} {_from_generator} {_from_nested()} {_from_count} {_boolean_to_string(_from_list_item)} {_from_regex}')
+_console.log(f'more arguments {_from_object} {_from_map} {_from_interface} {_from_static} {_from_chain} {_from_generator} {_from_nested()} {_from_count} {_boolean_to_string(_from_list_item)}')
 _t: _MutableSequence[int] = list((3, 1, 2))
 
 
-def _fn32(a: int, z: int, /) -> int:
+def _fn31(a: int, z: int, /) -> int:
     _list_builder_set(_t, 0, 99)
     return _int_sub(a, z)
 
 
-_list_builder_sort(_cast('list[_Any]', _t), _fn32)
+_list_builder_sort(_cast('list[_Any]', _t), _fn31)
 _u: _MutableSequence[int] = list((3, 1, 2))
 
 
-def _fn33(a: int, z: int, /) -> int:
+def _fn32(a: int, z: int, /) -> int:
     last = _list_builder_remove_last(_u)
     _u.append(_int_add(last, 10))
     return _int_sub(a, z)
 
 
-_list_builder_sort(_cast('list[_Any]', _u), _fn33)
+_list_builder_sort(_cast('list[_Any]', _u), _fn32)
 _console.log(f'same length {_show(_t)} {_show(_u)}')
 _s: _MutableSequence[int] = list((3, 1, 2))
 
 
-def _fn34(a: int, z: int, /) -> int:
+def _fn33(a: int, z: int, /) -> int:
     if len(_s) < 40:
         _s.append(0)
     return _int_sub(a, z)
 
 
-_list_builder_sort(_cast('list[_Any]', _s), _fn34)
+_list_builder_sort(_cast('list[_Any]', _s), _fn33)
 _console.log(f'sorted {len(_s)}')

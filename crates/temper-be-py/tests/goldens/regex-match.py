@@ -1,9 +1,13 @@
-from collections.abc import Sequence as _Sequence_
+from collections.abc import (
+    MutableSequence as _MutableSequence,
+    Sequence as _Sequence_,
+)
 from temper_core import (
     LoggingConsole as _LoggingConsole,
     boolean_to_string as _boolean_to_string,
     int_add as _int_add,
     list_get as _list_get,
+    list_join as _list_join,
     string_count_between as _string_count_between,
 )
 from temper_std.regex import (
@@ -81,6 +85,25 @@ _replaced: str = _catcher.replace(_more_text, _fn)
 _console.log(f'replaced: {_replaced}')
 _not_replaced: str = _catcher.replace('nope', lambda match: 'hi')
 _console.log(f'not replaced: {_not_replaced}')
+_words: _MutableSequence[str] = []
+_n = 0
+while _n < 2:
+    _words.append(f'w{_n}')
+    _n = _int_add(_n, 1)
+_going: bool = True
+_spelled: str = _list_join(_words, ',', lambda s: s)
+_letter_w: _Regex = _CodePoints('w').compiled()
+_t_0: str
+if _going:
+    def _fn4(m: _Match, /) -> str:
+        global _spelled
+        _spelled = 'z'
+        return 'W'
+    _t_0 = _letter_w.replace(_spelled, _fn4)
+else:
+    _t_0 = 'none'
+_from_regex: str = _t_0
+_console.log(f'replaced argument: {_from_regex}')
 _no_match: str
 try:
     _no_match = _catcher.find('not here').full.value
@@ -106,12 +129,12 @@ _console.log(f'negated basic true: {_boolean_to_string(_negated_basic.found(_nb_
 _console.log(f'negated basic false: {_boolean_to_string(_negated_basic.found(_nb_false))}')
 _simpler_lines: str = 'It was the best of times.\nIt was the worst of times.'
 _console.log(_Repeat(_CodeSet((), True), 1, None, False).compiled().find(_simpler_lines).full.value)
-_t_0: str
+_t_1: str
 try:
-    _t_0 = _Repeat(_CodeSet((), False), 1, None, False).compiled().find(_simpler_lines).full.value
+    _t_1 = _Repeat(_CodeSet((), False), 1, None, False).compiled().find(_simpler_lines).full.value
 except Exception:
-    _t_0 = '-'
-_console.log(_t_0)
+    _t_1 = '-'
+_console.log(_t_1)
 _not_low: _Regex = _one_or_more(_CodeSet((_CodeRange(0, 47),), True)).compiled()
 _console.log(f"not low: {_not_low.find('-/a🌍-').full.value}")
 _console.log('not space or >: ' + _Repeat(_CodeSet((_CodePoints('\t'), _CodePoints('\n'), _CodePoints(' '), _CodePoints('>')), True), 1, None, False).compiled().find('ab>c').full.value)

@@ -5,7 +5,6 @@
 #include <temper-core/str.hpp>
 #include <functional>
 #include <memory>
-#include <std/regex.hpp>
 
 namespace callback_changes {
 
@@ -118,7 +117,6 @@ static core::GlobalSlot<core::Str> toldStatic;
 static core::GlobalSlot<std::shared_ptr<Outer>> chained;
 static core::GlobalSlot<int32_t> count;
 static core::GlobalSlot<core::Str> listed;
-static core::GlobalSlot<core::Str> replaced;
 static core::GlobalSlot<std::shared_ptr<std::vector<int32_t>>> t;
 static core::GlobalSlot<std::shared_ptr<std::vector<int32_t>>> u;
 static core::GlobalSlot<std::shared_ptr<std::vector<int32_t>>> s;
@@ -297,19 +295,19 @@ std::shared_ptr<Wrapped> Outer::get_inner() const {
 
 static core::Str fromLocal() {
   std::shared_ptr<core::Str> mine = std::make_shared<core::Str>(callback_changes::showWords(words(2)));
+  core::Str string = (*mine);
+  core::Str a = callback_changes::keptText(string, [=]() -> void { *mine = TEMPER_STR("p"); });
+  core::Str value = (*mine);
+  core::Str b = Keeper::make()->keep(value, [=]() -> void { *mine = TEMPER_STR("q"); });
   core::Str value2 = (*mine);
-  core::Str a = callback_changes::keptText(value2, [=]() -> void { *mine = TEMPER_STR("p"); });
-  core::Str value3 = (*mine);
-  core::Str b = Keeper::make()->keep(value3, [=]() -> void { *mine = TEMPER_STR("q"); });
-  core::Str value4 = (*mine);
-  std::shared_ptr<Kept> c = Kept::make(value4, [=]() -> void { *mine = TEMPER_STR("r"); });
+  std::shared_ptr<Kept> c = Kept::make(value2, [=]() -> void { *mine = TEMPER_STR("r"); });
   return a + " " + b + " " + c->s + " " + (*mine);
 }
 
 static core::Str fromLocalReceiver() {
   std::shared_ptr<std::shared_ptr<Wrapped>> w = std::make_shared<std::shared_ptr<Wrapped>>(Wrapped::make(callback_changes::showWords(words(2))));
-  std::shared_ptr<Wrapped> value2 = (*w);
-  return value2->read([=]() -> void { *w = Wrapped::make(TEMPER_STR("y")); });
+  std::shared_ptr<Wrapped> value = (*w);
+  return value->read([=]() -> void { *w = Wrapped::make(TEMPER_STR("y")); });
 }
 
 static Hook hookOf(core::Str const & s) {
@@ -328,8 +326,8 @@ std::shared_ptr<Holder> Holder::make(Hook const & onPress) {
 }
 
 void Holder::press() const {
-  Hook value2 = this->onPress;
-  value2();
+  Hook value = this->onPress;
+  value();
 }
 
 Hook Holder::get_onPress() {
@@ -348,8 +346,8 @@ static Hook pressOf(core::Str const & s) {
 static core::Str fromNested() {
   std::shared_ptr<core::Str> mine = std::make_shared<core::Str>(callback_changes::showWords(words(2)));
   auto fn = [=]() -> core::Str {
-    core::Str value2 = (*mine);
-    return callback_changes::keptText(value2, [=]() -> void { *mine = TEMPER_STR("z"); });
+    core::Str string = (*mine);
+    return callback_changes::keptText(string, [=]() -> void { *mine = TEMPER_STR("z"); });
   };
   std::function<core::Str()> outer = fn;
   return outer();
@@ -388,11 +386,9 @@ void global_init_init() {
     temper_globals::chained.construct();
     temper_globals::count.construct();
     temper_globals::listed.construct();
-    temper_globals::replaced.construct();
     temper_globals::t.construct();
     temper_globals::u.construct();
     temper_globals::s.construct();
-    temper_std::global_init_regex();
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
     std::shared_ptr<std::vector<int32_t>> b = core::List::toListBuilder<int32_t>(core::List::make<int32_t>(1, 2));
     core::ListBuilder::addAll<int32_t>(b, b);
@@ -400,15 +396,15 @@ void global_init_init() {
     core::ListBuilder::addAll<int32_t>(c, c, 1);
     std::shared_ptr<std::vector<int32_t>> d = core::List::toListBuilder<int32_t>(core::List::make<int32_t>(1, 2, 3));
     std::shared_ptr<std::vector<int32_t>> removed = core::ListBuilder::splice<int32_t>(d, 1, 1, d);
-    core::Str value2 = callback_changes::show(b);
-    core::Str value3 = callback_changes::show(c);
-    core::Str value4 = callback_changes::show(d);
-    core::Console::log(console, "self " + value2 + " " + value3 + " " + value4 + " " + callback_changes::show(removed));
+    core::Str string = callback_changes::show(b);
+    core::Str value = callback_changes::show(c);
+    core::Str value2 = callback_changes::show(d);
+    core::Console::log(console, "self " + string + " " + value + " " + value2 + " " + callback_changes::show(removed));
     std::shared_ptr<std::vector<int32_t>> e = core::List::toListBuilder<int32_t>(core::List::make<int32_t>(1, 2));
     std::shared_ptr<std::vector<int32_t>> kept = core::List::filter(e, [](int32_t n) -> bool { return n > 0; });
     core::ListBuilder::add<int32_t>(e, 3);
-    core::Str value5 = callback_changes::show(kept);
-    core::Console::log(console, "filter " + value5 + " " + callback_changes::show(e));
+    core::Str value3 = callback_changes::show(kept);
+    core::Console::log(console, "filter " + value3 + " " + callback_changes::show(e));
     temper_globals::f.value = core::List::toListBuilder<int32_t>(core::List::make<int32_t>(3, 1, 2));
     temper_globals::peeks.value = 0;
     auto fn2 = [](int32_t a, int32_t z2) -> int32_t {
@@ -486,16 +482,16 @@ void global_init_init() {
       return s2;
     };
     std::shared_ptr<std::vector<core::Str>> skipping = core::List::map(temper_globals::x.value, fn10);
-    core::Str value6 = callback_changes::showWords(skipping);
-    core::Console::log(console, "map removing before " + value6 + " " + callback_changes::showWords(temper_globals::x.value));
+    core::Str value4 = callback_changes::showWords(skipping);
+    core::Console::log(console, "map removing before " + value4 + " " + callback_changes::showWords(temper_globals::x.value));
     temper_globals::y.value = words(3);
     auto fn11 = [](core::Str s2) -> core::Str {
       core::ListBuilder::clear<core::Str>(temper_globals::y.value);
       return s2;
     };
     std::shared_ptr<std::vector<core::Str>> cleared = core::List::map(temper_globals::y.value, fn11);
-    core::Str value7 = callback_changes::showWords(cleared);
-    core::Console::log(console, "map clearing " + value7 + " " + std::to_string(core::List::length<core::Str>(temper_globals::y.value)));
+    core::Str value5 = callback_changes::showWords(cleared);
+    core::Console::log(console, "map clearing " + value5 + " " + std::to_string(core::List::length<core::Str>(temper_globals::y.value)));
     temper_globals::z.value = words(3);
     auto fn12 = [](core::Str) -> bool {
       if (core::List::length<core::Str>(temper_globals::z.value) > 1) {
@@ -525,8 +521,8 @@ void global_init_init() {
       return core::List::join(temper_globals::nest.value, core::Str(), fn15);
     };
     std::shared_ptr<std::vector<core::Str>> outer = core::List::map(temper_globals::nest.value, fn14);
-    core::Str value8 = callback_changes::showWords(outer);
-    core::Console::log(console, "nested " + value8 + " " + callback_changes::show(temper_globals::nest.value));
+    core::Str value6 = callback_changes::showWords(outer);
+    core::Console::log(console, "nested " + value6 + " " + callback_changes::show(temper_globals::nest.value));
     std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>> counts = core::Map::make<core::Str, int32_t>(core::List::make<std::shared_ptr<core::Pair<core::Str, int32_t>>>(core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("a"), 1), core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("b"), 2)));
     int32_t int32 = callback_changes::total<std::shared_ptr<std::vector<int32_t>>>(core::List::make<int32_t>(1, 2, 3));
     core::Console::log(console, "type parameters " + std::to_string(int32) + " " + std::to_string(callback_changes::totalValues<std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>>>(counts)));
@@ -580,38 +576,38 @@ void global_init_init() {
     temper_globals::current.value = callback_changes::generated<core::Str>(fn15);
     std::shared_ptr<core::SafeGenerator<core::Str>> safeGenerator = temper_globals::current.value;
     core::Str firstStep = callback_changes::stepped(safeGenerator);
-    std::shared_ptr<core::SafeGenerator<core::Str>> value9 = temper_globals::current.value;
-    core::Str lastStep = callback_changes::stepped(value9);
-    std::shared_ptr<core::SafeGenerator<core::Str>> value10 = temper_globals::current.value;
-    core::Console::log(console, "generator reassigning " + firstStep + " " + lastStep + " " + callback_changes::stepped(value10));
+    std::shared_ptr<core::SafeGenerator<core::Str>> value7 = temper_globals::current.value;
+    core::Str lastStep = callback_changes::stepped(value7);
+    std::shared_ptr<core::SafeGenerator<core::Str>> value8 = temper_globals::current.value;
+    core::Console::log(console, "generator reassigning " + firstStep + " " + lastStep + " " + callback_changes::stepped(value8));
     temper_globals::spoken.value = callback_changes::showWords(words(3));
     temper_globals::spokenList.value = core::List::toList<core::Str>(words(3));
     temper_globals::wrapped.value = Wrapped::make(callback_changes::showWords(words(2)));
-    core::Str value11 = temper_globals::spoken.value;
-    core::Str fromModule = callback_changes::keptText(value11, []() -> void { temper_globals::spoken.value = TEMPER_STR("x"); });
-    std::shared_ptr<std::vector<core::Str>> value12 = temper_globals::spokenList.value;
-    int32_t fromModuleList = callback_changes::keptLength(value12, []() -> void { temper_globals::spokenList.value = core::List::make<core::Str>(); });
-    core::Str value13 = temper_globals::wrapped.value->s;
-    core::Str fromField = callback_changes::keptText(value13, []() -> void { temper_globals::wrapped.value = Wrapped::make(TEMPER_STR("y")); });
-    core::Str value14 = fromLocal();
-    core::Console::log(console, "arguments " + fromModule + " " + std::to_string(fromModuleList) + " " + fromField + " " + value14 + " " + temper_globals::spoken.value);
+    core::Str value9 = temper_globals::spoken.value;
+    core::Str fromModule = callback_changes::keptText(value9, []() -> void { temper_globals::spoken.value = TEMPER_STR("x"); });
+    std::shared_ptr<std::vector<core::Str>> value10 = temper_globals::spokenList.value;
+    int32_t fromModuleList = callback_changes::keptLength(value10, []() -> void { temper_globals::spokenList.value = core::List::make<core::Str>(); });
+    core::Str value11 = temper_globals::wrapped.value->s;
+    core::Str fromField = callback_changes::keptText(value11, []() -> void { temper_globals::wrapped.value = Wrapped::make(TEMPER_STR("y")); });
+    core::Str value12 = fromLocal();
+    core::Console::log(console, "arguments " + fromModule + " " + std::to_string(fromModuleList) + " " + fromField + " " + value12 + " " + temper_globals::spoken.value);
     temper_globals::held.value = Wrapped::make(callback_changes::showWords(words(2)));
     temper_globals::holding.value = Outer::make(Wrapped::make(callback_changes::showWords(words(2))));
-    std::shared_ptr<Wrapped> value15 = temper_globals::held.value;
-    core::Str fromReceiver = value15->read([]() -> void { temper_globals::held.value = Wrapped::make(TEMPER_STR("y")); });
-    std::shared_ptr<Wrapped> value16 = temper_globals::holding.value->inner;
-    core::Str fromInner = value16->read([]() -> void { temper_globals::holding.value = Outer::make(Wrapped::make(TEMPER_STR("y"))); });
+    std::shared_ptr<Wrapped> value13 = temper_globals::held.value;
+    core::Str fromReceiver = value13->read([]() -> void { temper_globals::held.value = Wrapped::make(TEMPER_STR("y")); });
+    std::shared_ptr<Wrapped> value14 = temper_globals::holding.value->inner;
+    core::Str fromInner = value14->read([]() -> void { temper_globals::holding.value = Outer::make(Wrapped::make(TEMPER_STR("y"))); });
     temper_globals::hook.value = []() -> void {  };
     temper_globals::hooked.value = TEMPER_STR("none");
     temper_globals::hook.value = callback_changes::hookOf(callback_changes::showWords(words(2)));
-    Hook value17 = temper_globals::hook.value;
-    value17();
+    Hook value15 = temper_globals::hook.value;
+    value15();
     temper_globals::holder.value = Holder::make([]() -> void {  });
     temper_globals::pressed.value = TEMPER_STR("none");
     temper_globals::holder.value->onPress = callback_changes::pressOf(callback_changes::showWords(words(2)));
     temper_globals::holder.value->press();
-    core::Str value18 = fromLocalReceiver();
-    core::Console::log(console, "receivers " + fromReceiver + " " + fromInner + " " + value18 + " " + temper_globals::hooked.value + " " + temper_globals::pressed.value);
+    core::Str value16 = fromLocalReceiver();
+    core::Console::log(console, "receivers " + fromReceiver + " " + fromInner + " " + value16 + " " + temper_globals::hooked.value + " " + temper_globals::pressed.value);
     temper_globals::wrappedToo.value = Wrapped::make(callback_changes::showWords(words(2)));
     temper_globals::mapped.value = core::Map::make<core::Str, core::Str>(core::List::make<std::shared_ptr<core::Pair<core::Str, core::Str>>>(core::PairFactory::make<core::Str, core::Str>(TEMPER_STR("a"), callback_changes::showWords(words(2)))));
     temper_globals::told.value = callback_changes::showWords(words(2));
@@ -619,16 +615,16 @@ void global_init_init() {
     temper_globals::chained.value = Outer::make(Wrapped::make(callback_changes::showWords(words(2))));
     temper_globals::count.value = 1;
     std::shared_ptr<Keeps> keeps = core::to_base<Keeps>(Keeper::make());
-    std::shared_ptr<Wrapped> value19 = temper_globals::wrappedToo.value;
-    core::Str fromObject = callback_changes::keptWrapped(value19, []() -> void { temper_globals::wrappedToo.value = Wrapped::make(TEMPER_STR("y")); });
+    std::shared_ptr<Wrapped> value17 = temper_globals::wrappedToo.value;
+    core::Str fromObject = callback_changes::keptWrapped(value17, []() -> void { temper_globals::wrappedToo.value = Wrapped::make(TEMPER_STR("y")); });
     std::shared_ptr<core::Mapped::Ordered<core::Str, core::Str>> map = temper_globals::mapped.value;
     core::Str fromMap = callback_changes::keptMapped(map, []() -> void { temper_globals::mapped.value = core::Map::make<core::Str, core::Str>(core::List::make<std::shared_ptr<core::Pair<core::Str, core::Str>>>()); });
-    core::Str value20 = temper_globals::told.value;
-    core::Str fromInterface = keeps->keep(value20, []() -> void { temper_globals::told.value = TEMPER_STR("z"); });
-    core::Str value21 = temper_globals::toldStatic.value;
-    core::Str fromStatic = Keeper::kept(value21, []() -> void { temper_globals::toldStatic.value = TEMPER_STR("z"); });
-    core::Str value22 = temper_globals::chained.value->inner->s;
-    core::Str fromChain = callback_changes::keptText(value22, []() -> void { temper_globals::chained.value = Outer::make(Wrapped::make(TEMPER_STR("y"))); });
+    core::Str value18 = temper_globals::told.value;
+    core::Str fromInterface = keeps->keep(value18, []() -> void { temper_globals::told.value = TEMPER_STR("z"); });
+    core::Str value19 = temper_globals::toldStatic.value;
+    core::Str fromStatic = Keeper::kept(value19, []() -> void { temper_globals::toldStatic.value = TEMPER_STR("z"); });
+    core::Str value20 = temper_globals::chained.value->inner->s;
+    core::Str fromChain = callback_changes::keptText(value20, []() -> void { temper_globals::chained.value = Outer::make(Wrapped::make(TEMPER_STR("y"))); });
     auto fn28 = []() -> std::shared_ptr<core::SafeGenerator<core::Str>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       std::shared_ptr<core::Str> g2 = std::make_shared<core::Str>(core::Str());
@@ -641,8 +637,8 @@ void global_init_init() {
           switch (caseIndexLocal) {
             case 0: {
               *g2 = callback_changes::showWords(words(2));
-              core::Str value23 = (*g2);
-              *got = callback_changes::keptText(value23, [=]() -> void { *g2 = TEMPER_STR("z"); });
+              core::Str value21 = (*g2);
+              *got = callback_changes::keptText(value21, [=]() -> void { *g2 = TEMPER_STR("z"); });
               *i = 0;
               *caseIndex = 1;
               break;
@@ -672,45 +668,31 @@ void global_init_init() {
     int32_t fromCount = callback_changes::keptCount(temper_globals::count.value, []() -> void { temper_globals::count.value = 2; });
     bool going = true;
     temper_globals::listed.value = callback_changes::showWords(words(2));
-    temper_globals::replaced.value = callback_changes::showWords(words(2));
-    std::shared_ptr<temper_std::Regex> letterW = temper_std::CodePoints::make(TEMPER_STR("w"))->compiled();
     bool fromListItem = going && callback_changes::keptLength(core::List::make<core::Str>(temper_globals::listed.value), []() -> void { temper_globals::listed.value = TEMPER_STR("z"); }) == 1;
-    core::Str string;
-    if (going) {
-      core::Str value24 = temper_globals::replaced.value;
-      auto fn31 = [](std::shared_ptr<temper_std::Match>) -> core::Str {
-        temper_globals::replaced.value = TEMPER_STR("z");
-        return TEMPER_STR("W");
-      };
-      string = letterW->replace(value24, fn31);
-    } else {
-      string = TEMPER_STR("none");
-    }
-    core::Str fromRegex = string;
-    core::Console::log(console, "more arguments " + fromObject + " " + fromMap + " " + fromInterface + " " + fromStatic + " " + fromChain + " " + fromGenerator + " " + fromNested() + " " + std::to_string(fromCount) + " " + core::Boolean::toString(fromListItem) + " " + fromRegex);
+    core::Console::log(console, "more arguments " + fromObject + " " + fromMap + " " + fromInterface + " " + fromStatic + " " + fromChain + " " + fromGenerator + " " + fromNested() + " " + std::to_string(fromCount) + " " + core::Boolean::toString(fromListItem));
     temper_globals::t.value = core::List::toListBuilder<int32_t>(core::List::make<int32_t>(3, 1, 2));
-    auto fn32 = [](int32_t a, int32_t z2) -> int32_t {
+    auto fn31 = [](int32_t a, int32_t z2) -> int32_t {
       core::ListBuilder::set<int32_t>(temper_globals::t.value, 0, 99);
       return core::Int::sub(a, z2);
     };
-    core::ListBuilder::sort(temper_globals::t.value, fn32);
+    core::ListBuilder::sort(temper_globals::t.value, fn31);
     temper_globals::u.value = core::List::toListBuilder<int32_t>(core::List::make<int32_t>(3, 1, 2));
-    auto fn33 = [](int32_t a, int32_t z2) -> int32_t {
+    auto fn32 = [](int32_t a, int32_t z2) -> int32_t {
       int32_t last = core::ListBuilder::removeLast<int32_t>(temper_globals::u.value);
       core::ListBuilder::add<int32_t>(temper_globals::u.value, core::Int::add(last, 10));
       return core::Int::sub(a, z2);
     };
-    core::ListBuilder::sort(temper_globals::u.value, fn33);
-    core::Str value25 = callback_changes::show(temper_globals::t.value);
-    core::Console::log(console, "same length " + value25 + " " + callback_changes::show(temper_globals::u.value));
+    core::ListBuilder::sort(temper_globals::u.value, fn32);
+    core::Str value22 = callback_changes::show(temper_globals::t.value);
+    core::Console::log(console, "same length " + value22 + " " + callback_changes::show(temper_globals::u.value));
     temper_globals::s.value = core::List::toListBuilder<int32_t>(core::List::make<int32_t>(3, 1, 2));
-    auto fn34 = [](int32_t a, int32_t z2) -> int32_t {
+    auto fn33 = [](int32_t a, int32_t z2) -> int32_t {
       if (core::List::length<int32_t>(temper_globals::s.value) < 40) {
         core::ListBuilder::add<int32_t>(temper_globals::s.value, 0);
       }
       return core::Int::sub(a, z2);
     };
-    core::ListBuilder::sort(temper_globals::s.value, fn34);
+    core::ListBuilder::sort(temper_globals::s.value, fn33);
     core::Console::log(console, "sorted " + std::to_string(core::List::length<int32_t>(temper_globals::s.value)));
   });
 }

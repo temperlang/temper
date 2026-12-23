@@ -436,29 +436,14 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             let going = true;
             *LISTED.write().unwrap() = Some(show_words(words(2)));
-            *REPLACED.write().unwrap() = Some(show_words(words(2)));
-            let letter_w = temper_std::regex::RegexNodeTrait::compiled(
-                &temper_std::regex::CodePoints::new("w"),
-            );
             let from_list_item = going && kept_length(
                 Arc::new(vec![listed()]),
                 Arc::new(move || {
                     *LISTED.write().unwrap() = Some(Arc::new("z".to_string()));
                 }),
             ) == 1;
-            let from_regex = if going {
-                letter_w.replace(
-                    replaced(),
-                    Arc::new(move |_m: temper_std::regex::Match| {
-                        *REPLACED.write().unwrap() = Some(Arc::new("z".to_string()));
-                        Arc::new("W".to_string())
-                    }),
-                )
-            } else {
-                Arc::new("none".to_string())
-            };
             println!(
-                "more arguments {from_object} {from_map} {from_interface} {from_static} {from_chain} {from_generator} {} {from_count} {from_list_item} {from_regex}",
+                "more arguments {from_object} {from_map} {from_interface} {from_static} {from_chain} {from_generator} {} {from_count} {from_list_item}",
                 from_nested()
             );
             T.set(temper_core::ListedTrait::to_list_builder(
@@ -1051,12 +1036,6 @@ static LISTED: RwLock<Option<Arc<String>>> = RwLock::new(None);
 
 pub(crate) fn listed() -> Arc<String> {
     crate::support::initialized(|| LISTED.read().unwrap().clone())
-}
-
-static REPLACED: RwLock<Option<Arc<String>>> = RwLock::new(None);
-
-pub(crate) fn replaced() -> Arc<String> {
-    crate::support::initialized(|| REPLACED.read().unwrap().clone())
 }
 
 static T: OnceLock<temper_core::ListBuilder<i32>> = OnceLock::new();

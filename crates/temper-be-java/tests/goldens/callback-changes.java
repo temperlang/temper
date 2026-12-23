@@ -23,9 +23,6 @@ import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
 import temper.core.LateInit;
 import temper.core.Nullable;
-import temper.std.regex.CodePoints;
-import temper.std.regex.Regex;
-import temper.std.regex.Replacer;
 
 public final class CallbackChangesGlobal {
     private CallbackChangesGlobal() {}
@@ -61,7 +58,6 @@ public final class CallbackChangesGlobal {
     static Outer chained;
     static int count;
     static String listed;
-    static String replaced;
     static final List<Integer> t;
     static final List<Integer> u;
     static final List<Integer> s;
@@ -567,40 +563,33 @@ public final class CallbackChangesGlobal {
         int fromCount = keptCount(count, fn29);
         boolean going = true;
         listed = showWords(words(2));
-        replaced = showWords(words(2));
-        Regex letterW = new CodePoints("w").compiled();
         Hook fn30 = () -> {
             listed = "z";
         };
         boolean fromListItem = going && keptLength(List.<String>of(listed), fn30) == 1;
-        Replacer fn31 = m -> {
-            replaced = "z";
-            return "W";
-        };
-        String fromRegex = going ? letterW.replace(replaced, fn31) : "none";
-        console.log("more arguments " + fromObject + " " + fromMap + " " + fromInterface + " " + fromStatic + " " + fromChain + " " + fromGenerator + " " + fromNested() + " " + fromCount + " " + fromListItem + " " + fromRegex);
+        console.log("more arguments " + fromObject + " " + fromMap + " " + fromInterface + " " + fromStatic + " " + fromChain + " " + fromGenerator + " " + fromNested() + " " + fromCount + " " + fromListItem);
         t = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        Comparator<Integer> fn32 = (a, z2) -> {
+        Comparator<Integer> fn31 = (a, z2) -> {
             Core.listSet(t, 0, 99);
             return a - z2;
         };
-        Core.listSortInt(t, fn32::compare);
+        Core.listSortInt(t, fn31::compare);
         u = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        Comparator<Integer> fn33 = (a, z2) -> {
+        Comparator<Integer> fn32 = (a, z2) -> {
             int last = Core.listRemoveLast(u);
             u.add(last + 10);
             return a - z2;
         };
-        Core.listSortInt(u, fn33::compare);
+        Core.listSortInt(u, fn32::compare);
         console.log("same length " + show(t) + " " + show(u));
         s = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        Comparator<Integer> fn34 = (a, z2) -> {
+        Comparator<Integer> fn33 = (a, z2) -> {
             if (s.size() < 40) {
                 s.add(0);
             }
             return a - z2;
         };
-        Core.listSortInt(s, fn34::compare);
+        Core.listSortInt(s, fn33::compare);
         console.log("sorted " + s.size());
     }
 }

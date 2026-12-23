@@ -20,7 +20,6 @@ import {
   pairConstructor,
   type,
 } from "@temperlang/core";
-import { CodePoints, Match, RegexNode } from "@temperlang/std/regex";
 
 /**
  * @param {readonly number[]} ls
@@ -750,8 +749,6 @@ function fn29() {
 const fromCount = keptCount(count, fn29);
 let going = true;
 let listed = showWords(words(2));
-let replaced = showWords(words(2));
-const letterW = /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("w"))).compiled();
 let t$0 = going;
 if (t$0) {
   function fn30() {
@@ -760,23 +757,7 @@ if (t$0) {
   t$0 = keptLength(Object.freeze([listed]), fn30) === 1;
 }
 const fromListItem = t$0;
-/** @type {string} */
-let t$1;
-if (going) {
-  /**
-   * @param {Match} m
-   * @returns {string}
-   */
-  function fn31(m) {
-    replaced = "z";
-    return "W";
-  }
-  t$1 = letterW.replace(replaced, fn31);
-} else {
-  t$1 = "none";
-}
-const fromRegex = t$1;
-console.log(`more arguments ${fromObject} ${fromMap} ${fromInterface} ${fromStatic} ${fromChain} ${fromGenerator} ${fromNested()} ${fromCount} ${fromListItem} ${fromRegex}`);
+console.log(`more arguments ${fromObject} ${fromMap} ${fromInterface} ${fromStatic} ${fromChain} ${fromGenerator} ${fromNested()} ${fromCount} ${fromListItem}`);
 /** @type {number[]} */
 const t = Object.freeze([3, 1, 2]).slice();
 
@@ -785,12 +766,12 @@ const t = Object.freeze([3, 1, 2]).slice();
  * @param {number} z
  * @returns {number}
  */
-function fn32(a, z) {
+function fn31(a, z) {
   listBuilderSet(t, 0, 99);
   return (a - z) | 0;
 }
 
-listBuilderSort(t, fn32);
+listBuilderSort(t, fn31);
 /** @type {number[]} */
 const u = Object.freeze([3, 1, 2]).slice();
 
@@ -799,13 +780,13 @@ const u = Object.freeze([3, 1, 2]).slice();
  * @param {number} z
  * @returns {number}
  */
-function fn33(a, z) {
+function fn32(a, z) {
   const last = listBuilderRemoveLast(u);
   u.push((last + 10) | 0);
   return (a - z) | 0;
 }
 
-listBuilderSort(u, fn33);
+listBuilderSort(u, fn32);
 console.log(`same length ${show(t)} ${show(u)}`);
 /** @type {number[]} */
 const s = Object.freeze([3, 1, 2]).slice();
@@ -815,12 +796,12 @@ const s = Object.freeze([3, 1, 2]).slice();
  * @param {number} z
  * @returns {number}
  */
-function fn34(a, z) {
+function fn33(a, z) {
   if (s.length < 40) {
     s.push(0);
   }
   return (a - z) | 0;
 }
 
-listBuilderSort(s, fn34);
+listBuilderSort(s, fn33);
 console.log(`sorted ${s.length}`);

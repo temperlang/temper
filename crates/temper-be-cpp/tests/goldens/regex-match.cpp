@@ -24,6 +24,7 @@ void global_init_init();
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
 #include <temper-core/string.hpp>
+#include <temper-core/list_builder.hpp>
 #include <temper-core/mapped.hpp>
 #include <cstdint>
 #include <memory>
@@ -39,6 +40,7 @@ namespace temper_globals {
 static core::GlobalSlot<std::shared_ptr<core::Console::Type>> console;
 static core::GlobalSlot<core::Str> text;
 static core::GlobalSlot<core::Str> moreText;
+static core::GlobalSlot<core::Str> spelled;
 
 }  // namespace temper_globals
 
@@ -57,6 +59,7 @@ void global_init_init() {
     temper_globals::console.construct();
     temper_globals::text.construct();
     temper_globals::moreText.construct();
+    temper_globals::spelled.construct();
     temper_std::global_init_regex();
     temper_globals::console.value = core::Console::get_console();
     std::shared_ptr<temper_std::RegexNode> regexNode = core::to_base<temper_std::RegexNode>(temper_std::oneOrMore(core::to_base<temper_std::RegexNode>(temper_std::CodeSet::make(core::List::make<std::shared_ptr<temper_std::CodePart>>(core::to_base<temper_std::CodePart>(temper_std::CodePoints::make(TEMPER_STR("ab"))))))));
@@ -110,6 +113,30 @@ void global_init_init() {
     core::Console::log(temper_globals::console.value, "replaced: " + replaced);
     core::Str notReplaced = catcher->replace(TEMPER_STR("nope"), [](std::shared_ptr<temper_std::Match>) -> core::Str { return TEMPER_STR("hi"); });
     core::Console::log(temper_globals::console.value, "not replaced: " + notReplaced);
+    std::shared_ptr<std::vector<core::Str>> words = core::ListBuilder::make<core::Str>();
+    {
+      int32_t n = 0;
+      while (n < 2) {
+        core::ListBuilder::add<core::Str>(words, "w" + std::to_string(n));
+        n = core::Int::add(n, 1);
+      }
+    }
+    bool going = true;
+    temper_globals::spelled.value = core::List::join(words, TEMPER_STR(","), [](core::Str s) -> core::Str { return s; });
+    std::shared_ptr<temper_std::Regex> letterW = temper_std::CodePoints::make(TEMPER_STR("w"))->compiled();
+    core::Str value;
+    if (going) {
+      core::Str value6 = temper_globals::spelled.value;
+      auto fn4 = [](std::shared_ptr<temper_std::Match>) -> core::Str {
+        temper_globals::spelled.value = TEMPER_STR("z");
+        return TEMPER_STR("W");
+      };
+      value = letterW->replace(value6, fn4);
+    } else {
+      value = TEMPER_STR("none");
+    }
+    core::Str fromRegex = value;
+    core::Console::log(temper_globals::console.value, "replaced argument: " + fromRegex);
     core::Str noMatch;
     try {
       noMatch = catcher->find(TEMPER_STR("not here"))->full->value;
@@ -117,8 +144,8 @@ void global_init_init() {
       noMatch = TEMPER_STR("sorry");
     }
     core::Console::log(temper_globals::console.value, "No match says " + noMatch);
-    std::shared_ptr<temper_std::RegexNode> value6 = core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("ab")));
-    std::shared_ptr<temper_std::RegexNode> or_ = temper_std::Or::make(core::List::make<std::shared_ptr<temper_std::RegexNode>>(value6, core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("bc")))))->compiled()->data;
+    std::shared_ptr<temper_std::RegexNode> value7 = core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("ab")));
+    std::shared_ptr<temper_std::RegexNode> or_ = temper_std::Or::make(core::List::make<std::shared_ptr<temper_std::RegexNode>>(value7, core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("bc")))))->compiled()->data;
     core::Str option1 = TEMPER_STR("ab");
     core::Str option2 = TEMPER_STR("bc");
     core::Str optionNone = TEMPER_STR("cb");
@@ -130,30 +157,30 @@ void global_init_init() {
     core::Str beginsWithAFalse = TEMPER_STR("bab");
     core::Console::log(temper_globals::console.value, "begin true: " + core::Boolean::toString(begin->found(beginsWithATrue)));
     core::Console::log(temper_globals::console.value, "begin false: " + core::Boolean::toString(begin->found(beginsWithAFalse)));
-    std::shared_ptr<temper_std::RegexNode> value7 = core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("a")));
-    std::shared_ptr<temper_std::Regex> negatedBasic = temper_std::entire(temper_std::Sequence::make(core::List::make<std::shared_ptr<temper_std::RegexNode>>(value7, core::to_base<temper_std::RegexNode>(temper_std::CodeSet::make(core::List::make<std::shared_ptr<temper_std::CodePart>>(core::to_base<temper_std::CodePart>(temper_std::CodeRange::make(97, 99))), true))))->compiled()->data)->compiled();
+    std::shared_ptr<temper_std::RegexNode> value8 = core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("a")));
+    std::shared_ptr<temper_std::Regex> negatedBasic = temper_std::entire(temper_std::Sequence::make(core::List::make<std::shared_ptr<temper_std::RegexNode>>(value8, core::to_base<temper_std::RegexNode>(temper_std::CodeSet::make(core::List::make<std::shared_ptr<temper_std::CodePart>>(core::to_base<temper_std::CodePart>(temper_std::CodeRange::make(97, 99))), true))))->compiled()->data)->compiled();
     core::Str nbTrue = TEMPER_STR("a🌍");
     core::Str nbFalse = TEMPER_STR("ac");
     core::Console::log(temper_globals::console.value, "negated basic true: " + core::Boolean::toString(negatedBasic->found(nbTrue)));
     core::Console::log(temper_globals::console.value, "negated basic false: " + core::Boolean::toString(negatedBasic->found(nbFalse)));
     core::Str simplerLines = TEMPER_STR("It was the best of times.\nIt was the worst of times.");
     core::Console::log(temper_globals::console.value, temper_std::Repeat::make(core::to_base<temper_std::RegexNode>(temper_std::CodeSet::make(core::List::make<std::shared_ptr<temper_std::CodePart>>(), true)), 1, nullptr, false)->compiled()->find(simplerLines)->full->value);
-    core::Str value8;
+    core::Str value9;
     try {
-      value8 = temper_std::Repeat::make(core::to_base<temper_std::RegexNode>(temper_std::CodeSet::make(core::List::make<std::shared_ptr<temper_std::CodePart>>(), false)), 1, nullptr, false)->compiled()->find(simplerLines)->full->value;
+      value9 = temper_std::Repeat::make(core::to_base<temper_std::RegexNode>(temper_std::CodeSet::make(core::List::make<std::shared_ptr<temper_std::CodePart>>(), false)), 1, nullptr, false)->compiled()->find(simplerLines)->full->value;
     } catch (core::TemperBubble const &) {
-      value8 = TEMPER_STR("-");
+      value9 = TEMPER_STR("-");
     }
-    core::Console::log(temper_globals::console.value, value8);
+    core::Console::log(temper_globals::console.value, value9);
     std::shared_ptr<temper_std::Regex> notLow = temper_std::oneOrMore(core::to_base<temper_std::RegexNode>(temper_std::CodeSet::make(core::List::make<std::shared_ptr<temper_std::CodePart>>(core::to_base<temper_std::CodePart>(temper_std::CodeRange::make(0, 47))), true)))->compiled();
     core::Console::log(temper_globals::console.value, "not low: " + notLow->find(TEMPER_STR("-/a🌍-"))->full->value);
     std::shared_ptr<temper_std::CodePart> codePart = core::to_base<temper_std::CodePart>(temper_std::CodePoints::make(TEMPER_STR("\t")));
-    std::shared_ptr<temper_std::CodePart> value9 = core::to_base<temper_std::CodePart>(temper_std::CodePoints::make(TEMPER_STR("\n")));
-    std::shared_ptr<temper_std::CodePart> value10 = core::to_base<temper_std::CodePart>(temper_std::CodePoints::make(TEMPER_STR(" ")));
-    core::Console::log(temper_globals::console.value, "not space or >: " + temper_std::Repeat::make(core::to_base<temper_std::RegexNode>(temper_std::CodeSet::make(core::List::make<std::shared_ptr<temper_std::CodePart>>(codePart, value9, value10, core::to_base<temper_std::CodePart>(temper_std::CodePoints::make(TEMPER_STR(">")))), true)), 1, nullptr, false)->compiled()->find(TEMPER_STR("ab>c"))->full->value);
-    std::shared_ptr<temper_std::CodePart> value11 = core::to_base<temper_std::CodePart>(temper_std::CodeRange::make(97, 122));
-    std::shared_ptr<temper_std::CodePart> value12 = core::to_base<temper_std::CodePart>(temper_std::CodeRange::make(65, 90));
-    std::shared_ptr<temper_std::RegexNode> idStart = temper_std::CodeSet::make(core::List::make<std::shared_ptr<temper_std::CodePart>>(value11, value12, core::to_base<temper_std::CodePart>(temper_std::CodePoints::make(TEMPER_STR("_")))), false)->compiled()->data;
+    std::shared_ptr<temper_std::CodePart> value10 = core::to_base<temper_std::CodePart>(temper_std::CodePoints::make(TEMPER_STR("\n")));
+    std::shared_ptr<temper_std::CodePart> value11 = core::to_base<temper_std::CodePart>(temper_std::CodePoints::make(TEMPER_STR(" ")));
+    core::Console::log(temper_globals::console.value, "not space or >: " + temper_std::Repeat::make(core::to_base<temper_std::RegexNode>(temper_std::CodeSet::make(core::List::make<std::shared_ptr<temper_std::CodePart>>(codePart, value10, value11, core::to_base<temper_std::CodePart>(temper_std::CodePoints::make(TEMPER_STR(">")))), true)), 1, nullptr, false)->compiled()->find(TEMPER_STR("ab>c"))->full->value);
+    std::shared_ptr<temper_std::CodePart> value12 = core::to_base<temper_std::CodePart>(temper_std::CodeRange::make(97, 122));
+    std::shared_ptr<temper_std::CodePart> value13 = core::to_base<temper_std::CodePart>(temper_std::CodeRange::make(65, 90));
+    std::shared_ptr<temper_std::RegexNode> idStart = temper_std::CodeSet::make(core::List::make<std::shared_ptr<temper_std::CodePart>>(value12, value13, core::to_base<temper_std::CodePart>(temper_std::CodePoints::make(TEMPER_STR("_")))), false)->compiled()->data;
     std::shared_ptr<temper_std::Or> idContinue = temper_std::Or::make(core::List::make<std::shared_ptr<temper_std::RegexNode>>(idStart, temper_std::CodeSet::make(core::List::make<std::shared_ptr<temper_std::CodePart>>(core::to_base<temper_std::CodePart>(temper_std::CodeRange::make(48, 57))), false)->compiled()->data));
     std::shared_ptr<temper_std::Regex> word = temper_std::Sequence::make(core::List::make<std::shared_ptr<temper_std::RegexNode>>(core::to_base<temper_std::RegexNode>(temper_std::temper_globals::WordBoundary.value), idStart, core::to_base<temper_std::RegexNode>(temper_std::Repeat::make(core::to_base<temper_std::RegexNode>(idContinue), 0, nullptr)), core::to_base<temper_std::RegexNode>(temper_std::temper_globals::WordBoundary.value)))->compiled();
     core::Str expected = TEMPER_STR("def_456");
@@ -169,9 +196,9 @@ void global_init_init() {
     core::Console::log(temper_globals::console.value, "Own full: " + ownFull + " vs " + ownFullMatch->full->value);
     core::Str comboLines = TEMPER_STR("It was the best\nof times.\r\n\rIt was the worst of times.");
     {
-      std::shared_ptr<temper_std::RegexNode> value13 = core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("\n")));
-      std::shared_ptr<temper_std::RegexNode> value14 = core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("\r")));
-      std::shared_ptr<std::vector<core::Str>> list = temper_std::Or::make(core::List::make<std::shared_ptr<temper_std::RegexNode>>(value13, core::to_base<temper_std::RegexNode>(temper_std::Sequence::make(core::List::make<std::shared_ptr<temper_std::RegexNode>>(value14, core::to_base<temper_std::RegexNode>(temper_std::Repeat::make(core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("\n"))), 0, 1, false)))))))->compiled()->split(comboLines);
+      std::shared_ptr<temper_std::RegexNode> value14 = core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("\n")));
+      std::shared_ptr<temper_std::RegexNode> value15 = core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("\r")));
+      std::shared_ptr<std::vector<core::Str>> list = temper_std::Or::make(core::List::make<std::shared_ptr<temper_std::RegexNode>>(value14, core::to_base<temper_std::RegexNode>(temper_std::Sequence::make(core::List::make<std::shared_ptr<temper_std::RegexNode>>(value15, core::to_base<temper_std::RegexNode>(temper_std::Repeat::make(core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("\n"))), 0, 1, false)))))))->compiled()->split(comboLines);
       int32_t length2 = core::List::length<core::Str>(list);
       int32_t i2 = 0;
       while (i2 < length2) {
