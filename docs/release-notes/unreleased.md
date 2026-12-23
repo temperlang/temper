@@ -1,5 +1,7 @@
 # Unreleased
 
+- [🆕 `temper bundle`](#-temper-bundle)
+- [🚨Breaking change: file names every system can hold](#breaking-change-file-names-every-system-can-hold)
 - [A library's `version` may be any semantic version](#a-librarys-version-may-be-any-semantic-version)
 - [🚨Breaking change: a module's top-level names are declared once](#breaking-change-a-modules-top-level-names-are-declared-once)
 - [🚨Breaking change: map walks are a `Map`'s; list walks see changes](#breaking-change-map-walks-are-a-maps-list-walks-see-changes)
@@ -43,6 +45,27 @@
 - [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
 - [🆕 `temper fmt`](#-temper-fmt)
 - [🚨Breaking change: `\x` escapes are ASCII](#breaking-change-x-escapes-are-ascii)
+
+## 🆕 `temper bundle`
+
+`temper bundle` builds the work root and makes a bundle of each of its
+libraries for publishing.
+[Temper RFC 719](https://github.com/temperlang/rfcs/blob/main/rfcs/719-library-bundles/README.md)
+describes bundles and publishing, and `temper help bundle`, or
+[`bundle`](../tools/cli.md#bundle), its options.
+
+## 🚨Breaking change: file names every system can hold
+
+Every name in a library's files and directories must be one Windows,
+macOS, and Linux can all hold, or it's an error, as a parse error is,
+whatever the command, `FileNameError` in JSON logs
+([file names](../tools/cli.md#file-names)). A library that built before
+may not now if it has, say, `aux.temper.md` (a Windows device name),
+`foo~1.js` (which looks like a Windows short name), a name with a
+zero-width space or not in Unicode NFC, or `Readme.md` beside
+`README.md`, which macOS and Windows make one file: a tarball of both
+made on Linux would unpack wrong on a Mac. Rename the file, or list it
+in a `.temperignore` if the library doesn't need it.
 
 ## A library's `version` may be any semantic version
 

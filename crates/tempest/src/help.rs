@@ -4,10 +4,15 @@
 
 /// Each command, alphabetically, with its line in `temper help`, and
 /// whether tempest has it yet.
-pub const COMMANDS: [(&str, &str, bool); 14] = [
+pub const COMMANDS: &[(&str, &str, bool)] = &[
     (
         "build",
         "Brings Temper libraries under the work root up to date.",
+        true,
+    ),
+    (
+        "bundle",
+        "Builds the work root, then makes its libraries' bundles for publishing.",
         true,
     ),
     (
@@ -125,6 +130,11 @@ const CLEAN: &str = "    --clean
             changed.
 ";
 
+const PROD: &str = "    --prod
+            Build for production, leaving out test code (Temper RFC
+            685; for now, this changes nothing).
+";
+
 const STD: &str = "    --std DIR
             Read std from DIR instead of the copy built in.
 ";
@@ -153,7 +163,57 @@ pub fn command(name: &str) -> Option<String> {
              \x20           work root's temper.out.\n\
              {BACKEND}\
              \x20           Defaults to csharp, java, js, lua, py, and rust.\n\
-             {NO_CONNECTED}{VERBOSE}{LOGFORMAT}{STD}{TIMINGS}"
+             {NO_CONNECTED}{PROD}{VERBOSE}{LOGFORMAT}{STD}{TIMINGS}"
+        ),
+        "bundle" => format!(
+            "usage: temper bundle -o DIR [OPTION]...\n\
+             \n\
+             Builds the work root, then makes NAME-VERSION.tar.gz for each library\n\
+             in it, a bundle for publishing; --library or --exclude-library may\n\
+             narrow which. VERSION is its config's, or 0.0.0-unversioned where it\n\
+             gives none, without any build identifiers (+...). A bundle holds its\n\
+             translation for each backend; in workroot-snapshot, the files the\n\
+             build read for it and the libraries it uses; in readmes and legalese,\n\
+             any READMEs and license files its extras give; and in .tempermeta,\n\
+             each file's SHA-256, dirHashes, the compiler, the Git commit checked\n\
+             out, and any files that aren't as that commit has them, which keep\n\
+             the bundle from being published, quietly unless --strict-rev is\n\
+             given. It doesn't run the tests; run temper test first. It prints\n\
+             each bundle's SHA-256 and path. If any library can't be bundled,\n\
+             it says why for each, and writes no bundle.\n\
+             \n\
+             Options:\n\
+             {WORKROOT}\
+             \x20   --library NAME\n\
+             \x20           A library to bundle, by its dashed name, and not the\n\
+             \x20           others. May be given more than once.\n\
+             \x20   --exclude-library NAME\n\
+             \x20           A library not to bundle, by its dashed name, as an\n\
+             \x20           example or a tool that isn't published, the others\n\
+             \x20           being bundled. May be given more than once, but not\n\
+             \x20           with --library.\n\
+             \x20   --bundle-extras JSON\n\
+             \x20           What goes in bundles that isn't source, and may be\n\
+             \x20           outside the work root: legalese, as LICENSE and\n\
+             \x20           NOTICE files, in every bundle's legalese directory;\n\
+             \x20           and by library, READMEs, in its bundle's readmes\n\
+             \x20           directory, as {{\"legalese\": [\"LICENSE\"], \"libraries\":\n\
+             \x20           {{\"foo\": {{\"readmes\": [\"README.md\"]}}}}}}. Paths are from\n\
+             \x20           the current directory. In the bundle, each is named\n\
+             \x20           by its path from the deepest directory holding it,\n\
+             \x20           the others, and the work root.\n\
+             \x20   --strict-rev\n\
+             \x20           Abort unless a locally installed git shows that no\n\
+             \x20           file the build read is untracked or unstaged: each\n\
+             \x20           is as the commit checked out has it.\n\
+             {BACKEND}\
+             \x20           Defaults to csharp, java, js, lua, py, and rust.\n\
+             \x20   -o, --output-directory DIR\n\
+             \x20           Where to write the bundles. Required: the current\n\
+             \x20           directory is often the work root, where the next\n\
+             \x20           temper bundle would scan them.\n\
+             {PROD}\
+             {LOGFORMAT}{STD}{TIMINGS}"
         ),
         "test" => format!(
             "usage: temper test [OPTION]... [DIR]\n\

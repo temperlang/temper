@@ -214,6 +214,7 @@ fn work_root_and_skipped_directories() {
         files: files.iter().map(|f| format!("{root}/{f}")).collect(),
         host_files: Vec::new(),
         config: Config::read(config, dir),
+        name_problems: Vec::new(),
     };
     assert_eq!(
         find_libraries(&disk, root, &Default::default()),

@@ -13,6 +13,7 @@ what isn't available yet says so.
 | [`build`](#build) | Brings the libraries under the work root up to date, in every target language, under `temper.out/` (or elsewhere, with `-o DIR`) |
 | [`test`](#test) | Runs the libraries' tests on each backend given, or on the interpreter by default |
 | [`run`](#run) | Builds the work root, then runs a library's top level with a backend's language |
+| [`bundle`](#bundle) | Builds the work root, then makes each library's bundle for publishing: its source, its translations, and what's in them |
 | [`repl`](repl.md) | An interactive shell for Temper (a backend language's own, with `-b`, isn't available yet) |
 | [`init`](#init) | Creates a new library: a `config.temper.md` and a first source file |
 | [`fmt`](#fmt) | Lays out Temper source in the standard style |
@@ -35,17 +36,18 @@ the same wherever they're taken:
 
 | Option | Taken by | Meaning |
 |---|---|---|
-| `-w DIR`, `--workroot DIR` | `build`, `test`, `run`, `repl` | The [work root](#the-work-root) |
+| `-w DIR`, `--workroot DIR` | `build`, `test`, `run`, `bundle`, `repl` | The [work root](#the-work-root) |
 | `-ign FILE`, `--ignorefile FILE` | `build`, `test`, `run`, `repl`, `fmt` | An [ignore file](#ignore-files) with the last word |
-| `-b BACKEND`, `--backend BACKEND` | `build`, `test`, `run` | A backend: `cpp`, `csharp`, `java`, `js`, `lua`, `py`, or `rust` ([target languages](../backends/README.md)), or `interp`, the interpreter, for `test` and `run`. `build` and `test` take it more than once |
+| `-b BACKEND`, `--backend BACKEND` | `build`, `test`, `run`, `bundle` | A backend: `cpp`, `csharp`, `java`, `js`, `lua`, `py`, or `rust` ([target languages](../backends/README.md)), or `interp`, the interpreter, for `test` and `run`. `build`, `test`, and `bundle` take it more than once |
 | `--no-connected` | `build`, `test`, `run` | Use the Temper bodies of `@connected` functions, where they have them, instead of each language's own code |
 | `-v`, `--verbose` | `build`, `test`, `run` | Say more: what was written, every test's result, what the code logs, and [hints](#diagnostics) |
-| `--logformat text\|json` | `build`, `test`, `run` | [How it reports](#logging) |
-| `-o DIR`, `--output-directory DIR` | `init`, `build`, `run` | Where to write |
-| `--library NAME` | `test`, `run` | A library, by its dashed name (`foo-bar`) |
-| `--std DIR` | `build`, `test`, `run`, `repl`, `serve` | Read Temper's std library from DIR instead of the copy built in |
+| `--logformat text\|json` | `build`, `test`, `run`, `bundle` | [How it reports](#logging) |
+| `-o DIR`, `--output-directory DIR` | `init`, `build`, `run`, `bundle` | Where to write |
+| `--library NAME` | `test`, `run`, `bundle` | A library, by its dashed name (`foo-bar`). `bundle` takes it more than once |
+| `--std DIR` | `build`, `test`, `run`, `bundle`, `repl`, `serve` | Read Temper's std library from DIR instead of the copy built in |
+| `--prod` | `build`, `bundle` | A production build ([Temper RFC 685](https://github.com/temperlang/rfcs/blob/main/rfcs/685-testonly/README.md)), which doesn't exist yet, so for now it changes nothing |
 | `--timeout S\|none` | `test`, `run` | Seconds each command a backend's tools start may take ([below](#what-tools-start)) |
-| `--timings` | `build`, `test`, `run` | At the end, print [how long each phase took](#timings) |
+| `--timings` | `build`, `test`, `run`, `bundle` | At the end, print [how long each phase took](#timings) |
 
 Backends of Temper's earlier releases that aren't available yet
 (`cppv`, `data`, `java8`, and `mypyc`) [say so](#not-available-yet).
@@ -82,6 +84,13 @@ that live in different revision control repositories.
 
 ### Ignore files
 
+Whatever ignore files say, a scan of the work root never goes into
+`temper.out`, `temper.keep`, or a hidden directory (one whose name
+starts with `.`, as `.git`), and never reads a file named `.git`, which
+is a submodule's or worktree's pointer to its repository, not a
+library's file. Other files starting with `.`, as `.temperignore`, are
+a library's like any other.
+
 Files that ignore files list aren't sources. `temper` reads every
 `.gitignore` and `.temperignore` as git reads `.gitignore`: the work
 root's, those in directories below it, and those above it up to its git
@@ -98,10 +107,50 @@ current directory. On most trees the two agree; reading them all also
 skips what a nested `.gitignore` lists, such as a build directory
 holding a copy of a library.
 
+### File names
+
+A library is published as a bundle, a tarball of its files and their
+translations, which people unpack on Windows, macOS, and Linux, sometimes
+inside a Git checkout. A name that's fine on one system can't be created
+on another, so the library couldn't be built there, or it can overwrite
+or run something when unpacked. So every name in a library's files and
+directories, under the work root, must be one any system can hold, and a
+name that isn't is an error, as a parse error is, whatever the command:
+`build`, `test`, and `run` all report it, as `FileNameError` in JSON
+logs. A name may be in any script, but:
+
+- **Nothing invisible or ambiguous.** No control characters, and no
+  characters that render as nothing (Unicode's default-ignorable code
+  points: zero-width spaces and joiners, direction marks and overrides,
+  variation selectors), which can make a name look like another. And it's
+  in Unicode NFC, the composed form, so `é` is one character, not `e` and
+  an accent: otherwise one name has two spellings, and two files that
+  look alike can both exist.
+- **Not Git's or the bundle's own.** No component that any system reads
+  as `.git` or `.tempermeta`: in any case, with dots or spaces after it
+  (`.git.`), with a Windows stream after it (`.git::$INDEX_ALLOCATION`),
+  or as a Windows short name (`GIT~1`). A `.git` directory unpacked into
+  a checkout can plant hooks that Git runs.
+- **What Windows allows.** None of `< > : " | ? *`; no component ending
+  in a dot or a space; no device name, `CON`, `PRN`, `AUX`, `NUL`,
+  `COM0` to `COM9`, or `LPT0` to `LPT9`, in any case and with any
+  extension, as `aux.temper.md`; and nothing that looks like a short
+  name, ending in `~` and digits before its extension, as `PROGRA~1`.
+- **At most 255 bytes** of UTF-8 a component, which every common file
+  system allows.
+- **Distinct.** No two names that differ only in case or Unicode
+  spelling, as `Readme.md` and `README.md`, or two directories so named:
+  macOS and Windows make them one.
+
+These apply to what the scan finds, so what ignore files list isn't
+checked. A backend names its translation's files as its language does,
+so a translation's names need only meet the first two rules. `temper
+bundle` checks every name again.
+
 ## `build`
 
     temper build [-w DIR] [-ign FILE] [-b BACKEND]... [--no-connected] [-v] [--logformat text|json]
-    temper build [same] [-o DIR] [--std DIR] [--timings]
+    temper build [same] [-o DIR] [--prod] [--std DIR] [--timings]
 
 Writes `temper.out/BACKEND/LIBRARY/` for each library and backend,
 with each backend's runtime beside them as `temper-core`. Without `-b`,
@@ -247,6 +296,84 @@ On Windows, a command that runs over is killed, but not what it
 started, and nothing dies with `temper` yet. A program run in its own
 group isn't in the terminal's foreground, so one that read the
 terminal would stop; Temper has no way to read it.
+
+## `bundle`
+
+    temper bundle -o DIR [-w DIR] [--library NAME]... [--exclude-library NAME]... [--bundle-extras JSON] [--strict-rev]
+    temper bundle [same] [-b BACKEND]... [--prod] [--logformat text|json] [--std DIR] [--timings]
+
+Builds the work root, as `build` would, then makes a bundle for
+publishing, `NAME-VERSION.tar.gz`, for each library in it, in
+`-o DIR`, and prints each one's SHA-256 and path. `-o` is required:
+the current directory is often the work root, where the next run would
+scan the bundles.
+With neither `--library` nor `--exclude-library`, that's every library
+in the work root; `--library` chooses which, or `--exclude-library`
+which not, but not both. A library's version is its config's, or
+`0.0.0-unversioned` where it gives none; build identifiers (`+…`) are
+in the bundle but not its name.
+
+It's all or nothing: if any library to bundle, or one it uses, has
+errors, or a backend fails it, or its extras can't be read, no bundle
+is written. It goes on past the first, though, saying what's wrong with
+each, as [records](#logging) under `--logformat json`, and exits 1.
+
+Each bundle holds what the build read and wrote: in
+`workroot-snapshot/`, the files it read for the library and the
+libraries it uses, as it read them; in `temper.out/BACKEND/`, each
+backend's translation, tests included; in `readmes/`, the READMEs its
+extras give; and in `legalese/`, the license and notice files they
+give. `.tempermeta/` says what's in it: each file's SHA-256,
+each part's digest, the compiler, and, where Git can say, the commit
+checked out, with any file the build read that isn't as that commit has
+it, which keeps the bundle from being published. That isn't reported,
+so a bundle of work in progress can still be made and looked at,
+unless `--strict-rev` is given: then it aborts unless a locally
+installed `git` shows that no file the build read is untracked or
+unstaged, as a release should. Git isn't needed otherwise: without it,
+the bundles are the same but name no commit. A file the build reads, host code included, is in the snapshot
+whether Git tracks it or not, so keep files like `.npmrc` and `.env`
+out of a library's directories, or list them in a
+[`.temperignore`](#ignore-files), which the build, and so the bundle,
+skips. It doesn't run
+the tests; run `test` first. A library whose files have names a bundle
+can't hold doesn't build ([file names](#file-names)), and each bundle is
+checked again as it's written. The tarball is reproducible: the same
+files make the same bytes. temperlang/rfcs' `rfcs/719-library-bundles`
+describes the format.
+
+*Extras* are what goes in a bundle that isn't source: what may live
+outside the work root, as a license or a README about a whole project,
+or that a scan for sources wouldn't find. `--bundle-extras` gives them
+as a JSON object, its paths from the current directory:
+
+- `legalese`, a list of license, notice, and copyright files for every
+  bundle, which go in `legalese/`.
+- `libraries`, an object keyed by library name, each giving that
+  library's own: for now, `readmes`, a list of READMEs, which go in
+  `readmes/`.
+
+In a bundle, each is named by its path from the *extras' root*: the
+deepest directory that holds the work root and all of that bundle's
+extras. With `-w src`, a `LICENSE` beside `src` and a `src/bar/README.md`
+give `legalese/LICENSE` and `readmes/src/bar/README.md`, and
+`bundle.json` says the extras' root is the work root's parent
+(`"extras": {"parentsOfWorkRoot": 1}`), so a tool can find where each
+came from. So the bundle is the same from whatever directory `temper
+bundle` runs, and names no directory above that root. Paths are
+simplified as written, `..` and all; a symbolic link is followed only to
+read the file. Extras whose only common directory with the work root is
+the file system's root, or that are on another drive, are an error:
+their names would say where they are on the machine.
+
+    temper bundle -o out --bundle-extras '{"legalese": ["LICENSE-APACHE", "LICENSE-MIT", "NOTICE"],
+                                           "libraries": {"foo-core": {"readmes": ["README.md", "README.fr.md"]},
+                                                         "foo-bar": {"readmes": ["src/bar/README.md"]}}}'
+
+A key it doesn't know is an error, so a misspelling doesn't leave
+something out. A tarball keeps no owner and gives every file mode
+0644; `tar -xpf` applies the umask, so a script that wants files only
+its user can read sets `umask 077` first.
 
 ## `init`
 
@@ -402,9 +529,10 @@ messages, have `/` between their parts, on Windows too):
 
 ## Logging
 
-With `--logformat json`, `build`, `test`, and `run` write one JSON
-record per line, for tools, all on standard error, in place of their
-text (what `run`'s program prints still goes to standard output):
+With `--logformat json`, `build`, `test`, `run`, and `bundle` write one
+JSON record per line, for tools, all on standard error, in place of
+their text (what `run`'s program prints, and the bundles `bundle`
+lists, still go to standard output):
 
 ```text
 { "level": "error", "template": "UndeclaredName", "pos": { "loc": "lib/a.temper", "left": 51, "right": 57 }, "values": [], "message": "tripel has not been declared" }

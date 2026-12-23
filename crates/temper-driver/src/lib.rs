@@ -12,6 +12,12 @@
 //! `js`, `lua`, `py`, and `rust`), all on by default.
 
 pub mod build;
+// Not in the wasm, which runs no git or tools.
+#[cfg(any(unix, windows))]
+pub mod bundle;
+// What `temper bundle` asks of Git.
+#[cfg(any(unix, windows))]
+pub mod git;
 pub mod init;
 pub mod manifest;
 pub mod repl;

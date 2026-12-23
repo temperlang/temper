@@ -1,6 +1,7 @@
 //! Names the build's version (`temper_driver::version`), from the
 //! workspace's version and git, as `TEMPER_BUILD_VERSION`, with the
-//! commit as `TEMPER_BUILD_COMMIT` and whether the tree had changes as
+//! commit as `TEMPER_BUILD_COMMIT`, abbreviated, and in full as
+//! `TEMPER_BUILD_GIT_HEAD`, and whether the tree had changes as
 //! `TEMPER_BUILD_MODIFIED`:
 //!
 //! - `TEMPER_VERSION`, where set, is the version, in its SemVer spelling
@@ -80,6 +81,9 @@ fn main() {
     println!("cargo:rustc-env=TEMPER_BUILD_VERSION={version}");
     if let Some(commit) = &commit {
         println!("cargo:rustc-env=TEMPER_BUILD_COMMIT={commit}");
+        if let Some(full) = git(&["rev-parse", "HEAD"]) {
+            println!("cargo:rustc-env=TEMPER_BUILD_GIT_HEAD={full}");
+        }
         let modified =
             git(&["status", "--porcelain", "--untracked-files=no"]).is_some_and(|s| !s.is_empty());
         println!("cargo:rustc-env=TEMPER_BUILD_MODIFIED={}", modified as u8);
