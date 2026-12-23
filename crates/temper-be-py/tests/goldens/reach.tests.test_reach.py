@@ -44,7 +44,9 @@ class _TestPair:
     _n: int
     _twice: int
 
-    def __init__(self, /, n: int, twice: int) -> None:
+    def __init__(self, /, n: int, twice: int | None = None) -> None:
+        if twice is None:
+            twice = int_mul(n, 2)
         self._n = n
         self._twice = twice
 
@@ -59,7 +61,7 @@ class _TestPair:
 
 _test_factor: int = int_mul(_base, 2)
 _test_count: int = 0
-_test_pairs: Sequence[_TestPair] = (_TestPair(1, 2), _TestPair(3, 6))
+_test_pairs: Sequence[_TestPair] = (_TestPair(1, 2), _TestPair(3))
 _test_pair_groups: Sequence[Sequence[_TestPair]] = (_test_pairs, (_TestPair(-4, -8),))
 
 

@@ -14,13 +14,15 @@
 //! - **The library's roots** are exported declarations, `keep`s (in a
 //!   REPL input, every top-level declaration, as later inputs may use
 //!   any), and the init statements that may do something: those that set
-//!   no unit (calls, assignments, `if`s, …), and those that set one with a value
-//!   that may do something, as Kotlin's are any but a value, a name, or
-//!   a function: anything but literals, names, function values, and list
-//!   literals, conversions, operators that can't bubble, core's pure
-//!   functions' calls (`getConsole()`), and simple constructors' calls
-//!   (of the program's own classes, which only set fields to such
-//!   values), of those.
+//!   no unit (calls, assignments, `if`s, …), and those that set one with a
+//!   value that may do something, or reading a module `var` (or an init
+//!   block's local `var`), as Kotlin's are any but a value, a name, or a
+//!   function: anything but literals, names but `var`s', function values,
+//!   and list literals, conversions, operators that can't bubble, core's
+//!   pure functions' calls (`getConsole()`), and simple constructors'
+//!   calls (of the program's own classes, which only set fields to such
+//!   values), of those. A `var` isn't simple because the tests' init runs
+//!   after the library's, which may set it again.
 //! - **The tests' roots** are tests and `keepTest`s.
 //! - **Tracing** follows what a unit's nodes name ([`crate::analysis::named`]: calls,
 //!   references, module `let`s, constructors, and the types of what they
@@ -433,7 +435,9 @@ impl<'a> Simple<'a> {
 
 /// Whether an initializer's value is simple, so it doesn't make its unit
 /// a root: what does nothing but give a value, as Kotlin's values, names,
-/// and functions don't. Literals, names, and function values (whose bodies
+/// and functions don't, and gives the same one in the tests' init, which
+/// runs after the library's. Literals, names but a `var`'s (which the
+/// library's init may set again), and function values (whose bodies
 /// don't run here); and list literals, conversions, operators that can't
 /// bubble, `&&`, `||`, `?:`, and `??`, and calls that can't bubble of
 /// core's pure functions (`getConsole()`) and of simple constructors, of
@@ -452,11 +456,13 @@ fn is_simple(s: &Simple, value: NodeId) -> bool {
         | Node::TypeValue { .. }
         | Node::Null {}
         | Node::Omitted {}
-        | Node::Local { .. }
-        | Node::GetModuleLet { .. }
         | Node::GetStatic { .. }
         | Node::FunctionRef { .. }
         | Node::FunctionLiteral { .. } => true,
+        // A `var`'s value may change before the tests' init runs.
+        Node::Local { local: d } | Node::GetModuleLet { target: d } => {
+            !p.decls.get(d).facts.contains(Facts::VAR)
+        }
         Node::Upcast { value }
         | Node::ToFun { value }
         | Node::FromFun { value }
@@ -492,7 +498,8 @@ fn is_simple(s: &Simple, value: NodeId) -> bool {
 /// Whether a constructor's body is simple: `let`s of simple values (its
 /// parameters' defaults), and setting `this`'s fields to them (its
 /// parameters, and its fields' defaults), and nothing else. A field's
-/// value may not read a field, as `this` isn't simple.
+/// value may not read a field, as `this` isn't simple, nor a module
+/// `var`.
 fn constructs_simply(s: &Simple, body: NodeId) -> bool {
     let p = s.p;
     let Node::Block { stmts } = p.nodes.get(body) else {

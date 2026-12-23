@@ -64,9 +64,10 @@ module reach {
   class TestPair {
     let n~2: Int32;
     let twice: Int32;
-    constructor constructor~2(n~3: Int32, twice~2: Int32): TestPair {
+    constructor constructor~2(n~3: Int32, twice~2?: Int32?): TestPair {
+      let twice~3: Int32 = (coalesce(twice~2, %Int32.mul(n~3, 2))): Int32;
       this.n~2 = n~3;
-      this.twice = twice~2;
+      this.twice = twice~3;
     }
   }
 
@@ -100,10 +101,10 @@ module reach {
     init testFactor = %Int32.mul(base, 2);
     init testCount = 0;
     init checked = shown(2);
-    init testPairs = (list(new constructor~2(1, 2), new constructor~2(3, 6))): List<TestPair>;
-    init testPairGroups = (list(testPairs, (list(new constructor~2(%Int32.neg(4), %Int32.neg(8)))): List<TestPair>)): List<List<TestPair>>;
+    init testPairs = (list(new constructor~2(1, (asNullable(2)): Int32?), new constructor~2(3, omitted))): List<TestPair>;
+    init testPairGroups = (list(testPairs, (list(new constructor~2(%Int32.neg(4), (asNullable(%Int32.neg(8))): Int32?))): List<TestPair>)): List<List<TestPair>>;
     init unreachedValue = 4;
-    init unreachedPair = new constructor~2(5, 10);
+    init unreachedPair = new constructor~2(5, (asNullable(10)): Int32?);
     ~console.log(%String.cat("shown ", shown(1).toString(omitted)));
   }
 

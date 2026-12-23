@@ -29,7 +29,7 @@ public class ReachTests
         RuntimeHelpers.RunClassConstructor(typeof(ReachGlobal).TypeHandle);
         testFactor = ReachGlobal.@base * 2;
         testCount = 0;
-        IReadOnlyList<TestPair> testPairs = Listed.CreateReadOnlyList<TestPair>(new TestPair(1, 2), new TestPair(3, 6));
+        IReadOnlyList<TestPair> testPairs = Listed.CreateReadOnlyList<TestPair>(new TestPair(1, 2), new TestPair(3));
         testPairGroups = Listed.CreateReadOnlyList<IReadOnlyList<TestPair>>(testPairs, Listed.CreateReadOnlyList<TestPair>(new TestPair(-4, -8)));
     }
 

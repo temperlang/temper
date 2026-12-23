@@ -21,7 +21,7 @@ public final class ReachTest {
         ReachGlobal.initStatics();
         testFactor = ReachGlobal.base * 2;
         testCount = 0;
-        List<TestPair> testPairs = List.<TestPair>of(new TestPair(1, 2), new TestPair(3, 6));
+        List<TestPair> testPairs = List.<TestPair>of(new TestPair(1, 2), new TestPair(3));
         testPairGroups = List.<List<TestPair>>of(testPairs, List.<TestPair>of(new TestPair(-4, -8)));
     }
 

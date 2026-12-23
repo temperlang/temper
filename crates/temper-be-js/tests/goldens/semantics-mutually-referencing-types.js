@@ -35,5 +35,9 @@ class Foo extends type() {
 const emptyFoo = new Foo(null);
 const emptyBar = new Bar(null);
 const nonEmptyFoo = new Foo(emptyBar);
+const nonEmptyBar = new Bar(emptyFoo);
+const stuffedBar = new Bar(nonEmptyFoo);
 console.log(`emptyFoo.x has Foo -> ${emptyFoo.x != null}`);
 console.log(`nonEmptyFoo.x has Foo -> ${nonEmptyFoo.x != null}`);
+console.log(`nonEmptyBar.x has Foo -> ${nonEmptyBar.x != null}`);
+console.log(`stuffedBar.x has Foo -> ${stuffedBar.x != null}`);

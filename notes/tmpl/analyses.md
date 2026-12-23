@@ -53,14 +53,10 @@ program it came from; stored facts are rechecked by recomputing them.
     that may do something: any that sets no unit, and any that sets one
     with a value that isn't simple (anything but literals, names,
     function values, and list literals, conversions, operators that
-    can't bubble, core's pure calls such as `getConsole()`, and calls
-    of simple constructors, of those). A simple constructor (2026-12-23)
-    is the program's own, not connected, and only sets `this`'s fields
-    to simple values, after `let`s of them (its parameters' defaults),
-    so test data built of such classes goes where the tests are, the
-    class too if only tests reach it. The tests' are tests and
-    `keepTest`s. Connected declarations aren't roots, as in Kotlin: host
-    code uses only what's exported or kept.
+    can't bubble, and core's pure calls such as `getConsole()`, of
+    those). The tests' are tests and `keepTest`s. Connected
+    declarations aren't roots, as in Kotlin: host code uses only what's
+    exported or kept.
   - **Tracing** follows mentions, not flow: what a unit's nodes call,
     refer to, read, set, or construct; the classes their types,
     expressions' types, and members used name; supertypes; and type
@@ -116,7 +112,8 @@ program it came from; stored facts are rechecked by recomputing them.
     `package.json` lists as `devDependencies`. The shared `reach` program
     (temper-be-testkit's `programs/`), which every backend runs as
     tests, checks each one's split.
-  - **Not yet:** per-member pruning.
+  - **Not yet:** per-member pruning, and finer rules for which
+    initializers may do something (a constructor without effects).
 - **Type queries:** subtyping, substitution, member lookup, operator
   methods, override chains, and which interface method bodies a class
   inherits (for Go and Rust trait defaults).

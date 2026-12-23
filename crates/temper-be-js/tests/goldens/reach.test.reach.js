@@ -54,7 +54,7 @@ class TestPair extends type() {
   #twice;
 
   /**
-   * @param {{ n: number, twice: number }} props
+   * @param {{ n: number, twice?: number | null }} props
    * @returns {TestPair}
    */
   static new(props) {
@@ -63,10 +63,11 @@ class TestPair extends type() {
 
   /**
    * @param {number} n
-   * @param {number} twice
+   * @param {number | null} [twice]
    */
   constructor(n, twice) {
     super();
+    twice ??= Math.imul(n, 2);
     this.#n = n;
     this.#twice = twice;
   }
@@ -85,7 +86,7 @@ class TestPair extends type() {
 const testFactor = Math.imul(base, 2);
 let testCount = 0;
 /** @type {readonly TestPair[]} */
-const testPairs = Object.freeze([new TestPair(1, 2), new TestPair(3, 6)]);
+const testPairs = Object.freeze([new TestPair(1, 2), new TestPair(3)]);
 /** @type {readonly (readonly TestPair[])[]} */
 const testPairGroups = Object.freeze([testPairs, Object.freeze([new TestPair(-4, -8)])]);
 

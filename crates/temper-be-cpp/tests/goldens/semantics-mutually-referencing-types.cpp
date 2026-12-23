@@ -64,8 +64,12 @@ void global_init_init() {
     std::shared_ptr<Foo> emptyFoo = Foo::make(nullptr);
     std::shared_ptr<Bar> emptyBar = Bar::make(nullptr);
     std::shared_ptr<Foo> nonEmptyFoo = Foo::make(emptyBar);
+    std::shared_ptr<Bar> nonEmptyBar = Bar::make(emptyFoo);
+    std::shared_ptr<Bar> stuffedBar = Bar::make(nonEmptyFoo);
     core::Console::log(console, "emptyFoo.x has Foo -> " + core::Boolean::toString(emptyFoo->x != nullptr));
     core::Console::log(console, "nonEmptyFoo.x has Foo -> " + core::Boolean::toString(nonEmptyFoo->x != nullptr));
+    core::Console::log(console, "nonEmptyBar.x has Foo -> " + core::Boolean::toString(nonEmptyBar->x != nullptr));
+    core::Console::log(console, "stuffedBar.x has Foo -> " + core::Boolean::toString(stuffedBar->x != nullptr));
   });
 }
 

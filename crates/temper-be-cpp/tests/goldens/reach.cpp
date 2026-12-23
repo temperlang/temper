@@ -2,6 +2,7 @@
 #pragma once
 
 #include <temper-core/any_value.hpp>
+#include <temper-core/nullable_param.hpp>
 #include <cstdint>
 #include <memory>
 #ifdef TEMPER_TESTS
@@ -37,7 +38,8 @@ struct TestSquare : public virtual TestShape {
 struct TestPair : public std::enable_shared_from_this<TestPair> {
   int32_t n;
   int32_t twice;
-  static std::shared_ptr<TestPair> make(int32_t n, int32_t twice);
+  static std::shared_ptr<TestPair> make(int32_t n, temper::core::NullableParam<int32_t> twice);
+  static std::shared_ptr<TestPair> make(int32_t n);
   int32_t get_n() const;
   int32_t get_twice() const;
 };
@@ -132,11 +134,16 @@ static void addArea(std::shared_ptr<TestShape> const & shape) {
   store(temper_globals::testCount.value, core::Int::add(load(temper_globals::testCount.value), shape->area()));
 }
 
-std::shared_ptr<TestPair> TestPair::make(int32_t n, int32_t twice) {
+std::shared_ptr<TestPair> TestPair::make(int32_t n, core::NullableParam<int32_t> twice) {
   std::shared_ptr<TestPair> self = std::make_shared<TestPair>();
+  int32_t twice2 = twice == nullptr ? core::Int::mul(n, 2) : twice.value;
   self->n = n;
-  self->twice = twice;
+  self->twice = twice2;
   return self;
+}
+
+std::shared_ptr<TestPair> TestPair::make(int32_t n) {
+  return make(n, nullptr);
 }
 
 int32_t TestPair::get_n() const {
@@ -164,7 +171,7 @@ void global_init_init() {
     temper_globals::testPairGroups.construct();
     temper_globals::testFactor.value = core::Int::mul(temper_globals::base.value, 2);
     temper_globals::testCount.value = 0;
-    std::shared_ptr<std::vector<std::shared_ptr<TestPair>>> testPairs = core::List::make<std::shared_ptr<TestPair>>(TestPair::make(1, 2), TestPair::make(3, 6));
+    std::shared_ptr<std::vector<std::shared_ptr<TestPair>>> testPairs = core::List::make<std::shared_ptr<TestPair>>(TestPair::make(1, 2), TestPair::make(3));
     temper_globals::testPairGroups.value = core::List::make<std::shared_ptr<std::vector<std::shared_ptr<TestPair>>>>(testPairs, core::List::make<std::shared_ptr<TestPair>>(TestPair::make(-4, -8)));
 #endif  // TEMPER_TESTS
   });

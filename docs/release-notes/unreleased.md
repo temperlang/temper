@@ -1011,6 +1011,9 @@ A module `let` that only tests use, set to instances of the library's
 own classes, as `let cases: List<Case> = [new Case(1, 2), { n: 3, want: 6 }];`,
 now goes only where the tests are, with the class too if only tests use
 it, as a list of plain values already did. This holds where the class's
-constructor just sets fields to simple values: arguments, literals, and
-lists or constructions of those, with no calls or checks. Generated test
-cases no longer ship in library packages.
+constructor just sets fields to simple values (arguments, literals, and
+lists or constructions of those) and the data's arguments are simple
+too. Such test data no longer ships in library packages. Test data
+still ships with the library when its arguments or its constructor call
+functions, check or may fail, read a field, or read a `var`, or when
+its class's constructor is connected.

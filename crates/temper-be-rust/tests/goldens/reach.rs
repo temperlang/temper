@@ -18,11 +18,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     .unwrap_or_else(|_| panic!());
                 *TEST_COUNT.write().unwrap() = Some(0);
                 let test_pairs: temper_core::List<TestPair> =
-                    Arc::new(vec![TestPair::new(1, 2), TestPair::new(3, 6)]);
+                    Arc::new(vec![TestPair::new(1, Some(2)), TestPair::new(3, None)]);
                 TEST_PAIR_GROUPS
                     .set(Arc::new(vec![
                         test_pairs.clone(),
-                        Arc::new(vec![TestPair::new(-4, -8)]),
+                        Arc::new(vec![TestPair::new(-4, Some(-8))]),
                     ]))
                     .unwrap_or_else(|_| panic!());
             }
@@ -176,7 +176,8 @@ pub(crate) struct TestPair(Arc<TestPairStruct>);
 
 #[cfg(test)]
 impl TestPair {
-    pub fn new(n: i32, twice: i32) -> TestPair {
+    pub fn new(n: i32, twice: Option<i32>) -> TestPair {
+        let twice = twice.unwrap_or_else(|| n.wrapping_mul(2));
         TestPair(Arc::new(TestPairStruct { n, twice }))
     }
 }

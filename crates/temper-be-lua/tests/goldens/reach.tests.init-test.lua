@@ -55,15 +55,19 @@ local TestPair = temper.type("reach.TestPair")
 
 ---@param this reach.TestPair
 ---@param n integer
----@param twice integer
+---@param twice? integer|temper.Null
 function TestPair.constructor(this, n, twice)
+  if temper.is_null(twice) then
+    twice = temper.int32_mul(n, 2)
+  end
+  ---@cast twice integer
   this.n = n
   this.twice = twice
 end
 
 testFactor = temper.int32_mul(tested.base, 2)
 testCount = 0
-local testPairs = { TestPair(1, 2), TestPair(3, 6) }
+local testPairs = { TestPair(1, 2), TestPair(3) }
 local testPairGroups = { testPairs, { TestPair(-4, -8) } }
 
 Test_ = {}

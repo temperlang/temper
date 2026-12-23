@@ -1,12 +1,19 @@
 package reach;
 
+import temper.core.Nullable;
+
 final class TestPair {
     public final int n;
     public final int twice;
 
-    public TestPair(int n, int twice) {
+    public TestPair(int n, @Nullable Integer twice) {
+        int twice2 = twice != null ? twice : n * 2;
         this.n = n;
-        this.twice = twice;
+        this.twice = twice2;
+    }
+
+    public TestPair(int n) {
+        this(n, null);
     }
 
     public int getN() {
@@ -27,23 +34,18 @@ final class TestPair {
             return this;
         }
 
-        int twice;
-        boolean twice__set;
+        @Nullable Integer twice;
 
-        public Builder twice(int twice) {
-            twice__set = true;
+        public Builder twice(@Nullable Integer twice) {
             this.twice = twice;
             return this;
         }
 
         public TestPair build() {
-            if (!n__set || !twice__set) {
+            if (!n__set) {
                 StringBuilder _message = new StringBuilder("Missing required fields:");
                 if (!n__set) {
                     _message.append(" n");
-                }
-                if (!twice__set) {
-                    _message.append(" twice");
                 }
                 throw new IllegalStateException(_message.toString());
             }

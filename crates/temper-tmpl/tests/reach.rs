@@ -505,6 +505,78 @@ module data#0 {{
     assert_eq!(with(&found, Reach::Unreached), ["Spare", "spare"]);
 }
 
+/// A simple constructor may give a parameter its default (`??`) and
+/// build another simple class, though that class comes after it. One
+/// that reads a module `var` isn't simple, as a name of one isn't, nor
+/// is an init block's local `var`: the tests' init runs after the
+/// library's, which may set it again, and would see the later value.
+#[test]
+fn constructed_data_defaults_and_vars() {
+    let p = read(&format!(
+        "tmpl 1 model 1 library data 0.1.0
+
+{USES}
+module data#0 {{
+  class Outer#1 {{
+    let inner#2: Inner#3;
+    let m#4: Int32;
+    constructor constructor#5(m#6: Int32?): Outer#1 {{
+      let m#7: Int32 = (coalesce(m#6, 7)): Int32;
+      this.inner#2 = new constructor#9();
+      this.m#4 = m#7;
+    }}
+  }}
+
+  class Inner#3 {{
+    let n#8: Int32;
+    constructor constructor#9(): Inner#3 {{
+      this.n#8 = 1;
+    }}
+  }}
+
+  var mode#10: Int32;
+
+  class Moded#11 {{
+    let n#12: Int32;
+    constructor constructor#13(): Moded#11 {{
+      this.n#12 = mode#10;
+    }}
+  }}
+
+  let outers#14: List#99<Outer#1>;
+
+  let moded#15: Moded#11;
+
+  let modeNow#16: Int32;
+
+  init {{
+    init mode#10 = 1;
+    init outers#14 = (list(new constructor#5(omitted), new constructor#5(2))): List#99<Outer#1>;
+    init moded#15 = new constructor#13();
+    init modeNow#16 = mode#10;
+    mode#10 = 2;
+    var step#22: Int32 = 1;
+    let stepNow#23: Int32 = step#22;
+    step#22 = 2;
+  }}
+
+  test \"t\" ~test#17(~test#18: Test#98): Void throws Bubble {{
+    let o#19: List#99<Outer#1> = outers#14;
+    let m#20: Moded#11 = moded#15;
+    let n#21: Int32 = modeNow#16;
+    let s#24: Int32 = stepNow#23;
+  }}
+}}
+"
+    ));
+    let found = reaches(&p);
+    assert_eq!(
+        with(&found, Reach::Library),
+        ["Moded", "mode", "modeNow", "moded", "step", "stepNow"]
+    );
+    assert_eq!(with(&found, Reach::Test), ["Inner", "Outer", "outers"]);
+}
+
 /// `keep` and `keepTest` on a class reach what its members use; on a
 /// module `let`, what its initializer does, though it's simple.
 #[test]

@@ -38,10 +38,22 @@ And we can use type tests to check content.
         (nonEmptyFoo.x != null).toString()
       }"
     );
+    console.log(
+      "nonEmptyBar.x has Foo -> ${
+        (nonEmptyBar.x != null).toString()
+      }"
+    );
+    console.log(
+      "stuffedBar.x has Foo -> ${
+        (stuffedBar.x != null).toString()
+      }"
+    );
 
 That produces:
 
 ```log
 emptyFoo.x has Foo -> false
 nonEmptyFoo.x has Foo -> true
+nonEmptyBar.x has Foo -> true
+stuffedBar.x has Foo -> true
 ```
