@@ -24,8 +24,9 @@ even ones) so drift on the machine falls on both alike:
   `std/`; for a library, all its libraries but `std/` (already counted by
   std's rows), split into rows for what ships (`code`), its tests (`tests`,
   by `is_test_file`, plus whole test libraries, by `test_libraries`), and
-  source maps (`maps`, `*.map`, which follow the code they map, so apart
-  from both); a tests or maps row only where either side has some;
+  source maps (`*.map`, which follow the code they map, so apart from
+  both: `maps` for the code's, `test maps` for the tests'); a tests or
+  maps row only where either side has some;
 - per backend, the size of the core runtime, which temper copies into each
   output as `temper-core/` (the same for every workload, so reported once,
   from the first; a backend without one gets a note, not a row);
@@ -166,7 +167,7 @@ def libraries(backend_dir: Path) -> list[Path]:
 # directories, in a library's output.
 TEST_DIRS = {"test", "tests"}
 # What a library's output is sized as, each its own row.
-KINDS = ("code", "tests", "maps")
+KINDS = ("code", "tests", "maps", "test maps")
 
 
 def is_test_file(rel: PurePosixPath) -> bool:
@@ -202,12 +203,14 @@ def test_libraries(root: Path) -> set[str]:
 
 
 def split_sizes(lib: Path, tests_only: bool) -> dict[str, int]:
-    """A library output's size as shipped code, tests, and source maps."""
+    """A library output's size as shipped code, tests, and the source maps
+    of each."""
     sizes = dict.fromkeys(KINDS, 0)
     for p in lib.rglob("*"):
         if p.is_file() and not p.is_symlink():
             rel = PurePosixPath(p.relative_to(lib).as_posix())
-            kind = "maps" if p.suffix == ".map" else "tests" if tests_only or is_test_file(rel) else "code"
+            test = tests_only or is_test_file(rel)
+            kind = ("test maps" if test else "maps") if p.suffix == ".map" else "tests" if test else "code"
             sizes[kind] += p.stat().st_size
     return sizes
 
