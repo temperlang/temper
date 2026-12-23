@@ -60,6 +60,8 @@ local function keptForTests(helper)
   return sumOf(helper)
 end
 
+local unitVecs = { tested.Vec2(1.0, 0.0), tested.Vec2(0.0, 1.0) }
+
 Test_ = {}
 
 function Test_.test_a_test_case()
@@ -90,10 +92,10 @@ end
 function Test_.test_module_values()
   temper.test("module values", function(test)
     do
-      local length = temper.list_length(tested.unitVecs)
+      local length = temper.list_length(unitVecs)
       local i = 0
       while i < length do
-        local vec = temper.list_get(tested.unitVecs, i)
+        local vec = temper.list_get(unitVecs, i)
         i = temper.int32_add(i, 1)
         do
           local actual = tested.normSquared(vec)

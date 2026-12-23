@@ -1,4 +1,3 @@
-from collections.abc import Sequence as _Sequence
 from temper_core import float64_to_string as _float64_to_string
 
 __all__ = ('Vec2',)
@@ -42,6 +41,3 @@ class _KeptForHost:  # pyright: ignore[reportUnusedClass]
     @property
     def n(self, /) -> int:
         return self._n
-
-
-_unit_vecs: _Sequence[Vec2] = (Vec2(1.0, 0.0), Vec2(0.0, 1.0))

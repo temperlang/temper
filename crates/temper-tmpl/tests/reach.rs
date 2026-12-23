@@ -285,7 +285,7 @@ module types#0 {{
 /// An init statement that sets a module `let` is a root only if its
 /// value may do something: a literal, a list of them, an operator that
 /// can't bubble, a function, or core's pure `getConsole()` isn't, but any
-/// other call or a constructor is. A statement that sets nothing is one
+/// other call or a constructor that does something is. A statement that sets nothing is one
 /// (a second assignment to a `var`, as Kotlin's
 /// `init-assignment-reachability` tests). What only tests read is set
 /// only for them; and what nothing reads, not at all. Static fields set
@@ -307,7 +307,9 @@ module init#0 {{
   let constructed#4: Holder#5;
 
   class Holder#5 {{
-    constructor constructor#6(): Holder#5 {{}}
+    constructor constructor#6(): Holder#5 {{
+      make#8();
+    }}
     static let shared#7: Int32;
   }}
 
@@ -373,6 +375,134 @@ module init#0 {{
         with(&found, Reach::Unreached),
         ["Unused", "ha", "unusedLocal"]
     );
+}
+
+/// A constructor's call is simple, as data only tests use is, where its
+/// class is the program's own and its constructor only sets fields to
+/// simple values (its parameters' and its fields' defaults among them),
+/// and its arguments are simple: so test cases built of such classes, in
+/// lists of lists too, go where the tests are, classes and all, and
+/// unused ones nowhere. A constructor that calls a function, reads a
+/// field, checks, or bubbles may do something, as one that constructs
+/// such a class does, or one that's connected, or a call that may bubble;
+/// and a simple constructor's call with an argument that isn't simple.
+#[test]
+fn constructed_data() {
+    let p = read(&format!(
+        "tmpl 1 model 1 library data 0.1.0
+
+{USES}
+module data#0 {{
+  class Case#1 {{
+    let n#2: Int32;
+    let want#3: Int32;
+    let tags#4: List#99<Int32>;
+    constructor constructor#5(n#6: Int32, want#7: Int32): Case#1 {{
+      let doubled#8: Int32 = %Int32.mul(want#7, 2);
+      this.n#2 = n#6;
+      this.want#3 = doubled#8;
+      this.tags#4 = (list(1)): List#99<Int32>;
+    }}
+  }}
+
+  class Group#9 {{
+    let cases#10: List#99<Case#1>;
+    constructor constructor#11(cases#12: List#99<Case#1>): Group#9 {{
+      this.cases#10 = cases#12;
+    }}
+  }}
+
+  class Spare#13 {{
+    constructor constructor#14(): Spare#13 {{}}
+  }}
+
+  class Counted#15 {{
+    let n#16: Int32;
+    constructor constructor#17(): Counted#15 {{
+      this.n#16 = count#18();
+    }}
+  }}
+
+  fn count#18(): Int32 {{
+    return 1;
+  }}
+
+  class Checked#19 {{
+    let n#20: Int32;
+    constructor constructor#21(n#22: Int32): Checked#19 throws Bubble {{
+      if (%Int32.lt(n#22, 0)) {{
+        (bubble()^): Void;
+      }}
+      this.n#20 = n#22;
+    }}
+  }}
+
+  class Wraps#23 {{
+    let inner#24: Counted#15;
+    constructor constructor#25(): Wraps#23 {{
+      this.inner#24 = new constructor#17();
+    }}
+  }}
+
+  class Reads#26 {{
+    let a#27: Int32;
+    let b#28: Int32;
+    constructor constructor#29(a#30: Int32): Reads#26 {{
+      this.a#27 = a#30;
+      this.b#28 = this.a#27;
+    }}
+  }}
+
+  class Hosted#31 {{
+    connected constructor constructor#32(): Hosted#31 {{}}
+  }}
+
+  let cases#33: List#99<Case#1>;
+
+  let groups#34: List#99<List#99<Group#9>>;
+
+  let spare#35: Spare#13;
+
+  let counted#36: Counted#15;
+
+  let checked#37: Checked#19;
+
+  let wraps#38: Wraps#23;
+
+  let reads#39: Reads#26;
+
+  let hosted#40: Hosted#31;
+
+  let fromCall#41: Case#1;
+
+  init {{
+    init cases#33 = (list(new constructor#5(1, 2), new constructor#5(3, %Int32.neg(4)))): List#99<Case#1>;
+    init groups#34 = (list((list(new constructor#11(cases#33))): List#99<Group#9>)): List#99<List#99<Group#9>>;
+    init spare#35 = new constructor#14();
+    init counted#36 = new constructor#17();
+    init checked#37 = (orelse(new constructor#21(1)^, (panic()): Checked#19)): Checked#19;
+    init wraps#38 = new constructor#25();
+    init reads#39 = new constructor#29(1);
+    init hosted#40 = new constructor#32();
+    init fromCall#41 = new constructor#5(count#18(), 1);
+  }}
+
+  test \"t\" ~test#42(~test#43: Test#98): Void throws Bubble {{
+    let g#44: List#99<List#99<Group#9>> = groups#34;
+  }}
+}}
+"
+    ));
+    let found = reaches(&p);
+    assert_eq!(
+        with(&found, Reach::Library),
+        [
+            "Case", "Checked", "Counted", "Hosted", "Reads", "Wraps", "checked", "count",
+            "counted", "fromCall", "hosted", "reads", "wraps",
+        ]
+    );
+    assert_eq!(with(&found, Reach::Test), ["Group", "cases", "groups"]);
+    assert_eq!(with(&found, Reach::Unreached), ["Spare", "spare"]);
 }
 
 /// `keep` and `keepTest` on a class reach what its members use; on a

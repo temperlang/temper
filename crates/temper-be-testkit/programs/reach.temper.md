@@ -4,11 +4,13 @@ What only tests reach, and what nothing does, as tmpl's
 `reach::partition` splits a program, which backends run as tests. What
 only tests reach: a function, a class and the interface it implements,
 a module `let` computed from the library's, a module `var` the test and
-a test-only function write, and a function that does. A library value
+a test-only function write, a function that does, and test data: lists
+of a class's instances, by constructor and object literal, which its
+init sets before the test runs. A library value
 only tests read (`checked`, whose initializer calls a function, so it
 runs in the library's init), and a library `var` that the library writes
 and a test sets. What nothing reaches: a function, a class, an
-interface, and a module `let`. Each backend keeps what only tests reach
+interface, a module `let`, and one of the test data's class. Each backend keeps what only tests reach
 where only its tests are, and writes nothing of what nothing reaches;
 the test passes only if the test-only values are set before it runs,
 and if it sees and sets the library's own. The log is what the
@@ -32,11 +34,15 @@ interpreter gives.
       testCount = testCount + shape.area();
     }
     let checked = shown(2);
+    class TestPair(public n: Int, public twice: Int) {}
+    let testPairs: List<TestPair> = [new TestPair(1, 2), { n: 3, twice: 6 }];
+    let testPairGroups: List<List<TestPair>> = [testPairs, [new TestPair(-4, -8)]];
 
     let unreachedFunction(): Int { 3 }
     class UnreachedClass {}
     interface UnreachedInterface {}
     let unreachedValue = 4;
+    let unreachedPair = new TestPair(5, 10);
 
     console.log("shown ${shown(1).toString()}");
 
@@ -50,6 +56,14 @@ interpreter gives.
       shownCount = 0;
       shown(0);
       assert(shownCount == 1);
+      var pairs = 0;
+      for (let group of testPairGroups) {
+        for (let pair of group) {
+          assert(pair.twice == pair.n * 2);
+          pairs += 1;
+        }
+      }
+      assert(pairs == 3);
     }
 
 ```log

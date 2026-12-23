@@ -1,6 +1,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using TemperLang.Core;
 using TemperLang.Std.Testing;
 
@@ -9,6 +10,8 @@ namespace Asserts;
 [TestClass]
 public class AssertsTests
 {
+    internal static readonly IReadOnlyList<Vec2> unitVecs;
+
     internal static void AssertMoreThings(Test t, TestHelper helper, IReadOnlyList<IReadOnlyList<string>> strings)
     {
         {
@@ -64,6 +67,12 @@ public class AssertsTests
         string frac = main.Contains('.', global::System.StringComparison.Ordinal) ? "" : ".0";
         string exp = e == -1 ? "" : string.Concat("e", global::System.MemoryExtensions.AsSpan(s, e + 1));
         return main + frac + exp;
+    }
+
+    static AssertsTests()
+    {
+        RuntimeHelpers.RunClassConstructor(typeof(AssertsGlobal).TypeHandle);
+        unitVecs = Listed.CreateReadOnlyList<Vec2>(new Vec2(1.0, 0.0), new Vec2(0.0, 1.0));
     }
 
     [TestMethod]
@@ -122,11 +131,11 @@ public class AssertsTests
         try
         {
             {
-                int length = AssertsGlobal.unitVecs.Count;
+                int length = unitVecs.Count;
                 int i = 0;
                 while (i < length)
                 {
-                    Vec2 vec = Listed.Get(AssertsGlobal.unitVecs, i);
+                    Vec2 vec = Listed.Get(unitVecs, i);
                     i = i + 1;
                     {
                         double actual = AssertsGlobal.NormSquared(vec);

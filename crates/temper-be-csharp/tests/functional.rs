@@ -378,12 +378,16 @@ fn test_parts_apart() {
             "ITestShape",
             "TestSquare",
             "AddArea",
+            "TestPair",
+            "testPairs",
+            "testPairGroups",
         ];
         let unreached = [
             "UnreachedFunction",
             "UnreachedClass",
             "IUnreachedInterface",
             "unreachedValue",
+            "unreachedPair",
         ];
         kit::check_test_parts_apart(lines, &tests_only, &unreached);
     });

@@ -67,9 +67,4 @@ function KeptForHost.constructor(this, n)
   this.n = n
 end
 
-local unitVecs = { Vec2(1.0, 0.0), Vec2(0.0, 1.0) }
-
-return {
-  Vec2 = Vec2,
-  ["$test"] = { Vec2 = Vec2, normSquared = normSquared, unitVecs = unitVecs },
-}
+return { Vec2 = Vec2, ["$test"] = { Vec2 = Vec2, normSquared = normSquared } }

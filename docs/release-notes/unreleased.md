@@ -45,6 +45,7 @@
 - [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
 - [🆕 `temper fmt`](#-temper-fmt)
 - [🚨Breaking change: `\x` escapes are ASCII](#breaking-change-x-escapes-are-ascii)
+- [Test data stays out of libraries](#test-data-stays-out-of-libraries)
 
 ## 🆕 `temper bundle`
 
@@ -1003,3 +1004,13 @@ Bad escapes are also reported where they are, with what's wrong: an
 unknown one, as `\q`; one cut short; or a UTF-16 surrogate, which a
 string can't hold, where the error for `\uD83D\uDE00` suggests
 `\u{1F600}`. They were errors before, reported only as malformed code.
+
+## Test data stays out of libraries
+
+A module `let` that only tests use, set to instances of the library's
+own classes, as `let cases: List<Case> = [new Case(1, 2), { n: 3, want: 6 }];`,
+now goes only where the tests are, with the class too if only tests use
+it, as a list of plain values already did. This holds where the class's
+constructor just sets fields to simple values: arguments, literals, and
+lists or constructions of those, with no calls or checks. Generated test
+cases no longer ship in library packages.

@@ -45,8 +45,26 @@ local function addArea(shape)
   testCount = temper.int32_add(testCount, shape:area())
 end
 
+---@class reach.TestPair
+---@field n integer
+---@field twice integer
+
+---@class reach.TestPair.type: temper.Type
+---@operator call: reach.TestPair
+local TestPair = temper.type("reach.TestPair")
+
+---@param this reach.TestPair
+---@param n integer
+---@param twice integer
+function TestPair.constructor(this, n, twice)
+  this.n = n
+  this.twice = twice
+end
+
 testFactor = temper.int32_mul(tested.base, 2)
 testCount = 0
+local testPairs = { TestPair(1, 2), TestPair(3, 6) }
+local testPairGroups = { testPairs, { TestPair(-4, -8) } }
 
 Test_ = {}
 
@@ -76,6 +94,34 @@ function Test_.test_test_parts()
       local actual = tested.shownCount__get()
       local expected = 1
       temper.test_assert(test, actual == expected, function() return "expected shownCount == (" .. expected .. ") not (" .. actual .. ")" end)
+    end
+    local pairs_ = 0
+    do
+      local length = temper.list_length(testPairGroups)
+      local i = 0
+      while i < length do
+        local group = temper.list_get(testPairGroups, i)
+        i = temper.int32_add(i, 1)
+        do
+          local length2 = temper.list_length(group)
+          local i2 = 0
+          while i2 < length2 do
+            local pair = temper.list_get(group, i2)
+            i2 = temper.int32_add(i2, 1)
+            do
+              local actual = pair.twice
+              local expected = temper.int32_mul(pair.n, 2)
+              temper.test_assert(test, actual == expected, function() return "expected pair.twice == (" .. expected .. ") not (" .. actual .. ")" end)
+            end
+            pairs_ = temper.int32_add(pairs_, 1)
+          end
+        end
+      end
+    end
+    do
+      local actual = pairs_
+      local expected = 3
+      temper.test_assert(test, actual == expected, function() return "expected pairs == (" .. expected .. ") not (" .. actual .. ")" end)
     end
   end)
 end

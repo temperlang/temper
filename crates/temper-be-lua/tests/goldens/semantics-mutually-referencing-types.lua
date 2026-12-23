@@ -29,8 +29,6 @@ end
 local emptyFoo = Foo(temper.null)
 local emptyBar = Bar(temper.null)
 local nonEmptyFoo = Foo(emptyBar)
-local nonEmptyBar = Bar(emptyFoo)
-local stuffedBar = Bar(nonEmptyFoo)
 temper.log("emptyFoo.x has Foo -> " .. tostring(not temper.is_null(emptyFoo.x)))
 temper.log("nonEmptyFoo.x has Foo -> " .. tostring(not temper.is_null(nonEmptyFoo.x)))
 

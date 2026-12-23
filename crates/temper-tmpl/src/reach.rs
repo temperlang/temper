@@ -17,8 +17,10 @@
 //!   no unit (calls, assignments, `if`s, …), and those that set one with a value
 //!   that may do something, as Kotlin's are any but a value, a name, or
 //!   a function: anything but literals, names, function values, and list
-//!   literals, conversions, operators that can't bubble, and core's pure
-//!   functions' calls (`getConsole()`) of those.
+//!   literals, conversions, operators that can't bubble, core's pure
+//!   functions' calls (`getConsole()`), and simple constructors' calls
+//!   (of the program's own classes, which only set fields to such
+//!   values), of those.
 //! - **The tests' roots** are tests and `keepTest`s.
 //! - **Tracing** follows what a unit's nodes name ([`crate::analysis::named`]: calls,
 //!   references, module `let`s, constructors, and the types of what they
@@ -39,7 +41,7 @@
 
 use crate::analysis::{named_but, nominals, pure_core, top_level, walk, walk_but};
 use crate::builder::Builder;
-use crate::decls::Facts;
+use crate::decls::{DeclKind, Facts};
 use crate::ids::{DeclId, NodeId};
 use crate::qname::connected_member_node;
 use crate::schema::Node;
@@ -126,7 +128,6 @@ pub fn reach(p: &Program) -> Reached {
 /// it doesn't write, reach nothing. (An interface's are defaults that
 /// classes implementing it may inherit, so they still reach.)
 pub fn reach_for(p: &Program, connects: fn(&str) -> bool) -> Reached {
-    let pure = pure_core(p);
     let mut units: HashMap<DeclId, Vec<NodeId>> = HashMap::new();
     let mut connected = HashSet::new();
     let (mut library, mut tests) = (Roots::default(), Roots::default());
@@ -148,18 +149,21 @@ pub fn reach_for(p: &Program, connects: fn(&str) -> bool) -> Reached {
                 connected.extend(members.filter(|&m| connected_member_node(p, m, connects)));
             }
         }
+        tests.nodes.extend(&module.tests);
+    }
+    let simple = Simple::new(p, &connected);
+    for module in &p.modules {
         for stmt in init_stmts(p, module) {
             match sets(p, stmt) {
                 Some((decl, value)) => {
                     units.entry(decl).or_default().push(stmt);
-                    if !value.is_none_or(|v| is_simple(p, &pure, v)) {
+                    if !value.is_none_or(|v| is_simple(&simple, v)) {
                         library.decls.push(decl);
                     }
                 }
                 None => library.nodes.push(stmt),
             }
         }
-        tests.nodes.extend(&module.tests);
     }
     let mut tracer = Tracer {
         p,
@@ -376,15 +380,67 @@ fn sets(p: &Program, stmt: NodeId) -> Option<(DeclId, Option<NodeId>)> {
     }
 }
 
+/// What [`is_simple`] needs: core's pure functions ([`pure_core`]), and
+/// the simple constructors.
+struct Simple<'a> {
+    p: &'a Program,
+    pure: HashSet<DeclId>,
+    constructors: HashSet<DeclId>,
+}
+
+impl<'a> Simple<'a> {
+    /// What's simple in `p`, for a backend that connects the class members
+    /// `connected` holds. A constructor is simple if it's the program's
+    /// own and not connected, and [`constructs_simply`]. They're found
+    /// until no more are, as one may construct another's class; one that
+    /// constructs its own never is.
+    fn new(p: &'a Program, connected: &HashSet<NodeId>) -> Simple<'a> {
+        let mut s = Simple {
+            p,
+            pure: pure_core(p),
+            constructors: HashSet::new(),
+        };
+        let mut candidates: Vec<(DeclId, NodeId)> = (p.modules.iter())
+            .flat_map(|m| m.all_items())
+            .filter_map(|item| match p.nodes.get(item) {
+                Node::Class { members, .. } => Some(p.nodes.list(members)),
+                _ => None,
+            })
+            .flatten()
+            .filter(|m| !connected.contains(m))
+            .filter_map(|&m| match p.nodes.get(m) {
+                Node::Method { decl, body, .. }
+                    if p.decls.get(decl).kind == DeclKind::Constructor
+                        && !p.decls.get(decl).facts.contains(Facts::CONNECTED) =>
+                {
+                    Some((decl, body))
+                }
+                _ => None,
+            })
+            .collect();
+        loop {
+            let (found, rest): (Vec<_>, Vec<_>) =
+                (candidates.into_iter()).partition(|&(_, body)| constructs_simply(&s, body));
+            if found.is_empty() {
+                return s;
+            }
+            s.constructors
+                .extend(found.into_iter().map(|(decl, _)| decl));
+            candidates = rest;
+        }
+    }
+}
+
 /// Whether an initializer's value is simple, so it doesn't make its unit
 /// a root: what does nothing but give a value, as Kotlin's values, names,
 /// and functions don't. Literals, names, and function values (whose bodies
 /// don't run here); and list literals, conversions, operators that can't
-/// bubble, `&&`, `||`, and `?:`, and calls of core's pure functions
-/// (`getConsole()`) that can't bubble, of simple values. Not constructors,
-/// which run code.
-fn is_simple(p: &Program, pure: &HashSet<DeclId>, value: NodeId) -> bool {
-    let simple = |v: &NodeId| is_simple(p, pure, *v);
+/// bubble, `&&`, `||`, `?:`, and `??`, and calls that can't bubble of
+/// core's pure functions (`getConsole()`) and of simple constructors, of
+/// simple values.
+fn is_simple(s: &Simple, value: NodeId) -> bool {
+    let p = s.p;
+    let simple = |v: &NodeId| is_simple(s, *v);
     let all = |list| p.nodes.list(list).iter().all(simple);
     match p.nodes.get(value) {
         Node::BoolLit { .. }
@@ -411,7 +467,8 @@ fn is_simple(p: &Program, pure: &HashSet<DeclId>, value: NodeId) -> bool {
         }
         | Node::And { .. }
         | Node::Or { .. }
-        | Node::IfValue { .. } => p.nodes.kids(value).iter().all(simple),
+        | Node::IfValue { .. }
+        | Node::Coalesce { .. } => p.nodes.kids(value).iter().all(simple),
         Node::CallFunction {
             callee: d,
             may_bubble: false,
@@ -421,7 +478,34 @@ fn is_simple(p: &Program, pure: &HashSet<DeclId>, value: NodeId) -> bool {
             method: d,
             may_bubble: false,
             ..
-        } => pure.contains(&d) && p.nodes.kids(value).iter().all(simple),
+        } => s.pure.contains(&d) && p.nodes.kids(value).iter().all(simple),
+        Node::New {
+            ctor,
+            may_bubble: false,
+            args,
+            ..
+        } => s.constructors.contains(&ctor) && all(args),
         _ => false,
     }
+}
+
+/// Whether a constructor's body is simple: `let`s of simple values (its
+/// parameters' defaults), and setting `this`'s fields to them (its
+/// parameters, and its fields' defaults), and nothing else. A field's
+/// value may not read a field, as `this` isn't simple.
+fn constructs_simply(s: &Simple, body: NodeId) -> bool {
+    let p = s.p;
+    let Node::Block { stmts } = p.nodes.get(body) else {
+        return false;
+    };
+    p.nodes
+        .list(stmts)
+        .iter()
+        .all(|&stmt| match p.nodes.get(stmt) {
+            Node::Let { init, .. } => init.is_none_or(|v| is_simple(s, v)),
+            Node::SetField { object, value, .. } => {
+                matches!(p.nodes.get(object), Node::This {}) && is_simple(s, value)
+            }
+            _ => false,
+        })
 }

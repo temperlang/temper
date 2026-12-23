@@ -1,14 +1,19 @@
 tmpl 1 model 1 library reach 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
+  class List<T> extends Listed<T> {
+    connected get length(): Int32;
+    connected method get(index: Int32): T;
+  }
+  interface Listed<T~2> {}
   interface Console {
     connected method log(message: String): Void;
   }
   class Int32 {
     connected method toString(radix?: Int32): String;
   }
-  fun interface Supplier<T> {
-    method apply(): T;
+  fun interface Supplier<T~3> {
+    method apply(): T~3;
   }
   connected fn getConsole(name?: String): Console;
 }
@@ -56,9 +61,22 @@ module reach {
 
   let checked: Int32;
 
-  export fn shown(n~2: Int32): Int32 {
+  class TestPair {
+    let n~2: Int32;
+    let twice: Int32;
+    constructor constructor~2(n~3: Int32, twice~2: Int32): TestPair {
+      this.n~2 = n~3;
+      this.twice = twice~2;
+    }
+  }
+
+  let testPairs: List<TestPair>;
+
+  let testPairGroups: List<List<TestPair>>;
+
+  export fn shown(n~4: Int32): Int32 {
     shownCount = %Int32.add(shownCount, 1);
-    return %Int32.add(n~2, base);
+    return %Int32.add(n~4, base);
   }
 
   fn unreachedFunction(): Int32 {
@@ -66,12 +84,14 @@ module reach {
   }
 
   class UnreachedClass {
-    constructor constructor~2(): UnreachedClass {}
+    constructor constructor~3(): UnreachedClass {}
   }
 
   interface UnreachedInterface {}
 
   let unreachedValue: Int32;
+
+  let unreachedPair: TestPair;
 
   init {
     init ~console = getConsole(omitted);
@@ -80,7 +100,10 @@ module reach {
     init testFactor = %Int32.mul(base, 2);
     init testCount = 0;
     init checked = shown(2);
+    init testPairs = (list(new constructor~2(1, 2), new constructor~2(3, 6))): List<TestPair>;
+    init testPairGroups = (list(testPairs, (list(new constructor~2(%Int32.neg(4), %Int32.neg(8)))): List<TestPair>)): List<List<TestPair>>;
     init unreachedValue = 4;
+    init unreachedPair = new constructor~2(5, 10);
     ~console.log(%String.cat("shown ", shown(1).toString(omitted)));
   }
 
@@ -116,6 +139,38 @@ module reach {
       let expected~4: Int32 = 1;
       test.assert(%Int32.eq(actual~4, expected~4), (fn ~fn~4(): String [actual~4, expected~4] {
         return %String.cat(%String.cat(%String.cat(%String.cat("expected shownCount == (", expected~4.toString(omitted)), ") not ("), actual~4.toString(omitted)), ")");
+      }): Supplier<String>);
+    }
+    var pairs: Int32 = 0;
+    {
+      let ~length: Int32 = testPairGroups.length();
+      var ~i: Int32 = 0;
+      ~loop: while (%Int32.lt(~i, ~length)) {
+        let group: List<TestPair> = testPairGroups.get(~i);
+        ~i = %Int32.add(~i, 1);
+        {
+          let ~length~2: Int32 = group.length();
+          var ~i~2: Int32 = 0;
+          ~loop~2: while (%Int32.lt(~i~2, ~length~2)) {
+            let pair: TestPair = group.get(~i~2);
+            ~i~2 = %Int32.add(~i~2, 1);
+            {
+              let actual~5: Int32 = pair.twice;
+              let expected~5: Int32 = %Int32.mul(pair.n~2, 2);
+              test.assert(%Int32.eq(actual~5, expected~5), (fn ~fn~5(): String [actual~5, expected~5] {
+                return %String.cat(%String.cat(%String.cat(%String.cat("expected pair.twice == (", expected~5.toString(omitted)), ") not ("), actual~5.toString(omitted)), ")");
+              }): Supplier<String>);
+            }
+            pairs = %Int32.add(pairs, 1);
+          }
+        }
+      }
+    }
+    {
+      let actual~6: Int32 = pairs;
+      let expected~6: Int32 = 3;
+      test.assert(%Int32.eq(actual~6, expected~6), (fn ~fn~6(): String [actual~6, expected~6] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected pairs == (", expected~6.toString(omitted)), ") not ("), actual~6.toString(omitted)), ")");
       }): Supplier<String>);
     }
   }

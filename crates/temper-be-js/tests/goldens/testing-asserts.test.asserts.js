@@ -1,5 +1,5 @@
 import { eqFloat64, float64ToString, listedGet, type } from "@temperlang/core";
-import { Vec2, normSquared, unitVecs } from "../asserts.internal.js";
+import { Vec2, normSquared } from "../asserts.internal.js";
 import { Test } from "@temperlang/std/testing";
 
 /**
@@ -83,6 +83,9 @@ class TestHelper extends type() {
     return this.#j;
   }
 }
+
+/** @type {readonly Vec2[]} */
+const unitVecs = Object.freeze([new Vec2(1.0, 0.0), new Vec2(0.0, 1.0)]);
 
 it("a test case", function () {
   const test = new Test();
