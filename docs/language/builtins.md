@@ -1845,8 +1845,7 @@ wildcards that bring different exports under one name are an error only
 where the name is used; import the one you mean by name, or declare it.
 Explicit names that clash, as two named imports of different exports, or
 a declaration and a named import, are errors, as is any top-level name
-declared twice. (Temper's previous compiler let whichever declaration
-it read last win, whatever kind it was.)
+declared twice.
 
 A bare `import("./tests");` statement, with nothing destructured, only
 makes that module part of the library, as for a module of tests that
