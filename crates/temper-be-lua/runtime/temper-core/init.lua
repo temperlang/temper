@@ -82,6 +82,9 @@ do
         temper_int = int.temper
     end
 end
+-- The integer half's functions read helpers from their own table, so
+-- let it fall back to this one's (`null_to_nil`, `string_toint64`).
+setmetatable(temper_int, { __index = temper })
 for k, v in pairs(temper_int) do
     temper[k] = v
 end
