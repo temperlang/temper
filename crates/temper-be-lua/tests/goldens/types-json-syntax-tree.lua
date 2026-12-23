@@ -191,6 +191,16 @@ do
   end
 end
 do
+  local list5 = { '["abc, "def"]', '{"a:1, "b":2}', '{"a":"b, "c":"d"}', '"a\\\\\\"b"', '["a\\\\", "b"]', '{"a\\\\":"\\\\"}', '{"a\\"":1}', '["x","a\\"b"]', '"a"b"', '{"a"x"b":1}' }
+  local length5 = temper.list_length(list5)
+  local i5 = 0
+  while i5 < length5 do
+    local s6 = temper.list_get(list5, i5)
+    i5 = temper.int32_add(i5, 1)
+    temper.log("`" .. s6 .. "` -> " .. parseOutcome(s6))
+  end
+end
+do
   local sb = temper.stringbuilder_constructor()
   do
     local k = 0
@@ -211,11 +221,11 @@ do
   local wide = temper.stringbuilder_tostring(sb2)
   local longCases = { { "plain", '"' .. ab .. '"', ab }, { "escape at the end", '"' .. ab .. '\\n"', ab .. "\n" }, { "escape at the start", '"\\t' .. ab .. '"', "\t" .. ab }, { "escaped quote between", '"' .. ab .. '\\"' .. ab .. '"', ab .. '"' .. ab }, { "non-ASCII", '"' .. wide .. '"', wide }, { "non-ASCII and an escape", '"' .. wide .. "\\u00e9" .. wide .. '"', wide .. "é" .. wide } }
   do
-    local length5 = temper.list_length(longCases)
-    local i5 = 0
-    while i5 < length5 do
-      local c = temper.list_get(longCases, i5)
-      i5 = temper.int32_add(i5, 1)
+    local length6 = temper.list_length(longCases)
+    local i6 = 0
+    while i6 < length6 do
+      local c = temper.list_get(longCases, i6)
+      i6 = temper.int32_add(i6, 1)
       ---@type std.json.JsonSyntaxTree|temper.Null
       local tree
       if not temper.pcall(function()
@@ -238,51 +248,62 @@ do
   temper.log("long, bad escape: " .. tostring(badEscape == "error: Expected escape sequence, but got `" .. ab .. '"`'))
 end
 do
-  local list5 = { "0", "-0", "7", "-7", "100", "1000000", "123456789", "-123456789", "999999999", "-999999999", "1000000000", "-1000000000", "1234567890", "2147483647", "2147483648", "-2147483648", "-2147483649", "9223372036854775807", "-9223372036854775807", "9223372036854775808", "-9223372036854775809", "99999999999999999999", "12345678901234567890123", "[999999999,1000000000,-1234567890]", "[12345678901234567890,2]", '{"n":-2147483649}', "1.8e308", "1e999", "-1e999" }
-  local length6 = temper.list_length(list5)
-  local i6 = 0
-  while i6 < length6 do
-    local s6 = temper.list_get(list5, i6)
-    i6 = temper.int32_add(i6, 1)
-    temper.log("`" .. s6 .. "` -> " .. parseOutcome(s6))
+  local list6 = { "0", "-0", "7", "-7", "100", "1000000", "123456789", "-123456789", "999999999", "-999999999", "1000000000", "-1000000000", "1234567890", "2147483647", "2147483648", "-2147483648", "-2147483649", "9223372036854775807", "-9223372036854775807", "9223372036854775808", "-9223372036854775809", "99999999999999999999", "12345678901234567890123", "[999999999,1000000000,-1234567890]", "[12345678901234567890,2]", '{"n":-2147483649}', "1.8e308", "1e999", "-1e999", "123456789 ", "1234567890 ", "[-0,0]" }
+  local length7 = temper.list_length(list6)
+  local i7 = 0
+  while i7 < length7 do
+    local s7 = temper.list_get(list6, i7)
+    i7 = temper.int32_add(i7, 1)
+    temper.log("`" .. s7 .. "` -> " .. parseOutcome(s7))
   end
 end
-local floatCases = { "0.5", "-0.5", "0.0", "-0.0", "2147483647.0", "123456789012.5", "9223372036854775807.5", "0.0000001", "1.25e3", "1E-2", "1e+2", "1e5", "0e0", "0E+0", "-0e-0", "1e-400", "1.7976931348623157e308" }
-local floatValues = { 0.5, -0.5, 0.0, -1 / math.huge, 2147483647.0, 123456789012.5, 9.223372036854776e18, 1e-7, 1250.0, 0.01, 100.0, 100000.0, 0.0, 0.0, -1 / math.huge, 0.0, 1.7976931348623157e308 }
+do
+  ---@type std.json.JsonSyntaxTree|temper.Null
+  local negativeZero
+  if not temper.pcall(function()
+    negativeZero = parseJson("-0")
+  end) then
+    negativeZero = temper.null
+  end
+  local negativeZeroFloat = not temper.is_null(negativeZero) and temper.instance_of(negativeZero --[[@as std.json.JsonSyntaxTree]], JsonInt32) and temper.float64_tostring(temper.int32_tofloat64((negativeZero --[[@as std.json.JsonInt32]]).content)) or "?"
+  temper.log("`-0` as Float64: " .. negativeZeroFloat)
+end
+local floatCases = { "0.5", "-0.5", "0.0", "-0.0", "2147483647.0", "123456789012.5", "9223372036854775807.5", "0.0000001", "1.25e3", "1E-2", "1e+2", "1e5", "0e0", "0E+0", "-0e-0", "1e-400", "1.7976931348623157e308", "123456789e2", "-123456789.5", "1234567890e0", "-1234567890.5" }
+local floatValues = { 0.5, -0.5, 0.0, -1 / math.huge, 2147483647.0, 123456789012.5, 9.223372036854776e18, 1e-7, 1250.0, 0.01, 100.0, 100000.0, 0.0, 0.0, -1 / math.huge, 0.0, 1.7976931348623157e308, 12345678900.0, -123456789.5, 1234567890.0, -1234567890.5 }
 do
   local k3 = 0
   while k3 < temper.list_length(floatCases) do
-    local s7 = temper.list_get(floatCases, k3)
+    local s8 = temper.list_get(floatCases, k3)
     ---@type std.json.JsonSyntaxTree|temper.Null
     local tree2
     if not temper.pcall(function()
-      tree2 = parseJson(s7)
+      tree2 = parseJson(s8)
     end) then
       tree2 = temper.null
     end
     local ok = not temper.is_null(tree2) and temper.instance_of(tree2 --[[@as std.json.JsonSyntaxTree]], JsonFloat64) and temper.float64_tostring((tree2 --[[@as std.json.JsonFloat64]]).content) == temper.float64_tostring(temper.list_get(floatValues, k3))
-    temper.log("`" .. s7 .. "` -> " .. (ok and "f64 as expected" or parseOutcome(s7)))
+    temper.log("`" .. s8 .. "` -> " .. (ok and "f64 as expected" or parseOutcome(s8)))
     k3 = temper.int32_add(k3, 1)
   end
 end
 do
-  local list6 = { "01", "00", "-01", "007", "0x10", "-", "- 1", "--1", "+1", ".5", "-.5", "-a", "1.", "1.e5", "1.5.2", "1e", "1E", "1e+", "1.0e-", "0.5e+", "1ee5", "1e5e5", "12a" }
-  local length7 = temper.list_length(list6)
-  local i7 = 0
-  while i7 < length7 do
-    local s8 = temper.list_get(list6, i7)
-    i7 = temper.int32_add(i7, 1)
-    temper.log("`" .. s8 .. "` -> " .. parseOutcome(s8))
-  end
-end
-do
-  local list7 = { "true", "false", "null", "tru", "nul", "fals", "nulll", "falsey", "True", "NaN", "Infinity", "-Infinity", "true false", "", " ", "{}", "[]", ' { "a" : 1 , "b" : [ true , false , null ] } ', '{"a":1,"a":2,"b":3,"a":4}', '{"k":{"k":{"k":[]}},"j":{}}', '[{"id":1,"name":"x"},{"id":2,"name":"y","tags":["a","b"]}]', "{", '{"a"', '{"a":', '{"a":1', '{"a":1,', '{"a" 1}', '{"a":}', '{"a":1,}', '{"a":1 "b":2}', "{,}", "{1:2}", "[", "[1", "[1,", "[1,2", "[1 2]", '["a" "b"]', "[1]x" }
+  local list7 = { "01", "00", "-01", "007", "0x10", "-", "- 1", "--1", "+1", ".5", "-.5", "-a", "1.", "1.e5", "1.5.2", "1e", "1E", "1e+", "1.0e-", "0.5e+", "1ee5", "1e5e5", "12a" }
   local length8 = temper.list_length(list7)
   local i8 = 0
   while i8 < length8 do
     local s9 = temper.list_get(list7, i8)
     i8 = temper.int32_add(i8, 1)
     temper.log("`" .. s9 .. "` -> " .. parseOutcome(s9))
+  end
+end
+do
+  local list8 = { "true", "false", "null", "tru", "nul", "fals", "nulll", "falsey", "True", "NaN", "Infinity", "-Infinity", "true false", "", " ", "{}", "[]", ' { "a" : 1 , "b" : [ true , false , null ] } ', '{"a":1,"a":2,"b":3,"a":4}', '{"k":{"k":{"k":[]}},"j":{}}', '[{"id":1,"name":"x"},{"id":2,"name":"y","tags":["a","b"]}]', "{", '{"a"', '{"a":', '{"a":1', '{"a":1,', '{"a" 1}', '{"a":}', '{"a":1,}', '{"a":1 "b":2}', "{,}", "{1:2}", "[", "[1", "[1,", "[1,2", "[1 2]", '["a" "b"]', "[1]x" }
+  local length9 = temper.list_length(list8)
+  local i9 = 0
+  while i9 < length9 do
+    local s10 = temper.list_get(list8, i9)
+    i9 = temper.int32_add(i9, 1)
+    temper.log("`" .. s10 .. "` -> " .. parseOutcome(s10))
   end
 end
 temper.log("spaces: " .. parseOutcome(" \t\n\r[\t1\n,\r2 ] \n"))

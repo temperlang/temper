@@ -227,6 +227,27 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 }
             }
             {
+                let list5: temper_core::List<Arc<String>> = Arc::new(vec![
+                    Arc::new("[\"abc, \"def\"]".to_string()),
+                    Arc::new("{\"a:1, \"b\":2}".to_string()),
+                    Arc::new("{\"a\":\"b, \"c\":\"d\"}".to_string()),
+                    Arc::new("\"a\\\\\\\"b\"".to_string()),
+                    Arc::new("[\"a\\\\\", \"b\"]".to_string()),
+                    Arc::new("{\"a\\\\\":\"\\\\\"}".to_string()),
+                    Arc::new("{\"a\\\"\":1}".to_string()),
+                    Arc::new("[\"x\",\"a\\\"b\"]".to_string()),
+                    Arc::new("\"a\"b\"".to_string()),
+                    Arc::new("{\"a\"x\"b\":1}".to_string()),
+                ]);
+                let length5 = temper_core::ListedTrait::len(&list5);
+                let mut i5: i32 = 0;
+                while i5 < length5 {
+                    let s6 = temper_core::ListedTrait::get(&list5, i5);
+                    i5 = i5.wrapping_add(1);
+                    println!("`{s6}` -> {}", parse_outcome(s6.clone()));
+                }
+            }
+            {
                 let sb = Arc::new(std::sync::RwLock::new(String::new()));
                 {
                     let mut k: i32 = 0;
@@ -278,12 +299,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     ]),
                 ]);
                 {
-                    let length5 = temper_core::ListedTrait::len(&long_cases);
-                    let mut i5: i32 = 0;
-                    while i5 < length5 {
+                    let length6 = temper_core::ListedTrait::len(&long_cases);
+                    let mut i6: i32 = 0;
+                    while i6 < length6 {
                         let c: temper_core::List<Arc<String>> =
-                            temper_core::ListedTrait::get(&long_cases, i5);
-                        i5 = i5.wrapping_add(1);
+                            temper_core::ListedTrait::get(&long_cases, i6);
+                        i6 = i6.wrapping_add(1);
                         let tree = (|| {
                             Ok::<_, temper_core::Error>(Some(
                                 temper_std::json::parse_json(temper_core::ListedTrait::get(&c, 1))?,
@@ -331,7 +352,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 );
             }
             {
-                let list5: temper_core::List<Arc<String>> = Arc::new(vec![
+                let list6: temper_core::List<Arc<String>> = Arc::new(vec![
                     Arc::new("0".to_string()),
                     Arc::new("-0".to_string()),
                     Arc::new("7".to_string()),
@@ -361,14 +382,38 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     Arc::new("1.8e308".to_string()),
                     Arc::new("1e999".to_string()),
                     Arc::new("-1e999".to_string()),
+                    Arc::new("123456789 ".to_string()),
+                    Arc::new("1234567890 ".to_string()),
+                    Arc::new("[-0,0]".to_string()),
                 ]);
-                let length6 = temper_core::ListedTrait::len(&list5);
-                let mut i6: i32 = 0;
-                while i6 < length6 {
-                    let s6 = temper_core::ListedTrait::get(&list5, i6);
-                    i6 = i6.wrapping_add(1);
-                    println!("`{s6}` -> {}", parse_outcome(s6.clone()));
+                let length7 = temper_core::ListedTrait::len(&list6);
+                let mut i7: i32 = 0;
+                while i7 < length7 {
+                    let s7 = temper_core::ListedTrait::get(&list6, i7);
+                    i7 = i7.wrapping_add(1);
+                    println!("`{s7}` -> {}", parse_outcome(s7.clone()));
                 }
+            }
+            {
+                let negative_zero =
+                    (|| Ok::<_, temper_core::Error>(Some(temper_std::json::parse_json("-0")?)))()
+                        .unwrap_or(None);
+                let negative_zero_float = if negative_zero.is_some()
+                    && temper_core::is::<temper_std::json::JsonInt32>(
+                        negative_zero.clone().unwrap(),
+                    )
+                {
+                    temper_core::float64::to_string(
+                        temper_core::cast::<temper_std::json::JsonInt32>(
+                            negative_zero.clone().unwrap(),
+                        )
+                        .unwrap()
+                        .content() as f64,
+                    )
+                } else {
+                    Arc::new("?".to_string())
+                };
+                println!("`-0` as Float64: {negative_zero_float}");
             }
             let float_cases: temper_core::List<Arc<String>> = Arc::new(vec![
                 Arc::new("0.5".to_string()),
@@ -388,6 +433,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 Arc::new("-0e-0".to_string()),
                 Arc::new("1e-400".to_string()),
                 Arc::new("1.7976931348623157e308".to_string()),
+                Arc::new("123456789e2".to_string()),
+                Arc::new("-123456789.5".to_string()),
+                Arc::new("1234567890e0".to_string()),
+                Arc::new("-1234567890.5".to_string()),
             ]);
             let float_values: temper_core::List<f64> = Arc::new(vec![
                 0.5,
@@ -407,13 +456,17 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 -0.0,
                 0.0,
                 1.7976931348623157e308,
+                12345678900.0,
+                -123456789.5,
+                1234567890.0,
+                -1234567890.5,
             ]);
             {
                 let mut k3: i32 = 0;
                 while k3 < temper_core::ListedTrait::len(&float_cases) {
-                    let s7 = temper_core::ListedTrait::get(&float_cases, k3);
+                    let s8 = temper_core::ListedTrait::get(&float_cases, k3);
                     let tree2 = (|| {
-                        Ok::<_, temper_core::Error>(Some(temper_std::json::parse_json(s7.clone())?))
+                        Ok::<_, temper_core::Error>(Some(temper_std::json::parse_json(s8.clone())?))
                     })()
                     .unwrap_or(None);
                     let ok = tree2.is_some() && temper_core::is::<temper_std::json::JsonFloat64>(
@@ -427,18 +480,18 @@ pub(crate) fn init() -> temper_core::Result<()> {
                         k3,
                     ));
                     println!(
-                        "`{s7}` -> {}",
+                        "`{s8}` -> {}",
                         if ok {
                             Arc::new("f64 as expected".to_string())
                         } else {
-                            parse_outcome(s7.clone())
+                            parse_outcome(s8.clone())
                         }
                     );
                     k3 = k3.wrapping_add(1);
                 }
             }
             {
-                let list6: temper_core::List<Arc<String>> = Arc::new(vec![
+                let list7: temper_core::List<Arc<String>> = Arc::new(vec![
                     Arc::new("01".to_string()),
                     Arc::new("00".to_string()),
                     Arc::new("-01".to_string()),
@@ -463,16 +516,16 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     Arc::new("1e5e5".to_string()),
                     Arc::new("12a".to_string()),
                 ]);
-                let length7 = temper_core::ListedTrait::len(&list6);
-                let mut i7: i32 = 0;
-                while i7 < length7 {
-                    let s8 = temper_core::ListedTrait::get(&list6, i7);
-                    i7 = i7.wrapping_add(1);
-                    println!("`{s8}` -> {}", parse_outcome(s8.clone()));
+                let length8 = temper_core::ListedTrait::len(&list7);
+                let mut i8: i32 = 0;
+                while i8 < length8 {
+                    let s9 = temper_core::ListedTrait::get(&list7, i8);
+                    i8 = i8.wrapping_add(1);
+                    println!("`{s9}` -> {}", parse_outcome(s9.clone()));
                 }
             }
             {
-                let list7: temper_core::List<Arc<String>> = Arc::new(vec![
+                let list8: temper_core::List<Arc<String>> = Arc::new(vec![
                     Arc::new("true".to_string()),
                     Arc::new("false".to_string()),
                     Arc::new("null".to_string()),
@@ -516,12 +569,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     Arc::new("[\"a\" \"b\"]".to_string()),
                     Arc::new("[1]x".to_string()),
                 ]);
-                let length8 = temper_core::ListedTrait::len(&list7);
-                let mut i8: i32 = 0;
-                while i8 < length8 {
-                    let s9 = temper_core::ListedTrait::get(&list7, i8);
-                    i8 = i8.wrapping_add(1);
-                    println!("`{s9}` -> {}", parse_outcome(s9.clone()));
+                let length9 = temper_core::ListedTrait::len(&list8);
+                let mut i9: i32 = 0;
+                while i9 < length9 {
+                    let s10 = temper_core::ListedTrait::get(&list8, i9);
+                    i9 = i9.wrapping_add(1);
+                    println!("`{s10}` -> {}", parse_outcome(s10.clone()));
                 }
             }
             println!("spaces: {}", parse_outcome(" \t\n\r[\t1\n,\r2 ] \n"));

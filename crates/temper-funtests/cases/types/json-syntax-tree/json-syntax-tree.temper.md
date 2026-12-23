@@ -303,6 +303,32 @@ accepts them, though JSON doesn't (t2197).
 `{"a":"b` -> error: Expected ", but got end-of-file
 ```
 
+The parser finds a string's end by searching for the next quote, so an
+escaped quote, an escaped backslash before the closing quote, or the
+next string's opening quote after an unclosed one must each end up where
+the general loop puts them.
+
+    for (let s of [
+      '["abc, "def"]', '{"a:1, "b":2}', '{"a":"b, "c":"d"}',
+      '"a\\\\\\"b"', '["a\\\\", "b"]', '{"a\\\\":"\\\\"}',
+      '{"a\\"":1}', '["x","a\\"b"]', '"a"b"', '{"a"x"b":1}',
+    ]) {
+      console.log("`${s}` -> ${parseOutcome(s)}");
+    }
+
+```log
+`["abc, "def"]` -> error: Expected ']', but got `def"]`
+`{"a:1, "b":2}` -> error: Expected ':', but got `b":2}`
+`{"a":"b, "c":"d"}` -> error: Expected '}', but got `c":"d"}`
+`"a\\\"b"` -> "a\\\"b"#4
+`["a\\", "b"]` -> ["a\\"#2,"b"#1]
+`{"a\\":"\\"}` -> {"a\\":["\\"#1]}
+`{"a\"":1}` -> {"a\"":[i32 1]}
+`["x","a\"b"]` -> ["x"#1,"a\"b"#3]
+`"a"b"` -> error: Extraneous JSON `b"`
+`{"a"x"b":1}` -> error: Expected ':', but got `x"b":1}`
+```
+
 Long strings take the same paths as short ones.
 
     do {
@@ -360,8 +386,19 @@ Numbers: which kind each becomes, at every limit. The smallest *Int64*,
       '99999999999999999999', '12345678901234567890123',
       '[999999999,1000000000,-1234567890]', '[12345678901234567890,2]',
       '{"n":-2147483649}', '1.8e308', '1e999', '-1e999',
+      '123456789 ', '1234567890 ', '[-0,0]',
     ]) {
       console.log("`${s}` -> ${parseOutcome(s)}");
+    }
+
+    // A negative zero would print as 0 on JS as an Int, but not as a Float64.
+    // In a block, since Python misses the narrowing at top level (t2239).
+    do {
+      let negativeZero = parseJson("-0") orelse null;
+      let negativeZeroFloat = if (negativeZero is JsonInt32) {
+        negativeZero.content.toFloat64().toString()
+      } else { "?" };
+      console.log("`-0` as Float64: ${negativeZeroFloat}");
     }
 
 ```log
@@ -394,6 +431,10 @@ Numbers: which kind each becomes, at every limit. The smallest *Int64*,
 `1.8e308` -> token 1.8e308
 `1e999` -> token 1e999
 `-1e999` -> token -1e999
+`123456789 ` -> i32 123456789
+`1234567890 ` -> i32 1234567890
+`[-0,0]` -> [i32 0,i32 0]
+`-0` as Float64: 0.0
 ```
 
 Numbers with a fraction or an exponent become *Float64*, each compared
@@ -404,11 +445,13 @@ differently in *toString*.
       '0.5', '-0.5', '0.0', '-0.0', '2147483647.0', '123456789012.5',
       '9223372036854775807.5', '0.0000001', '1.25e3', '1E-2', '1e+2', '1e5',
       '0e0', '0E+0', '-0e-0', '1e-400', '1.7976931348623157e308',
+      '123456789e2', '-123456789.5', '1234567890e0', '-1234567890.5',
     ];
     let floatValues: List<Float64> = [
       0.5, -0.5, 0.0, -0.0, 2147483647.0, 123456789012.5,
       9223372036854775807.5, 0.0000001, 1250.0, 0.01, 100.0, 100000.0,
       0.0, 0.0, -0.0, 0.0, 1.7976931348623157e308,
+      12345678900.0, -123456789.5, 1234567890.0, -1234567890.5,
     ];
     for (var k = 0; k < floatCases.length; k += 1) {
       let s = floatCases[k];
@@ -437,6 +480,10 @@ differently in *toString*.
 `-0e-0` -> f64 as expected
 `1e-400` -> f64 as expected
 `1.7976931348623157e308` -> f64 as expected
+`123456789e2` -> f64 as expected
+`-123456789.5` -> f64 as expected
+`1234567890e0` -> f64 as expected
+`-1234567890.5` -> f64 as expected
 ```
 
 Bad numbers, including leading zeros.

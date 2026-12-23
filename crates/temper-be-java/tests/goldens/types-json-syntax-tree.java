@@ -181,6 +181,16 @@ public final class JsonSyntaxTreeGlobal {
             }
         }
         {
+            List<String> list5 = List.<String>of("[\"abc, \"def\"]", "{\"a:1, \"b\":2}", "{\"a\":\"b, \"c\":\"d\"}", "\"a\\\\\\\"b\"", "[\"a\\\\\", \"b\"]", "{\"a\\\\\":\"\\\\\"}", "{\"a\\\"\":1}", "[\"x\",\"a\\\"b\"]", "\"a\"b\"", "{\"a\"x\"b\":1}");
+            int length5 = list5.size();
+            int i5 = 0;
+            while (i5 < length5) {
+                String s6 = Core.listGet(list5, i5);
+                i5 = i5 + 1;
+                console.log("`" + s6 + "` -> " + parseOutcome(s6));
+            }
+        }
+        {
             StringBuilder sb = new StringBuilder();
             {
                 int k = 0;
@@ -201,11 +211,11 @@ public final class JsonSyntaxTreeGlobal {
             String wide = sb2.toString();
             List<List<String>> longCases = List.<List<String>>of(List.<String>of("plain", "\"" + ab + "\"", ab), List.<String>of("escape at the end", "\"" + ab + "\\n\"", ab + "\n"), List.<String>of("escape at the start", "\"\\t" + ab + "\"", "\t" + ab), List.<String>of("escaped quote between", "\"" + ab + "\\\"" + ab + "\"", ab + "\"" + ab), List.<String>of("non-ASCII", "\"" + wide + "\"", wide), List.<String>of("non-ASCII and an escape", "\"" + wide + "\\u00e9" + wide + "\"", wide + "é" + wide));
             {
-                int length5 = longCases.size();
-                int i5 = 0;
-                while (i5 < length5) {
-                    List<String> c = Core.listGet(longCases, i5);
-                    i5 = i5 + 1;
+                int length6 = longCases.size();
+                int i6 = 0;
+                while (i6 < length6) {
+                    List<String> c = Core.listGet(longCases, i6);
+                    i6 = i6 + 1;
                     @Nullable JsonSyntaxTree tree;
                     try {
                         tree = JsonGlobal.parseJson(Core.listGet(c, 1));
@@ -226,50 +236,60 @@ public final class JsonSyntaxTreeGlobal {
             console.log("long, bad escape: " + badEscape.equals("error: Expected escape sequence, but got `" + ab + "\"`"));
         }
         {
-            List<String> list5 = List.<String>of("0", "-0", "7", "-7", "100", "1000000", "123456789", "-123456789", "999999999", "-999999999", "1000000000", "-1000000000", "1234567890", "2147483647", "2147483648", "-2147483648", "-2147483649", "9223372036854775807", "-9223372036854775807", "9223372036854775808", "-9223372036854775809", "99999999999999999999", "12345678901234567890123", "[999999999,1000000000,-1234567890]", "[12345678901234567890,2]", "{\"n\":-2147483649}", "1.8e308", "1e999", "-1e999");
-            int length6 = list5.size();
-            int i6 = 0;
-            while (i6 < length6) {
-                String s6 = Core.listGet(list5, i6);
-                i6 = i6 + 1;
-                console.log("`" + s6 + "` -> " + parseOutcome(s6));
+            List<String> list6 = List.<String>of("0", "-0", "7", "-7", "100", "1000000", "123456789", "-123456789", "999999999", "-999999999", "1000000000", "-1000000000", "1234567890", "2147483647", "2147483648", "-2147483648", "-2147483649", "9223372036854775807", "-9223372036854775807", "9223372036854775808", "-9223372036854775809", "99999999999999999999", "12345678901234567890123", "[999999999,1000000000,-1234567890]", "[12345678901234567890,2]", "{\"n\":-2147483649}", "1.8e308", "1e999", "-1e999", "123456789 ", "1234567890 ", "[-0,0]");
+            int length7 = list6.size();
+            int i7 = 0;
+            while (i7 < length7) {
+                String s7 = Core.listGet(list6, i7);
+                i7 = i7 + 1;
+                console.log("`" + s7 + "` -> " + parseOutcome(s7));
             }
         }
-        List<String> floatCases = List.<String>of("0.5", "-0.5", "0.0", "-0.0", "2147483647.0", "123456789012.5", "9223372036854775807.5", "0.0000001", "1.25e3", "1E-2", "1e+2", "1e5", "0e0", "0E+0", "-0e-0", "1e-400", "1.7976931348623157e308");
-        List<Double> floatValues = List.<Double>of(0.5, -0.5, 0.0, -0.0, 2147483647.0, 123456789012.5, 9.223372036854776e18, 1e-7, 1250.0, 0.01, 100.0, 100000.0, 0.0, 0.0, -0.0, 0.0, 1.7976931348623157e308);
+        {
+            @Nullable JsonSyntaxTree negativeZero;
+            try {
+                negativeZero = JsonGlobal.parseJson("-0");
+            } catch (RuntimeException ignored6) {
+                negativeZero = null;
+            }
+            String negativeZeroFloat = negativeZero != null && negativeZero instanceof JsonInt32 ? Core.float64ToString((double) ((JsonInt32) negativeZero).content) : "?";
+            console.log("`-0` as Float64: " + negativeZeroFloat);
+        }
+        List<String> floatCases = List.<String>of("0.5", "-0.5", "0.0", "-0.0", "2147483647.0", "123456789012.5", "9223372036854775807.5", "0.0000001", "1.25e3", "1E-2", "1e+2", "1e5", "0e0", "0E+0", "-0e-0", "1e-400", "1.7976931348623157e308", "123456789e2", "-123456789.5", "1234567890e0", "-1234567890.5");
+        List<Double> floatValues = List.<Double>of(0.5, -0.5, 0.0, -0.0, 2147483647.0, 123456789012.5, 9.223372036854776e18, 1e-7, 1250.0, 0.01, 100.0, 100000.0, 0.0, 0.0, -0.0, 0.0, 1.7976931348623157e308, 12345678900.0, -123456789.5, 1234567890.0, -1234567890.5);
         {
             int k3 = 0;
             while (k3 < floatCases.size()) {
-                String s7 = Core.listGet(floatCases, k3);
+                String s8 = Core.listGet(floatCases, k3);
                 @Nullable JsonSyntaxTree tree2;
                 try {
-                    tree2 = JsonGlobal.parseJson(s7);
-                } catch (RuntimeException ignored6) {
+                    tree2 = JsonGlobal.parseJson(s8);
+                } catch (RuntimeException ignored7) {
                     tree2 = null;
                 }
                 boolean ok = tree2 != null && tree2 instanceof JsonFloat64 && Core.float64ToString(((JsonFloat64) tree2).content).equals(Core.float64ToString(Core.listGet(floatValues, k3)));
-                console.log("`" + s7 + "` -> " + (ok ? "f64 as expected" : parseOutcome(s7)));
+                console.log("`" + s8 + "` -> " + (ok ? "f64 as expected" : parseOutcome(s8)));
                 k3 = k3 + 1;
             }
         }
         {
-            List<String> list6 = List.<String>of("01", "00", "-01", "007", "0x10", "-", "- 1", "--1", "+1", ".5", "-.5", "-a", "1.", "1.e5", "1.5.2", "1e", "1E", "1e+", "1.0e-", "0.5e+", "1ee5", "1e5e5", "12a");
-            int length7 = list6.size();
-            int i7 = 0;
-            while (i7 < length7) {
-                String s8 = Core.listGet(list6, i7);
-                i7 = i7 + 1;
-                console.log("`" + s8 + "` -> " + parseOutcome(s8));
-            }
-        }
-        {
-            List<String> list7 = List.<String>of("true", "false", "null", "tru", "nul", "fals", "nulll", "falsey", "True", "NaN", "Infinity", "-Infinity", "true false", "", " ", "{}", "[]", " { \"a\" : 1 , \"b\" : [ true , false , null ] } ", "{\"a\":1,\"a\":2,\"b\":3,\"a\":4}", "{\"k\":{\"k\":{\"k\":[]}},\"j\":{}}", "[{\"id\":1,\"name\":\"x\"},{\"id\":2,\"name\":\"y\",\"tags\":[\"a\",\"b\"]}]", "{", "{\"a\"", "{\"a\":", "{\"a\":1", "{\"a\":1,", "{\"a\" 1}", "{\"a\":}", "{\"a\":1,}", "{\"a\":1 \"b\":2}", "{,}", "{1:2}", "[", "[1", "[1,", "[1,2", "[1 2]", "[\"a\" \"b\"]", "[1]x");
+            List<String> list7 = List.<String>of("01", "00", "-01", "007", "0x10", "-", "- 1", "--1", "+1", ".5", "-.5", "-a", "1.", "1.e5", "1.5.2", "1e", "1E", "1e+", "1.0e-", "0.5e+", "1ee5", "1e5e5", "12a");
             int length8 = list7.size();
             int i8 = 0;
             while (i8 < length8) {
                 String s9 = Core.listGet(list7, i8);
                 i8 = i8 + 1;
                 console.log("`" + s9 + "` -> " + parseOutcome(s9));
+            }
+        }
+        {
+            List<String> list8 = List.<String>of("true", "false", "null", "tru", "nul", "fals", "nulll", "falsey", "True", "NaN", "Infinity", "-Infinity", "true false", "", " ", "{}", "[]", " { \"a\" : 1 , \"b\" : [ true , false , null ] } ", "{\"a\":1,\"a\":2,\"b\":3,\"a\":4}", "{\"k\":{\"k\":{\"k\":[]}},\"j\":{}}", "[{\"id\":1,\"name\":\"x\"},{\"id\":2,\"name\":\"y\",\"tags\":[\"a\",\"b\"]}]", "{", "{\"a\"", "{\"a\":", "{\"a\":1", "{\"a\":1,", "{\"a\" 1}", "{\"a\":}", "{\"a\":1,}", "{\"a\":1 \"b\":2}", "{,}", "{1:2}", "[", "[1", "[1,", "[1,2", "[1 2]", "[\"a\" \"b\"]", "[1]x");
+            int length9 = list8.size();
+            int i9 = 0;
+            while (i9 < length9) {
+                String s10 = Core.listGet(list8, i9);
+                i9 = i9 + 1;
+                console.log("`" + s10 + "` -> " + parseOutcome(s10));
             }
         }
         console.log("spaces: " + parseOutcome(" \t\n\r[\t1\n,\r2 ] \n"));

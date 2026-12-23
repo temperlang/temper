@@ -885,7 +885,11 @@ where such a distinction is not possible to represent.
 
 Most strings have no escapes. For those, two searches (*indexOf*) find
 the closing quote and check for a backslash, and one slice gives the
-content. The rest, and any errors, take the general loop.
+content. The rest, and any errors, take the general loop. The two paths
+differ only on host strings Temper can't make: raw (unescaped) surrogate
+code points pass through the slice unchanged, while the general loop
+combines a raw lead and trail into one code point (in Python and Lua)
+and panics on a raw lone lead.
 
     let parseJsonString(
       sourceText: String,
@@ -893,24 +897,28 @@ content. The rest, and any errors, take the general loop.
       out: JsonProducer,
       isKey: Boolean,
     ): StringIndexOption {
+      var after: StringIndexOption = StringIndex.none;
+      var content = "";
       if (sourceText.hasIndex(i) && sourceText[i] == char'"') {
         let start = sourceText.next(i);
         let quote = sourceText.indexOf("\"", start);
         if (quote is StringIndex) {
-          let content = sourceText.slice(start, quote);
-          if (!(content.indexOf("\\") is StringIndex)) {
-            if (isKey) { out.objectKey(content) } else { out.stringValue(content) }
-            return sourceText.next(quote);
+          let slice = sourceText.slice(start, quote);
+          if (!(slice.indexOf("\\") is StringIndex)) {
+            content = slice;
+            after = sourceText.next(quote);
           }
         }
       }
-      let sb = new StringBuilder();
-      let after = parseJsonStringTo(sourceText, i, sb, out);
+      if (!(after is StringIndex)) {
+        let sb = new StringBuilder();
+        after = parseJsonStringTo(sourceText, i, sb, out);
+        content = sb.toString();
+      }
       if (after is StringIndex) {
-        let content = sb.toString();
         if (isKey) { out.objectKey(content) } else { out.stringValue(content) }
       }
-      after
+      return after;
     }
 
     let parseJsonStringTo(

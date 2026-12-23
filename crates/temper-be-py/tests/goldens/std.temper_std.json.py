@@ -828,21 +828,21 @@ def _parse_json_string_to(source_text: str, i: int, sb: list[str], err_out: Json
 
 
 def _parse_json_string(source_text: str, i: int, out: JsonProducer, is_key: bool, /) -> int:
+    after: int = -1
+    content = ''
     if len(source_text) > i and _string_get(source_text, i) == 34:
         start = _string_next(source_text, i)
         quote = source_text.find('"', start)
         if quote >= 0:
-            content = source_text[start : quote]
-            if not content.find('\\') >= 0:
-                if is_key:
-                    out.object_key(content)
-                else:
-                    out.string_value(content)
-                return _string_next(source_text, quote)
-    sb = ['']
-    after = _parse_json_string_to(source_text, i, sb, out)
-    if after >= 0:
+            slice = source_text[start : quote]
+            if not slice.find('\\') >= 0:
+                content = slice
+                after = _string_next(source_text, quote)
+    if not after >= 0:
+        sb = ['']
+        after = _parse_json_string_to(source_text, i, sb, out)
         content = ''.join(sb)
+    if after >= 0:
         if is_key:
             out.object_key(content)
         else:

@@ -880,10 +880,11 @@ module.
 std/json's parser finds the end of a string with no escapes by
 searching for the closing quote and slices it once, and reads integers
 of up to 9 digits as an `Int`, with no `Int64` or `Float64` work per
-digit. Trees, number kinds, and error messages are the same as before.
-On a 2.6 MB document, `parseJson` takes about a third less time on
-Python, a fifth less on Lua, and a sixth less on C++; the others
-change little.
+digit. Trees, number kinds, and error messages are the same as before
+for text Temper can make. On a 2.6 MB document, `parseJson` takes about
+0.63 of its old time on Python, 0.80 on Lua, and 0.82 on C++ (about a
+sixth faster), and about the same on Rust. JS, Java, and C# weren't
+measured; the speed study expected about the same speed there.
 
 ## C++: `Float64.toString` as on the JVM
 

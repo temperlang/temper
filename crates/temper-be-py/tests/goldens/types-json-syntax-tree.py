@@ -170,6 +170,13 @@ while _i4 < _length4:
     _s5 = _list_get(_list4, _i4)
     _i4 = _int_add(_i4, 1)
     _console.log(f'`{_s5}` -> {_parse_outcome(_s5)}')
+_list5 = ('["abc, "def"]', '{"a:1, "b":2}', '{"a":"b, "c":"d"}', '"a\\\\\\"b"', '["a\\\\", "b"]', '{"a\\\\":"\\\\"}', '{"a\\"":1}', '["x","a\\"b"]', '"a"b"', '{"a"x"b":1}')
+_length5 = len(_list5)
+_i5 = 0
+while _i5 < _length5:
+    _s6 = _list_get(_list5, _i5)
+    _i5 = _int_add(_i5, 1)
+    _console.log(f'`{_s6}` -> {_parse_outcome(_s6)}')
 _sb = ['']
 _k = 0
 while _k < 1000:
@@ -183,11 +190,11 @@ while _k2 < 300:
     _k2 = _int_add(_k2, 1)
 _wide = ''.join(_sb2)
 _long_cases = (('plain', f'"{_ab}"', _ab), ('escape at the end', f'"{_ab}\\n"', f'{_ab}\n'), ('escape at the start', f'"\\t{_ab}"', f'\t{_ab}'), ('escaped quote between', f'"{_ab}\\"{_ab}"', f'{_ab}"{_ab}'), ('non-ASCII', f'"{_wide}"', _wide), ('non-ASCII and an escape', f'"{_wide}\\u00e9{_wide}"', f'{_wide}é{_wide}'))
-_length5 = len(_long_cases)
-_i5 = 0
-while _i5 < _length5:
-    _c = _list_get(_long_cases, _i5)
-    _i5 = _int_add(_i5, 1)
+_length6 = len(_long_cases)
+_i6 = 0
+while _i6 < _length6:
+    _c = _list_get(_long_cases, _i6)
+    _i6 = _int_add(_i6, 1)
     _tree: _JsonSyntaxTree | None
     try:
         _tree = _parse_json(_list_get(_c, 1))
@@ -202,38 +209,45 @@ while _i5 < _length5:
 _console.log('long, unclosed: ' + _parse_outcome(f'"{_ab}'))
 _bad_escape = _parse_outcome(f'"{_ab}\\x{_ab}"')
 _console.log('long, bad escape: ' + _boolean_to_string(_bad_escape == f'error: Expected escape sequence, but got `{_ab}"`'))
-_list5 = ('0', '-0', '7', '-7', '100', '1000000', '123456789', '-123456789', '999999999', '-999999999', '1000000000', '-1000000000', '1234567890', '2147483647', '2147483648', '-2147483648', '-2147483649', '9223372036854775807', '-9223372036854775807', '9223372036854775808', '-9223372036854775809', '99999999999999999999', '12345678901234567890123', '[999999999,1000000000,-1234567890]', '[12345678901234567890,2]', '{"n":-2147483649}', '1.8e308', '1e999', '-1e999')
-_length6 = len(_list5)
-_i6 = 0
-while _i6 < _length6:
-    _s6 = _list_get(_list5, _i6)
-    _i6 = _int_add(_i6, 1)
-    _console.log(f'`{_s6}` -> {_parse_outcome(_s6)}')
-_float_cases: _Sequence[str] = ('0.5', '-0.5', '0.0', '-0.0', '2147483647.0', '123456789012.5', '9223372036854775807.5', '0.0000001', '1.25e3', '1E-2', '1e+2', '1e5', '0e0', '0E+0', '-0e-0', '1e-400', '1.7976931348623157e308')
-_float_values: _Sequence[float] = (0.5, -0.5, 0.0, -0.0, 2147483647.0, 123456789012.5, 9.223372036854776e18, 1e-7, 1250.0, 0.01, 100.0, 100000.0, 0.0, 0.0, -0.0, 0.0, 1.7976931348623157e308)
-_k3 = 0
-while _k3 < len(_float_cases):
-    _s7 = _list_get(_float_cases, _k3)
-    _tree2: _JsonSyntaxTree | None
-    try:
-        _tree2 = _parse_json(_s7)
-    except Exception:
-        _tree2 = None
-    _ok = _tree2 is not None and isinstance(_tree2, _JsonFloat64) and _float64_to_string(_tree2.content) == _float64_to_string(_list_get(_float_values, _k3))
-    _console.log(f"`{_s7}` -> {'f64 as expected' if _ok else _parse_outcome(_s7)}")
-    _k3 = _int_add(_k3, 1)
-_list6 = ('01', '00', '-01', '007', '0x10', '-', '- 1', '--1', '+1', '.5', '-.5', '-a', '1.', '1.e5', '1.5.2', '1e', '1E', '1e+', '1.0e-', '0.5e+', '1ee5', '1e5e5', '12a')
+_list6 = ('0', '-0', '7', '-7', '100', '1000000', '123456789', '-123456789', '999999999', '-999999999', '1000000000', '-1000000000', '1234567890', '2147483647', '2147483648', '-2147483648', '-2147483649', '9223372036854775807', '-9223372036854775807', '9223372036854775808', '-9223372036854775809', '99999999999999999999', '12345678901234567890123', '[999999999,1000000000,-1234567890]', '[12345678901234567890,2]', '{"n":-2147483649}', '1.8e308', '1e999', '-1e999', '123456789 ', '1234567890 ', '[-0,0]')
 _length7 = len(_list6)
 _i7 = 0
 while _i7 < _length7:
-    _s8 = _list_get(_list6, _i7)
+    _s7 = _list_get(_list6, _i7)
     _i7 = _int_add(_i7, 1)
-    _console.log(f'`{_s8}` -> {_parse_outcome(_s8)}')
-_list7 = ('true', 'false', 'null', 'tru', 'nul', 'fals', 'nulll', 'falsey', 'True', 'NaN', 'Infinity', '-Infinity', 'true false', '', ' ', '{}', '[]', ' { "a" : 1 , "b" : [ true , false , null ] } ', '{"a":1,"a":2,"b":3,"a":4}', '{"k":{"k":{"k":[]}},"j":{}}', '[{"id":1,"name":"x"},{"id":2,"name":"y","tags":["a","b"]}]', '{', '{"a"', '{"a":', '{"a":1', '{"a":1,', '{"a" 1}', '{"a":}', '{"a":1,}', '{"a":1 "b":2}', '{,}', '{1:2}', '[', '[1', '[1,', '[1,2', '[1 2]', '["a" "b"]', '[1]x')
+    _console.log(f'`{_s7}` -> {_parse_outcome(_s7)}')
+_negative_zero: _JsonSyntaxTree | None
+try:
+    _negative_zero = _parse_json('-0')
+except Exception:
+    _negative_zero = None
+_negative_zero_float = _float64_to_string(float(_negative_zero.content)) if _negative_zero is not None and isinstance(_negative_zero, _JsonInt32) else '?'
+_console.log(f'`-0` as Float64: {_negative_zero_float}')
+_float_cases: _Sequence[str] = ('0.5', '-0.5', '0.0', '-0.0', '2147483647.0', '123456789012.5', '9223372036854775807.5', '0.0000001', '1.25e3', '1E-2', '1e+2', '1e5', '0e0', '0E+0', '-0e-0', '1e-400', '1.7976931348623157e308', '123456789e2', '-123456789.5', '1234567890e0', '-1234567890.5')
+_float_values: _Sequence[float] = (0.5, -0.5, 0.0, -0.0, 2147483647.0, 123456789012.5, 9.223372036854776e18, 1e-7, 1250.0, 0.01, 100.0, 100000.0, 0.0, 0.0, -0.0, 0.0, 1.7976931348623157e308, 12345678900.0, -123456789.5, 1234567890.0, -1234567890.5)
+_k3 = 0
+while _k3 < len(_float_cases):
+    _s8 = _list_get(_float_cases, _k3)
+    _tree2: _JsonSyntaxTree | None
+    try:
+        _tree2 = _parse_json(_s8)
+    except Exception:
+        _tree2 = None
+    _ok = _tree2 is not None and isinstance(_tree2, _JsonFloat64) and _float64_to_string(_tree2.content) == _float64_to_string(_list_get(_float_values, _k3))
+    _console.log(f"`{_s8}` -> {'f64 as expected' if _ok else _parse_outcome(_s8)}")
+    _k3 = _int_add(_k3, 1)
+_list7 = ('01', '00', '-01', '007', '0x10', '-', '- 1', '--1', '+1', '.5', '-.5', '-a', '1.', '1.e5', '1.5.2', '1e', '1E', '1e+', '1.0e-', '0.5e+', '1ee5', '1e5e5', '12a')
 _length8 = len(_list7)
 _i8 = 0
 while _i8 < _length8:
     _s9 = _list_get(_list7, _i8)
     _i8 = _int_add(_i8, 1)
     _console.log(f'`{_s9}` -> {_parse_outcome(_s9)}')
+_list8 = ('true', 'false', 'null', 'tru', 'nul', 'fals', 'nulll', 'falsey', 'True', 'NaN', 'Infinity', '-Infinity', 'true false', '', ' ', '{}', '[]', ' { "a" : 1 , "b" : [ true , false , null ] } ', '{"a":1,"a":2,"b":3,"a":4}', '{"k":{"k":{"k":[]}},"j":{}}', '[{"id":1,"name":"x"},{"id":2,"name":"y","tags":["a","b"]}]', '{', '{"a"', '{"a":', '{"a":1', '{"a":1,', '{"a" 1}', '{"a":}', '{"a":1,}', '{"a":1 "b":2}', '{,}', '{1:2}', '[', '[1', '[1,', '[1,2', '[1 2]', '["a" "b"]', '[1]x')
+_length9 = len(_list8)
+_i9 = 0
+while _i9 < _length9:
+    _s10 = _list_get(_list8, _i9)
+    _i9 = _int_add(_i9, 1)
+    _console.log(f'`{_s10}` -> {_parse_outcome(_s10)}')
 _console.log('spaces: ' + _parse_outcome(' \t\n\r[\t1\n,\r2 ] \n'))

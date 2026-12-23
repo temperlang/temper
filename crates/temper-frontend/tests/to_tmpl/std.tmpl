@@ -1589,29 +1589,29 @@ module json in "json" {
   }
 
   fn parseJsonString(sourceText~5: String, i~14: StringIndex, out~6: JsonProducer, isKey: Boolean): StringIndexOption {
+    var after: StringIndexOption = (upcast(none)): StringIndexOption;
+    var content~13: String = "";
     if (sourceText~5.hasIndex(i~14) && %Int32.eq(sourceText~5.get~4(i~14), 34)) {
       let start~2: StringIndex = sourceText~5.next(i~14);
       let quote: StringIndexOption = sourceText~5.indexOf("\"", start~2);
       if (is(quote, StringIndex)) {
-        let content~13: String = sourceText~5.slice(start~2, (downcast(quote)): StringIndex);
-        if (%Boolean.not(is(content~13.indexOf("\\", omitted), StringIndex))) {
-          if (isKey) {
-            out~6.objectKey(content~13);
-          } else {
-            out~6.stringValue(content~13);
-          }
-          return (upcast(sourceText~5.next((downcast(quote)): StringIndex))): StringIndexOption;
+        let slice~2: String = sourceText~5.slice(start~2, (downcast(quote)): StringIndex);
+        if (%Boolean.not(is(slice~2.indexOf("\\", omitted), StringIndex))) {
+          content~13 = slice~2;
+          after = (upcast(sourceText~5.next((downcast(quote)): StringIndex))): StringIndexOption;
         }
       }
     }
-    let sb~3: StringBuilder = new constructor~3();
-    let after: StringIndexOption = parseJsonStringTo(sourceText~5, i~14, sb~3, out~6);
+    if (%Boolean.not(is(after, StringIndex))) {
+      let sb~3: StringBuilder = new constructor~3();
+      after = parseJsonStringTo(sourceText~5, i~14, sb~3, out~6);
+      content~13 = sb~3.toString();
+    }
     if (is(after, StringIndex)) {
-      let content~14: String = sb~3.toString();
       if (isKey) {
-        out~6.objectKey(content~14);
+        out~6.objectKey(content~13);
       } else {
-        out~6.stringValue(content~14);
+        out~6.stringValue(content~13);
       }
     }
     return after;
@@ -2008,9 +2008,9 @@ module net in "net" {
       this.bodyContent~3 = (null): String?;
       this.bodyMimeType~2 = (null): String?;
     }
-    method post(content~15: String, mimeType: String): Void {
+    method post(content~14: String, mimeType: String): Void {
       this.method~2 = "POST";
-      this.bodyContent~3 = (asNullable(content~15)): String?;
+      this.bodyContent~3 = (asNullable(content~14)): String?;
       this.bodyMimeType~2 = (asNullable(mimeType)): String?;
     }
     method send(): Promise<NetResponse> {

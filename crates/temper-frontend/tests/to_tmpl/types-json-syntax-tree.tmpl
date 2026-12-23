@@ -80,6 +80,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   }
   class Int32 {
     connected method toString~2(radix?: Int32): String;
+    connected method toFloat64(): Float64;
   }
   class Int64 {
     connected method toString~3(radix?: Int32): String;
@@ -272,10 +273,20 @@ module `json-syntax-tree` {
       }
     }
     {
+      let ~list~5: List<String> = (list("[\"abc, \"def\"]", "{\"a:1, \"b\":2}", "{\"a\":\"b, \"c\":\"d\"}", "\"a\\\\\\\"b\"", "[\"a\\\\\", \"b\"]", "{\"a\\\\\":\"\\\\\"}", "{\"a\\\"\":1}", "[\"x\",\"a\\\"b\"]", "\"a\"b\"", "{\"a\"x\"b\":1}")): List<String>;
+      let ~length~5: Int32 = ~list~5.length();
+      var ~i~5: Int32 = 0;
+      ~loop~5: while (%Int32.lt(~i~5, ~length~5)) {
+        let s~8: String = ~list~5.get(~i~5);
+        ~i~5 = %Int32.add(~i~5, 1);
+        ~console.log(%String.cat(%String.cat(%String.cat("`", s~8), "` -> "), parseOutcome(s~8)));
+      }
+    }
+    {
       let sb: StringBuilder = new constructor~5();
       {
         var k~2: Int32 = 0;
-        ~loop~5: while (%Int32.lt(k~2, 1000)) {
+        ~loop~6: while (%Int32.lt(k~2, 1000)) {
           sb.append("ab");
           k~2 = %Int32.add(k~2, 1);
         }
@@ -284,7 +295,7 @@ module `json-syntax-tree` {
       let sb2: StringBuilder = new constructor~5();
       {
         var k~3: Int32 = 0;
-        ~loop~6: while (%Int32.lt(k~3, 300)) {
+        ~loop~7: while (%Int32.lt(k~3, 300)) {
           sb2.append("é中😀");
           k~3 = %Int32.add(k~3, 1);
         }
@@ -292,11 +303,11 @@ module `json-syntax-tree` {
       let wide: String = sb2.toString~5();
       let longCases: List<List<String>> = (list((list("plain", %String.cat(%String.cat("\"", ab), "\""), ab)): List<String>, (list("escape at the end", %String.cat(%String.cat("\"", ab), "\\n\""), %String.cat(ab, "\n"))): List<String>, (list("escape at the start", %String.cat(%String.cat("\"\\t", ab), "\""), %String.cat("\t", ab))): List<String>, (list("escaped quote between", %String.cat(%String.cat(%String.cat(%String.cat("\"", ab), "\\\""), ab), "\""), %String.cat(%String.cat(ab, "\""), ab))): List<String>, (list("non-ASCII", %String.cat(%String.cat("\"", wide), "\""), wide)): List<String>, (list("non-ASCII and an escape", %String.cat(%String.cat(%String.cat(%String.cat("\"", wide), "\\u00e9"), wide), "\""), %String.cat(%String.cat(wide, "é"), wide))): List<String>)): List<List<String>>;
       {
-        let ~length~5: Int32 = longCases.length();
-        var ~i~5: Int32 = 0;
-        ~loop~7: while (%Int32.lt(~i~5, ~length~5)) {
-          let c: List<String> = longCases.get(~i~5);
-          ~i~5 = %Int32.add(~i~5, 1);
+        let ~length~6: Int32 = longCases.length();
+        var ~i~6: Int32 = 0;
+        ~loop~8: while (%Int32.lt(~i~6, ~length~6)) {
+          let c: List<String> = longCases.get(~i~6);
+          ~i~6 = %Int32.add(~i~6, 1);
           let tree: JsonSyntaxTree? = (orelse((asNullable(parseJson(c.get(1))^)): JsonSyntaxTree?, (null): JsonSyntaxTree?)): JsonSyntaxTree?;
           let keyTree: JsonSyntaxTree? = (orelse((asNullable(parseJson(%String.cat(%String.cat("{", c.get(1)), ":0}"))^)): JsonSyntaxTree?, (null): JsonSyntaxTree?)): JsonSyntaxTree?;
           ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("long, ", c.get(0)), ": "), (%Boolean.not(isNull(tree)) && is((nonNull(tree)): JsonSyntaxTree, JsonString) && %String.eq(((downcast((nonNull(tree)): JsonSyntaxTree)): JsonString).content, c.get(2))).toString()), ", as a key: "), (%Boolean.not(isNull(keyTree)) && is((nonNull(keyTree)): JsonSyntaxTree, JsonObject) && ((downcast((nonNull(keyTree)): JsonSyntaxTree)): JsonObject).properties.has(c.get(2))).toString()));
@@ -307,45 +318,50 @@ module `json-syntax-tree` {
       ~console.log(%String.cat("long, bad escape: ", %String.eq(badEscape, %String.cat(%String.cat("error: Expected escape sequence, but got `", ab), "\"`")).toString()));
     }
     {
-      let ~list~5: List<String> = (list("0", "-0", "7", "-7", "100", "1000000", "123456789", "-123456789", "999999999", "-999999999", "1000000000", "-1000000000", "1234567890", "2147483647", "2147483648", "-2147483648", "-2147483649", "9223372036854775807", "-9223372036854775807", "9223372036854775808", "-9223372036854775809", "99999999999999999999", "12345678901234567890123", "[999999999,1000000000,-1234567890]", "[12345678901234567890,2]", "{\"n\":-2147483649}", "1.8e308", "1e999", "-1e999")): List<String>;
-      let ~length~6: Int32 = ~list~5.length();
-      var ~i~6: Int32 = 0;
-      ~loop~8: while (%Int32.lt(~i~6, ~length~6)) {
-        let s~8: String = ~list~5.get(~i~6);
-        ~i~6 = %Int32.add(~i~6, 1);
-        ~console.log(%String.cat(%String.cat(%String.cat("`", s~8), "` -> "), parseOutcome(s~8)));
+      let ~list~6: List<String> = (list("0", "-0", "7", "-7", "100", "1000000", "123456789", "-123456789", "999999999", "-999999999", "1000000000", "-1000000000", "1234567890", "2147483647", "2147483648", "-2147483648", "-2147483649", "9223372036854775807", "-9223372036854775807", "9223372036854775808", "-9223372036854775809", "99999999999999999999", "12345678901234567890123", "[999999999,1000000000,-1234567890]", "[12345678901234567890,2]", "{\"n\":-2147483649}", "1.8e308", "1e999", "-1e999", "123456789 ", "1234567890 ", "[-0,0]")): List<String>;
+      let ~length~7: Int32 = ~list~6.length();
+      var ~i~7: Int32 = 0;
+      ~loop~9: while (%Int32.lt(~i~7, ~length~7)) {
+        let s~9: String = ~list~6.get(~i~7);
+        ~i~7 = %Int32.add(~i~7, 1);
+        ~console.log(%String.cat(%String.cat(%String.cat("`", s~9), "` -> "), parseOutcome(s~9)));
       }
     }
-    init floatCases = (list("0.5", "-0.5", "0.0", "-0.0", "2147483647.0", "123456789012.5", "9223372036854775807.5", "0.0000001", "1.25e3", "1E-2", "1e+2", "1e5", "0e0", "0E+0", "-0e-0", "1e-400", "1.7976931348623157e308")): List<String>;
-    init floatValues = (list(0.5, %Float64.neg(0.5), 0.0, %Float64.neg(0.0), 2147483647.0, 123456789012.5, 9.223372036854776e18, 1.0e-7, 1250.0, 0.01, 100.0, 100000.0, 0.0, 0.0, %Float64.neg(0.0), 0.0, 1.7976931348623157e308)): List<Float64>;
+    {
+      let negativeZero: JsonSyntaxTree? = (orelse((asNullable(parseJson("-0")^)): JsonSyntaxTree?, (null): JsonSyntaxTree?)): JsonSyntaxTree?;
+      let negativeZeroFloat: String = (if (%Boolean.not(isNull(negativeZero)) && is((nonNull(negativeZero)): JsonSyntaxTree, JsonInt32)) ((downcast((nonNull(negativeZero)): JsonSyntaxTree)): JsonInt32).content~2.toFloat64().toString~4() else "?"): String;
+      ~console.log(%String.cat("`-0` as Float64: ", negativeZeroFloat));
+    }
+    init floatCases = (list("0.5", "-0.5", "0.0", "-0.0", "2147483647.0", "123456789012.5", "9223372036854775807.5", "0.0000001", "1.25e3", "1E-2", "1e+2", "1e5", "0e0", "0E+0", "-0e-0", "1e-400", "1.7976931348623157e308", "123456789e2", "-123456789.5", "1234567890e0", "-1234567890.5")): List<String>;
+    init floatValues = (list(0.5, %Float64.neg(0.5), 0.0, %Float64.neg(0.0), 2147483647.0, 123456789012.5, 9.223372036854776e18, 1.0e-7, 1250.0, 0.01, 100.0, 100000.0, 0.0, 0.0, %Float64.neg(0.0), 0.0, 1.7976931348623157e308, 12345678900.0, %Float64.neg(123456789.5), 1234567890.0, %Float64.neg(1234567890.5))): List<Float64>;
     {
       var k~4: Int32 = 0;
-      ~loop~9: while (%Int32.lt(k~4, floatCases.length())) {
-        let s~9: String = floatCases.get(k~4);
-        let tree~2: JsonSyntaxTree? = (orelse((asNullable(parseJson(s~9)^)): JsonSyntaxTree?, (null): JsonSyntaxTree?)): JsonSyntaxTree?;
+      ~loop~10: while (%Int32.lt(k~4, floatCases.length())) {
+        let s~10: String = floatCases.get(k~4);
+        let tree~2: JsonSyntaxTree? = (orelse((asNullable(parseJson(s~10)^)): JsonSyntaxTree?, (null): JsonSyntaxTree?)): JsonSyntaxTree?;
         let ok: Boolean = %Boolean.not(isNull(tree~2)) && is((nonNull(tree~2)): JsonSyntaxTree, JsonFloat64) && %String.eq(((downcast((nonNull(tree~2)): JsonSyntaxTree)): JsonFloat64).content~4.toString~4(), floatValues.get(k~4).toString~4());
-        ~console.log(%String.cat(%String.cat(%String.cat("`", s~9), "` -> "), (if (ok) "f64 as expected" else parseOutcome(s~9)): String));
+        ~console.log(%String.cat(%String.cat(%String.cat("`", s~10), "` -> "), (if (ok) "f64 as expected" else parseOutcome(s~10)): String));
         k~4 = %Int32.add(k~4, 1);
       }
     }
     {
-      let ~list~6: List<String> = (list("01", "00", "-01", "007", "0x10", "-", "- 1", "--1", "+1", ".5", "-.5", "-a", "1.", "1.e5", "1.5.2", "1e", "1E", "1e+", "1.0e-", "0.5e+", "1ee5", "1e5e5", "12a")): List<String>;
-      let ~length~7: Int32 = ~list~6.length();
-      var ~i~7: Int32 = 0;
-      ~loop~10: while (%Int32.lt(~i~7, ~length~7)) {
-        let s~10: String = ~list~6.get(~i~7);
-        ~i~7 = %Int32.add(~i~7, 1);
-        ~console.log(%String.cat(%String.cat(%String.cat("`", s~10), "` -> "), parseOutcome(s~10)));
-      }
-    }
-    {
-      let ~list~7: List<String> = (list("true", "false", "null", "tru", "nul", "fals", "nulll", "falsey", "True", "NaN", "Infinity", "-Infinity", "true false", "", " ", "{}", "[]", " { \"a\" : 1 , \"b\" : [ true , false , null ] } ", "{\"a\":1,\"a\":2,\"b\":3,\"a\":4}", "{\"k\":{\"k\":{\"k\":[]}},\"j\":{}}", "[{\"id\":1,\"name\":\"x\"},{\"id\":2,\"name\":\"y\",\"tags\":[\"a\",\"b\"]}]", "{", "{\"a\"", "{\"a\":", "{\"a\":1", "{\"a\":1,", "{\"a\" 1}", "{\"a\":}", "{\"a\":1,}", "{\"a\":1 \"b\":2}", "{,}", "{1:2}", "[", "[1", "[1,", "[1,2", "[1 2]", "[\"a\" \"b\"]", "[1]x")): List<String>;
+      let ~list~7: List<String> = (list("01", "00", "-01", "007", "0x10", "-", "- 1", "--1", "+1", ".5", "-.5", "-a", "1.", "1.e5", "1.5.2", "1e", "1E", "1e+", "1.0e-", "0.5e+", "1ee5", "1e5e5", "12a")): List<String>;
       let ~length~8: Int32 = ~list~7.length();
       var ~i~8: Int32 = 0;
       ~loop~11: while (%Int32.lt(~i~8, ~length~8)) {
         let s~11: String = ~list~7.get(~i~8);
         ~i~8 = %Int32.add(~i~8, 1);
         ~console.log(%String.cat(%String.cat(%String.cat("`", s~11), "` -> "), parseOutcome(s~11)));
+      }
+    }
+    {
+      let ~list~8: List<String> = (list("true", "false", "null", "tru", "nul", "fals", "nulll", "falsey", "True", "NaN", "Infinity", "-Infinity", "true false", "", " ", "{}", "[]", " { \"a\" : 1 , \"b\" : [ true , false , null ] } ", "{\"a\":1,\"a\":2,\"b\":3,\"a\":4}", "{\"k\":{\"k\":{\"k\":[]}},\"j\":{}}", "[{\"id\":1,\"name\":\"x\"},{\"id\":2,\"name\":\"y\",\"tags\":[\"a\",\"b\"]}]", "{", "{\"a\"", "{\"a\":", "{\"a\":1", "{\"a\":1,", "{\"a\" 1}", "{\"a\":}", "{\"a\":1,}", "{\"a\":1 \"b\":2}", "{,}", "{1:2}", "[", "[1", "[1,", "[1,2", "[1 2]", "[\"a\" \"b\"]", "[1]x")): List<String>;
+      let ~length~9: Int32 = ~list~8.length();
+      var ~i~9: Int32 = 0;
+      ~loop~12: while (%Int32.lt(~i~9, ~length~9)) {
+        let s~12: String = ~list~8.get(~i~9);
+        ~i~9 = %Int32.add(~i~9, 1);
+        ~console.log(%String.cat(%String.cat(%String.cat("`", s~12), "` -> "), parseOutcome(s~12)));
       }
     }
     ~console.log(%String.cat("spaces: ", parseOutcome(" \t\n\r[\t1\n,\r2 ] \n")));
