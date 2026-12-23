@@ -467,12 +467,10 @@ passes any function that fits; core's role names are written as
 function types. Having no value, it's in no module's table, its tests'
 included.
 
-> **Note:** a few features need Lua 5.3 or later: std `regex` (Lua's
-> `utf8`), and on 5.1 and LuaJIT, `String.toInt32()` takes `"2.0"`, and
-> `Float64.max` and `min` miss a NaN first argument
-> ([inconsistencies](../inconsistencies.md#i13-lua-versions)). On 5.1
-> and LuaJIT, std `net`'s LuaSocket client sends one request at a time,
-> each blocking until it's done, as LuaSocket can't yield there.
+> **Note:** on 5.1 and LuaJIT, `String.toInt32()` takes `"2.0"`
+> ([inconsistencies](../inconsistencies.md#i13-lua-versions)), and std
+> `net`'s LuaSocket client sends one request at a time, each blocking
+> until it's done, as LuaSocket can't yield there.
 
 ## Python (`py`)
 

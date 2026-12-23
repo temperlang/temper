@@ -31,7 +31,7 @@
 - [Fixes for code Temper 0.6.0 accepted](#fixes-for-code-temper-060-accepted)
 - [🚨Breaking change: stricter checks of generic types and arguments](#breaking-change-stricter-checks-of-generic-types-and-arguments)
 - [Classes' `==`](#classes-)
-- [Lua: `Int64` on LuaJIT and Lua 5.1](#lua-int64-on-luajit-and-lua-51)
+- [Lua: `Int64` and std `regex` on LuaJIT and Lua 5.1](#lua-int64-and-std-regex-on-luajit-and-lua-51)
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
 - [C#: a bounded type parameter's `T?` is `T?`](#c-a-bounded-type-parameters-t-is-t)
 - [Java: nullness that null checkers read](#java-nullness-that-null-checkers-read)
@@ -811,7 +811,7 @@ as in Temper 0.6.0, where the backends failed on it.
   so: "P does not support infix `==`; give it a method marked
   `@operator("==")`", instead of a mismatch with `Int32`'s signature.
 
-## Lua: `Int64` on LuaJIT and Lua 5.1
+## Lua: `Int64` and std `regex` on LuaJIT and Lua 5.1
 
 `Int64` works on LuaJIT and Lua 5.1, as in earlier releases, and more
 of it does there: bitwise operators and shifts, `toFloat64()`, and
@@ -822,6 +822,9 @@ there, as on Lua 5.3 and later, instead of giving NaN or an infinity;
 works, and base 36 writes `x`. Each `Int64` constant is made once, as
 its module loads, so a loop's `Int64` literals don't call the runtime
 each time round.
+
+std `regex` runs on LuaJIT and Lua 5.1 too, where it needed Lua 5.3's
+`utf8` library.
 
 ## C++: `Float64.toString` as on the JVM
 

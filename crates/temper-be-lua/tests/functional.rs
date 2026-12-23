@@ -862,17 +862,7 @@ fn luarc(libraries: &[&Path]) -> String {
 /// Tests that the runtime gets wrong on LuaJIT and Lua 5.1, Kotlin's
 /// bugs, which these run on Lua 5.4 to show: LuaJIT's `tonumber(s, 10)`
 /// takes `"2.0"` and `"0x10"` (`String.toInt32()`, `types/string/read`).
-/// The runtime's regex engine needs Lua 5.3's `utf8` too (`regex/match`
-/// and `regex/zero-advance`, and the shared `panics`, `host-errors`, and
-/// `error-params`).
-const NEEDS_LUA53: [&str; 6] = [
-    "types-string-read",
-    "regex-match",
-    "regex-zero-advance",
-    "panics",
-    "host-errors",
-    "error-params",
-];
+const NEEDS_LUA53: [&str; 1] = ["types-string-read"];
 
 /// Whether a library imports std's modules, which it then runs beside
 /// ([`kit::Case::imports_std`]; a run as tests needs only the runtime's

@@ -29,7 +29,8 @@ local setmetatable = setmetatable
 local tonumber = tonumber
 local tostring = tostring
 local type = type
-local load = load or loadstring
+-- Lua 5.1's `load` takes only a function; its `loadstring` takes text.
+local load = loadstring or load
 
 local coro_yield = coroutine.yield
 
@@ -2960,7 +2961,7 @@ do
         -- return TemperRegexNFA.fromRegex(regex.data)
         -- retutrn TemperRegexNFA.fromRegexDFA(regex.data)
         return TemperRegexNFA.fromRegexLua(data, function(str)
-            return load(str)()
+            return assert(load(str))()
         end)
     end
 
