@@ -37,6 +37,7 @@
 - [Classes' `==`](#classes-)
 - [Lua: `Int64` on LuaJIT and Lua 5.1](#lua-int64-on-luajit-and-lua-51)
 - [Lua: faster sorting](#lua-faster-sorting)
+- [Faster `parseJson`](#faster-parsejson)
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
 - [C#: a bounded type parameter's `T?` is `T?`](#c-a-bounded-type-parameters-t-is-t)
 - [Java: nullness that null checkers read](#java-nullness-that-null-checkers-read)
@@ -896,6 +897,17 @@ long runs sorts about as fast as before on LuaJIT, at times a little
 slower. A comparison that fails now leaves the list as it was, instead
 of partly sorted. The runtime no longer has a `temper-core/powersort`
 module.
+
+## Faster `parseJson`
+
+std/json's parser finds the end of a string with no escapes by
+searching for the closing quote and slices it once, and reads integers
+of up to 9 digits as an `Int`, with no `Int64` or `Float64` work per
+digit. Trees, number kinds, and error messages are the same as before
+for text Temper can make. On a 2.6 MB document, `parseJson` takes about
+0.63 of its old time on Python, 0.80 on Lua, and 0.82 on C++ (about a
+sixth faster), and about the same on Rust. JS, Java, and C# weren't
+measured; the speed study expected about the same speed there.
 
 ## C++: `Float64.toString` as on the JVM
 

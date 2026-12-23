@@ -20,6 +20,7 @@ from temper_core import (
     int_add as _int_add,
     int_div as _int_div,
     int_mul as _int_mul,
+    int_negate as _int_negate,
     int_sub as _int_sub,
     list_builder_remove_last as _list_builder_remove_last,
     list_builder_set as _list_builder_set,
@@ -826,6 +827,29 @@ def _parse_json_string_to(source_text: str, i: int, sb: list[str], err_out: Json
         return i
 
 
+def _parse_json_string(source_text: str, i: int, out: JsonProducer, is_key: bool, /) -> int:
+    after: int = -1
+    content = ''
+    if len(source_text) > i and _string_get(source_text, i) == 34:
+        start = _string_next(source_text, i)
+        quote = source_text.find('"', start)
+        if quote >= 0:
+            slice = source_text[start : quote]
+            if not slice.find('\\') >= 0:
+                content = slice
+                after = _string_next(source_text, quote)
+    if not after >= 0:
+        sb = ['']
+        after = _parse_json_string_to(source_text, i, sb, out)
+        content = ''.join(sb)
+    if after >= 0:
+        if is_key:
+            out.object_key(content)
+        else:
+            out.string_value(content)
+    return after
+
+
 def _parse_json_object(source_text: str, i: int, out: JsonProducer, /) -> int:
     try:
         if not len(source_text) > i or _string_get(source_text, i) != 123:
@@ -835,11 +859,9 @@ def _parse_json_object(source_text: str, i: int, out: JsonProducer, /) -> int:
         i = _skip_json_spaces(source_text, _string_next(source_text, i))
         if len(source_text) > i and _string_get(source_text, i) != 125:
             while True:
-                key_buffer = ['']
-                after_key = _parse_json_string_to(source_text, i, key_buffer, out)
+                after_key = _parse_json_string(source_text, i, out, True)
                 if not after_key >= 0:
                     return -1
-                out.object_key(''.join(key_buffer))
                 t_0: int
                 try:
                     t_0 = _require_string_index(after_key)
@@ -900,14 +922,6 @@ def _parse_json_array(source_text: str, i: int, out: JsonProducer, /) -> int:
         raise BaseException('panic')
 
 
-def _parse_json_string(source_text: str, i: int, out: JsonProducer, /) -> int:
-    sb = ['']
-    after = _parse_json_string_to(source_text, i, sb, out)
-    if after >= 0:
-        out.string_value(''.join(sb))
-    return after
-
-
 def _after_substring(string: str, in_string: int, substring: str, /) -> int:
     i = in_string
     j = 0
@@ -966,28 +980,21 @@ def _parse_json_number(source_text: str, i: int, out: JsonProducer, /) -> int:
             error = 'JSON value' if not is_negative and digit0 != 46 else 'digit'
             _expected_token_error(source_text, i, out, error)
             return -1
+        start_of_whole = i
         i = _string_next(source_text, i)
         n_digits = 1
-        tentative_float64 = float(_int_sub(digit0, 48))
-        tentative_int64 = _int_sub(digit0, 48)
-        overflow_int64 = False
+        small_int = _int_sub(digit0, 48)
         if 48 != digit0:
             while len(source_text) > i:
                 possible_digit = _string_get(source_text, i)
                 if 48 <= possible_digit and possible_digit <= 57:
                     i = _string_next(source_text, i)
                     n_digits = _int_add(n_digits, 1)
-                    next_digit = _int_sub(possible_digit, 48)
-                    tentative_float64 = tentative_float64 * 10.0 + float(next_digit)
-                    old_int64 = tentative_int64
-                    tentative_int64 = _int64_add(_int64_mul(tentative_int64, 10), next_digit)
-                    if tentative_int64 < old_int64:
-                        if _int64_sub(_min_int64, old_int64) == _int64_negate(next_digit) and (is_negative and old_int64 > 0):
-                            pass
-                        else:
-                            overflow_int64 = True
+                    if n_digits <= 9:
+                        small_int = _int_add(_int_mul(small_int, 10), _int_sub(possible_digit, 48))
                 else:
                     break
+        after_whole = i
         n_digits_after_point = 0
         if len(source_text) > i and 46 == _string_get(source_text, i):
             i = _string_next(source_text, i)
@@ -996,9 +1003,7 @@ def _parse_json_number(source_text: str, i: int, out: JsonProducer, /) -> int:
                 possible_digit = _string_get(source_text, i)
                 if 48 <= possible_digit and possible_digit <= 57:
                     i = _string_next(source_text, i)
-                    n_digits = _int_add(n_digits, 1)
                     n_digits_after_point = _int_add(n_digits_after_point, 1)
-                    tentative_float64 = tentative_float64 * 10.0 + float(_int_sub(possible_digit, 48))
                 else:
                     break
             if i == after_point:
@@ -1023,14 +1028,30 @@ def _parse_json_number(source_text: str, i: int, out: JsonProducer, /) -> int:
             if n_exponent_digits == 0:
                 _expected_token_error(source_text, i, out, 'exponent digit')
                 return -1
-        after_exponent = i  # pyright: ignore[reportUnusedVariable]
-        if n_exponent_digits == 0 and (n_digits_after_point == 0 and not overflow_int64):
-            value = _int64_negate(tentative_int64) if is_negative else tentative_int64
-            if -2147483648 <= value and value <= 2147483647:
-                out.int32_value(_int64_to_int32_unsafe(value))
-            else:
-                out.int64_value(value)
-            return i
+        if n_exponent_digits == 0 and n_digits_after_point == 0:
+            if n_digits <= 9:
+                out.int32_value(_int_negate(small_int) if is_negative else small_int)
+                return i
+            tentative_int64 = 0
+            overflow_int64 = False
+            k = start_of_whole
+            while k - after_whole < 0:
+                next_digit = _int_sub(_string_get(source_text, k), 48)
+                old_int64 = tentative_int64
+                tentative_int64 = _int64_add(_int64_mul(tentative_int64, 10), next_digit)
+                if tentative_int64 < old_int64:
+                    if _int64_sub(_min_int64, old_int64) == _int64_negate(next_digit) and (is_negative and old_int64 > 0):
+                        pass
+                    else:
+                        overflow_int64 = True
+                k = _string_next(source_text, k)
+            if not overflow_int64:
+                value = _int64_negate(tentative_int64) if is_negative else tentative_int64
+                if -2147483648 <= value and value <= 2147483647:
+                    out.int32_value(_int64_to_int32_unsafe(value))
+                else:
+                    out.int64_value(value)
+                return i
         numeric_token_string = source_text[start_of_number : i]
         double_value = float('nan')
         if n_exponent_digits != 0 or n_digits_after_point != 0:
@@ -1058,7 +1079,7 @@ def _parse_json_value(source_text: str, i: int, out: JsonProducer, /) -> int:
     elif subject == 91:
         return _parse_json_array(source_text, i, out)
     elif subject == 34:
-        return _parse_json_string(source_text, i, out)
+        return _parse_json_string(source_text, i, out, False)
     elif subject == 116 or subject == 102:
         return _parse_json_boolean(source_text, i, out)
     elif subject == 110:
