@@ -4375,5 +4375,12 @@ fn bundle_what_was_built() {
         // The version is only ever the config's.
         let (code, _, stderr) = tempest(&["bundle", "-w", dir, "--version", "1.0.1", "-o", &out]);
         assert_eq!(code, 2, "{stderr}");
+        // There's no default output directory: the current one is often
+        // the work root, as here, where the next run would scan bundles.
+        let before = fs::read_dir(dir).unwrap().count();
+        let (code, _, stderr) = tempest_in(dir, &["bundle", "-b", "js"], &[]);
+        assert_eq!(code, 2, "{stderr}");
+        assert!(stderr.contains("-o DIR is required"), "{stderr}");
+        assert_eq!(fs::read_dir(dir).unwrap().count(), before);
     });
 }

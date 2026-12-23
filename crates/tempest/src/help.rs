@@ -166,7 +166,7 @@ pub fn command(name: &str) -> Option<String> {
              {NO_CONNECTED}{PROD}{VERBOSE}{LOGFORMAT}{STD}{TIMINGS}"
         ),
         "bundle" => format!(
-            "usage: temper bundle [OPTION]...\n\
+            "usage: temper bundle -o DIR [OPTION]...\n\
              \n\
              Builds the work root, then makes NAME-VERSION.tar.gz for each library\n\
              in it, a bundle for publishing; --library or --exclude-library may\n\
@@ -209,8 +209,9 @@ pub fn command(name: &str) -> Option<String> {
              {BACKEND}\
              \x20           Defaults to csharp, java, js, lua, py, and rust.\n\
              \x20   -o, --output-directory DIR\n\
-             \x20           Where to write the bundles. Defaults to the current\n\
-             \x20           directory.\n\
+             \x20           Where to write the bundles. Required: the current\n\
+             \x20           directory is often the work root, where the next\n\
+             \x20           temper bundle would scan them.\n\
              {PROD}\
              {LOGFORMAT}{STD}{TIMINGS}"
         ),

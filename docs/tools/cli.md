@@ -299,12 +299,14 @@ terminal would stop; Temper has no way to read it.
 
 ## `bundle`
 
-    temper bundle [-w DIR] [--library NAME]... [--exclude-library NAME]... [--bundle-extras JSON] [--strict-rev]
-    temper bundle [same] [-b BACKEND]... [-o DIR] [--prod] [--logformat text|json] [--std DIR] [--timings]
+    temper bundle -o DIR [-w DIR] [--library NAME]... [--exclude-library NAME]... [--bundle-extras JSON] [--strict-rev]
+    temper bundle [same] [-b BACKEND]... [--prod] [--logformat text|json] [--std DIR] [--timings]
 
 Builds the work root, as `build` would, then makes a bundle for
-publishing, `NAME-VERSION.tar.gz`, for each library in it, in the
-current directory or `-o DIR`, and prints each one's SHA-256 and path.
+publishing, `NAME-VERSION.tar.gz`, for each library in it, in
+`-o DIR`, and prints each one's SHA-256 and path. `-o` is required:
+the current directory is often the work root, where the next run would
+scan the bundles.
 With neither `--library` nor `--exclude-library`, that's every library
 in the work root; `--library` chooses which, or `--exclude-library`
 which not, but not both. A library's version is its config's, or
@@ -364,9 +366,9 @@ read the file. Extras whose only common directory with the work root is
 the file system's root, or that are on another drive, are an error:
 their names would say where they are on the machine.
 
-    temper bundle --bundle-extras '{"legalese": ["LICENSE-APACHE", "LICENSE-MIT", "NOTICE"],
-                                    "libraries": {"foo-core": {"readmes": ["README.md", "README.fr.md"]},
-                                                  "foo-bar": {"readmes": ["src/bar/README.md"]}}}'
+    temper bundle -o out --bundle-extras '{"legalese": ["LICENSE-APACHE", "LICENSE-MIT", "NOTICE"],
+                                           "libraries": {"foo-core": {"readmes": ["README.md", "README.fr.md"]},
+                                                         "foo-bar": {"readmes": ["src/bar/README.md"]}}}'
 
 A key it doesn't know is an error, so a misspelling doesn't leave
 something out. A tarball keeps no owner and gives every file mode

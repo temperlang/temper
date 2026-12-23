@@ -611,6 +611,13 @@ fn bundle_command(args: &[String]) -> u8 {
     if let Err(code) = set_limits("bundle", &flags) {
         return code;
     }
+    // No default: the current directory is often the work root, where the
+    // next run would scan the bundles, so the caller chooses.
+    let Some(out_dir) = flags.output.as_deref() else {
+        eprintln!("temper bundle: -o DIR is required: where to write the bundles");
+        eprintln!("`temper help bundle` shows its options.");
+        return USAGE;
+    };
     let chosen: Vec<&Backend> = match backends(&flags.backends, false) {
         Ok(chosen) => chosen.into_iter().flatten().collect(),
         Err(code) => return code,
@@ -636,7 +643,7 @@ fn bundle_command(args: &[String]) -> u8 {
             backends: &chosen,
             prod: flags.prod,
             strict_rev: flags.strict_rev,
-            out_dir: Path::new(flags.output.as_deref().unwrap_or(".")),
+            out_dir: Path::new(out_dir),
             git: &temper_driver::git::Git,
         };
         // What the build says goes to stderr, so stdout has only the
