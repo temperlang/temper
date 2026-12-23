@@ -3,8 +3,8 @@
 Check that function references get handled correctly by backends. Start with a
 class and also a factory function.
 
-    export class Hi<T>(public ha: fn (T): T) {}
-    export let makeHi<T>(ha: fn (T): T): Hi<T> { new Hi(ha) }
+    export class Hi<T>(public ha: Mapper<T, T>) {}
+    export let makeHi<T>(ha: Mapper<T, T>): Hi<T> { new Hi(ha) }
 
 Now make functions with local closures that call either of the above. The
 version with direct constructor `new` call was failing in Java, and the one

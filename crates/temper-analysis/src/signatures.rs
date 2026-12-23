@@ -213,10 +213,11 @@ impl Analysis<'_> {
             if span.start > pos || span.end <= pos {
                 continue;
             }
-            if span.start == pos && self.literal_class(node).is_some() {
-                if let Some(found) = self.settled.typing.expr(node).and_then(class_of) {
-                    return Some(found);
-                }
+            if span.start == pos
+                && self.literal_class(node).is_some()
+                && let Some(found) = self.settled.typing.expr(node).and_then(class_of)
+            {
+                return Some(found);
             }
             stack.extend(tree.children(node));
         }
@@ -362,7 +363,7 @@ pub(crate) fn open_brackets(source: &str, offset: usize) -> Option<Vec<Open>> {
         }
         i += 1;
     }
-    if frames.iter().any(|f| *f == Frame::Text) && frames.last() == Some(&Frame::Text) {
+    if frames.last() == Some(&Frame::Text) {
         return None;
     }
     Some(

@@ -31,13 +31,17 @@ interactive#0:1:14: error: Cannot assign to Int32 from String
 interactive#0: void
 interactive#1: "s"
 
-=== bad escapes fail as they run, though not reported yet (Kotlin reports them)
+=== bad escapes are reported where they are, and fail as they run
 "a\u{110000}b"
 "\u{zz}"
 --- transcript
-Failed: Malformed code
+interactive#0:1:6: error: Malformed escape `\u{110000}`
+    "a\u{110000}b"
+         ^^^^^^
 interactive#0: fail
-Failed: Malformed code
+interactive#1:1:5: error: Malformed escape `\u{zz}`
+    "\u{zz}"
+        ^^
 interactive#1: fail
 
 === a panic in Temper code fails the input, and the session goes on

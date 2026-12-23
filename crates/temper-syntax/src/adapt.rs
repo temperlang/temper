@@ -380,10 +380,10 @@ impl Adapter {
             let top = quotes.last().copied().flatten();
             match token.kind {
                 TokenKind::Margin => {
-                    if let Some(start) = fragments.pop() {
-                        if let Some(top) = top {
-                            string(&mut strings, top).fragments.push((start, i - 1));
-                        }
+                    if let Some(start) = fragments.pop()
+                        && let Some(top) = top
+                    {
+                        string(&mut strings, top).fragments.push((start, i - 1));
                     }
                     if let Some(top) = top {
                         let margin = match text {
@@ -562,9 +562,6 @@ impl Adapter {
             }
             line_break = false;
             if let (Some(last), true) = (last, insert) {
-                // Kotlin counts the token's brackets again. A bug, kept for
-                // now so comparisons stay exact.
-                depth.count(token.kind, self.text(token));
                 out.push(self.semicolon(last.end, false));
             }
             out.push(token);

@@ -1,13 +1,19 @@
 # Unreleased
 
+- [🆕 `temper bundle`](#-temper-bundle)
+- [🚨Breaking change: file names every system can hold](#breaking-change-file-names-every-system-can-hold)
+- [A library's `version` may be any semantic version](#a-librarys-version-may-be-any-semantic-version)
+- [🚨Breaking change: a module's top-level names are declared once](#breaking-change-a-modules-top-level-names-are-declared-once)
+- [🚨Breaking change: map walks are a `Map`'s; list walks see changes](#breaking-change-map-walks-are-a-maps-list-walks-see-changes)
 - [🚨Breaking change: `_ = x` replaces `ignore(x)`](#breaking-change-_--x-replaces-ignorex)
 - [🚨Breaking change: Rest parameter syntax removed.](#breaking-change-rest-parameter-syntax-removed)
 - [Auto operator implementation](#auto-operator-implementation)
 - [Rust resumes every block awaiting a promise](#rust-resumes-every-block-awaiting-a-promise)
 - [Decorators for immutable types](#decorators-for-immutable-types)
-- [🚨Breaking change: type parameter variance now requires `@`.](#breaking-change-type-parameter-variance-now-requires-)
+- [🚨Breaking change: type parameter variance removed](#breaking-change-type-parameter-variance-removed)
 - [🚨Breaking change: Multiline string syntax (yes, again)](#breaking-change-multiline-string-syntax-yes-again)
 - [🆕 Bitwise operators](#-bitwise-operators)
+- [🆕 Object spread and `@data`](#-object-spread-and-data)
 - [🚨Breaking change: Details of rules for `<` ambiguity have changed](#breaking-change-details-of-rules-for--ambiguity-have-changed)
 - [🚨Breaking change: Python parameters keep builtins' names](#breaking-change-python-parameters-keep-builtins-names)
 - [🚨Breaking change: backend settings are typed config values](#breaking-change-backend-settings-are-typed-config-values)
@@ -28,13 +34,118 @@
 - [Extension methods](#extension-methods)
 - [Generated packages need the matching runtimes](#generated-packages-need-the-matching-runtimes)
 - [Fixes for code Temper 0.6.0 accepted](#fixes-for-code-temper-060-accepted)
+- [🚨Breaking change: stricter checks of generic types and arguments](#breaking-change-stricter-checks-of-generic-types-and-arguments)
 - [Classes' `==`](#classes-)
 - [Lua: `Int64` on LuaJIT and Lua 5.1](#lua-int64-on-luajit-and-lua-51)
+- [Lua: faster sorting](#lua-faster-sorting)
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
+- [C#: a bounded type parameter's `T?` is `T?`](#c-a-bounded-type-parameters-t-is-t)
+- [Java: nullness that null checkers read](#java-nullness-that-null-checkers-read)
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
 - [Fixes on Windows](#fixes-on-windows)
 - [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
 - [🆕 `temper fmt`](#-temper-fmt)
+- [🚨Breaking change: `\x` escapes are ASCII](#breaking-change-x-escapes-are-ascii)
+
+## 🆕 `temper bundle`
+
+`temper bundle` builds the work root and makes a bundle of each of its
+libraries for publishing.
+[Temper RFC 719](https://github.com/temperlang/rfcs/blob/main/rfcs/719-library-bundles/README.md)
+describes bundles and publishing, and `temper help bundle`, or
+[`bundle`](../tools/cli.md#bundle), its options.
+
+## 🚨Breaking change: file names every system can hold
+
+Every name in a library's files and directories must be one Windows,
+macOS, and Linux can all hold, or it's an error, as a parse error is,
+whatever the command, `FileNameError` in JSON logs
+([file names](../tools/cli.md#file-names)). A library that built before
+may not now if it has, say, `aux.temper.md` (a Windows device name),
+`foo~1.js` (which looks like a Windows short name), a name with a
+zero-width space or not in Unicode NFC, or `Readme.md` beside
+`README.md`, which macOS and Windows make one file: a tarball of both
+made on Linux would unpack wrong on a Mac. Rename the file, or list it
+in a `.temperignore` if the library doesn't need it.
+
+## A library's `version` may be any semantic version
+
+`version` in `config.temper.md` takes any
+[semantic version](https://semver.org/), as `1.0.2-wip` or
+`1.0.2+build.5`; before, only `1.2.3` and pre-releases `alpha.N`,
+`beta.N`, and `rc.N` were allowed. Each backend spells it as its
+package tools take it: Python as `1.0.2.dev0`, LuaRocks as
+`1.0.2.pre.0.wip`, and Maven as `1.0.2-SNAPSHOT`, which Maven Central
+won't publish, for `1.0.2-wip`, without build identifiers
+([the rules](../internals/detail/06-backends.md#library-version-rules)).
+Some registries can't then take every later version: PyPI, for one,
+takes only one pre-release of each release outside `alpha.N`, `beta.N`,
+and `rc.N`
+([pre-releases on package registries](../backends/README.md#pre-releases)).
+
+## 🚨Breaking change: a module's top-level names are declared once
+
+Declaring a name twice at a module's top level is now an error, "x is
+already declared in this module", where before the later declaration
+silently won, even for uses that came before it. A module's top-level
+declarations are reordered, and merged across all the module's
+`.temper` and `.temper.md` files, test files included, so there's no
+order a reader could follow to tell which declaration a use means.
+Declaring a name that the module also imports is the same error, and so
+is setting a config class, such as `export let java`, twice in
+`config.temper.md`. A module namespace, as `let rx =
+import("std/regex")`, counts as a top-level name too. Two files may
+still each import the same export under the same name, as `let { Kind }
+= import("../core")`, or the same module as the same namespace, so each
+file can say what it needs: both mean the same thing.
+
+Redeclaring a name is still fine in a block or function body, where the
+new name is visible after its initializer, so `let n = n.toInt32()`
+reads the earlier `n`, and in the REPL, where an input may mask an
+earlier input's declaration.
+
+Often a sequence of statements at the top level declares names that
+aren't exported and are used only while the module initializes. Those
+statements can usually move into a `do { ... }` block, whose locals
+can't clash with other top-level names:
+
+```temper
+export let letters = do {
+  let builder = new ListBuilder<String>();
+  builder.add("a");
+  builder.add("b");
+  builder.toList()
+};
+```
+
+## 🚨Breaking change: map walks are a `Map`'s; list walks see changes
+
+`forEach`, `toListWith`, and `toListBuilderWith` are now `Map`'s
+alone, not `Mapped`'s, so no map walk sees its map change. Walking a
+`MapBuilder`, or a `Mapped` that may be one, is an error ("No member
+forEach in MapBuilder<String, Int32>; walk `toList()` or `toMap()`
+instead"): walk `builder.toList()`, which needs no hashing and gives
+`Pair`s, or `builder.toMap()`.
+
+List walks now behave on every backend as core's own definitions
+always said ([#671](https://github.com/temperlang/temper/issues/671)).
+Core defines each walk (`map`, `filter`, `join`, `reduce`,
+`reduceFrom`, and `reduceFromIndex`) as reading item 0, 1, 2, … while
+the index is less than the list's length at that moment, but the
+backends' native versions didn't follow it: C#'s and Java's
+collections threw their own exceptions, and other backends walked a
+copy or stopped at the first length. Now a callback that changes the
+`ListBuilder` it walks sees its changes as they happen, an item it
+adds walked and one it removes not (so a callback that always adds
+walks forever), and nothing throws. Java walks a list host code
+passes that isn't `RandomAccess`, as a `LinkedList`, with that list's
+own iterator.
+
+A type parameter's value has its bound's members, builtin types' too:
+`m.toList()` for `m: M` and `M extends Mapped<String, Int>` now works
+on every backend (it couldn't be translated before), and a member the
+bound lacks is an error, "No member frob in M", as for a `Mapped`'s or
+`Listed`'s own value, so a map walk of such an `M` is the error above.
 
 ## 🚨Breaking change: `_ = x` replaces `ignore(x)`
 
@@ -169,7 +280,7 @@ as `class String`, it reaches core's through a namespace:
 
 ## 🚨Breaking change: `Void` is never a value; type arguments fit their bounds
 
-`Void` is only what a function returns, as `f(): Void` or `fn (): Void`.
+`Void` is only what a function returns, as `f(): Void`.
 A parameter, local, or field of type `Void`, a type argument like
 `List<Void>`, `Void?`, and a `Void` result where a value is wanted, as
 in `let f(): AnyValue { g() }` for `g(): Void`, are errors.
@@ -318,17 +429,14 @@ class NoCommitment {}
 This is just a sampling of the rules which enforce `@imu` and `@partialImu`
 tagging.
 
-## 🚨Breaking change: type parameter variance now requires `@`.
+## 🚨Breaking change: type parameter variance removed
 
-Previously, a type parameter could be declared like `<out T>`.
-Now you need to declare it `<@out T>` using decoration/annotation syntax.
-Similarly for contravariant syntax `<@in T>`.
-Invariant remains the default.
-
-Also, both covariance and contravariance are deprecated.  It's not
-clear that explicit variance is translatable to languages that infer
-variance or to language's that are very aggressive about
-monomorphization.
+Temper 0.6.0 let a type parameter be declared covariant, `<out T>` or
+`<@out T>`, or contravariant, `<in T>` or `<@in T>`. Variance is gone:
+every type parameter is invariant, core's too, as many target languages
+can't express variance well. Remove `@out` and `@in` from your code;
+"Stricter checks of generic types and arguments", below, shows how to
+migrate code that relied on them.
 
 ## 🚨Breaking change: Multiline string syntax (yes, again)
 
@@ -437,6 +545,43 @@ Negative integers have defined semantics for shifting, as per their
 2's complement representation, and shifting a positive value's bit
 left into the most significant bit produces a negative integer again
 per 2's complement.
+
+## 🆕 Object spread and `@data`
+
+An object literal may start with a spread, to copy an object with a few
+properties changed:
+
+```temper
+@data class Point(x: Int, y: Int, label: String) {}
+let p = new Point(1, 2, "a");
+let q = { ...p, x: 3 };
+console.log("${q.x} ${q.y} ${q.label}"); //!outputs "3 2 a"
+// ✅
+```
+
+It's the object literal that gives every constructor parameter, those
+not written read from the old object, so the constructor runs, and the
+copy is shallow: a `ListBuilder` property is shared, not copied. For now,
+there's one spread, written first, of a `@data` class's value, building
+that same class.
+
+`@data` is new too: a checked promise that a class is plain data. Each
+constructor parameter is a public property, and the class has no other
+instance properties and no constructor of its own (and no `var`
+properties if it's `@imu`); methods and statics are fine. A `@data`
+object round-trips, built again from its own properties with the same
+values, so a property that can hold null (a nullable `var`, or one
+whose default may give null) may default only to `null`. Its
+properties are public by default, as interface members are, so they
+need no `public`; its methods still need a visibility. Some
+backends may copy a `@data` object natively for a spread, as an
+optimization. Java and JavaScript host code can copy one too, with
+`C.Builder.from(old)` and `old.with(changes)`; these forms are
+provisional ([backends](../backends/README.md)).
+
+Any property's value in an object literal may now use `orelse`, as in
+`{ ...p, x: f() orelse -1 }`; before, only the first property's could,
+and a later one needed parentheses.
 
 ## 🚨Breaking change: Details of rules for `<` ambiguity have changed
 
@@ -572,6 +717,152 @@ writes them, or from a release's packages
   as a parameter of an undeclared type, fails where it runs when it's
   in a string template or has a method called, instead of keeping the
   module from being translated.
+- A trailing block or function literal after type arguments, as
+  `each<Int>(1) { y => y + 1 }`, takes its parameters' types from them
+  and translates for every backend; it stopped translation.
+
+## Errors where translation stopped without one
+
+Typing fills gaps where translation stopped with no message, so what
+Temper 0.6.0 rejects there is an error where it's written again:
+
+- An operator no variant of which takes its operands, as `x * 2` for
+  `x: AnyValue`:
+  ``Operator `*` cannot be applied to AnyValue and Int32``; so for a
+  function, a `String`'s `s++`, or `n + panic()`. `AnyValue` has no
+  members: `No member toString in AnyValue`.
+- An `if` or `orelse` whose branches have no common type is an
+  `AnyValue`, as in Temper 0.6.0, where no type is wanted, so
+  `let x = if (c) { 1 } else { "a" }` makes `x` one; where a type is wanted,
+  each branch is still checked against it. A missing `else`, as a value,
+  is `Void`: `let x = if (c) { 1 };` is
+  `Cannot assign to AnyValue? from Void`.
+- A type named as a value is a `Type` (`let t = Int`), and `async { … }`
+  gives `Void`.
+- A class is core's `Console` only if it extends it:
+  `let q: Console = new Z()` is `Cannot assign to Console from Z`.
+- Unary `+` gives its operand, an `Int64`'s and a `Float64`'s too, and a
+  setter's assignment as a block's value, as `do { c.p = v }`, the value
+  assigned; both stopped translation.
+- Should typing still leave an expression's type unknown in a library
+  with no other error, that's an error,
+  `Temper couldn't work out the type of …`, naming what it is.
+
+Null where it can't be says so, rather than
+`Expected subtype of Int32, but got Int32?`:
+`null where an Int32 is wanted`, and for a name whose value is null
+there, `n is null here, but an Int32 is wanted`. `c + 1` for
+`let c: Int? = 1`, which Temper 0.6.0 folds, translates.
+
+## 🚨Breaking change: stricter checks of generic types and arguments
+
+Code that relied on these going unchecked is now an error:
+
+- A list literal's elements are checked against the element type its
+  place wants, an argument's too, nullable or not: `take(["a", 3])` for
+  `take(xs: List<String>?)` reports the `3`.
+- Every type parameter is invariant, core's too, as C++ and Rust,
+  among others, can't express variance well: a `List<Dog>` isn't a
+  `List<Animal>`, as a `Box<Dog>` isn't a `Box<Animal>`, though Temper
+  0.6.0 accepts the first. The same goes for `Listed`, `Map`, `Mapped`,
+  `Pair`, `Generator`, `SafeGenerator`, `GeneratorResult`, `ValueResult`,
+  `DoneResult`, and `Promise`. To migrate, make the function generic,
+  `let names<T extends Animal>(xs: List<T>)` in place of `let names(xs:
+  List<Animal>)`, or build the list you need in the first place: a list
+  literal takes its element type from the type wanted, so `let xs:
+  List<Animal> = [new Dog()]` works, as does `f([new Dog()])` for `f(xs:
+  Listed<Animal>)`, which Temper 0.6.0 rejected. A `Never<Dog>` is still a
+  `Never<Animal>`, as `Never` has no values. The type wanted binds only
+  what a call's arguments leave, so `let b: Box<Animal> = new Box(new
+  Dog())` is an error, a `Box<Dog>`; write `new Box<Animal>(new Dog())`,
+  or keep the `Box<Dog>`. A generic call whose arguments bind a type
+  parameter two ways binds it to their common supertype, as before,
+  where the parameter's whole type is `T` or `T?`; a binding inside
+  another type, as `List<T>`, pins it, whatever the arguments' order,
+  so `k(dogs, cat)` for `k<T>(xs: List<T>, x: T)` and `dogs: List<Dog>`
+  reports the `cat`, and `k(animals, new Dog())` passes. A list
+  literal is typed from the solution, so its elements join rather than
+  pin, by design: `k2(new Dog(), [new Cat()])` for `k2<T>(x: T, xs:
+  List<T>)` binds `T` to `Animal`.
+- A generic call whose arguments bind a type parameter to types whose
+  common supertype is none of them and is above one marked
+  `@mayDowncastTo(false)` (`String`, `Boolean`, the number types,
+  `List`, `ListBuilder`, `Map`, and `MapBuilder`), as `new Two(1, "s")`
+  for `class Two<T>(a: T, b: T)`, or `List<Int>` and `List<String>`, is
+  an error: "T is bound to both Int32 and String, which can't be told
+  apart once joined; give T explicitly". Temper 0.6.0 bound `T` to
+  `AnyValue`. It's judged on the common supertype of all of them, in
+  any order, so one that's among them is fine, as `AnyValue` for `Int`,
+  `String`, and `AnyValue`, or `Listed<Int>` for `List<Int>` and
+  `Listed<Int>`, for calls, list literals, and function literals'
+  results alike. To migrate, give
+  the type arguments, `new Two<AnyValue>(1, "s")`, or declare the type
+  wanted, `let t: Two<AnyValue> = new Two(1, "s")`. A value and null
+  still bind `T?`. List literals are the same: `[1, "s"]`, with no
+  element type wanted, is "listT is bound to both Int32 and String, …";
+  declare the type wanted, `let xs: List<AnyValue> = [1, "s"]`.
+- Null alone binds no type parameter, so where it's passed for a bare
+  `T`, as `id(null)` for `id<T>(x: T): T`, it's checked against `T`'s
+  bound, `null where an AnyValue is wanted`, as Temper 0.6.0 reports
+  it in other words, and so is `[null]`. To migrate, give the type
+  argument, `id<Int?>(null)`.
+- A generic call whose type parameter nothing binds and whose bound
+  names it, as `none()` for `none<T extends Ord<T>>(): List<T>`, is
+  "Could not infer type actuals …", as in Temper 0.6.0, where the
+  backends failed instead. To migrate, give the type argument or the
+  type wanted.
+- `@out` and `@in` are gone: remove them from type parameters.
+- A run-time check that would introduce a type argument is an error for
+  every generic type, as `x is Generator<Int>` for an `x: AnyValue`,
+  where Temper 0.6.0 left alone those marked `@out` or `@in`. So is one
+  whose type argument the checked type has, but elsewhere: `i is C<Int>`
+  for `i: I<Int>` and `class C<X> extends I<Int>`, which Temper 0.6.0
+  allowed, though a `C<String>` passes it. Each of the target's type
+  parameters must be one of the checked type's arguments, as for `class
+  D<X, Y> extends J<Y, X>`, where `j is D<String, Int>` for `j: J<Int,
+  String>` is fine.
+- A generic call with too many type arguments, as `id<Int, Int>(n)`
+  for `id<T>`, is `id takes 1 type argument, as id<T>`, as is
+  a type written with the wrong number where no value gives the rest:
+  `Map<Int>` in `f(m: Map<Int>)`, `Promise<Int, String>`, or `Box<Int,
+  Int>` for `class Box<T>`. To migrate, give as many as the type
+  declares.
+- So is a generic type written without any where no value gives them,
+  as `x is Box`, `f(xs: List)`, or `class C extends Sup`, adding what
+  they'd be where the checked type says, as `Pair takes 2 type
+  arguments, as Pair<K, V>; here, Pair<Int32, String>`, which Temper
+  0.6.0 failed on in other ways, or a call's type argument that neither
+  its arguments nor the type wanted complete, as `new
+  ListBuilder<List>()`; `id<List>(xs)` for `xs: List<Int>` is fine. To
+  migrate, write the arguments.
+- Type arguments bind as written, even where Temper 0.6.0 folded a call
+  of constants and ignored them: `pick<Int>(1, "s")` reports the `"s"`,
+  and `let s: String = id<Int>("a")` the `"a"`. To migrate, fix the
+  type argument.
+- A function literal that doesn't declare its result binds a type
+  parameter nothing else binds by the result its body gives, so `let a
+  = ls.map { x => x.toString() }` is a `List<String>`, and `a[0]` a
+  `String`, where Temper 0.6.0 made it a `List<AnyValue>`. As type
+  parameters are invariant, `let ys: List<AnyValue> = a` is then an
+  error; to migrate, give the type wanted at the call, `let ys:
+  List<AnyValue> = ls.map { x => x.toString() }`. Several literals'
+  results join as other arguments' types do, so `fnj(fn { 1 }, fn { "s"
+  })` for `fnj<T>(a: Supplier<T>, b: Supplier<T>)` is "T is bound to both
+  Int32 and String, …".
+- Leading type arguments may be given with the rest inferred, as
+  before: `pair<Int>(1, "s")`, `new P<Int>(1, "s")` (which Temper 0.6.0
+  failed to translate), and `let p: P<Int> = new P(1, "s")`, a `P<Int,
+  String>`; so may none, for a variable: `let xs: List = [1]` is a
+  `List<Int>`, and `let ys: List? = [1]` a `List<Int>?`. The type arguments written must fit the value: `let p:
+  P<Int> = new P("a", "s")` is now an error.
+- A generic call's arguments are checked against the type arguments the
+  type wanted gives: `let b: Box<List<String>> = new Box(["a", 3])`
+  reports the `3`.
+
+A generic method's or function's type parameter keeps its bound in
+every backend, as `where TName : Named` in C#, even where no parameter's
+type names it. `[]` with no element type wanted is a `List<AnyValue>`,
+as in Temper 0.6.0, where the backends failed on it.
 - In a `.temper.md` file, fenced code that a list item or block quote
   ends without a closing fence keeps its last line as code; that line
   was silently skipped.
@@ -604,12 +895,58 @@ works, and base 36 writes `x`. Each `Int64` constant is made once, as
 its module loads, so a loop's `Int64` literals don't call the runtime
 each time round.
 
+## Lua: faster sorting
+
+`ListBuilder.sort` and `sorted` use a merge sort of the runtime's own,
+in place of the generated powersort: still stable, 2 to 12 times as
+fast on Lua 5.4, and on LuaJIT 1 to 2 times as fast on shuffled input
+and up to 5 times on sorted or reversed input. Input already in a few
+long runs sorts about as fast as before on LuaJIT, at times a little
+slower. A comparison that fails now leaves the list as it was, instead
+of partly sorted. The runtime no longer has a `temper-core/powersort`
+module.
+
 ## C++: `Float64.toString` as on the JVM
 
 C++ writes a `Float64` as the interpreter and Java do: plain from 1e-3 up
 to 1e7 (`-1500.0`, not `-1.5e+03`), and otherwise with one digit before
 the point and an `e+N` or `e-N` exponent (`1.0e+7`), in the fewest
 digits that read back as the same number.
+
+## C#: a bounded type parameter's `T?` is `T?`
+
+Where a type parameter is bounded by a class or interface of your own
+(or std's), as in `T extends Shown`, C# now writes its `T?` as C#'s own
+`T?`, adding `class` to an interface's constraint (`where T : class,
+IShown`), instead of `TemperLang.Core.Optional<T>`. So a generic
+function's `Pair<A, B?>` result is the `KeyValuePair<int, Named?>` its
+caller names. Other type parameters' `T?` stays `Optional<T>`, since
+such a `T` may be a C# value type like `int`. Where that `T?` sits
+inside a type argument or function type (`Pair<A, B?>`, `List<T?>`)
+and a call gives it another type, the C# backend now says it's not yet
+supported, suggesting a bound, where C#'s compiler failed before.
+
+C# also writes every generic method's and function's bounds as `where`
+constraints, as `where T : class, IShown`, where it wrote none before,
+so exported C# signatures change: host C# code calling them must meet
+the constraints, and a host struct implementing a Temper interface no
+longer satisfies a `T` bounded by it. A call whose type parameter only
+`null` or a left-out argument would give, as `Wrap<Tag>(null)` for
+`wrap<T extends Shown>(x: T? = null)`, names its type arguments.
+
+## Java: nullness that null checkers read
+
+Generated Java says where null goes in a way JSpecify's checkers, such
+as NullAway, read: a type parameter without bounds takes nullable
+types (`<T extends @Nullable Object>`), as the runtime's do, so
+`List<@Nullable String>` is a list of maybe-null strings, not an error;
+and a field the compiler sets after construction, before it's read, is
+`@LateInit` (`temper.core.LateInit`). Temper's own tests check its
+Java output with NullAway; `TEMPER_JAVA_NULL_CHECKS=1`, a
+[development switch](../contributing/README.md#development-switches),
+has `temper test -b java` check a library's too, given NullAway's jars
+and javac 21.0.8 or later
+([contributing](../contributing/README.md#java-nullness)).
 
 ## `temper` and its `TEMPER_*` settings
 
@@ -623,6 +960,9 @@ builds before this used other names for both, so scripts written for
 them need the new ones.
 `TEMPER_CXX_JOBS` sets how many compiles a C++ build runs at once,
 one per CPU, four at most, by default.
+`--timings`, for `build`, `test`, and `run`, prints how long each of
+the compiler's phases took, per library
+([the command line](../tools/cli.md#timings)).
 
 ## Fixes on Windows
 
@@ -682,3 +1022,16 @@ default in VS Code. See [the formatting rules](../tools/fmt.md).
 -let p = {x:1, y :2};
 +let p = { x: 1, y: 2 };
 ```
+
+## 🚨Breaking change: `\x` escapes are ASCII
+
+A string's `\x` escape now takes only ASCII, `\x00` through `\x7F`.
+`\x` gives a code point, not a byte, so `"\xC3\xA9"` was the two
+characters `Ã©`, not the `é` that its UTF-8 bytes spell. It's an error
+now, which suggests `\u{E9}`. For any other code point past `\x7F`,
+write `\u{…}`, as `\u{80}`.
+
+Bad escapes are also reported where they are, with what's wrong: an
+unknown one, as `\q`; one cut short; or a UTF-16 surrogate, which a
+string can't hold, where the error for `\uD83D\uDE00` suggests
+`\u{1F600}`. They were errors before, reported only as malformed code.

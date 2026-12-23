@@ -40,8 +40,9 @@
 //! Not yet: checking that `export` is only on top-level declarations.
 
 use crate::builtins::{Builtin, Macro};
+use crate::library::Level;
 use crate::library::{Message, ModuleId};
-use crate::scope::{BUILTINS, Lookup, Namespace, ScopeId, SymbolKind};
+use crate::scope::{BUILTINS, Lookup, Namespace, ScopeId, ScopeKind, SymbolKind};
 use crate::settle::{Fact, Settle};
 use temper_syntax::ast::Value;
 use temper_syntax::names::NameId;
@@ -129,7 +130,7 @@ impl Settle {
         };
         let target = self.lib.module_at(&dir);
         let Some(target) = target.filter(|&t| t != from) else {
-            self.error(decl, Message::ImportFailed(path));
+            self.error(decl, self.import_failed(&dir, path));
             return Ok(None);
         };
         let target_scope = self.modules[target.0 as usize];
@@ -201,7 +202,9 @@ impl Settle {
                     node
                 }
             };
-            statements.push(self.make_let(target_name, ty, Some(value), 0, span, decl));
+            let statement = self.make_let(target_name, ty, Some(value), 0, span, decl);
+            self.import_lets.insert(statement);
+            statements.push(statement);
         }
         Ok(Some(statements))
     }
@@ -262,6 +265,27 @@ impl Settle {
             name,
         };
         let text = self.lib.name(name).unwrap();
+        // As for other top levels ([`Settle::declare`]), a module may not
+        // declare the name another way too; two files may each name the
+        // same module, though, which means the same thing.
+        let module =
+            self.scopes.get(scope).kind == ScopeKind::Module && !self.repl_scopes.contains(&scope);
+        let clash = (self.scopes.get(scope).names.iter()).any(|&(n, b)| {
+            n == text
+                && match self.scopes.symbol(b).kind {
+                    SymbolKind::TopLevel => true,
+                    SymbolKind::Namespace => self
+                        .scopes
+                        .namespace(b)
+                        .is_none_or(|other| other.scope != ns.scope),
+                    _ => false,
+                }
+        });
+        if module && clash {
+            let message = Message::Redeclared(self.lib.names.get(text).to_string());
+            let span = self.lib.tree.span(name);
+            self.lib.report(Level::Error, message, span);
+        }
         self.scopes.declare_namespace(scope, text, ns);
         Ok(Some(Vec::new()))
     }
@@ -342,6 +366,16 @@ impl Settle {
 
     /// Expands a bare `import(path)` call, giving whether `path` was a
     /// string, and reporting a module that didn't load.
+    /// Why an import of `path`, from `dir`, failed: through a link, or
+    /// for want of a module there.
+    fn import_failed(&self, dir: &str, path: String) -> Message {
+        if self.lib.linked_imports.iter().any(|d| d == dir) {
+            Message::ImportThroughLink(path)
+        } else {
+            Message::ImportFailed(path)
+        }
+    }
+
     pub(crate) fn bare_import(&mut self, call: NodeId, path: NodeId) -> bool {
         let Some(Value::String(path)) = self.lib.value(path) else {
             return false;
@@ -354,7 +388,8 @@ impl Settle {
             return true;
         };
         if self.lib.module_at(&dir).is_none_or(|m| m == from) {
-            self.error(call, Message::ImportFailed(path));
+            let message = self.import_failed(&dir, path);
+            self.error(call, message);
             return true;
         }
         self.rewrite(call, NodeKind::Block, 0, &[]);

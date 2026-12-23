@@ -156,6 +156,7 @@ pub fn settle_configs(texts: &[&str], classes: &Classes) -> Vec<Said> {
 fn settle_anew(texts: &[&str], classes: &Classes) -> Vec<Said> {
     #[cfg(test)]
     RUNS.with(|runs| runs.set(runs.get() + 1));
+    let _configs = crate::timings::library("configs");
     let mut lib = Library::new();
     let names: Vec<&str> = classes.types.iter().map(|t| t.class).collect();
     let prelude = (!names.is_empty()).then(|| {
@@ -227,7 +228,7 @@ fn settle_anew(texts: &[&str], classes: &Classes) -> Vec<Said> {
         let span = s.library.tree.span(node);
         errors().any(|d| span.start <= d.span.start && d.span.end <= span.end)
     };
-    let (session, failed) = Session::new_each(&s, CONFIG_FUEL);
+    let (session, failed) = crate::timings::time("run", || Session::new_each(&s, CONFIG_FUEL));
     let reader = Reader {
         s: &s,
         classes,
@@ -292,14 +293,10 @@ fn settle_anew(texts: &[&str], classes: &Classes) -> Vec<Said> {
                 .iter()
                 .find(|p| p.key.start == at.start)
                 .unwrap_or(&unplaced);
-            // A config class's key exported before, as a module declares
-            // a name once, so which one counts would be unclear.
-            let twice = classes.types.iter().any(|t| t.key == key)
-                && said[i].keys.iter().any(|(k, _)| k == key);
             said[i].keys.push((key.to_string(), place.key));
             if !has_error(decl) {
                 let value = session.global(&s, symbol);
-                reader.read(key, value, place, twice, &mut said[i]);
+                reader.read(key, value, place, &mut said[i]);
             }
         }
         said[i].problems.sort_by_key(|p| p.span.start);
@@ -433,9 +430,9 @@ struct Reader<'a> {
 }
 
 impl Reader<'_> {
-    /// Reads an export's value into what its config says; one of a class
-    /// set `twice` is checked, but not kept.
-    fn read(&self, key: &str, value: Option<Val>, place: &Place, twice: bool, said: &mut Said) {
+    // docs: if-change(docs/backends/README.md#config-rules)
+    /// Reads an export's value into what its config says.
+    fn read(&self, key: &str, value: Option<Val>, place: &Place, said: &mut Said) {
         let Reader {
             s,
             classes,
@@ -494,13 +491,6 @@ impl Reader<'_> {
                 for p in found {
                     problem(place.of(p.property, p.item), p.message);
                 }
-                if twice {
-                    problem(
-                        place.key,
-                        format!("`{key}` is set twice; set each config class once"),
-                    );
-                    return;
-                }
                 said.configs.push((key.to_string(), kept));
             }
             (Some(Val::Str(text)), _) => {
@@ -522,18 +512,20 @@ impl Reader<'_> {
             }
         }
     }
+    // docs: end
 }
 
 /// What's wrong with a string the config exports, if anything. Package
 /// files take them all as metadata, and a library's version goes into
-/// each using library's files too: a version is SemVer, as
-/// [`temper_tmpl::version::Version::parse`] takes it; a name, which
+/// each using library's files too: a version is any semantic version,
+/// as [`temper_semver::SemVer`] reads it, which each backend spells as
+/// its package tools take it ([`temper_tmpl::spell_version`]); a name, which
 /// names directories and packages, is a dashed identifier, as
 /// [`crate::project::dashed`] takes it; and text holds no control
 /// characters but tabs and line breaks, which no package file needs and
 /// some (XML's) can't hold.
 fn string_problem(key: &str, s: &str) -> Option<String> {
-    if key == "version" && temper_tmpl::version::Version::parse(s).is_none() {
+    if key == "version" && s.parse::<temper_semver::SemVer>().is_err() {
         return Some(format!(
             "`version` is a version, as `1.2.3` or `1.2.3-beta.1`, not `{s}`"
         ));
@@ -644,6 +636,19 @@ mod tests {
         (said.configs, problems)
     }
 
+    /// [`said`] of configs settled together, each its own library's,
+    /// so that each may set what another does: their values and their
+    /// problems, one config's after another's.
+    fn said_each(texts: &[&str]) -> (Configs, Vec<String>) {
+        let mut configs = Vec::new();
+        let mut problems = Vec::new();
+        for (text, said) in texts.iter().zip(settle_configs(texts, &both())) {
+            problems.extend(problems_in(text, &said));
+            configs.extend(said.configs);
+        }
+        (configs, problems)
+    }
+
     fn string(s: &str) -> ConfigValue {
         ConfigValue::String(s.into())
     }
@@ -722,24 +727,24 @@ mod tests {
 
     /// Mistakes are ordinary diagnostics where the type checker finds
     /// them, and config problems where a value is in the wrong place or
-    /// form; a mistake in one export leaves the others checked, as each
-    /// statement runs on its own.
+    /// form. Each config here is its own library's, as a module can't
+    /// declare `toy` twice.
     #[test]
     fn mistakes_are_problems() {
-        let text = "    export let toy = { class: ToyConfig, nmae: \"a\", flavor: 1 };
-    export let empty = { class: EmptyConfig, x: \"\" };
-    export let toys = { class: ToyConfig };
-    export let t = { class: ToyConfg };
-    export let u = { class: Unknown };
-    export let empty = \"e\";
-    export let toy = { class: EmptyConfig };
-    export let toy = { class: ToyConfig, name: \"a${b}\", flavor: [\"x\"] };
-    export let toy = new ToyConfig(\"a\");
-    export let other = 1;
-    export let toy = { class: ToyConfig, name: \"../a\" };
-    export let toy = { class: ToyConfig, name: \" \" };
-";
-        let (configs, problems) = said(text);
+        let (configs, problems) = said_each(&[
+            "    export let toy = { class: ToyConfig, nmae: \"a\", flavor: 1 };\n",
+            "    export let empty = { class: EmptyConfig, x: \"\" };\n",
+            "    export let toys = { class: ToyConfig };\n",
+            "    export let t = { class: ToyConfg };\n",
+            "    export let u = { class: Unknown };\n",
+            "    export let empty = \"e\";\n",
+            "    export let toy = { class: EmptyConfig };\n",
+            "    export let toy = { class: ToyConfig, name: \"a${b}\", flavor: [\"x\"] };\n",
+            "    export let toy = new ToyConfig(\"a\");\n",
+            "    export let other = 1;\n",
+            "    export let toy = { class: ToyConfig, name: \"../a\" };\n",
+            "    export let toy = { class: ToyConfig, name: \" \" };\n",
+        ]);
         assert_eq!(
             problems,
             [
@@ -752,14 +757,33 @@ mod tests {
                 "toy: EmptyConfig goes in `export let empty`, not `toy`",
                 "b: b has not been declared",
                 "[\"x\"]: Expected subtype of String?, but got List<String>",
-                "toy: `toy` is set twice; set each config class once",
-                "toy: `toy` is set twice; set each config class once",
                 "\"../a\": ToyConfig's `name` is a word, as `toy`, not `../a`",
-                "toy: `toy` is set twice; set each config class once",
             ]
         );
-        // Only the first of a class's exports counts, which had an error.
-        assert_eq!(configs, []);
+        // A config whose code failed sets nothing, one with a bad value
+        // drops it, and a blank value isn't checked.
+        let toy = |values: Vec<(String, ConfigValue)>| ("toy".to_string(), values);
+        assert_eq!(
+            configs,
+            [
+                toy(vec![("name".to_string(), string("a"))]),
+                toy(vec![]),
+                toy(vec![("name".to_string(), string(" "))]),
+            ]
+        );
+    }
+
+    /// A config class set twice is an error, as any top-level name declared
+    /// twice in a module is, and the second isn't run.
+    #[test]
+    fn config_set_twice() {
+        let text = "    export let toy = new ToyConfig(\"a\");
+    export let toy = new ToyConfig(\"b\");
+";
+        let (configs, problems) = said(text);
+        assert_eq!(problems, ["toy: toy is already declared in this module"]);
+        let toy = vec![("name".to_string(), string("a"))];
+        assert_eq!(configs, [("toy".to_string(), toy)]);
     }
 
     /// Declared types that aren't declared, or disagree with `class:`,
@@ -768,17 +792,17 @@ mod tests {
     /// said of it.
     #[test]
     fn declared_type_and_list_mistakes() {
-        let text = "    export let toy: ToyConfg = { name: \"a\" };
-    export let toy: ToyConfig = { class: EmptyConfig };
-    export let toy: Other.Config = { name: \"a\" };
-    export let toys: ToyConfig = { name: \"a\" };
-    export let x: ToyConfig = \"a\";
-    export let toy: ToyConfig = { parts: \"a@1\" };
-    export let toy: ToyConfig = { parts: [\"a@1\", \"b\", \"${c}\"] };
-    export let toy: ToyConfig = { name: [\"a\"] };
-    export let toy: ToyConfig? = null;
-";
-        let (_, problems) = said(text);
+        let (_, problems) = said_each(&[
+            "    export let toy: ToyConfg = { name: \"a\" };\n",
+            "    export let toy: ToyConfig = { class: EmptyConfig };\n",
+            "    export let toy: Other.Config = { name: \"a\" };\n",
+            "    export let toys: ToyConfig = { name: \"a\" };\n",
+            "    export let x: ToyConfig = \"a\";\n",
+            "    export let toy: ToyConfig = { parts: \"a@1\" };\n",
+            "    export let toy: ToyConfig = { parts: [\"a@1\", \"b\", \"${c}\"] };\n",
+            "    export let toy: ToyConfig = { name: [\"a\"] };\n",
+            "    export let toy: ToyConfig? = null;\n",
+        ]);
         assert_eq!(
             problems,
             [
@@ -812,21 +836,31 @@ mod tests {
     /// library using it. A value with a problem isn't kept.
     #[test]
     fn versions_and_metadata_text() {
-        let text = "    export let version = \"1.2.3-beta.1\";
-    export let description = \"Line one\\n\\tline two\\r\\n\";
-    export let version = \"0.1.0\\\"<x>'\\n\";
-    export let version = \"1.0\";
-    export let version = \"\";
-    export let authors = \"A\\u{1}B\";
-    export var license = \"MIT\";
-    license = \"MIT\\u{0}\";
-    export let name = \"${\"..\"}/pwned\";
-    export let name = \"a b\\n\";
-    export let name = \"my-lib_2\";
-";
-        let said = settle_configs(&[text], &both()).remove(0);
+        // Each config its own library's, as a module can't declare `version` twice.
+        let texts = [
+            concat!(
+                "    export let version = \"1.2.3-beta.1\";\n",
+                "    export let description = \"Line one\\n\\tline two\\r\\n\";\n",
+            ),
+            "    export let version = \"1.0.2-wip+build.5\";\n",
+            "    export let version = \"0.1.0\\\"<x>'\\n\";\n",
+            "    export let version = \"1.0\";\n",
+            "    export let version = \"\";\n",
+            concat!(
+                "    export let authors = \"A\\u{1}B\";\n",
+                "    export var license = \"MIT\";\n",
+                "    license = \"MIT\\u{0}\";\n",
+                "    export let name = \"${\"..\"}/pwned\";\n",
+            ),
+            "    export let name = \"a b\\n\";\n",
+            "    export let name = \"my-lib_2\";\n",
+        ];
+        let said = settle_configs(&texts, &both());
+        let problems: Vec<String> = (texts.iter().zip(&said))
+            .flat_map(|(text, said)| problems_in(text, said))
+            .collect();
         assert_eq!(
-            problems_in(text, &said),
+            problems,
             [
                 "version: `version` is a version, as `1.2.3` or `1.2.3-beta.1`, not \
                  `0.1.0\"<x>'\\n`",
@@ -840,8 +874,10 @@ mod tests {
                 "name: `name` is a dashed identifier, as `my-lib`, not `a b\\n`",
             ]
         );
-        let kept: Vec<&str> = said.exports.iter().map(|(k, _)| k.as_str()).collect();
-        assert_eq!(kept, ["version", "description", "name"]);
+        let kept: Vec<&str> = (said.iter())
+            .flat_map(|said| said.exports.iter().map(|(k, _)| k.as_str()))
+            .collect();
+        assert_eq!(kept, ["version", "description", "version", "name"]);
     }
 
     /// Problems quote values with their control characters escaped, so

@@ -28,7 +28,9 @@
 //!   as Kotlin resolves it; the library's modules then build with the
 //!   importer's ([`Library::libraries`]).
 //! - Directories named `temper.out` or `temper.keep`, or starting with
-//!   `.`, are skipped, as is what `.gitignore` and `.temperignore` files
+//!   `.`, are skipped, and files named `.git`, a submodule's or a
+//!   worktree's pointer to its repository, which is Git's, not the
+//!   library's, as is what `.gitignore` and `.temperignore` files
 //!   list ([`ignore`]): the work root's, those below it, and those above
 //!   it in its git repository, where Kotlin reads only the nearest one
 //!   at or above where it starts. A directory's `.temperignore` comes
@@ -37,6 +39,13 @@
 //!   as Kotlin takes one, has the last word everywhere
 //!   ([`find_libraries_ignoring`]). Kotlin also builds files outside any
 //!   library as one more, which we leave out.
+//! - Links to directories are followed, so a library linked into the work
+//!   root, from wherever it is, is one of its libraries. Each directory
+//!   is scanned once, however many links lead to it, and a link to the
+//!   work root, or to a directory it's in, such as `..`, `~`, or `/`,
+//!   isn't followed, so a link can't loop or pull in everything around
+//!   the work root. A link to anywhere else is, so a checkout's links
+//!   decide what else on disk a build reads.
 //!
 //! Paths are kept as given, joined with `/`, which every platform reads,
 //! so diagnostics show them relative to where the search started. Files
@@ -44,9 +53,10 @@
 //! std's modules come from.
 
 use crate::ignore::{self, IgnoreFile};
-use crate::library::{Library, normalize};
+use crate::library::{FileId, Library, normalize};
 use crate::sources::{Entry, Sources};
 use std::path::Path;
+use temper_os::path::slashed;
 use temper_syntax::lex::SourceKind;
 
 /// The file whose directory is a library's root.
@@ -64,6 +74,10 @@ pub struct LibrarySources {
     /// files.
     pub host_files: Vec<String>,
     pub config: Config,
+    /// Its files, or directories, whose names a bundle can't hold
+    /// ([`temper_file_names`]), each with why: errors, as parse errors
+    /// are, whatever the command.
+    pub name_problems: Vec<(String, String)>,
 }
 
 /// What a library's config file says, settled as Temper with a build's
@@ -383,9 +397,64 @@ pub fn find_libraries_ignoring(
             .unwrap_or(&library.root)
             .trim_start_matches('/');
         library.config = Config::new(&text.unwrap_or_default(), path);
+        library.name_problems = name_problems(&root, library);
     }
     settle_configs(libraries.iter_mut().map(|l| &mut l.config), classes);
     libraries
+}
+
+/// Where `library`'s files, by their paths under the work root `root`,
+/// have names a bundle can't hold: the first such component of each
+/// path, once, and names that differ only in case or Unicode spelling,
+/// which macOS and Windows would make one ([`temper_file_names`]).
+fn name_problems(root: &str, library: &LibrarySources) -> Vec<(String, String)> {
+    use temper_file_names::{Rules, collisions, component_problem};
+    let config = format!("{}/{CONFIG_FILE}", library.root);
+    let all = (library.files.iter().chain(&library.host_files)).chain([&config]);
+    let under = |path: &'_ str| -> String {
+        let rest = match root {
+            "." => path,
+            _ => path.strip_prefix(root).unwrap_or(path),
+        };
+        rest.trim_start_matches("./")
+            .trim_start_matches('/')
+            .to_string()
+    };
+    let paths: Vec<(String, &String)> = all.map(|p| (under(p), p)).collect();
+    let mut problems: Vec<(String, String)> = Vec::new();
+    for (path, _) in &paths {
+        let ends = (path.match_indices('/').map(|(i, _)| i)).chain([path.len()]);
+        let mut start = 0;
+        for end in ends {
+            let component = &path[start..end];
+            start = end + 1;
+            let Some(why) = component_problem(component, Rules::Source) else {
+                continue;
+            };
+            let at = &path[..end];
+            if !problems.iter().any(|(p, _)| p == at) {
+                let message = format!("{component:?} {why}, so no bundle can hold it");
+                problems.push((at.to_string(), message));
+            }
+            break;
+        }
+    }
+    for (first, second) in collisions(paths.iter().map(|(p, _)| p.as_str())) {
+        let message = format!(
+            "{second:?} and {first:?} differ only in case or Unicode spelling, \
+             which macOS and Windows make one name"
+        );
+        problems.push((second.to_string(), message));
+    }
+    // By their paths as the scan named them, as other diagnostics are.
+    for (path, _) in &mut problems {
+        let prefix = match root {
+            "." => String::new(),
+            _ => format!("{}/", root.trim_end_matches('/')),
+        };
+        *path = format!("{prefix}{path}");
+    }
+    problems
 }
 
 /// The library a directory belongs to, of those in `libraries`: the one
@@ -588,6 +657,7 @@ impl Scan<'_> {
                 files: Vec::new(),
                 host_files: Vec::new(),
                 config: Config::default(),
+                name_problems: Vec::new(),
             });
             Some(self.libraries.len() - 1)
         } else {
@@ -599,6 +669,11 @@ impl Scan<'_> {
                 if scanned_dir(&name) {
                     self.scan(&path, library);
                 }
+            } else if name == ".git" {
+                // Git's pointer to a submodule's or worktree's repository,
+                // standing in for a link to it: Git's, not a source, so
+                // never read or bundled, and skipped here before the
+                // file-name rules, which refuse `.git`, could flag it.
             } else if let Some(i) = library {
                 let library = &mut self.libraries[i];
                 let config = name == CONFIG_FILE && library.root == dir;
@@ -626,7 +701,26 @@ pub fn load_library(
     library: &LibrarySources,
     all: &[LibrarySources],
 ) -> Result<Library, String> {
-    let mut loaded = Library::new();
+    let mut loaded = arena_for(sources, library, all)?;
+    for path in &library.files {
+        let text = sources.read(path).map_err(|e| format!("{path}: {e}"))?;
+        loaded.add_file(path, &text, source_kind(path));
+    }
+    load_imports(sources, &mut loaded);
+    Ok(loaded)
+}
+
+/// An empty arena for loading a library, as [`load_library`] makes:
+/// naming the libraries in `all`, and core's or std's root when it's
+/// that library, which changes how core's and std's files are read. The
+/// error is [`load_library`]'s for a library that takes core's or std's
+/// name.
+pub fn arena_for(
+    sources: &Sources,
+    library: &LibrarySources,
+    all: &[LibrarySources],
+) -> Result<Library, String> {
+    let mut loaded = arena_naming(all);
     let root = &library.root;
     let reserved =
         |name: &str, what: &str| format!("{root}: {name} is reserved for Temper's {what}");
@@ -646,15 +740,16 @@ pub fn load_library(
         }
         loaded.std_dir = Some(root.clone());
     }
-    loaded.libraries = (all.iter())
+    Ok(loaded)
+}
+
+/// An empty arena naming the libraries in `all`, which imports can name.
+pub fn arena_naming(all: &[LibrarySources]) -> Library {
+    let mut arena = Library::new();
+    arena.libraries = (all.iter())
         .map(|l| (l.config.name.clone(), l.root.clone()))
         .collect();
-    for path in &library.files {
-        let text = sources.read(path).map_err(|e| format!("{path}: {e}"))?;
-        loaded.add_file(path, &text, source_kind(path));
-    }
-    load_imports(sources, &mut loaded);
-    Ok(loaded)
+    arena
 }
 
 /// std's name, which only std may take ([`load_library`]).
@@ -706,17 +801,40 @@ fn is_copy(sources: &Sources, library: &LibrarySources, files: &[(&str, &str)]) 
 /// they import in turn. A directory that can't be read is left out, so
 /// the import fails when settled.
 pub fn load_imports(sources: &Sources, library: &mut Library) {
-    let mut tried = Vec::new();
+    load_imports_from(sources, library, 0);
+}
+
+/// [`load_imports`] for the imports among the nodes from `first` on, and
+/// those of the files it adds, giving each directory those imports name
+/// with the file naming it ([`Library::import_dirs`]).
+pub fn load_imports_from(
+    sources: &Sources,
+    library: &mut Library,
+    first: u32,
+) -> Vec<(FileId, String)> {
+    let mut scanned = first;
+    let mut tried: Vec<String> = Vec::new();
+    let mut found = Vec::new();
     loop {
-        let missing: Vec<String> = library
-            .missing_imports()
-            .into_iter()
-            .filter(|d| !tried.contains(d))
-            .collect();
+        let end = library.tree.len() as u32;
+        let dirs = library.import_dirs(scanned..end);
+        scanned = end;
+        let mut missing: Vec<String> = Vec::new();
+        for (_, dir) in &dirs {
+            if library.module_at(dir).is_none() && !tried.contains(dir) && !missing.contains(dir) {
+                missing.push(dir.clone());
+            }
+        }
+        found.extend(dirs);
         if missing.is_empty() {
-            return;
+            return found;
         }
         for dir in missing {
+            if through_link(sources, library, &dir) {
+                library.linked_imports.push(dir.clone());
+                tried.push(dir);
+                continue;
+            }
             // Leaving out files that can't be read.
             for path in module_files(sources, &dir) {
                 if let Ok(text) = sources.read(&path) {
@@ -728,11 +846,33 @@ pub fn load_imports(sources: &Sources, library: &mut Library) {
     }
 }
 
+/// Whether an import's directory is reached through a symbolic link,
+/// which the compiler doesn't follow ([`Sources::list`]'s disk layers
+/// leave links out). Directories already loaded, and libraries' roots,
+/// were found without following any, so only the parts of `dir` below
+/// the deepest of them that it shares are checked: `../lib/x` from
+/// `app/src` checks `app/lib` and `app/lib/x`, whatever is above `app`.
+fn through_link(sources: &Sources, library: &Library, dir: &str) -> bool {
+    let parts: Vec<&str> = dir.split('/').collect();
+    let shared = |known: &str| {
+        (known.split('/').zip(&parts))
+            .take_while(|(a, b)| a == *b)
+            .count()
+    };
+    let known = (library.modules.iter().map(|m| m.dir.as_str()))
+        .chain(library.libraries.iter().map(|(_, root)| root.as_str()));
+    let from = known.map(shared).max().unwrap_or(0);
+    (from.max(1)..=parts.len()).any(|n| {
+        let path = parts[..n].join("/");
+        !path.is_empty() && sources.is_link(&path)
+    })
+}
+
 /// The source files of a module's directory, as an import loads them:
 /// sorted, as listed, without a config, which is a module of its own, as
 /// a library's own files leave it out ([`find_libraries`]); none if it
 /// can't be listed.
-fn module_files(sources: &Sources, dir: &str) -> Vec<String> {
+pub fn module_files(sources: &Sources, dir: &str) -> Vec<String> {
     let entries = sources.list(dir).unwrap_or_default();
     (entries.iter())
         .filter(|e| !e.is_dir && is_source(&e.name) && e.name != CONFIG_FILE)
@@ -760,56 +900,59 @@ pub fn source_kind(path: &str) -> SourceKind {
     }
 }
 
-/// A Windows path's drive letter in upper case: `c:/x` is `C:/x`.
-pub fn upper_drive(path: &str) -> String {
-    match path.as_bytes() {
-        [d, b':', ..] if d.is_ascii_lowercase() => {
-            format!("{}{}", d.to_ascii_uppercase() as char, &path[1..])
-        }
-        _ => path.to_string(),
-    }
-}
-
-/// A path with `/` between its parts, on Windows too, where a verbatim
-/// prefix (`\\?\C:\…`, as `fs::canonicalize` gives) is dropped
-/// (`\\?\UNC\server\…` is `//server/…`), and a drive letter is upper
-/// case (`c:\x` is `C:/x`), as editors' URIs may give it lower.
-pub fn slashed(path: &str) -> String {
-    if cfg!(windows) {
-        let path = match (path.strip_prefix(r"\\?\UNC\"), path.strip_prefix(r"\\?\")) {
-            (Some(unc), _) => format!(r"\\{unc}"),
-            (None, Some(local)) => local.to_string(),
-            (None, None) => path.to_string(),
-        };
-        upper_drive(&path.replace('\\', "/"))
-    } else {
-        path.to_string()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// The compiler doesn't follow symbolic links: a link to a library,
+    /// to a source file, to the work root, or to a directory the root is
+    /// in, isn't scanned, so only the libraries really under the root are
+    /// found, with only their own files.
     #[test]
-    fn drives_upper_case() {
-        assert_eq!(upper_drive("c:/x"), "C:/x");
-        assert_eq!(upper_drive("C:/x"), "C:/x");
-        assert_eq!(upper_drive("/c:/x"), "/c:/x");
-        assert_eq!(upper_drive("ab"), "ab");
+    #[cfg(unix)]
+    fn does_not_follow_links() {
+        use std::os::unix::fs::symlink;
+        let dir = std::env::temp_dir().join(format!("tempest-links-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (app, shared) = (dir.join("app"), dir.join("shared/src"));
+        std::fs::create_dir_all(app.join("src")).unwrap();
+        std::fs::create_dir_all(app.join("lib")).unwrap();
+        std::fs::create_dir_all(&shared).unwrap();
+        let config = |name: &str| format!("    export let name = \"{name}\";\n");
+        std::fs::write(app.join("src/config.temper.md"), config("app")).unwrap();
+        std::fs::write(app.join("src/app.temper"), "export let y = 2;").unwrap();
+        std::fs::write(shared.join("config.temper.md"), config("shared")).unwrap();
+        std::fs::write(shared.join("shared.temper"), "export let x = 1;").unwrap();
+        symlink(&shared, app.join("lib/shared")).unwrap();
+        symlink(shared.join("shared.temper"), app.join("src/linked.temper")).unwrap();
+        symlink(&app, app.join("src/loop")).unwrap();
+        symlink(&dir, app.join("src/up")).unwrap();
+        let root = app.to_string_lossy().into_owned();
+        let found = find_libraries(&Sources::standard(), &root, &Default::default());
+        let roots: Vec<&str> = found.iter().map(|l| l.root.as_str()).collect();
+        assert_eq!(roots, [format!("{root}/src")]);
+        assert_eq!(found[0].files, [format!("{root}/src/app.temper")]);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// Windows' path forms, as `/`-joined paths the frontend keeps.
+    /// A `.git` file, as a submodule or worktree has where a repository
+    /// has its `.git` directory, isn't the library's; other files
+    /// starting with `.` are.
     #[test]
-    #[cfg(windows)]
-    fn windows_paths_slashed() {
-        assert_eq!(
-            slashed(r"C:\Users\Zoë\My Projects"),
-            "C:/Users/Zoë/My Projects"
-        );
-        assert_eq!(slashed(r"c:\x\y"), "C:/x/y");
-        assert_eq!(slashed(r"\\?\C:\x\y"), "C:/x/y");
-        assert_eq!(slashed(r"\\?\UNC\server\share\x"), "//server/share/x");
-        assert_eq!(slashed(r"\\server\share\x"), "//server/share/x");
+    fn skips_git_files() {
+        let dir = std::env::temp_dir().join(format!("tempest-git-file-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("config.temper.md"),
+            "    export let name = \"a\";\n",
+        )
+        .unwrap();
+        std::fs::write(dir.join(".git"), "gitdir: ../.git/modules/a\n").unwrap();
+        std::fs::write(dir.join(".temperignore"), "LICENSE\n").unwrap();
+        let root = dir.to_string_lossy().into_owned();
+        let found = find_libraries(&Sources::standard(), &root, &Default::default());
+        assert_eq!(found[0].host_files, [format!("{root}/.temperignore")]);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

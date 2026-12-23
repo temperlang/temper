@@ -21,9 +21,9 @@ public static class CoreShadowsGlobal
             return n;
         }
         counted();
-        _ = counted() + 1;
-        _ = counted() == 3;
-        Listed.CreateReadOnlyList<int>(counted(), 4);
+        counted();
+        counted();
+        counted();
         return n;
     }
 

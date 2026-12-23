@@ -1,0 +1,16 @@
+[package]
+name = "temper-file-names"
+description = "Which file names a Temper library and its published bundle may hold, so a bundle unpacks safely, and builds, on every platform"
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# NFC, so one name has one spelling in digests and on disk, in any
+# script (approved 2026-12-18).
+unicode-normalization = "0.1.26"

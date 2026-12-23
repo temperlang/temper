@@ -28,7 +28,36 @@ function shape(x) {
 }
 
 /**
- * @param {(arg0: Loose | null, arg1: Loose | null) => boolean} eq
+ * @param {Theme} t
+ * @param {string} why
+ * @returns {Theme}
+ */
+function picked(t, why) {
+  console.log(why);
+  return t;
+}
+
+/**
+ * @param {string} s
+ * @returns {string}
+ */
+function noted(s) {
+  console.log(s);
+  return s;
+}
+
+/**
+ * @param {Tally} t
+ * @param {string} name
+ * @returns {string}
+ */
+function renamed(t, name) {
+  t.count = (t.count + 10) | 0;
+  return name;
+}
+
+/**
+ * @param {LooseEq} eq
  * @returns {string}
  */
 function compared(eq) {
@@ -543,6 +572,146 @@ class Stock extends type() {
   }
 }
 
+class Theme extends type() {
+  /** @type {string} */
+  #fg;
+  /** @type {string} */
+  #bg;
+  /** @type {number} */
+  #size;
+  /** @type {boolean} */
+  #bold;
+  /** @type {string | null} */
+  #note;
+
+  /**
+   * @param {{ fg: string, bg: string, size: number, bold: boolean, note?: string | null }} props
+   * @returns {Theme}
+   */
+  static new(props) {
+    return new Theme(props.fg, props.bg, props.size, props.bold, props.note);
+  }
+
+  /**
+   * @param {{ fg?: string, bg?: string, size?: number, bold?: boolean, note?: string | null }} changes
+   * @returns {Theme}
+   */
+  with(changes) {
+    return new Theme(changes.fg === undefined ? this.fg : changes.fg, changes.bg === undefined ? this.bg : changes.bg, changes.size === undefined ? this.size : changes.size, changes.bold === undefined ? this.bold : changes.bold, changes.note === undefined ? this.note : changes.note);
+  }
+
+  /**
+   * @param {string} fg
+   * @param {string} bg
+   * @param {number} size
+   * @param {boolean} bold
+   * @param {string | null} [note]
+   */
+  constructor(fg, bg, size, bold, note) {
+    super();
+    note ??= null;
+    this.#fg = fg;
+    this.#bg = bg;
+    this.#size = size;
+    this.#bold = bold;
+    this.#note = note;
+  }
+
+  /** @returns {string} */
+  get fg() {
+    return this.#fg;
+  }
+
+  /** @returns {string} */
+  get bg() {
+    return this.#bg;
+  }
+
+  /** @returns {number} */
+  get size() {
+    return this.#size;
+  }
+
+  /** @returns {boolean} */
+  get bold() {
+    return this.#bold;
+  }
+
+  /** @returns {string | null} */
+  get note() {
+    return this.#note;
+  }
+
+  /** @returns {string} */
+  weight() {
+    if (this.#bold) {
+      return "bold";
+    } else {
+      return "plain";
+    }
+  }
+
+  /** @returns {string} */
+  toString() {
+    return `${this.#fg}/${this.#bg} ${this.#size} ${this.weight()}${this.#note ?? ""}`;
+  }
+}
+
+class Tally extends type() {
+  /** @type {number} */
+  #count;
+  /** @type {string} */
+  #name;
+
+  /**
+   * @param {{ count: number, name: string }} props
+   * @returns {Tally}
+   */
+  static new(props) {
+    return new Tally(props.count, props.name);
+  }
+
+  /**
+   * @param {{ count?: number, name?: string }} changes
+   * @returns {Tally}
+   */
+  with(changes) {
+    return new Tally(changes.count === undefined ? this.count : changes.count, changes.name === undefined ? this.name : changes.name);
+  }
+
+  /**
+   * @param {number} count
+   * @param {string} name
+   */
+  constructor(count, name) {
+    super();
+    this.#count = count;
+    this.#name = name;
+  }
+
+  /** @returns {number} */
+  get count() {
+    return this.#count;
+  }
+
+  /** @param {number} value */
+  set count(value) {
+    this.#count = value;
+  }
+
+  /** @returns {string} */
+  get name() {
+    return this.#name;
+  }
+}
+
+/**
+ * @callback LooseEq
+ * @param {Loose | null} a
+ * @param {Loose | null} b
+ * @returns {boolean}
+ */
+
 class Sql extends type() {
   /** @type {string[]} */
   #parts;
@@ -724,6 +893,33 @@ if (s instanceof Rect) {
 const st = new Stock(Object.freeze([4, 5]));
 st.items = Object.freeze([1, 2, 3]);
 console.log(`${st.count} ${st.size} ${st.sizeNow()} ${st.items.length}`);
+const plain = new Theme("black", "white", 12, false);
+const loud = new Theme(plain.fg, plain.bg, 20, true, "!");
+const dark = new Theme(plain.bg, plain.fg, loud.size, loud.bold, loud.note);
+console.log(`${plain.toString()} | ${loud.toString()} | ${dark.toString()}`);
+/** @type {Theme} */
+let t$6;
+{
+  const spread = picked(dark, "old");
+  const arg = spread.bg;
+  const arg2 = noted("red");
+  const arg3 = spread.bold;
+  const arg4 = spread.note;
+  t$6 = new Theme(arg2, arg, 9, arg3, arg4);
+}
+const mixed = t$6;
+console.log(mixed.toString());
+/** @type {Theme} */
+let t$7;
+{
+  const spread2 = picked(plain, "first");
+  t$7 = new Theme(noted("second"), noted("third"), spread2.size, spread2.bold, spread2.note);
+}
+const ordered = t$7;
+console.log(ordered.toString());
+const first = new Tally(1, "a");
+const second = new Tally(first.count, renamed(first, "b"));
+console.log(`${first.count} ${second.count} ${second.name}`);
 console.log(compared((a, b) => a == null ? b == null : b == null ? false : a.eq(b)));
 console.log(compared((a, b) => !(a == null ? b == null : b == null ? false : a.eq(b))));
 console.log(compared((a, b) => b == null ? a == null : a == null ? false : b.eq(a)));
@@ -764,7 +960,7 @@ sql.appendRect(new Rect(1, 2));
 console.log(sql.accumulated);
 const seven = 7;
 /** @type {string} */
-let t$6;
+let t$8;
 {
   const accumulator = new Sql();
   {
@@ -775,9 +971,9 @@ let t$6;
     accumulator.appendSafe(" FROM ");
     accumulator.appendRect(new Rect(2, 2));
   }
-  t$6 = accumulator.accumulated;
+  t$8 = accumulator.accumulated;
 }
-console.log(t$6);
+console.log(t$8);
 const stepper = new Stepper(3);
 console.log(`next ${stepper.next(1)}`);
 console.log(`${orFail(true, 4, new IntFailing())} ${orFail(true, "s", new AnyFailing())}`);

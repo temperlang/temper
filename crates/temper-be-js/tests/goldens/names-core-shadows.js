@@ -17,9 +17,9 @@ function drops() {
     return n;
   }
   counted();
-  (counted() + 1) | 0;
-  counted() === 3;
-  Object.freeze([counted(), 4]);
+  counted();
+  counted();
+  counted();
   return n;
 }
 

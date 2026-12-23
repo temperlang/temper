@@ -238,9 +238,13 @@ add these to the config to try them out. These include the following:
 - `name`: Your library's name, a dashed identifier: letters, digits, `-`, and
   `_`, starting with a letter, as `geometry` or `geo-shapes`. Without one, the
   config's first line, as `# Geometry`, names it.
-- `version`: The version of your library, in [SemVer](https://semver.org/)'s
-  spelling, as `1.2.3`, or `1.2.3-alpha.1`, `-beta.1`, or `-rc.1` for a
-  pre-release. Each backend respells it as its package tools want it.
+- `version`: The version of your library, any [semantic
+  version](https://semver.org/), as `1.2.3`, `1.2.3-beta.1`, or
+  `1.2.4-wip+build.5`. Each backend respells it as its package tools want
+  it; `alpha.N`, `beta.N`, and `rc.N` pre-releases carry over most exactly,
+  and other pre-releases limit what some registries will take later
+  ([pre-releases on package registries](../../backends/README.md#pre-releases)).
+  [Bump specifiers](../../tools/cli.md#bump-specifiers) say how to change it.
 - `license`: The license of your library. Where possible, we recommend using a
   [SPDX identifier](https://spdx.org/licenses/).
 - `description`, `authors`, `homepage`, and `repository`: A line about your

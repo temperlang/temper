@@ -6,14 +6,12 @@
 Alternates two passes over all files: up to the end of the module step
 (`ast-tree --module --bench`), and the same plus copying into a library
 arena and settling (`run-temper --bench`). The difference is the settle
-loop's cost. There's no Kotlin side: its frontend stages don't map onto
-ours, and this compares nothing it could run alone.
+loop's cost.
 
     uv run compat/bench_settle.py [--runs N] [--rounds N] [--record] [--csv FILE] [DIR ...]
 
-DIR defaults to the Temper, Chromarite, and Ordable checkouts beside this
-repository. `--record` appends two rows to the CSV (record_times.py's;
-the nightly stats workflow passes this repository's own Temper files):
+DIR defaults to this repository's lib/ and crates/, as the nightly stats
+workflow passes. `--record` appends two rows to the CSV (record_times.py's):
 the median of the runs' medians for each side, `lex-parse-module-ms` and
 `lex-parse-module-settle-ms`, with the runs' range in `notes`, and
 the files' count, lines, and tokens in `conditions`.
@@ -25,9 +23,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-from bench_lex import bench, spread
-from check_lex import DEFAULT_DIRS, ROOT, temper_files
 import record_times
+
+ROOT = record_times.ROOT
+# The Temper files measured by default, this repository's own;
+# measure_size.py uses them too.
+DEFAULT_DIRS = [ROOT / "lib", ROOT / "crates"]
+SKIP_PARTS = {"build", "node_modules", "temper.out"}
 
 
 def main() -> int:
@@ -40,6 +42,7 @@ def main() -> int:
     args = parser.parse_args()
     if args.record:
         record_times.check_csv(args.csv)
+    files = temper_files(args.dirs)
 
     subprocess.run(["cargo", "build", "-q", "--release"], cwd=ROOT, check=True)
     release = ROOT / "target/release"
@@ -47,7 +50,6 @@ def main() -> int:
         "module step": [str(release / "ast-tree"), "--module"],
         "settled": [str(release / "run-temper")],
     }
-    files = temper_files(args.dirs)
     medians: dict[str, list[float]] = {side: [] for side in sides}
     header = ""
     for _ in range(args.runs):
@@ -69,6 +71,37 @@ def main() -> int:
             for what, side in (("lex-parse-module-ms", "module step"), ("lex-parse-module-settle-ms", "settled"))
         ], args.csv)
     return 0
+
+
+def temper_files(dirs: list[Path]) -> list[str]:
+    """All .temper and .temper.md files under the directories, sorted;
+    exits with a message if there are none."""
+    files = sorted(
+        str(path)
+        for directory in dirs
+        for pattern in ("*.temper", "*.temper.md")
+        for path in directory.rglob(pattern)
+        if path.is_file() and not SKIP_PARTS & set(path.parts)
+    )
+    if not files:
+        sys.exit(f"no .temper or .temper.md files under {', '.join(map(str, dirs))}")
+    return files
+
+
+def bench(command: list[str], warmup: int, rounds: int, files: list[str]) -> tuple[str, list[float]]:
+    """Runs a `--bench` command, returning its header line and timed rounds in ms."""
+    total = warmup + rounds
+    output = subprocess.run(
+        command + ["--bench", str(total)] + files, check=True, capture_output=True, text=True
+    ).stdout
+    lines = output.splitlines()
+    times = [float(line.split("\t")[0]) for line in lines[1:]]
+    return lines[0], times[warmup:]
+
+
+def spread(values: list[float], unit: str = "") -> str:
+    low, high = min(values), max(values)
+    return f"{low:.1f}{unit}" if f"{low:.1f}" == f"{high:.1f}" else f"{low:.1f}–{high:.1f}{unit}"
 
 
 if __name__ == "__main__":

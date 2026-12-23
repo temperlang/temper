@@ -78,11 +78,11 @@ impl Builder {
         while next < self.p.types.len() {
             let ty = TypeId(next as u32);
             next += 1;
-            if let crate::TypeData::Nominal { decl, .. } = self.p.types.get(ty) {
-                if self.p.decls.contains(decl) && self.p.decls.get(decl).facts.contains(Facts::FUN)
-                {
-                    self.fun_signature(ty);
-                }
+            if let crate::TypeData::Nominal { decl, .. } = self.p.types.get(ty)
+                && self.p.decls.contains(decl)
+                && self.p.decls.get(decl).facts.contains(Facts::FUN)
+            {
+                self.fun_signature(ty);
             }
         }
         self.p
@@ -752,6 +752,11 @@ impl Builder {
         let (result, flags) = self.call_type(ctor, None, type_args);
         let ta = self.p.types.type_args(type_args);
         self.raw(Kind::New, result, (ctor.0, ta.0), flags, args)
+    }
+
+    /// Marks a `GetField` as a spread's copy ([`Flags::SPREAD_COPY`]).
+    pub fn spread_copy(&mut self, read: NodeId) {
+        self.p.nodes.add_flags(read, Flags::SPREAD_COPY);
     }
 
     /// The signature a function value of type `ty` has, as a function

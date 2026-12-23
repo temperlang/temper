@@ -20,12 +20,16 @@
 //! are assigned, which some targets keep in cells ([`assigned_captures`]),
 //! and the groups of local functions that use each other or themselves
 //! ([`function_groups`]). And the defaults a function's body starts with
-//! ([`defaults`]). And facts about each subtree, worked out once per node
-//! for passes that ask at every level ([`Subtrees`], [`holding`]).
+//! ([`defaults`]), and the classes a spread may copy with a target's own
+//! copy form ([`copyable_classes`]), what a spread's argument copies
+//! ([`spread_copy_of`]), and the fields its arguments set
+//! ([`spread_fields`]). And facts about each subtree, worked out once per
+//! node for passes that ask at every level ([`Subtrees`], [`holding`]).
 
 use crate::decls::{DeclKind, Facts};
 use crate::ids::TypeId;
 use crate::ids::{DeclId, NodeId};
+use crate::nodes::Flags;
 use crate::qname::{QNames, is_external};
 use crate::schema::Node;
 use crate::types::{Scalar, TypeData};
@@ -118,15 +122,27 @@ pub(crate) fn walk_but(
     }
 }
 
+/// The locals and `var` parameters a subtree assigns (by `Assign`), its
+/// function literals' bodies included, in the order assigned.
+pub fn assigned_locals(p: &Program, id: NodeId) -> Vec<DeclId> {
+    let mut found = Vec::new();
+    walk(p, id, &mut |n| {
+        if let Node::Assign { local, .. } = p.nodes.get(n) {
+            found.push(local);
+        }
+    });
+    found
+}
+
 /// The module `var`s a function (or any subtree) assigns, in the order
 /// first assigned: what Python declares `global` in it.
 pub fn module_writes(p: &Program, function: NodeId) -> Vec<DeclId> {
     let mut found = Vec::new();
     walk(p, function, &mut |id| {
-        if let Node::SetModuleLet { target, .. } = p.nodes.get(id) {
-            if !found.contains(&target) {
-                found.push(target);
-            }
+        if let Node::SetModuleLet { target, .. } = p.nodes.get(id)
+            && !found.contains(&target)
+        {
+            found.push(target);
         }
     });
     found
@@ -192,10 +208,10 @@ pub fn imports(p: &Program, module: DeclId, roots: &[NodeId]) -> Vec<Import> {
     let mut found: Vec<DeclId> = Vec::new();
     for &root in roots {
         named(p, root, &mut |d| {
-            if let Some(top) = top_level(p, d) {
-                if !found.contains(&top) {
-                    found.push(top);
-                }
+            if let Some(top) = top_level(p, d)
+                && !found.contains(&top)
+            {
+                found.push(top);
             }
         });
     }
@@ -629,6 +645,96 @@ pub fn calls_nothing(p: &Program, value: NodeId) -> bool {
     !other
 }
 
+/// What of a value whose result is dropped must still run, for its
+/// statement, `ExprStatement`: nothing where the value is pure
+/// (literals, locals, pure operators that can't fail, core's
+/// [`PURE_CORE`] members), and its operands, in order, where only
+/// they may do something, so `f(x) * 2;` is `f(x);`. Anything else
+/// runs whole: the value itself, one item. `pure` keeps what it found
+/// of core's between calls.
+pub fn discarded(p: &Program, pure: &mut PureCore, id: NodeId) -> Vec<NodeId> {
+    let mut out = Vec::new();
+    discard_into(p, id, pure, &mut out);
+    out
+}
+
+fn discard_into(p: &Program, id: NodeId, pure: &mut PureCore, out: &mut Vec<NodeId>) {
+    let operands: &[NodeId] = match p.nodes.get(id) {
+        Node::BoolLit { .. }
+        | Node::Int32Lit { .. }
+        | Node::Int64Lit { .. }
+        | Node::Float64Lit { .. }
+        | Node::StringLit { .. }
+        | Node::VoidLit {}
+        | Node::Null {}
+        | Node::TypeValue { .. }
+        | Node::Local { .. }
+        | Node::GetModuleLet { .. }
+        | Node::GetStatic { .. }
+        | Node::This {}
+        | Node::FunctionRef { .. }
+        | Node::FunctionLiteral { .. } => return,
+        Node::Op {
+            op,
+            may_bubble: false,
+            args,
+        } if op.info().is_some_and(|info| info.pure) => p.nodes.list(args),
+        Node::CallMethod {
+            method: d,
+            may_bubble: false,
+            ..
+        }
+        | Node::CallFunction {
+            callee: d,
+            may_bubble: false,
+            ..
+        } if is_external(p, d) && pure.contains(p, d) => p.nodes.kids(id),
+        Node::GetField { .. }
+        | Node::Upcast { .. }
+        | Node::AsNullable { .. }
+        | Node::NonNull { .. }
+        | Node::IsNull { .. }
+        | Node::Identical { .. }
+        | Node::EqNullable { .. }
+        | Node::ToFun { .. }
+        | Node::FromFun { .. }
+        | Node::ListLit { .. } => p.nodes.kids(id),
+        _ => {
+            out.push(id);
+            return;
+        }
+    };
+    for &operand in operands {
+        discard_into(p, operand, pure, out);
+    }
+}
+
+/// [`PURE_CORE`]'s declarations in a program being built, which gains
+/// core's declarations as it uses them: found again only when asked
+/// about a declaration newer than any it looked at, so not once per
+/// statement.
+#[derive(Debug, Default)]
+pub struct PureCore {
+    pure: HashSet<DeclId>,
+    /// How many declarations the program had when they were found.
+    seen: usize,
+}
+
+impl PureCore {
+    /// Whether `d` is one of [`PURE_CORE`]'s. Finding them derives every
+    /// qname, so it's done again only for a new declaration named as one
+    /// of them: another's qname ends with its own name, as only tmpl text
+    /// stores qnames, so it can't be one.
+    pub fn contains(&mut self, p: &Program, d: DeclId) -> bool {
+        let named = || PURE_CORE.iter().any(|&q| pure_core_name(q) == p.name(d));
+        if d.index() >= self.seen && named() {
+            self.pure = pure_core(p);
+            self.seen = p.decls.len();
+        }
+        self.pure.contains(&d)
+    }
+}
+
 /// Core's connected declarations known to have no side effects, by qname,
 /// sorted: calls of them need no order kept among themselves. Any other
 /// connected declaration is taken to have some (`console.log` does).
@@ -643,8 +749,15 @@ pub const PURE_CORE: &[&str] = &[
     "core.type String.get isEmpty()",
 ];
 
+/// A [`PURE_CORE`] qname's declaration's name, as `isEmpty` for
+/// `core.type String.get isEmpty()`.
+fn pure_core_name(q: &str) -> &str {
+    let last = q.rsplit(['.', ' ']).next().unwrap_or(q);
+    last.trim_end_matches("()")
+}
+
 /// The declarations of core's that [`PURE_CORE`] names.
-pub(crate) fn pure_core(p: &Program) -> HashSet<DeclId> {
+pub fn pure_core(p: &Program) -> HashSet<DeclId> {
     let qnames = QNames::derive(p);
     (p.decls.ids())
         .filter(|&d| p.decls.contains(d) && is_external(p, d))
@@ -709,10 +822,11 @@ pub struct Effects {
 }
 
 impl Effects {
-    /// The effects of `module`'s functions, its test items' included.
-    pub fn of(p: &Program, module: &Module) -> Effects {
+    /// The effects of `module`'s functions, its test items' included,
+    /// given the program's [`pure_core`], found once for every module.
+    pub fn of(p: &Program, module: &Module, pure: &HashSet<DeclId>) -> Effects {
         let mut effects = Effects {
-            pure: pure_core(p),
+            pure: pure.clone(),
             ..Effects::default()
         };
         let mut functions = Vec::new();
@@ -882,10 +996,10 @@ pub fn as_super(p: &Program, ty: TypeId, target: DeclId) -> Option<Vec<TypeId>> 
             let up_args: Option<Vec<TypeId>> = (p.types.list(up_args).iter())
                 .map(|&a| p.types.substituted(a, &from, &args))
                 .collect();
-            if let Some(up_args) = up_args {
-                if !seen.iter().any(|(seen, _)| *seen == up) {
-                    seen.push((up, up_args));
-                }
+            if let Some(up_args) = up_args
+                && !seen.iter().any(|(seen, _)| *seen == up)
+            {
+                seen.push((up, up_args));
             }
         }
     }
@@ -916,11 +1030,11 @@ pub fn bindings(
     if let Some(receiver) = receiver {
         let receiver = p.types.non_null(receiver);
         let formals = type_param_types(p, d.owner);
-        if !formals.is_empty() {
-            if let Some(args) = as_super(p, receiver, d.owner) {
-                from.extend(formals);
-                to.extend(args);
-            }
+        if !formals.is_empty()
+            && let Some(args) = as_super(p, receiver, d.owner)
+        {
+            from.extend(formals);
+            to.extend(args);
         }
     }
     (from, to)
@@ -988,7 +1102,33 @@ pub fn infers_type_args(p: &Program, callee: DeclId) -> bool {
         return true;
     }
     let params = p.signature(callee).map_or(&[][..], |s| s.params);
-    (formals.iter()).all(|&f| params.iter().any(|&t| p.types.mentions(t, f)))
+    (formals.iter()).all(|&f| params.iter().any(|&t| host_mentions(p, t, f)))
+}
+
+/// Whether a type, as hosts write it, mentions a type parameter: as
+/// [`Types::mentions`](crate::Types::mentions), but a `@fun`
+/// interface's type by its `apply`'s signature, which hosts write, not
+/// by its type arguments, which they drop where `apply` doesn't use one
+/// (`T` in `@fun interface Tagged<T>(x: Int): Int`).
+pub fn host_mentions(p: &Program, ty: TypeId, param: TypeId) -> bool {
+    if ty == param {
+        return true;
+    }
+    if !p.types.contains(ty) {
+        return false;
+    }
+    match p.types.get(ty) {
+        TypeData::TypeParam { .. } | TypeData::Scalar(_) => false,
+        TypeData::Nullable(inner) | TypeData::Never(inner) => host_mentions(p, inner, param),
+        TypeData::Nominal { decl, args } => match fun_apply(p, decl).and(fun_signature(p, ty)) {
+            Some(sig) => host_mentions(p, sig, param),
+            None => (p.types.list(args).iter()).any(|&a| host_mentions(p, a, param)),
+        },
+        TypeData::Function { .. } => p.types.signature(ty).is_some_and(|sig| {
+            sig.params.iter().any(|&t| host_mentions(p, t, param))
+                || host_mentions(p, sig.result, param)
+        }),
+    }
 }
 
 /// [`infers_type_args`] for a call with these arguments (aligned with
@@ -996,17 +1136,28 @@ pub fn infers_type_args(p: &Program, callee: DeclId) -> bool {
 /// where a `null` is given for a parameter whose type mentions a type
 /// parameter, which tells nothing of it, as `isNull<String?>(null)`, or
 /// worse, where another argument does, as `orElse<Int?>(null, 2)`, which
-/// C# would take for an `int`.
+/// C# would take for an `int`; nor where a type parameter appears only in
+/// parameters whose arguments are left out, as `T` in `opt()` for
+/// `opt<T>(x: T? = null): T?`, which say nothing of it either.
 pub fn infers_type_args_at(p: &Program, callee: DeclId, args: &[NodeId]) -> bool {
-    if !infers_type_args(p, callee) {
-        return false;
-    }
     let formals = type_param_types(p, callee);
+    if formals.is_empty() {
+        return true;
+    }
     let params = p.signature(callee).map_or(&[][..], |s| s.params);
     let skip = params.len().saturating_sub(args.len());
-    !(params.iter().skip(skip).zip(args)).any(|(&t, &a)| {
-        matches!(p.nodes.get(a), Node::Null {}) && formals.iter().any(|&f| p.types.mentions(t, f))
-    })
+    let arg = |i: usize| {
+        i.checked_sub(skip)
+            .and_then(|i| args.get(i))
+            .map(|&a| p.nodes.get(a))
+    };
+    let mentions = |t: TypeId| formals.iter().any(|&f| host_mentions(p, t, f));
+    let nulled = (params.iter().enumerate())
+        .any(|(i, &t)| matches!(arg(i), Some(Node::Null {})) && mentions(t));
+    let told = |i: usize| !matches!(arg(i), Some(Node::Omitted {}));
+    !nulled
+        && (formals.iter())
+            .all(|&f| (params.iter().enumerate()).any(|(i, &t)| host_mentions(p, t, f) && told(i)))
 }
 
 /// The class or interface a type names, if it's one.
@@ -1059,6 +1210,19 @@ pub fn members(p: &Program, class: NodeId) -> Vec<DeclId> {
     }
 }
 
+/// Each class's or interface's node, by its declaration, from every
+/// module's items and test items, the first where one appears twice:
+/// one map for a backend to build once, not a scan per question.
+pub fn type_nodes(p: &Program) -> HashMap<DeclId, NodeId> {
+    let mut nodes = HashMap::new();
+    for item in p.modules.iter().flat_map(|m| m.all_items()) {
+        if let Node::Class { decl, .. } | Node::Interface { decl, .. } = p.nodes.get(item) {
+            nodes.entry(decl).or_insert(item);
+        }
+    }
+    nodes
+}
+
 /// A class's or interface's supertypes, theirs, and so on, breadth-first,
 /// each once, not itself.
 pub fn ancestors(p: &Program, class: DeclId) -> Vec<DeclId> {
@@ -1071,10 +1235,10 @@ pub fn ancestors(p: &Program, class: DeclId) -> Vec<DeclId> {
             continue;
         }
         for &s in p.decls.supers(d) {
-            if let Some(up) = nominal_decl(p, s) {
-                if !found.contains(&up) {
-                    found.push(up);
-                }
+            if let Some(up) = nominal_decl(p, s)
+                && !found.contains(&up)
+            {
+                found.push(up);
             }
         }
     }
@@ -1093,6 +1257,33 @@ pub fn fun_apply(p: &Program, iface: DeclId) -> Option<DeclId> {
             && p.decls.get(d).kind == DeclKind::Method
             && p.name(d) == "apply"
     })
+}
+
+/// A function's or method's parameters' names, in order: its own
+/// parameters', or an external one's as its library gives them, or
+/// else `arg0`, `arg1`, and so on. For what a host writes where a
+/// signature's parameters have no names of their own, as a `@fun`
+/// interface's `apply`'s.
+pub fn param_names(p: &Program, decl: DeclId) -> Vec<String> {
+    let count = p.signature(decl).map_or(0, |s| s.params.len());
+    let own: Vec<String> = (p.decls.ids())
+        .filter(|&d| {
+            p.decls.contains(d)
+                && p.decls.get(d).owner == decl
+                && p.decls.get(d).kind == DeclKind::Param
+        })
+        .map(|d| p.name(d).to_string())
+        .collect();
+    if own.len() == count {
+        return own;
+    }
+    let given: Vec<String> = (p.decls.param_names(decl).iter())
+        .map(|&n| p.strings.get(n).to_string())
+        .collect();
+    match given.len() == count {
+        true => given,
+        false => (0..count).map(|i| format!("arg{i}")).collect(),
+    }
 }
 
 /// The signature a function value of type `ty` has, as a function type:
@@ -1374,6 +1565,113 @@ pub fn most_sets(p: &Program, id: NodeId, field: DeclId) -> usize {
                 );
             });
             count
+        }
+    }
+}
+
+/// The program's own constructors' parameters, in order, by the
+/// constructor: what a `New`'s arguments are passed to.
+pub fn constructor_params(p: &Program) -> HashMap<DeclId, Vec<DeclId>> {
+    let mut found = HashMap::new();
+    for item in p.modules.iter().flat_map(|m| m.all_items()) {
+        let Node::Class { members, .. } = p.nodes.get(item) else {
+            continue;
+        };
+        for &m in p.nodes.list(members) {
+            if let Node::Method { decl, params, .. } = p.nodes.get(m)
+                && p.decls.get(decl).kind == DeclKind::Constructor
+            {
+                found.insert(decl, param_decls(p, params));
+            }
+        }
+    }
+    found
+}
+
+fn param_decls(p: &Program, params: crate::nodes::Kids) -> Vec<DeclId> {
+    (p.nodes.list(params).iter())
+        .filter_map(|&n| match p.nodes.get(n) {
+            Node::Param { decl } => Some(decl),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The program's own classes that a spread, `{ ...old, a: e }`, may copy
+/// with a target's own copy form, skipping the constructor, by their
+/// declarations (docs/internals/detail/05-tmpl.md, "Spreads"): the `data`
+/// ones, whose constructor only stores its parameters, with no `var`
+/// field, so the given values, which run first, can't change what a copy then reads,
+/// and each constructor parameter has its field ([`spread_fields`]).
+pub fn copyable_classes(p: &Program) -> HashSet<DeclId> {
+    let mut found = HashSet::new();
+    for item in p.modules.iter().flat_map(|m| m.all_items()) {
+        if let Node::Class { decl, members } = p.nodes.get(item) {
+            let members = p.nodes.list(members);
+            let unfit = |&m: &NodeId| match p.nodes.get(m) {
+                Node::Field { decl } => p.decls.get(decl).facts.contains(Facts::VAR),
+                Node::Method { decl, .. } if p.decls.get(decl).kind == DeclKind::Constructor => {
+                    spread_fields(p, members, decl).is_none()
+                }
+                _ => false,
+            };
+            if p.decls.get(decl).facts.contains(Facts::DATA) && !members.iter().any(unfit) {
+                found.insert(decl);
+            }
+        }
+    }
+    found
+}
+
+/// What a spread's copy, `copy(spread#1.a)`, as it is or made nullable,
+/// reads from: `old` itself, a local, module-level name, or `this`, or the
+/// local holding it (rule C4).
+pub fn spread_copy_of(p: &Program, arg: NodeId) -> Option<NodeId> {
+    let read = match p.nodes.get(arg) {
+        Node::AsNullable { value } => value,
+        _ => arg,
+    };
+    match p.nodes.get(read) {
+        Node::GetField { object, .. } if p.nodes.flags(read).contains(Flags::SPREAD_COPY) => {
+            Some(object)
+        }
+        _ => None,
+    }
+}
+
+/// The fields a copyable class's constructor `ctor` sets, by its
+/// parameters, each the field of its name, as a `data` class's
+/// constructor only stores them; `members` are the class's. None if a
+/// parameter has no such field.
+pub fn spread_fields(p: &Program, members: &[NodeId], ctor: DeclId) -> Option<Vec<DeclId>> {
+    let params = members.iter().find_map(|&m| match p.nodes.get(m) {
+        Node::Method { decl, params, .. } if decl == ctor => Some(p.nodes.list(params)),
+        _ => None,
+    })?;
+    let field_named = |name: &str| {
+        members.iter().find_map(|&m| match p.nodes.get(m) {
+            Node::Field { decl } if p.name(decl) == name => Some(decl),
+            _ => None,
+        })
+    };
+    (params.iter())
+        .map(|&n| match p.nodes.get(n) {
+            Node::Param { decl } => field_named(p.name(decl)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pure_core_names_are_their_last_parts() {
+        for &q in PURE_CORE {
+            let parsed = crate::qname::QName::parse(q).unwrap();
+            assert_eq!(parsed.index, None, "{q}");
+            assert_eq!(parsed.parts.last().unwrap().name, pure_core_name(q), "{q}");
         }
     }
 }

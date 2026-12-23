@@ -1,8 +1,7 @@
 # Inputs from Kotlin Temper's BuildTreeTest (astbuild), named by test
 # function, with the tree our grammar step builds, in the form of
 # print::write_ast. Tests that start from a production other than Root say
-# so; here they're built from Root like any module. compat/check_ast.py
-# checks these inputs against Kotlin Temper.
+# so; here they're built from Root like any module.
 === annotatedFn
 @(A..T) fn f(a) {}
 --- ast
@@ -179,31 +178,31 @@ for (x = 0; x < 10; ++x) { f(x); }
 do { ! /* MISSING OPERAND */ } while (cond)
 --- ast
 (Call do (Fun (Block (Error))) \callJoin: \while cond)
-error 5..6: Expected a TopLevel here
+error `!`: Expected a TopLevel here
 
 === infixOperatorMissingRightOperand
 x += (y * ) + 3
 --- ast
 (Call #desugarOperation += x (Call #desugarOperation + (Error) 3))
-error 6..9: Expected a Expression here
+error `y *`: Expected a Expression here
 
 === errorDoesNotEscapeFunctionBody
 function f(x) { return x + ; }
 --- ast
 (Call function \word ^f x (Fun (Block (Call return (Error)) #void)))
-error 23..26: Expected a Argument here
+error `x +`: Expected a Argument here
 
 === errorDoesNotEscapeActualArgument
 f(x, y +, z)
 --- ast
 (Call f x (Error) z)
-error 5..8: Expected a Argument here
+error `y +`: Expected a Argument here
 
 === statementLevelErrorStopsAtSemi
 do { ++; f(); }
 --- ast
 (Call do (Fun (Block (Error) (Call f) #void)))
-error 5..7: Expected a TopLevel here
+error `++`: Expected a TopLevel here
 
 === declarationNoFluff
 let x;
@@ -512,7 +511,7 @@ tag$${"\"\"\""}
       foo)
     (Call f))
   (Call #stringExpr #null #false "bar" x "baz"))
-error 0..4: Expected a TopLevel here
+error `tag$`: Expected a TopLevel here
 
 === longerTaggedTemplateString (from Expr)
 f"foo${ x() }bar" 
@@ -533,14 +532,14 @@ f"foo\bar"
 do {;}
 --- ast
 (Call do (Fun (Block)))
-error 4..5: Extra `;`: remove it
+error `;`: Extra `;`: remove it
 
 === blockOfNopNop
 do {; ;}
 --- ast
 (Call do (Fun (Block)))
-error 4..5: Extra `;`: remove it
-error 6..7: Extra `;`: remove it
+error `;`#1: Extra `;`: remove it
+error `;`#2: Extra `;`: remove it
 
 === minimalWhileLoop
 while (b) {}
@@ -654,13 +653,13 @@ let gpp3co : D7
 do { do { ; } ; }
 --- ast
 (Call do (Fun (Block (Call do (Fun (Block))) #void)))
-error 10..11: Extra `;`: remove it
+error `;`#1: Extra `;`: remove it
 
 === generatedTest3
 ; 1
 --- ast
 1
-error 0..1: Extra `;`: remove it
+error `;`: Extra `;`: remove it
 
 === generatedTest4
 let DMdS : vZ< hkKNZ9x , dzW , YrMi >
@@ -706,7 +705,7 @@ do{ do { } while (b) } while (a)
 { Ajg : nagEm = { } }
 --- ast
 (Error)
-error 0..21: Expected a TopLevel here
+error `{ Ajg : nagEm = { } }`: Expected a TopLevel here
 
 === generatedTest7
 if ( x , y ) { }
@@ -722,7 +721,7 @@ if ( x , y ) { }
 0xD48f0F134
 --- ast
 1223749940
-warn 0..11: Int32 value, 57058324788, out of representable bounds; add i64 at the end for an Int64
+warn `0xD48f0F134`: Int32 value, 57058324788, out of representable bounds; add i64 at the end for an Int64
 
 === orElse
 do { f() } orelse do { if (x) { g(); } }
@@ -1101,7 +1100,7 @@ macroCall(),
 (a, b, c)
 --- ast
 (Error)
-error 1..8: `(...,...)` syntax is reserved for tuples.  Use `do {...}` to group statements
+error `a, b, c`: `(...,...)` syntax is reserved for tuples.  Use `do {...}` to group statements
 
 === usesOfThis
 this.foo, this, nym`this`
@@ -1121,7 +1120,7 @@ builtins.foo, builtins.nym`bar-baz`, nym`builtins`.boo
 super.f(nym`super`)
 --- ast
 (Call (Call %. (Error) \f) super)
-error 0..5: Expected a Word (not "super") here
+error `super`#1: Expected a Word (not "super") here
 
 === slashIdMeansSymbolEvenWhenItIsAlsoAUnicodeEscapeSequence
  \u0061 
@@ -1182,7 +1181,7 @@ new Thing<T>(x)
 { x: y, class: C }
 --- ast
 (Call new #void \x y (Error) C)
-error 8..13: In {...} object syntax, any `class` property must appear first
+error `class`: In {...} object syntax, any `class` property must appear first
 
 === newViaObjectSyntaxWithOnlyExplicitType
 { class: C<T> }
@@ -1285,7 +1284,7 @@ label : do { a = b; } while ( c = d )
     \callJoin:
     \while
     (Call #desugarOperation = c d)))
-error 30..35: Temper has no named arguments; to assign here, write `(x = 2)`
+error `c = d`: Temper has no named arguments; to assign here, write `(x = 2)`
 
 === multilineStringIndentation
 /* some stuff */ $${"\"\"\""}
@@ -1299,8 +1298,8 @@ error 30..35: Temper has no named arguments; to assign here, write `(x = 2)`
     "Fifth line
 --- ast
 (Block (Error) (Error))
-error 17..18: Expected a TopLevel here
-error 18..233: Expected a TopLevel here
+error `$`#1: Expected a TopLevel here
+error `${"\\"\\"\\""}\n    "First l… "Fifth line`: Expected a TopLevel here
 
 === untaggedComplexStringExpression
 $${"\"\"\""}
@@ -1322,8 +1321,8 @@ $${"\"\"\""}
     (Call for (Call %of (Decl ^item) items))
     (Fun (Block (Error))))
   "</ul>")
-error 0..1: Expected a TopLevel here
-error 53..76: Expected a TopLevel here
+error `$`#1: Expected a TopLevel here
+error `"  <li>${item}</li>\n  :`: Expected a TopLevel here
 
 === runOfQuotesInQuadrupleQuotedString
 $q3
@@ -1331,7 +1330,7 @@ $q3
 "a run of 3 embedded quotes( $q3 )
 --- ast
 (Error)
-error 0..66: Expected a TopLevel here
+error `$q3\n"A multi-quoted stri…uotes( $q3 )`: Expected a TopLevel here
 
 === json (from Json)
 {
@@ -1344,7 +1343,7 @@ error 0..66: Expected a TopLevel here
 }
 --- ast
 (Error)
-error 0..175: Expected a TopLevel here
+error `{\n  "array": [1, -2, 3.0…lse, true]\n}`: Expected a TopLevel here
 
 === typeParamWithAnnotationAndBound
 let f<@imu T extends Foo>() {}
@@ -1452,7 +1451,7 @@ f();
 // Baz
 --- ast
 (Block (Call #REM "Foo" #null #false) (Call f) #void)
-error 19..20: Extra `;`: remove it
+error `;`#2: Extra `;`: remove it
 
 === commentsDoNotInterruptTopLevels
 public /*annotations*/ f()
@@ -1463,7 +1462,7 @@ public /*annotations*/ f()
 or(a< 2, a > 0)
 --- ast
 (Error)
-error 0..15: Expected a TopLevel here
+error `or(a< 2, a > 0)`: Expected a TopLevel here
 
 === decoratedLetOfParameter
 for (@D let x of elements) {}

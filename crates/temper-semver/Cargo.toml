@@ -1,0 +1,14 @@
+[package]
+name = "temper-semver"
+description = "Semantic versions as libraries give them, and bump specifiers, which say how to change one"
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+# No dependencies: versions are text, and std is enough.
+[dependencies]

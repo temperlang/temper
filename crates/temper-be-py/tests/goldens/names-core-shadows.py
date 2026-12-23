@@ -16,9 +16,9 @@ def _drops() -> int:
         n = _int_add(n, 1)
         return n
     counted()
-    _int_add(counted(), 1)
-    _ = counted() == 3
-    _ = (counted(), 4)
+    counted()
+    counted()
+    counted()
     return n
 
 

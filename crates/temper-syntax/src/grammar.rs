@@ -20,8 +20,13 @@
 //! Where Kotlin's grammar parses a whole operand only to fail after it,
 //! which takes exponential time with nesting, some productions check the
 //! failing condition first, with the same results: `prefix`, `infix`,
-//! `tagged_string` and `decoration`. `Expr`s nest at most [`MAX_DEPTH`]
-//! deep, to stay within the stack.
+//! `tagged_string` and `decoration`. Those checks don't help when the
+//! failure is deep inside the operand, as in `f<>"a""b""c"`, where `f<>`
+//! can't be an `Expr` and each string nests the call around it once more,
+//! so `Expr` also remembers the positions where it failed and fails there
+//! again at once (except near [`MAX_DEPTH`], where failing depends on the
+//! depth too). `Expr`s nest at most [`MAX_DEPTH`] deep, to stay within the
+//! stack.
 
 use crate::adapt::CommentKind;
 use crate::ast::{Builtin, Message, Value};
@@ -224,6 +229,13 @@ pub(crate) struct Grammar {
     /// is a parameter's default, not an assignment
     /// ([`callee_with_args`](Self::callee_with_args)).
     declaring: bool,
+    /// Positions where `Expr` failed, so that alternatives that each try
+    /// the same operand, like `TaggedString` and `Call` on a callee, don't
+    /// take exponential time when it can't be an `Expr`.
+    pub expr_failed: std::collections::HashSet<usize>,
+    /// Times `too_deep` ran, since a failure near the depth limit depends
+    /// on the depth, not only the position.
+    too_deep_count: u32,
     sym: Symbols,
 }
 
@@ -293,6 +305,8 @@ impl Grammar {
             names,
             comments,
             counters: Vec::new(),
+            expr_failed: Default::default(),
+            too_deep_count: 0,
             depth: 0,
             assignable: None,
             declaring: false,
@@ -1723,7 +1737,12 @@ impl Grammar {
     }
 
     /// Prop := (infixColons y ( y PropName y ":" y Expr y ))
+    ///   / (Ellipsis y ( y "...".asSymbol(surpriseMe) y Expr y ))
     ///   / (PropName y callTree(impliedValue(desugarPun, Left)))
+    ///
+    /// A spread, `...old`, parses as the pair `\... old` (not in Kotlin
+    /// Temper's grammar). It parses anywhere among the properties;
+    /// settling reports one that isn't first (`SpreadNotFirst`).
     fn prop(&mut self, p: usize) -> R {
         first!(
             self,
@@ -1733,6 +1752,12 @@ impl Grammar {
                 let p = g.open(p)?;
                 let p = g.prop_name(p)?;
                 let p = g.tok(p, ":")?;
+                let p = g.expr(p)?;
+                g.close(p)
+            },
+            |g, p| {
+                let p = g.open_op(p, O::Ellipsis)?;
+                let p = g.as_symbol(p, "...", g.sym.surprise_me)?;
                 let p = g.expr(p)?;
                 g.close(p)
             },
@@ -2279,15 +2304,23 @@ impl Grammar {
         if self.depth >= MAX_DEPTH {
             return self.too_deep(p);
         }
+        if self.expr_failed.contains(&p) {
+            return None;
+        }
+        let deep = self.too_deep_count;
         self.depth += 1;
         let result = self.expr_alternatives(p);
         self.depth -= 1;
+        if result.is_none() && self.too_deep_count == deep {
+            self.expr_failed.insert(p);
+        }
         result
     }
 
     /// An operand nested too deeply to parse without running out of stack,
     /// as an error. Kotlin overflows its stack well before this depth.
     fn too_deep(&mut self, p: usize) -> R {
+        self.too_deep_count += 1;
         if self.part(p).is_none_or(|part| part.kind == PartKind::Close) {
             return None;
         }
@@ -3033,16 +3066,51 @@ impl Grammar {
                     return None;
                 }
                 let span = part.span;
+                // The pieces of a UTF-16 surrogate pair, `\u{D83D,DE00}`, are
+                // decoded together, so that the error names the pair.
                 let leaf = match code_point(text) {
                     Some(c) => Leaf::Value(Value::String(c.to_string())),
                     // Malformed, so an error when lifted.
-                    None => Leaf::Quoted(format!("\\u{{{text}}}")),
+                    None => match g
+                        .run_neighbor(p, true)
+                        .filter(|next| is_high(text) && is_low(next))
+                    {
+                        Some(next) => Leaf::Quoted(format!("\\u{{{text},{next}}}")),
+                        // The low half of a pair, which the high half reports.
+                        None if is_low(text)
+                            && g.run_neighbor(p, false).is_some_and(|prev| is_high(&prev)) =>
+                        {
+                            Leaf::Value(Value::String(String::new()))
+                        }
+                        None => Leaf::Quoted(format!("\\u{{{text}}}")),
+                    },
                 };
                 g.events.push(Event::Leaf(leaf, span, p as u32));
                 Some(p + 1)
             })
         })?;
         self.close(p)
+    }
+
+    /// The piece of a `\u{…}` run after or before the one at `p`, across
+    /// a comma, past brackets and space.
+    fn run_neighbor(&self, p: usize, forward: bool) -> Option<String> {
+        let step = |q: usize| -> Option<usize> {
+            let mut q = q;
+            loop {
+                q = if forward { q + 1 } else { q.checked_sub(1)? };
+                let part = self.parts.get(q)?;
+                if part.kind == PartKind::Token && !part.token.is_ignorable() {
+                    return Some(q);
+                }
+            }
+        };
+        let comma = step(p)?;
+        if self.part_text(&self.parts[comma]) != "," {
+            return None;
+        }
+        let piece = &self.parts[step(comma)?];
+        (piece.token == TokenKind::QuotedString).then(|| self.part_text(piece).to_string())
     }
 
     /// UnicodeRunRaw := UnicodeRun y ( y "\u{".asValue() y ((Comma y ( y any(UnicodeRunPartRaw) y ))
@@ -3689,6 +3757,15 @@ fn edge(at: u32) -> Span {
 
 /// A code point from hex digits, as Kotlin's `TokenToCodePoint`, whose
 /// 32-bit arithmetic wraps for long runs of digits.
+/// Whether hex digits are a UTF-16 high surrogate, or a low one.
+fn is_high(hex: &str) -> bool {
+    u32::from_str_radix(hex, 16).is_ok_and(|c| (0xD800..0xDC00).contains(&c))
+}
+
+fn is_low(hex: &str) -> bool {
+    u32::from_str_radix(hex, 16).is_ok_and(|c| (0xDC00..0xE000).contains(&c))
+}
+
 fn code_point(hex: &str) -> Option<char> {
     let mut code: u32 = 0;
     for c in hex.chars() {

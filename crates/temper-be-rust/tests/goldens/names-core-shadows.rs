@@ -30,8 +30,8 @@ pub(crate) fn drops() -> i32 {
         })
     };
     counted();
-    let _ = counted().wrapping_add(1);
-    let _ = counted() == 3;
-    let _ = Arc::new(vec![counted(), 4]);
+    counted();
+    counted();
+    counted();
     temper_core::read_locked(&n)
 }

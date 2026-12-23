@@ -30,6 +30,8 @@
 //! `panic()` as `raise BaseException('panic')`, which no `orelse`
 //! catches; and generics: module-level `TypeVar`s (invariant, as
 //! Temper's type parameters are, where Kotlin's makes some covariant),
+//! kept where a signature names one only in its result, with an ignore
+//! comment for the checkers, so a call's expected type solves it;
 //! `Generic[…]` bases, and core's lists and maps as Kotlin's runtime
 //! models them (`List` and `Listed` a `Sequence`, a literal a `tuple`,
 //! `ListBuilder` a `MutableSequence` made as `[]`, `Map` a
@@ -201,7 +203,10 @@ fn dependencies(p: &Program, tests: bool) -> String {
         let name = name.as_str();
         lines.push(match version {
             "0.0.0" | "" => name.to_string(),
-            v => format!("{name}=={}", version::respell(v, Spelling::Python)),
+            v => format!(
+                "{name}=={}",
+                temper_tmpl::spell_version(v, Spelling::Python)
+            ),
         });
     }
     lines.sort();
@@ -386,7 +391,10 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 "#,
         project = names::project_name(&project),
-        version = quoted(&version::respell(p.version_or_default(), Spelling::Python)),
+        version = quoted(&temper_tmpl::spell_version(
+            p.version_or_default(),
+            Spelling::Python
+        )),
         description = quoted(meta.get("description").unwrap_or("")),
         license = quoted(license),
         dependencies = dependencies(p, false),

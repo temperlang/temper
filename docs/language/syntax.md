@@ -465,15 +465,11 @@ The `extends` clause may be left off entirely if no super-types
 are desired, or multiple super-types may be specified:
 `extends First & Second`.
 
-Unlike in a function type, when a name is specified for a
-block lambda argument, it is the name of the argument,
-not its type.
+When a name is specified for a block lambda argument, it is
+the name of the argument, not its type.
 
 ```temper
-let f: fn (Int): Void;
-//         ⇧⇧⇧ word is a type
-
-let g(myLambda: fn (Int): Void): Void { myLambda(1); }
+let g(myLambda: Consumer<Int>): Void { myLambda(1); }
 
 g { (x): Void =>
   // ⇧ word is an argument name.
@@ -745,11 +741,19 @@ Temper tries to preserve them when translating documentation, and
 they are available to backends; for example, the Python backend turns
 autodoc comments before declarations into Python doc strings.
 
-#### Syntax for *EscapeSequence*
+#### <a id="escape-sequences"></a>Syntax for *EscapeSequence*
 
 ```ebnf
-EscapeSequence := "\\0" | "\\\\" | "\\/" | "\\\u0022" | "\\\" | "\\`" | "\\{" | "\\}" | "\\\u0024" | "\\b" | "\\t" | "\\n" | "\\f" | "\\r" | "\\"
+EscapeSequence := "\\0" | "\\\\" | "\\/" | "\\\u0022" | "\\'" | "\\`" | "\\{" | "\\}" | "\\\u0024" | "\\b" | "\\t" | "\\n" | "\\v" | "\\f" | "\\r" | (ASCII hex escape: "\\x" ("0"…"7") Hex)
 ```
+
+A backslash before anything else is an error, as is `\x80` or more:
+`\x` is ASCII only, so that UTF-8 bytes, as `\xC3\xA9`, can't be taken
+for the character they encode; write `\u{E9}`. A `\u` escape can't
+be a UTF-16 surrogate, from `\uD800` to `\uDFFF`, alone or in a pair:
+write `\u{1F600}`, not `\uD83D\uDE00`. The `\u` escapes are
+in *StringExpr* above, and [types](types.md#escape-sequences) has a
+table of what each means.
 
 #### Syntax for *ForArgs*
 
@@ -1000,7 +1004,7 @@ PrefixOp := (Prefix operators but not `new`, `case`: PrefixOperators)
 #### Syntax for *Prop*
 
 ```ebnf
-Prop := PropName ":" Expr | PropName
+Prop := PropName ":" Expr | Spread | PropName
 ```
 
 #### Syntax for *PropClass*

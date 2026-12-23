@@ -17,7 +17,7 @@
 //! | `Let` | `LeftName`, type if any, initial value if any | [`LET_VAR`], [`LET_TYPE`], [`LET_INIT`] |
 //! | `Assign` | `RightName` or `obj.name` (a `.` call), value | |
 //! | `Call` | callee, arguments, with type arguments as `\typeArg T` pairs | |
-//! | `Class` | `LeftName`, type parameters, supertypes, members (each a `Let`) | supertype count, type parameter count << [`TYPE_PARAMS_SHIFT`], [`CLASS_INTERFACE`], [`CLASS_AUTO_EQ`], [`CLASS_FUN`], [`CLASS_CONNECTED`], [`CLASS_CONNECTED_LIST`], [`CLASS_SEALED`] |
+//! | `Class` | `LeftName`, type parameters, supertypes, members (each a `Let`) | supertype count, type parameter count << [`TYPE_PARAMS_SHIFT`], [`CLASS_INTERFACE`], [`CLASS_AUTO_EQ`], [`CLASS_FUN`], [`CLASS_CONNECTED`], [`CLASS_CONNECTED_LIST`], [`CLASS_SEALED`], [`CLASS_DATA`] |
 //!
 //! Plus names (`RightName` resolved to a symbol), `Value` and `Error`.
 //!
@@ -35,7 +35,7 @@
 //! A type parameter is a `Let` with the role [`ROLE_TYPE_PARAM`], whose
 //! type, if any, is its bound (`T extends Bound`).
 
-use temper_syntax::tree::{NodeId, Tree};
+use temper_syntax::tree::{NodeId, NodeKind, Tree};
 
 /// A `Let` that may be assigned again.
 pub const LET_VAR: u32 = 1;
@@ -77,6 +77,12 @@ pub const CLASS_CONNECTED_LIST: u32 = 1 << 28;
 /// of its library that extend it, so `when` checks that cover them all
 /// need no `else` (notes/typing.md, "Sealed types and `when`").
 pub const CLASS_SEALED: u32 = 1 << 29;
+/// A `@data` class that keeps to `@data`'s rules: plain data, whose
+/// properties are its constructor's parameters, all public, with no
+/// other properties, no constructor of its own, and no default but null
+/// (docs/internals/detail/03-typing.md, "`@data` classes"). Spreads need
+/// one.
+pub const CLASS_DATA: u32 = 1 << 30;
 
 /// A member `Let`'s role: a field (0) or one of these.
 pub const ROLE_MASK: u32 = 7 << 8;
@@ -114,12 +120,6 @@ pub const MEMBER_OPERATOR_CMP: u32 = 1 << 17;
 /// same name, such as a getter. It's no member to anything else, and no
 /// field in tmpl; the interpreter keeps it in a private one.
 pub const MEMBER_NO_PROPERTY: u32 = 1 << 19;
-
-/// A type parameter marked `@out` or `@in`, which Kotlin Temper honors
-/// and tempest ignores (notes/typing.md, "Type parameters are
-/// invariant"), so that checks can leave alone what only variance
-/// accepts.
-pub const TYPE_PARAM_VARIANT: u32 = 1 << 18;
 
 /// Where a `Fn`'s or `Class`'s data counts its type parameters, in 8 bits.
 pub const TYPE_PARAMS_SHIFT: u32 = 20;
@@ -173,6 +173,18 @@ pub fn let_parts(tree: &Tree, node: NodeId) -> (NodeId, Option<NodeId>, Option<N
     let ty = next(flags & LET_TYPE != 0);
     let init = next(flags & LET_INIT != 0);
     (children[0], ty, init)
+}
+
+/// The `Fn` of a `Let` that declares a function, as `let f(…) { … }` or
+/// a method: one initialized by a `Fn`, neither `var` nor typed, as `let
+/// p: Pred = fn (x) { … }` holds a value of its `@fun` interface.
+pub fn declared_fn(tree: &Tree, node: NodeId) -> Option<NodeId> {
+    if tree.kind(node) != NodeKind::Let || tree.data(node) & (LET_VAR | LET_TYPE) != 0 {
+        return None;
+    }
+    let_parts(tree, node)
+        .2
+        .filter(|&f| tree.kind(f) == NodeKind::Fn)
 }
 
 /// A `Fn`'s parameters, return type and body, if it has one.

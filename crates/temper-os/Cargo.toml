@@ -1,6 +1,6 @@
 [package]
 name = "temper-os"
-description = "The operating system calls Rust's std lacks, behind safe functions: the workspace's only unsafe code"
+description = "The operating system calls Rust's std lacks, behind safe functions (the workspace's only unsafe code), and paths as tempest prints them"
 edition.workspace = true
 rust-version.workspace = true
 version.workspace = true
@@ -14,7 +14,7 @@ license.workspace = true
 libc = "0.2.191"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.60.2", features = ["Win32_System_Console"] }
+windows-sys = { version = "0.61.2", features = ["Win32_System_Console"] }
 
 # Not the workspace's lints, which forbid unsafe code: here it's allowed,
 # but each unsafe block does one unsafe thing and says why that's sound

@@ -31,6 +31,7 @@
 //! - [`log`]: commands' reports as text or JSON records
 //!   (`--logformat`).
 //! - [`stdlib`]: Temper's std library, built in.
+//! - [`timings`]: each phase's time, per library, for `--timings`.
 //! - [`to_tmpl`]: a settled library as tmpl, the backend IR.
 //! - `web_client`: HTTP requests for std's `net`, with the `net` feature.
 
@@ -50,6 +51,7 @@ mod imports;
 pub mod interp;
 mod json;
 pub mod library;
+pub mod library_cache;
 pub mod library_tests;
 pub mod log;
 mod macros;
@@ -63,6 +65,7 @@ pub mod settle;
 pub mod sources;
 pub mod stdlib;
 mod testing;
+pub mod timings;
 pub mod to_tmpl;
 pub mod types;
 pub mod typing;

@@ -98,10 +98,11 @@ fn scan(text: &str) -> Vec<Block> {
     };
     for line in lines(text) {
         scanner.line(line);
-        if !scanner.containers.is_empty() && !scanner.is_blank(line.start, line.end) {
-            if let Some((_, _, last)) = &mut scanner.top {
-                *last = line.end;
-            }
+        if !scanner.containers.is_empty()
+            && !scanner.is_blank(line.start, line.end)
+            && let Some((_, _, last)) = &mut scanner.top
+        {
+            *last = line.end;
         }
     }
     scanner.close_leaf();
@@ -780,10 +781,10 @@ fn html_start(rest: &str, in_paragraph: bool) -> Option<u8> {
     }
     let lower = rest.to_ascii_lowercase();
     for tag in ["script", "pre", "style", "textarea"] {
-        if let Some(after) = lower.strip_prefix('<').and_then(|s| s.strip_prefix(tag)) {
-            if after.is_empty() || after.starts_with([' ', '\t', '>']) {
-                return Some(1);
-            }
+        if let Some(after) = lower.strip_prefix('<').and_then(|s| s.strip_prefix(tag))
+            && (after.is_empty() || after.starts_with([' ', '\t', '>']))
+        {
+            return Some(1);
         }
     }
     if rest.starts_with("<!--") {
@@ -1098,7 +1099,6 @@ Setext
 
     #[test]
     fn find_blocks_keeps_only_paragraphs_and_code() {
-        // As Kotlin Temper's scan, for compat/check_literate.py.
         let text = "# T\n\n- a\n\n> b\n\n<div>\n\n[x]: /x\n\n---\n";
         let found: Vec<String> = kinds(text).into_iter().map(|(k, _)| k).collect();
         assert_eq!(found, ["para", "para"]);

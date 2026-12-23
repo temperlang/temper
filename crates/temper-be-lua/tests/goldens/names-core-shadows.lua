@@ -16,9 +16,9 @@ local function drops()
     return n
   end
   counted()
-  temper.int32_add(counted(), 1)
-  local _ = counted() == 3
-  local _ = { counted(), 4 }
+  counted()
+  counted()
+  counted()
   return n
 end
 

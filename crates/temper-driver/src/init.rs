@@ -16,6 +16,7 @@
 
 use std::path::Path;
 use temper_frontend::project::{CONFIG_FILE, dashed_from};
+use temper_os::path::slashed_path;
 use temper_tmpl::naming::{dash_case, dashed_title};
 
 /// What `init` made: the library's name, and its directory, as the file
@@ -47,7 +48,7 @@ pub fn init(dir: &Path) -> Result<Initialized, String> {
     let title = dashed_title(&name);
     std::fs::create_dir_all(&src).map_err(failed)?;
     let write = |path: &Path, text: String| {
-        std::fs::write(path, text).map_err(|e| format!("{}: {e}", path.display()))
+        std::fs::write(path, text).map_err(|e| format!("{}: {e}", slashed_path(path)))
     };
     write(&src.join(CONFIG_FILE), config(&title, &name))?;
     write(&src.join(format!("{name}.temper.md")), module(&title))?;

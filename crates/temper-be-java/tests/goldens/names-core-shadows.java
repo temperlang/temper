@@ -25,9 +25,9 @@ public final class CoreShadowsGlobal {
             return n.value;
         };
         counted.getAsInt();
-        int ignored = counted.getAsInt() + 1;
-        boolean ignored2 = counted.getAsInt() == 3;
-        List.<Integer>of(counted.getAsInt(), 4);
+        counted.getAsInt();
+        counted.getAsInt();
+        counted.getAsInt();
         return n.value;
     }
 

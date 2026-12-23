@@ -139,9 +139,9 @@ static int32_t drops() {
   };
   std::function<int32_t()> counted = fn;
   counted();
-  core::Int::add(counted(), 1);
-  static_cast<void>(counted() == 3);
-  core::List::make<int32_t>(counted(), 4);
+  counted();
+  counted();
+  counted();
   return (*n);
 }
 

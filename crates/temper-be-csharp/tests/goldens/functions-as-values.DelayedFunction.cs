@@ -1,12 +1,13 @@
-using System;
+using StringSink = System.Action<string>;
 
 namespace AsValues;
 
 internal class DelayedFunction
 {
-    private readonly Action<string> f;
+    private readonly StringSink f;
 
-    public DelayedFunction(Action<string> f)
+    /// <param name="f"><c>void StringSink(string s)</c></param>
+    public DelayedFunction(StringSink f)
     {
         this.f = f;
     }

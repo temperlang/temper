@@ -93,7 +93,7 @@ TODO: example
 ### `await(promise)`
 TODO: document me
 
-### `cat`
+### <a id="fn-cat"></a>`cat`
 Short for "con**cat**enate", combines multiple strings into one string.
 
 <!-- fmt: off -->
@@ -107,7 +107,7 @@ Short for "con**cat**enate", combines multiple strings into one string.
 
 > **Note:** Temper doesn't declare `cat` yet ([inconsistencies](../inconsistencies.md#i10-examples-that-dont-run-as-marked)).
 
-[`+`](#-2) does not concatenate strings; it's reserved for math.
+[`+`](#op-add) does not concatenate strings; it's reserved for math.
 
 `cat` is an implementation detail.  Prefer [String interpolation](types.md#string-interpolation)
 to compose strings.
@@ -120,13 +120,13 @@ let b = "bar";
 // ✅
 ```
 
-### doPure
+### <a id="fn-dopure"></a>doPure
 
 `doPure { x }` is the same as `x` except that the result will be available to
 macro code early.  `x` must be pure code: it can't mutate any environment bindings
 or objects it does not create and may not print or cause other side effects.
 
-### `new`
+### <a id="fn-new"></a>`new`
 The `new` operator allows constructing new instances of types.
 
 It makes classes with a public constructor, not interfaces. Builtin
@@ -168,7 +168,7 @@ parentheses around its operand are optional: `yield (x);` is
 //!outputs "S: After calls"
 
 // scheduleTwice manually schedules execution of the generator/coroutine.
-let scheduleTwice(generatorFactory: fn (): SafeGenerator<Empty>): Void {
+let scheduleTwice(generatorFactory: Supplier<SafeGenerator<Empty>>): Void {
   let generator: SafeGenerator<Empty> = generatorFactory();
   console.log("S: Before first call");
   generator.nextSafe();
@@ -191,9 +191,9 @@ scheduleTwice { (): GeneratorResult<Empty> extends GeneratorFn =>
 Above, the generator function has type `(): Empty extends GeneratorFn`
 which specifies what the block lambda does.  But generator functions
 are received by their receiver function as a factory for generator instances:
-For example, `scheduleTwice` receives a `(fn (): Generator<Empty, Nothing>) & GeneratorFn`.
+For example, `scheduleTwice` receives a `Supplier<SafeGenerator<Empty>>`.
 
-### assignment (`=`) builtin
+### <a id="op-assign"></a>assignment (`=`) builtin
 The assignment operator allows assigning to local variables, and properties of objects.
 
 <!-- known: I10 I20 -->
@@ -251,7 +251,7 @@ class C {
 
 ## Functions
 
-### `as`
+### <a id="fn-as"></a>`as`
 The `as` operator allows safe type-casting.
 
 `x as Type` means:
@@ -259,6 +259,9 @@ The `as` operator allows safe type-casting.
 - If `x`'s [type tag](types.md#type-tags) is [compatible](types.md#type-compatibility)
   with `Type` then the result is `x`,
 - otherwise [`bubble()`](#bubble).
+
+For `x: T?`, `x as T` always means "not null", even where a generic call
+gives `T` a nullable type: in `f<Int?>(null)`, it bubbles.
 
 ```temper
 sealed interface I {
@@ -279,7 +282,7 @@ Note that `as` renames rather than casts in deconstructing
 assignment context such as in
 `let { exportedName as localName } = import("...");`.
 
-### `bubble()`
+### <a id="fn-bubble"></a>`bubble()`
 A function that immediately bubbles.  Typically, this will result in execution
 of the right argument to the closest containing [`orelse`](#orelse).
 
@@ -290,7 +293,7 @@ See also:
 - [*Bubble*](#bubble-1) which provides type system support for tracking failure.
 - [`orelse`](#orelse) which allows recovering from failure.
 
-### `char`
+### <a id="fn-char"></a>`char`
 A string tag that requires a single code-point string and returns that
 code-point as an [*Int32*](types.md#class-int32).
 
@@ -299,12 +302,12 @@ char'a' == 97
 // ✅
 ```
 
-### `getConsole`
+### <a id="fn-getconsole"></a>`getConsole`
 Access or make a console for the given name. If name is unspecified, use the
 idiomatic backend library or module name for logging purposes. The default of
 empty string is merely a placeholder.
 
-### `is`
+### <a id="fn-is"></a>`is`
 The `is` operator allows runtime type-checking.
 
 `x is Type` evaluates to true when `x`'s [type tag](types.md#type-tags)
@@ -323,11 +326,11 @@ console.log(isAFoo(new Bar()).toString());  //!outputs "false"
 // ✅
 ```
 
-### `panic()`
+### <a id="fn-panic"></a>`panic()`
 A function that immediately panics, which is unrecoverable inside Temper.
 It might be recoverable in backend code.
 
-### Type operator `throws`
+### <a id="fn-throws"></a>Type operator `throws`
 
 The infix `throws` operator can be used on a return type to indicate that a function
 can fail in one of several ways.
@@ -351,12 +354,12 @@ console.log("parseZero(\"hi\") orelse -1 = ${parseZero("hi") orelse -1}");
 // ✅
 ```
 
-### `!`
+### <a id="op-not"></a>`!`
 The prefix `!` operator performs [*Boolean*](types.md#class-boolean) inverse.
 
 `!`[*false*](#false) is [*true*](#true) and vice versa.
 
-### Postfix `?`
+### <a id="op-nullable"></a>Postfix `?`
 
 A question mark (`?`) after a type indicates that the type accepts the value [*null*](#null).
 
@@ -393,14 +396,14 @@ console.log(firstEven?.toString() ?? "so odd"); //!outputs "2"
 
 ## Operators
 
-### `!=`
-`a != b` is the [*Boolean*](types.md#class-boolean) inverse of [`==`](#-5).
+### <a id="op-ne"></a>`!=`
+`a != b` is the [*Boolean*](types.md#class-boolean) inverse of [`==`](#op-eq).
 
 Since `a != b` is syntactic sugar for `!(a == b)`, defining an
 [equivalence operation](#equality-for-user-defined-classes-and-interfaces) once
 will also enable using `!=` with that type.
 
-### Remainder `%`
+### <a id="op-rem"></a>Remainder `%`
 Given two [*Int32*](types.md#class-int32)s it produces an *Int*,
 given two [*Int64*](types.md#class-int64)s it produces an *Int64*,
 and given two [*Float64*](types.md#class-float64)s it produces a *Float64*.
@@ -426,7 +429,7 @@ Modulus by Zero [bubbles](types.md#class-bubble)
 // ✅
 ```
 
-### Operator `&`, bitwise and
+### <a id="op-bitand"></a>Operator `&`, bitwise and
 The `&` operator can be applied in two ways:
 
 - To [*Int32*](types.md#class-int32)s it acts as a [bitwise operator](#int-).
@@ -479,7 +482,7 @@ f<C>(c);
 // ✅
 ```
 
-### Multiplication `*`
+### <a id="op-mul"></a>Multiplication `*`
 Infix `*` allows multiplying numbers.
 
 Given two [*Int32*](types.md#class-int32)s it produces an *Int*, given two [*Int64*](types.md#class-int64)s it
@@ -492,7 +495,7 @@ produces an *Int64*, and given two [*Float64*](types.md#class-float64)s it produ
 // ✅
 ```
 
-### Exponentiation `**`
+### <a id="op-pow"></a>Exponentiation `**`
 Infix `**` allows raising one number to the power of another.
 
 Given two [*Float64*](types.md#class-float64)s it produces a *Float64*.
@@ -504,7 +507,7 @@ Given two [*Float64*](types.md#class-float64)s it produces a *Float64*.
 // ✅
 ```
 
-### `+`
+### <a id="op-add"></a>`+`
 The builtin `+` operator has six variants:
 - *Infix* with two [*Int32*](types.md#class-int32)s: signed addition
 - *Prefix* with one [*Int32*](types.md#class-int32): numeric identity
@@ -514,7 +517,6 @@ The builtin `+` operator has six variants:
 - *Prefix* with one [*Float64*](types.md#class-float64): numeric identity
 
 <!-- fmt: off -->
-<!-- known: I10 -->
 ```temper
 1    + 2    == 3    &&
 1.0  + 2.0  == 3.0  &&
@@ -540,7 +542,7 @@ As explained above, you cannot mix [*Int32*](types.md#class-int32) and
 // ❌ Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, String]!
 ```
 
-### `++` operator: increment
+### <a id="op-increment"></a>`++` operator: increment
 `++x` reads `x` and assigns the following value back to it.
 
 The value assigned is `x.succ()`.
@@ -568,8 +570,8 @@ its parts are only evaluated once.
 For example, in `++listBuilder[f()]`, the function call, `f()`, which computes the index,
 only happens once.
 
-### `-`
-The builtin `-` operator has six variants like [`+`](#-2).
+### <a id="op-sub"></a>`-`
+The builtin `-` operator has six variants like [`+`](#op-add).
 
 <!-- fmt: off -->
 ```temper
@@ -604,7 +606,7 @@ var x = 1;
 // ✅
 ```
 
-### `--` operator: decrement
+### <a id="op-decrement"></a>`--` operator: decrement
 `--x` reads `x` and assigns the preceding value back to it.
 The value assigned is `x.pred()`.
 Builtin numeric types implement the `.pred()` method to return a value one less,
@@ -631,7 +633,7 @@ its parts are only evaluated once.
 For example, in `--listBuilder[f()]`, the function call, `f()`, which computes the index,
 only happens once.
 
-### Division `/`
+### <a id="op-div"></a>Division `/`
 Infix `/` allows dividing numbers.
 
 Given two [*Int32*](types.md#class-int32)s it produces an *Int*, given two [*Int64*](types.md#class-int64)s it
@@ -676,12 +678,12 @@ console.log("${(1.0 / -0.0).toString() orelse "Bubble"}"); //!outputs "Bubble"
 [IEEE-754]: https://en.wikipedia.org/wiki/IEEE_754
 [rounds towards zero]: https://en.wikipedia.org/wiki/Rounding#Rounding_toward_zero
 
-### Operator `<`, less-than
+### <a id="op-lt"></a>Operator `<`, less-than
 `a < b` is [*true*](#true) when *a* orders before *b*, and is a compile-time error
 if the two are not mutually comparable.
 
 `<` is part of a family of related operators including `<`, `<=`, `>=`, `>`,
-and `<=>`.  Especially see [`<=>`](#-4) for details on how
+and `<=>`.  Especially see [`<=>`](#op-cmp) for details on how
 comparison works for Temper-defined and user-defined types.
 
 See the [General comparison algorithm](#general-comparison-algorithm) for details of how they are compiled and
@@ -756,7 +758,7 @@ This code doesn't mean much, but the parsing rules are clear.
 
 To avoid confusion, just put spaces around all your infix operators.
 
-### Operator `<<`, shift left
+### <a id="op-shl"></a>Operator `<<`, shift left
 The left shift (`<<`) operator takes an [*Int32*](types.md#class-int32) or a
 [*Int64*](types.md#class-int64) to shift and an [*Int32*](types.md#class-int32) which is
 the number of bits to shift by.
@@ -775,18 +777,18 @@ operand are ignored.
 // ✅
 ```
 
-### `<=`
+### <a id="op-le"></a>`<=`
 `a <= b` is [*true*](#true) when *a* orders with or before *b*,
 and is a compile-time error if the two are not mutually comparable.
 
 `<=` is part of a family of related operators including `<`, `<=`, `>=`, `>`,
-and `<=>`.  Especially see [`<=>`](#-4) for details on how
+and `<=>`.  Especially see [`<=>`](#op-cmp) for details on how
 comparison works for Temper-defined and user-defined types.
 
 See the [General comparison algorithm](#general-comparison-algorithm) for details of how they are compiled and
 especially the [General Comparison Caveats](#general-comparison-caveats).
 
-### `<=>`
+### <a id="op-cmp"></a>`<=>`
 `a <=> b` results in an [Int](types.md#class-int32) based on whether *a* orders before, after, or
 with *b*, and is a compile-time error if the two are not mutually comparable.
 
@@ -880,7 +882,6 @@ This differs from the [IEEE-754 comparison predicate] which treats `NaN` as inco
 [`Float64.near`](types.md#float64near) checks `==` by this order first, so `NaN` is near `NaN`.
 
 <!-- fmt: off -->
-<!-- known: I10 -->
 ```temper
 -Infinity < -1.0     &&
      -1.0 <  0.0     &&
@@ -899,7 +900,7 @@ This differs from the [IEEE-754 comparison predicate] which treats `NaN` as inco
 [surrogate]: https://unicode.org/glossary/#surrogate_code_point
 [UTF-16]: https://unicode.org/glossary/#UTF_16
 
-### `==`
+### <a id="op-eq"></a>`==`
 `a == b` is the default equivalence operation.
 
 For builtin types, that underlying check is based on the
@@ -927,7 +928,7 @@ console.log("'a' == 'b' -> ${'a' == 'b'}"); //!outputs "'a' == 'b' -> false"
 // ✅
 ```
 
-The related [`!=` operator](#-1) is just the negation of
+The related [`!=` operator](#op-ne) is just the negation of
 the `==` operator.
 
 Comparing incomparable values is a compile time error.
@@ -974,7 +975,7 @@ console.log("1234 == null -> ${1234 == null}"); //!outputs "1234 == null -> fals
 
 For `class` instances, equivalence is just a call to a method or function
 with [`@operator("==")`](#operator-decorator) metadata.
-Since [`!=`](#-1) is syntactic sugar for a boolean negation of
+Since [`!=`](#op-ne) is syntactic sugar for a boolean negation of
 `==` applied to the same arguments, you don't need to define both
 operators, and trying to define `!=` will not help.
 
@@ -1017,29 +1018,29 @@ new P(1) == new P(1)
 // ❌ P does not support infix `==`; give it a method marked `@operator("==")`!
 ```
 
-### `>`
+### <a id="op-gt"></a>`>`
 `a > b` is [*true*](#true) when *a* orders after *b*, and is a compile-time
 error if the two are not mutually comparable.
 
 `>` is part of a family of related operators including `<`, `<=`, `>=`, `>`,
-and `<=>`.  Especially see [`<=>`](#-4) for details on how
+and `<=>`.  Especially see [`<=>`](#op-cmp) for details on how
 comparison works for Temper-defined and user-defined types.
 
 See the [General comparison algorithm](#general-comparison-algorithm) for details of how they are compiled and
 especially the [General Comparison Caveats](#general-comparison-caveats).
 
-### `>=`
+### <a id="op-ge"></a>`>=`
 `a >= b` is [*true*](#true) when *a* orders after or with *b*, and is a compile-time
 error if the two are not mutually comparable.
 
 `>=` is part of a family of related operators including `<`, `<=`, `>=`, `>`,
-and `<=>`.  Especially see [`<=>`](#-4) for details on how
+and `<=>`.  Especially see [`<=>`](#op-cmp) for details on how
 comparison works for Temper-defined and user-defined types.
 
 See the [General comparison algorithm](#general-comparison-algorithm) for details of how they are compiled and
 especially the [General Comparison Caveats](#general-comparison-caveats).
 
-### Operator `>>`, shift right
+### <a id="op-shr"></a>Operator `>>`, shift right
 The right shift (`>>`) operator takes an [*Int32*](types.md#class-int32) or a
 [*Int64*](types.md#class-int64) to shift and an [*Int32*](types.md#class-int32) which is
 the number of bits to shift by.
@@ -1072,7 +1073,7 @@ from the most-significant bit in the input.
 // ✅
 ```
 
-### Operator `>>>`, shift right (zero extending)
+### <a id="op-ushr"></a>Operator `>>>`, shift right (zero extending)
 The right shift (`>>>`) operator takes an [*Int32*](types.md#class-int32) or a
 [*Int64*](types.md#class-int64) to shift and an [*Int32*](types.md#class-int32) which is
 the number of bits to shift by.
@@ -1103,7 +1104,7 @@ from the most-significant bit in the input.
 // ✅
 ```
 
-### Operator `^`, bitwise-xor
+### <a id="op-bitxor"></a>Operator `^`, bitwise-xor
 The bitwise-xor (`^`) operator takes two [*Int32*](types.md#class-int32)s or
 two [*Int64*](types.md#class-int64)s and returns an integer of the same size
 that has each bit set when the corresponding bits in the inputs
@@ -1119,7 +1120,7 @@ are different.
 // ✅
 ```
 
-### Operator `|`, bitwise or
+### <a id="op-bitor"></a>Operator `|`, bitwise or
 The `|` operator performs bitwise union.
 
 It takes two [*Int32*](types.md#class-int32)s or two [*Int64*](types.md#class-int64)s and returns
@@ -1134,7 +1135,7 @@ the integer of the same size that has any bit set that is set in either input.
 // ✅
 ```
 
-### Operator `~`, bitwise inverse
+### <a id="op-bitnot"></a>Operator `~`, bitwise inverse
 The `~` operator negates the bits in an integer.
 
 Given an [*Int32*](types.md#class-int32) or [*Int64*](types.md#class-int64) it returns the integer
@@ -2011,6 +2012,23 @@ console.log(f()); //!outputs "foo"
 // ✅
 ```
 
+An untyped `let` of a function literal declares a function just the
+same, with the same name, so it may call itself. With a declared type,
+as `let p: Pred = fn …`, it holds a function value instead, which may
+call itself by `p` too. A `var` of a function needs a declared type, a
+[`@fun` interface](types.md#function-types), and its literal can't name
+the `var`, which may hold another function by then. Only an untyped
+`let` may hold a generic literal, `fn<T>(x: T): T { x }`, which
+declares a generic function; no function value is generic.
+
+```temper
+let countdown = fn (n: Int): String {
+  if (n <= 0) { "go" } else { "${n} ${countdown(n - 1)}" }
+};
+console.log(countdown(2)); //!outputs "2 1 go"
+// ✅
+```
+
 The syntax for function values is similar, but uses [`fn`](#fn) instead of `let`.
 A function value may have a name, so that it may recursively call itself, but that name is
 not visible outside the function expression.
@@ -2044,7 +2062,7 @@ console.log(greet("Ada", null)); //!outputs "Hello, Ada!"
 // ✅
 ```
 
-### `orelse`
+### <a id="op-orelse"></a>`orelse`
 The `orelse` infix operator allows recovering from
 [failure to produce a result](#bubble).
 
@@ -2220,7 +2238,7 @@ while (i < 3)
 // ❌ Expected `;` between statements!, Use of builtin while is malformed!
 ```
 
-### `&&`
+### <a id="op-and"></a>`&&`
 `a && b` performs a short-circuiting [logical-and] of its arguments as in C.
 By short-circuiting, we mean that if `a` is [*false*](#false), then `b` is never evaluated,
 so you may assume that `a` is [*true*](#true) when writing `b`.
@@ -2255,7 +2273,7 @@ isTwiceIsh(1, 0); //!outputs "no"
 TODO: Do we need this shorthand for function value/type construction?
 TODO: Does it need more testing?  Issue #1549
 
-### Null-coalescing `??`
+### <a id="op-coalesce"></a>Null-coalescing `??`
 Infix `??` allows choosing a default value when the subject is null.
 
 <!-- fmt: off -->
@@ -2371,6 +2389,59 @@ readers of other languages.
 
 Contrast `@const` with [`@var`](#var-decorator).
 
+### `@data` decorator
+`@data` marks a class as plain data, a promise the compiler checks:
+each constructor parameter is a public property; the class has no other
+instance properties (fields, getters, or setters) and no constructor of
+its own; and if it's also [`@imu`](#imu-decorator), no `var` properties.
+Methods and statics are fine: statics are the class's, so spreads never
+touch them.
+
+A `@data` object round-trips: constructing it from its own properties
+gives the same values. Passing `null` to a parameter with a default
+gives the default, so a property that can hold null may default only
+to `null`. A `var` can hold null if its type may (nullable, or a type
+parameter); any other property, only if its default may give null.
+
+```temper
+@data class Dial(var level: Int = 5, note: String? = "n") {}
+let d = new Dial(1, null);
+d.level = 4;
+let e = { ...d };
+console.log("${e.level} ${e.note ?? "-"}"); //!outputs "4 n"
+// ✅
+```
+
+Its properties are public by default, as interface members are; its
+methods need an explicit visibility, as every class's do.
+
+Adding a property to a `@data` class adds a constructor parameter,
+which host code may pass by position. A new last property with a
+default keeps those calls working, except in Rust, whose constructors
+take every parameter (`None` for a default); Java and C++ get an
+overload without it. A new property anywhere else, or without a
+default, breaks them; Python's and C#'s named arguments, JavaScript's
+`.new`, and Java's `Builder` still cope with a new optional one.
+
+Object spreads, `{ ...old, a: e }`, need a `@data` class. A spread
+means the constructor call with each property not given read from
+`old`, which it evaluates once, where `...old` is written, and copies
+from that value; some backends may copy such an object natively
+instead, as an optimization. Java and JavaScript host code copy one
+with `C.Builder.from(old)` and `old.with(changes)`, provisional forms
+described with each [backend](../backends/README.md). The copy is
+shallow, as that call is: a property holding a `ListBuilder` holds the
+same one in both objects.
+
+```temper
+@data class Point(x: Int, y: Int, label: String? = null) {
+  public moved(dx: Int): Point { { ...this, x: x + dx } }
+}
+let p = new Point(1, 2, "a").moved(3);
+console.log("${p.x} ${p.y} ${p.label}"); //!outputs "4 2 a"
+// ✅
+```
+
 ### `@export`
 The `@export` decorator keyword makes the declaration available outside the module.
 Exported declarations may be linked to via [`import`](#import).
@@ -2455,12 +2526,9 @@ For example:
 ```
 
 ### `@imu` decorator
-Marker for types that must be deeply immutable.
-
-### `@in` deprecated variance notation
-`@in` may decorate a type formal declaration to specify covariant (input) variance.
-
-It is going away.
+Marker for types that must be deeply immutable. A
+[`@data`](#data-decorator) class that's `@imu` can't have `var`
+properties.
 
 ### `@inlineUnrealizedGoal` decorator
 `@inlineUnrealizedGoal` may decorate a function parameter declaration.
@@ -2861,11 +2929,6 @@ where `+` is the sample operator.
 - Postfix: `_+`, the operator appears after its operand, like `++` for post-increment
   or superscript `T` for matrix transpose.
 
-### `@out` deprecated variance notation
-`@out` may decorate a type formal declaration to specify covariant (input) variance.
-
-It is going away.
-
 ### `@overload` decorator
 Gives an overload name to a function or class member. Temper respects
 overloads. Some backend languages also might, so backends are permitted
@@ -3074,7 +3137,7 @@ console.log("[0] -> ${ls[0]}, [1] -> ${ls[1]}");         //!outputs "[0] -> Zero
 // ✅
 ```
 
-### `||`
+### <a id="op-or"></a>`||`
 `a || b` performs a short-circuiting [logical-or] of its arguments as in C.
 By short-circuiting, we mean that if `a` is [*true*](#true), then `b` is never evaluated,
 so you may assume that `a` is [*false*](#false) when writing `b`.

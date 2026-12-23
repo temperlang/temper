@@ -34,13 +34,13 @@ def regex_compiled_replace(
     text: str,
     # Should be Match instead of Any, but no temper_std access here. :(
     # TODO Put this helper code under std.
-    format: typing.Callable[[typing.Any], str],
+    replacer: typing.Callable[[typing.Any], str],
     regex_refs,
 ):
-    def adapted_format(match):
-        return format(_convert_match(match, regex_refs))
+    def adapted_replacer(match):
+        return replacer(_convert_match(match, regex_refs))
 
-    return compiled.sub(adapted_format, text)
+    return compiled.sub(adapted_replacer, text)
 
 
 def regex_compiled_split(_, compiled: re.Pattern, text: str, regex_refs):
