@@ -37,10 +37,29 @@ uses std 0.0.0-alpha.0.0 {
     fn int32JsonAdapter(): JsonAdapter<Int32>;
     class JsonObject extends JsonSyntaxTree {
       method propertyValueOrBubble(propertyKey: String): JsonSyntaxTree throws Bubble;
+      let properties: Map<String, List<JsonSyntaxTree>>;
     }
     class JsonNull extends JsonSyntaxTree {}
     interface JsonNumeric extends JsonSyntaxTree {}
     fn int64JsonAdapter(): JsonAdapter<Int64>;
+    class JsonString extends JsonSyntaxTree {
+      let content: String;
+    }
+    class JsonInt32 extends JsonNumeric {
+      let content~2: Int32;
+    }
+    class JsonInt64 extends JsonNumeric {
+      let content~3: Int64;
+    }
+    class JsonFloat64 extends JsonNumeric {
+      let content~4: Float64;
+    }
+    class JsonNumericToken extends JsonNumeric {
+      let content~5: String;
+    }
+    class JsonBoolean extends JsonSyntaxTree {
+      let content~6: Boolean;
+    }
   }
 }
 
@@ -51,6 +70,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   }
   interface Listed<T~4> {
     connected get isEmpty(): Boolean;
+    connected method join(separator: String, stringify: Mapper<T~4, String>): String;
   }
   interface Console {
     connected method log(message: String): Void;
@@ -64,6 +84,38 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class Int64 {
     connected method toString~3(radix?: Int32): String;
   }
+  class ListBuilder<T~5> extends Listed<T~5> {
+    connected constructor constructor~4(): ListBuilder<T~5>;
+    connected method add(newValue: T~5, at?: Int32): Void;
+  }
+  class Map<K extends MapKey<K>, V> extends Mapped<K, V> {
+    connected method forEach(func: EntryConsumer<K, V>): Void;
+  }
+  interface MapKey<EQ> {}
+  interface Mapped<K~2 extends MapKey<K~2>, V~2> {
+    connected method has(key: K~2): Boolean;
+  }
+  fun interface EntryConsumer<K~3, V~3> {
+    method apply(key: K~3, value: V~3): Void;
+  }
+  fun interface Mapper<T~6, R> {
+    method apply~2(item: T~6): R;
+  }
+  class String {
+    connected method countBetween(begin: StringIndex, end: StringIndex): Int32;
+    connected static let begin: StringIndex;
+    connected get end(): StringIndex;
+  }
+  class StringIndex extends StringIndexOption {}
+  interface StringIndexOption {}
+  class Float64 {
+    connected method toString~4(): String;
+  }
+  class StringBuilder {
+    connected constructor constructor~5(): StringBuilder;
+    connected method append(substring: String): Void;
+    connected method toString~5(): String;
+  }
   connected fn getConsole(name?: String): Console;
 }
 
@@ -74,6 +126,62 @@ module `json-syntax-tree` {
 
   let normalJson: JsonTextProducer;
 
+  fn quoteJson(s: String): String {
+    let p: JsonTextProducer = new constructor(omitted);
+    p.stringValue(s);
+    return (orelse(p.toJsonString()^, "?!")): String;
+  }
+
+  fn describeJson(t: JsonSyntaxTree): String {
+    {
+      if (is(t, JsonObject)) {
+        let parts: ListBuilder<String> = new constructor~4<String>();
+        ((downcast(t)): JsonObject).properties.forEach((fn ~fn(k: String, vs: List<JsonSyntaxTree>): Void [parts] {
+          parts.add(%String.cat(%String.cat(%String.cat(quoteJson(k), ":["), vs.join(",", (fn ~fn~2(v: JsonSyntaxTree): String {
+            return describeJson(v);
+          }): Mapper<JsonSyntaxTree, String>)), "]"), omitted);
+        }): EntryConsumer<String, List<JsonSyntaxTree>>);
+        return %String.cat(%String.cat("{", parts.join(",", (fn ~fn~3(p~2: String): String {
+          return p~2;
+        }): Mapper<String, String>)), "}");
+      } else if (is(t, JsonArray)) {
+        return %String.cat(%String.cat("[", ((downcast(t)): JsonArray).elements.join(",", (fn ~fn~4(v~2: JsonSyntaxTree): String {
+          return describeJson(v~2);
+        }): Mapper<JsonSyntaxTree, String>)), "]");
+      } else if (is(t, JsonString)) {
+        return %String.cat(%String.cat(quoteJson(((downcast(t)): JsonString).content), "#"), ((downcast(t)): JsonString).content.countBetween(begin, ((downcast(t)): JsonString).content.end()).toString~2(omitted));
+      } else if (is(t, JsonInt32)) {
+        return %String.cat("i32 ", ((downcast(t)): JsonInt32).content~2.toString~2(omitted));
+      } else if (is(t, JsonInt64)) {
+        return %String.cat("i64 ", ((downcast(t)): JsonInt64).content~3.toString~3(omitted));
+      } else if (is(t, JsonFloat64)) {
+        return %String.cat("f64 ", ((downcast(t)): JsonFloat64).content~4.toString~4());
+      } else if (is(t, JsonNumericToken)) {
+        return %String.cat("token ", ((downcast(t)): JsonNumericToken).content~5);
+      } else if (is(t, JsonBoolean)) {
+        return ((downcast(t)): JsonBoolean).content~6.toString();
+      } else if (is(t, JsonNull)) {
+        return "null";
+      } else {
+        return "?";
+      }
+    }
+  }
+
+  fn parseOutcome(s~2: String): String {
+    let p~3: JsonSyntaxTreeProducer = new constructor~2();
+    parseJsonToProducer(s~2, (upcast(p~3)): JsonProducer);
+    let error: String? = p~3.jsonError();
+    if (%Boolean.not(isNull(error))) {
+      return %String.cat("error: ", (nonNull(error)): String);
+    }
+    return (orelse(describeJson(p~3.toJsonSyntaxTree()^), "MISSING ERROR")): String;
+  }
+
+  let floatCases: List<String>;
+
+  let floatValues: List<Float64>;
+
   init {
     init ~console = getConsole(omitted);
     {
@@ -81,10 +189,10 @@ module `json-syntax-tree` {
       let ~length: Int32 = ~list.length();
       var ~i: Int32 = 0;
       ~loop: while (%Int32.lt(~i, ~length)) {
-        let s: String = ~list.get(~i);
+        let s~3: String = ~list.get(~i);
         ~i = %Int32.add(~i, 1);
-        let jsonValue: JsonSyntaxTree? = (orelse((asNullable(parseJson(s)^)): JsonSyntaxTree?, (null): JsonSyntaxTree?)): JsonSyntaxTree?;
-        ~console.log(%String.cat(%String.cat(%String.cat("`", s), "` is empty array: "), (%Boolean.not(isNull(jsonValue)) && is((nonNull(jsonValue)): JsonSyntaxTree, JsonArray) && ((downcast((nonNull(jsonValue)): JsonSyntaxTree)): JsonArray).elements.isEmpty()).toString()));
+        let jsonValue: JsonSyntaxTree? = (orelse((asNullable(parseJson(s~3)^)): JsonSyntaxTree?, (null): JsonSyntaxTree?)): JsonSyntaxTree?;
+        ~console.log(%String.cat(%String.cat(%String.cat("`", s~3), "` is empty array: "), (%Boolean.not(isNull(jsonValue)) && is((nonNull(jsonValue)): JsonSyntaxTree, JsonArray) && ((downcast((nonNull(jsonValue)): JsonSyntaxTree)): JsonArray).elements.isEmpty()).toString()));
       }
     }
     {
@@ -92,38 +200,38 @@ module `json-syntax-tree` {
       let ~length~2: Int32 = ~list~2.length();
       var ~i~2: Int32 = 0;
       ~loop~2: while (%Int32.lt(~i~2, ~length~2)) {
-        let s~2: String = ~list~2.get(~i~2);
+        let s~4: String = ~list~2.get(~i~2);
         ~i~2 = %Int32.add(~i~2, 1);
         var bubbled: Boolean = false;
-        let p: JsonSyntaxTreeProducer = new constructor~2();
-        parseJsonToProducer(s~2, (upcast(p)): JsonProducer);
-        (orelse(p.toJsonSyntaxTree()^, (value { bubbled = true; void }): Void)): Void;
-        let error: String? = p.jsonError();
-        ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("`", s~2), "` has"), (if (bubbled) "" else " no"): String), " error: "), (if (isNull(error)) "MISSING ERROR" else (nonNull(error)): String): String));
+        let p~4: JsonSyntaxTreeProducer = new constructor~2();
+        parseJsonToProducer(s~4, (upcast(p~4)): JsonProducer);
+        (orelse(p~4.toJsonSyntaxTree()^, (value { bubbled = true; void }): Void)): Void;
+        let error~2: String? = p~4.jsonError();
+        ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("`", s~4), "` has"), (if (bubbled) "" else " no"): String), " error: "), (if (isNull(error~2)) "MISSING ERROR" else (nonNull(error~2)): String): String));
       }
     }
     init selectCodePoints = "\u{0}\u{1}\u{2}\u{3}\u{4}\u{5}\u{6}\u{7}\u{8}\t\n\u{b}\u{c}\r\u{e}\u{f}\u{10}\u{11}\u{12}\u{13}\u{14}\u{15}\u{16}\u{17}\u{18}\u{19}\u{1a}\u{1b}\u{1c}\u{1d}\u{1e}\u{1f} -𐀀--퟿  \u{85}";
     {
-      let p~2: JsonTextProducer = new constructor((asNullable((upcast(instance)): InterchangeContext)): InterchangeContext?);
-      p~2.stringValue(selectCodePoints);
-      ~console.log(%String.cat("string with select code points: ", (orelse(p~2.toJsonString()^, "?!")): String));
+      let p~5: JsonTextProducer = new constructor((asNullable((upcast(instance)): InterchangeContext)): InterchangeContext?);
+      p~5.stringValue(selectCodePoints);
+      ~console.log(%String.cat("string with select code points: ", (orelse(p~5.toJsonString()^, "?!")): String));
     }
     {
-      let p~3: JsonTextProducer = new constructor((asNullable((upcast(instance)): InterchangeContext)): InterchangeContext?);
-      p~3.startObject();
+      let p~6: JsonTextProducer = new constructor((asNullable((upcast(instance)): InterchangeContext)): InterchangeContext?);
+      p~6.startObject();
       let intOrNullAdapter: OrNullJsonAdapter<Int32> = new constructor~3<Int32>(int32JsonAdapter());
       var x: Int32? = (null): Int32?;
       var y: Int32? = (asNullable(123)): Int32?;
-      p~3.objectKey("x");
-      intOrNullAdapter.encodeToJson(x, (upcast(p~3)): JsonProducer);
-      p~3.objectKey("y");
-      intOrNullAdapter.encodeToJson(y, (upcast(p~3)): JsonProducer);
-      p~3.endObject();
-      ~console.log(p~3.toJsonString()^);
+      p~6.objectKey("x");
+      intOrNullAdapter.encodeToJson(x, (upcast(p~6)): JsonProducer);
+      p~6.objectKey("y");
+      intOrNullAdapter.encodeToJson(y, (upcast(p~6)): JsonProducer);
+      p~6.endObject();
+      ~console.log(p~6.toJsonString()^);
     }
     {
-      let s~3: String = "{\"x\":null,\"y\":123,\"z\":123456789012}";
-      let ast: JsonSyntaxTree = parseJson(s~3)^;
+      let s~5: String = "{\"x\":null,\"y\":123,\"z\":123456789012}";
+      let ast: JsonSyntaxTree = parseJson(s~5)^;
       let obj: JsonObject = (as(ast)^): JsonObject;
       let xAst: JsonSyntaxTree = obj.propertyValueOrBubble("x")^;
       let yAst: JsonSyntaxTree = obj.propertyValueOrBubble("y")^;
@@ -143,5 +251,103 @@ module `json-syntax-tree` {
     parseJsonToProducer("{\n  \"foo\": \"bar\",\n  \"baz\": [\n    \"boo\",\n    { \"f\": 1, \"a\": null, \"r\": 123.0 }\n  ]\n}\n", (upcast(normalJson)): JsonProducer);
     ~console.log("Normalized:");
     ~console.log(normalJson.toJsonString()^);
+    {
+      let ~list~3: List<String> = (list("\"\"", "\"abc\"", "\"😀é中\"", "{\"😀\":\"中\"}", "\"/\"", "\"\\/\"", "\"a\\\"b\"", "\"\\\"\"", "\"\\\\\"", "\"a\\\\\"", "\"\\\\a\"", "\"a\\\\b\\/c\\b\\f\\n\\r\\t\"", "\"\\u0041\\u00e9\\u4e2d\"", "\"\\u00E9\\u00e9\"", "\"ab\\u0063\"", "\"\\uD83D\\uDE00\"", "\"\\ud83d\\ude00\"", "\"\\uD83D\\uDE00x\"", "\"x\\uD83D\\uDE00\"", "[\"a\",\"b\\n\",\"\"]", "{\"a\\nb\":\"c\\td\"}", "{\"\\u0041\":1}", "{\"\":1,\"\":\"\"}", "\"abc\" ")): List<String>;
+      let ~length~3: Int32 = ~list~3.length();
+      var ~i~3: Int32 = 0;
+      ~loop~3: while (%Int32.lt(~i~3, ~length~3)) {
+        let s~6: String = ~list~3.get(~i~3);
+        ~i~3 = %Int32.add(~i~3, 1);
+        ~console.log(%String.cat(%String.cat(%String.cat("`", s~6), "` -> "), parseOutcome(s~6)));
+      }
+    }
+    {
+      let ~list~4: List<String> = (list("\"abc", "\"", "\"a\\", "\"\\", "\"\\u", "\"\\u00\"", "\"\\u004\"x", "\"\\u12\"", "\"\\u12g4\"", "\"a\\x\"", "\"\\U0041\"", "\"\\0\"", "\"abc\"def", "{\"a\\", "{\"a", "{\"", "{\"a\":\"b")): List<String>;
+      let ~length~4: Int32 = ~list~4.length();
+      var ~i~4: Int32 = 0;
+      ~loop~4: while (%Int32.lt(~i~4, ~length~4)) {
+        let s~7: String = ~list~4.get(~i~4);
+        ~i~4 = %Int32.add(~i~4, 1);
+        ~console.log(%String.cat(%String.cat(%String.cat("`", s~7), "` -> "), parseOutcome(s~7)));
+      }
+    }
+    {
+      let sb: StringBuilder = new constructor~5();
+      {
+        var k~2: Int32 = 0;
+        ~loop~5: while (%Int32.lt(k~2, 1000)) {
+          sb.append("ab");
+          k~2 = %Int32.add(k~2, 1);
+        }
+      }
+      let ab: String = sb.toString~5();
+      let sb2: StringBuilder = new constructor~5();
+      {
+        var k~3: Int32 = 0;
+        ~loop~6: while (%Int32.lt(k~3, 300)) {
+          sb2.append("é中😀");
+          k~3 = %Int32.add(k~3, 1);
+        }
+      }
+      let wide: String = sb2.toString~5();
+      let longCases: List<List<String>> = (list((list("plain", %String.cat(%String.cat("\"", ab), "\""), ab)): List<String>, (list("escape at the end", %String.cat(%String.cat("\"", ab), "\\n\""), %String.cat(ab, "\n"))): List<String>, (list("escape at the start", %String.cat(%String.cat("\"\\t", ab), "\""), %String.cat("\t", ab))): List<String>, (list("escaped quote between", %String.cat(%String.cat(%String.cat(%String.cat("\"", ab), "\\\""), ab), "\""), %String.cat(%String.cat(ab, "\""), ab))): List<String>, (list("non-ASCII", %String.cat(%String.cat("\"", wide), "\""), wide)): List<String>, (list("non-ASCII and an escape", %String.cat(%String.cat(%String.cat(%String.cat("\"", wide), "\\u00e9"), wide), "\""), %String.cat(%String.cat(wide, "é"), wide))): List<String>)): List<List<String>>;
+      {
+        let ~length~5: Int32 = longCases.length();
+        var ~i~5: Int32 = 0;
+        ~loop~7: while (%Int32.lt(~i~5, ~length~5)) {
+          let c: List<String> = longCases.get(~i~5);
+          ~i~5 = %Int32.add(~i~5, 1);
+          let tree: JsonSyntaxTree? = (orelse((asNullable(parseJson(c.get(1))^)): JsonSyntaxTree?, (null): JsonSyntaxTree?)): JsonSyntaxTree?;
+          let keyTree: JsonSyntaxTree? = (orelse((asNullable(parseJson(%String.cat(%String.cat("{", c.get(1)), ":0}"))^)): JsonSyntaxTree?, (null): JsonSyntaxTree?)): JsonSyntaxTree?;
+          ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("long, ", c.get(0)), ": "), (%Boolean.not(isNull(tree)) && is((nonNull(tree)): JsonSyntaxTree, JsonString) && %String.eq(((downcast((nonNull(tree)): JsonSyntaxTree)): JsonString).content, c.get(2))).toString()), ", as a key: "), (%Boolean.not(isNull(keyTree)) && is((nonNull(keyTree)): JsonSyntaxTree, JsonObject) && ((downcast((nonNull(keyTree)): JsonSyntaxTree)): JsonObject).properties.has(c.get(2))).toString()));
+        }
+      }
+      ~console.log(%String.cat("long, unclosed: ", parseOutcome(%String.cat("\"", ab))));
+      let badEscape: String = parseOutcome(%String.cat(%String.cat(%String.cat(%String.cat("\"", ab), "\\x"), ab), "\""));
+      ~console.log(%String.cat("long, bad escape: ", %String.eq(badEscape, %String.cat(%String.cat("error: Expected escape sequence, but got `", ab), "\"`")).toString()));
+    }
+    {
+      let ~list~5: List<String> = (list("0", "-0", "7", "-7", "100", "1000000", "123456789", "-123456789", "999999999", "-999999999", "1000000000", "-1000000000", "1234567890", "2147483647", "2147483648", "-2147483648", "-2147483649", "9223372036854775807", "-9223372036854775807", "9223372036854775808", "-9223372036854775809", "99999999999999999999", "12345678901234567890123", "[999999999,1000000000,-1234567890]", "[12345678901234567890,2]", "{\"n\":-2147483649}", "1.8e308", "1e999", "-1e999")): List<String>;
+      let ~length~6: Int32 = ~list~5.length();
+      var ~i~6: Int32 = 0;
+      ~loop~8: while (%Int32.lt(~i~6, ~length~6)) {
+        let s~8: String = ~list~5.get(~i~6);
+        ~i~6 = %Int32.add(~i~6, 1);
+        ~console.log(%String.cat(%String.cat(%String.cat("`", s~8), "` -> "), parseOutcome(s~8)));
+      }
+    }
+    init floatCases = (list("0.5", "-0.5", "0.0", "-0.0", "2147483647.0", "123456789012.5", "9223372036854775807.5", "0.0000001", "1.25e3", "1E-2", "1e+2", "1e5", "0e0", "0E+0", "-0e-0", "1e-400", "1.7976931348623157e308")): List<String>;
+    init floatValues = (list(0.5, %Float64.neg(0.5), 0.0, %Float64.neg(0.0), 2147483647.0, 123456789012.5, 9.223372036854776e18, 1.0e-7, 1250.0, 0.01, 100.0, 100000.0, 0.0, 0.0, %Float64.neg(0.0), 0.0, 1.7976931348623157e308)): List<Float64>;
+    {
+      var k~4: Int32 = 0;
+      ~loop~9: while (%Int32.lt(k~4, floatCases.length())) {
+        let s~9: String = floatCases.get(k~4);
+        let tree~2: JsonSyntaxTree? = (orelse((asNullable(parseJson(s~9)^)): JsonSyntaxTree?, (null): JsonSyntaxTree?)): JsonSyntaxTree?;
+        let ok: Boolean = %Boolean.not(isNull(tree~2)) && is((nonNull(tree~2)): JsonSyntaxTree, JsonFloat64) && %String.eq(((downcast((nonNull(tree~2)): JsonSyntaxTree)): JsonFloat64).content~4.toString~4(), floatValues.get(k~4).toString~4());
+        ~console.log(%String.cat(%String.cat(%String.cat("`", s~9), "` -> "), (if (ok) "f64 as expected" else parseOutcome(s~9)): String));
+        k~4 = %Int32.add(k~4, 1);
+      }
+    }
+    {
+      let ~list~6: List<String> = (list("01", "00", "-01", "007", "0x10", "-", "- 1", "--1", "+1", ".5", "-.5", "-a", "1.", "1.e5", "1.5.2", "1e", "1E", "1e+", "1.0e-", "0.5e+", "1ee5", "1e5e5", "12a")): List<String>;
+      let ~length~7: Int32 = ~list~6.length();
+      var ~i~7: Int32 = 0;
+      ~loop~10: while (%Int32.lt(~i~7, ~length~7)) {
+        let s~10: String = ~list~6.get(~i~7);
+        ~i~7 = %Int32.add(~i~7, 1);
+        ~console.log(%String.cat(%String.cat(%String.cat("`", s~10), "` -> "), parseOutcome(s~10)));
+      }
+    }
+    {
+      let ~list~7: List<String> = (list("true", "false", "null", "tru", "nul", "fals", "nulll", "falsey", "True", "NaN", "Infinity", "-Infinity", "true false", "", " ", "{}", "[]", " { \"a\" : 1 , \"b\" : [ true , false , null ] } ", "{\"a\":1,\"a\":2,\"b\":3,\"a\":4}", "{\"k\":{\"k\":{\"k\":[]}},\"j\":{}}", "[{\"id\":1,\"name\":\"x\"},{\"id\":2,\"name\":\"y\",\"tags\":[\"a\",\"b\"]}]", "{", "{\"a\"", "{\"a\":", "{\"a\":1", "{\"a\":1,", "{\"a\" 1}", "{\"a\":}", "{\"a\":1,}", "{\"a\":1 \"b\":2}", "{,}", "{1:2}", "[", "[1", "[1,", "[1,2", "[1 2]", "[\"a\" \"b\"]", "[1]x")): List<String>;
+      let ~length~8: Int32 = ~list~7.length();
+      var ~i~8: Int32 = 0;
+      ~loop~11: while (%Int32.lt(~i~8, ~length~8)) {
+        let s~11: String = ~list~7.get(~i~8);
+        ~i~8 = %Int32.add(~i~8, 1);
+        ~console.log(%String.cat(%String.cat(%String.cat("`", s~11), "` -> "), parseOutcome(s~11)));
+      }
+    }
+    ~console.log(%String.cat("spaces: ", parseOutcome(" \t\n\r[\t1\n,\r2 ] \n")));
   }
 }

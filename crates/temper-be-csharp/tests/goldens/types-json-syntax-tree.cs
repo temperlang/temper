@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 using TemperLang.Core;
 using TemperLang.Std.Json;
 
@@ -7,6 +8,105 @@ namespace JsonSyntaxTree;
 
 public static class JsonSyntaxTreeGlobal
 {
+    internal static string QuoteJson(string s)
+    {
+        JsonTextProducer p = new JsonTextProducer();
+        p.StringValue(s);
+        try
+        {
+            return p.ToJsonString();
+        }
+        catch
+        {
+            return "?!";
+        }
+    }
+
+    internal static string DescribeJson(IJsonSyntaxTree t)
+    {
+        {
+            if (t is JsonObject)
+            {
+                IList<string> parts = new List<string>();
+                Mapped.ForEach(((JsonObject)t).Properties, (string k, IReadOnlyList<IJsonSyntaxTree> vs) => parts.Add(QuoteJson(k) + ":[" + Listed.Join(vs, ",", (IJsonSyntaxTree v) => DescribeJson(v)) + "]"));
+                return "{" + Listed.Join(parts, ",", (string p) => p) + "}";
+            }
+            else if (t is JsonArray)
+            {
+                return "[" + Listed.Join(((JsonArray)t).Elements, ",", (IJsonSyntaxTree v) => DescribeJson(v)) + "]";
+            }
+            else if (t is JsonString)
+            {
+                return QuoteJson(((JsonString)t).Content) + "#" + StringUtil.CountBetween(((JsonString)t).Content, 0, ((JsonString)t).Content.Length).ToString(CultureInfo.InvariantCulture);
+            }
+            else if (t is JsonInt32)
+            {
+                return "i32 " + ((JsonInt32)t).Content.ToString(CultureInfo.InvariantCulture);
+            }
+            else if (t is JsonInt64)
+            {
+                return "i64 " + ((JsonInt64)t).Content.ToString(CultureInfo.InvariantCulture);
+            }
+            else if (t is JsonFloat64)
+            {
+                return "f64 " + FormatFloat64(((JsonFloat64)t).Content);
+            }
+            else if (t is JsonNumericToken)
+            {
+                return "token " + ((JsonNumericToken)t).Content;
+            }
+            else if (t is JsonBoolean)
+            {
+                return ((JsonBoolean)t).Content ? "true" : "false";
+            }
+            else if (t is JsonNull)
+            {
+                return "null";
+            }
+            else
+            {
+                return "?";
+            }
+        }
+    }
+
+    internal static string ParseOutcome(string s)
+    {
+        JsonSyntaxTreeProducer p = new JsonSyntaxTreeProducer();
+        JsonGlobal.ParseJsonToProducer(s, p);
+        string? error = p.JsonError;
+        if (error != null)
+        {
+            return "error: " + error;
+        }
+        try
+        {
+            return DescribeJson(p.ToJsonSyntaxTree());
+        }
+        catch
+        {
+            return "MISSING ERROR";
+        }
+    }
+
+    internal static string FormatFloat64(double d)
+    {
+        if (double.IsInfinity(d))
+        {
+            return d < 0 ? "-Infinity" : "Infinity";
+        }
+        if (double.IsNaN(d))
+        {
+            return "NaN";
+        }
+        string s = d.ToString(global::System.Globalization.CultureInfo.InvariantCulture);
+        int e = s.IndexOf('E', global::System.StringComparison.Ordinal);
+        string main = e == -1 ? s : s[..e];
+        string frac = main.Contains('.', global::System.StringComparison.Ordinal) ? "" : ".0";
+        string exp = e == -1 ? "" : string.Concat("e", global::System.MemoryExtensions.AsSpan(s, e + 1));
+        return main + frac + exp;
+    }
+
     static JsonSyntaxTreeGlobal()
     {
         ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("JsonSyntaxTree");
@@ -103,5 +203,136 @@ public static class JsonSyntaxTreeGlobal
         JsonGlobal.ParseJsonToProducer("{\n  \"foo\": \"bar\",\n  \"baz\": [\n    \"boo\",\n    { \"f\": 1, \"a\": null, \"r\": 123.0 }\n  ]\n}\n", normalJson);
         console.Log("Normalized:");
         console.Log(normalJson.ToJsonString());
+        {
+            IReadOnlyList<string> list3 = Listed.CreateReadOnlyList<string>("\"\"", "\"abc\"", "\"😀é中\"", "{\"😀\":\"中\"}", "\"/\"", "\"\\/\"", "\"a\\\"b\"", "\"\\\"\"", "\"\\\\\"", "\"a\\\\\"", "\"\\\\a\"", "\"a\\\\b\\/c\\b\\f\\n\\r\\t\"", "\"\\u0041\\u00e9\\u4e2d\"", "\"\\u00E9\\u00e9\"", "\"ab\\u0063\"", "\"\\uD83D\\uDE00\"", "\"\\ud83d\\ude00\"", "\"\\uD83D\\uDE00x\"", "\"x\\uD83D\\uDE00\"", "[\"a\",\"b\\n\",\"\"]", "{\"a\\nb\":\"c\\td\"}", "{\"\\u0041\":1}", "{\"\":1,\"\":\"\"}", "\"abc\" ");
+            int length3 = list3.Count;
+            int i3 = 0;
+            while (i3 < length3)
+            {
+                string s4 = Listed.Get(list3, i3);
+                i3 = i3 + 1;
+                console.Log("`" + s4 + "` -> " + ParseOutcome(s4));
+            }
+        }
+        {
+            IReadOnlyList<string> list4 = Listed.CreateReadOnlyList<string>("\"abc", "\"", "\"a\\", "\"\\", "\"\\u", "\"\\u00\"", "\"\\u004\"x", "\"\\u12\"", "\"\\u12g4\"", "\"a\\x\"", "\"\\U0041\"", "\"\\0\"", "\"abc\"def", "{\"a\\", "{\"a", "{\"", "{\"a\":\"b");
+            int length4 = list4.Count;
+            int i4 = 0;
+            while (i4 < length4)
+            {
+                string s5 = Listed.Get(list4, i4);
+                i4 = i4 + 1;
+                console.Log("`" + s5 + "` -> " + ParseOutcome(s5));
+            }
+        }
+        {
+            StringBuilder sb = new StringBuilder();
+            {
+                int k = 0;
+                while (k < 1000)
+                {
+                    sb.Append("ab");
+                    k = k + 1;
+                }
+            }
+            string ab = sb.ToString();
+            StringBuilder sb2 = new StringBuilder();
+            {
+                int k2 = 0;
+                while (k2 < 300)
+                {
+                    sb2.Append("é中😀");
+                    k2 = k2 + 1;
+                }
+            }
+            string wide = sb2.ToString();
+            IReadOnlyList<IReadOnlyList<string>> longCases = Listed.CreateReadOnlyList<IReadOnlyList<string>>(Listed.CreateReadOnlyList<string>("plain", "\"" + ab + "\"", ab), Listed.CreateReadOnlyList<string>("escape at the end", "\"" + ab + "\\n\"", ab + "\n"), Listed.CreateReadOnlyList<string>("escape at the start", "\"\\t" + ab + "\"", "\t" + ab), Listed.CreateReadOnlyList<string>("escaped quote between", "\"" + ab + "\\\"" + ab + "\"", ab + "\"" + ab), Listed.CreateReadOnlyList<string>("non-ASCII", "\"" + wide + "\"", wide), Listed.CreateReadOnlyList<string>("non-ASCII and an escape", "\"" + wide + "\\u00e9" + wide + "\"", wide + "é" + wide));
+            {
+                int length5 = longCases.Count;
+                int i5 = 0;
+                while (i5 < length5)
+                {
+                    IReadOnlyList<string> c = Listed.Get(longCases, i5);
+                    i5 = i5 + 1;
+                    IJsonSyntaxTree? tree;
+                    try
+                    {
+                        tree = JsonGlobal.ParseJson(Listed.Get(c, 1));
+                    }
+                    catch
+                    {
+                        tree = null;
+                    }
+                    IJsonSyntaxTree? keyTree;
+                    try
+                    {
+                        keyTree = JsonGlobal.ParseJson("{" + Listed.Get(c, 1) + ":0}");
+                    }
+                    catch
+                    {
+                        keyTree = null;
+                    }
+                    console.Log("long, " + Listed.Get(c, 0) + ": " + (tree != null && tree is JsonString && ((JsonString)tree).Content == Listed.Get(c, 2) ? "true" : "false") + ", as a key: " + (keyTree != null && keyTree is JsonObject && ((JsonObject)keyTree).Properties.ContainsKey(Listed.Get(c, 2)) ? "true" : "false"));
+                }
+            }
+            console.Log("long, unclosed: " + ParseOutcome("\"" + ab));
+            string badEscape = ParseOutcome("\"" + ab + "\\x" + ab + "\"");
+            console.Log("long, bad escape: " + (badEscape == "error: Expected escape sequence, but got `" + ab + "\"`" ? "true" : "false"));
+        }
+        {
+            IReadOnlyList<string> list5 = Listed.CreateReadOnlyList<string>("0", "-0", "7", "-7", "100", "1000000", "123456789", "-123456789", "999999999", "-999999999", "1000000000", "-1000000000", "1234567890", "2147483647", "2147483648", "-2147483648", "-2147483649", "9223372036854775807", "-9223372036854775807", "9223372036854775808", "-9223372036854775809", "99999999999999999999", "12345678901234567890123", "[999999999,1000000000,-1234567890]", "[12345678901234567890,2]", "{\"n\":-2147483649}", "1.8e308", "1e999", "-1e999");
+            int length6 = list5.Count;
+            int i6 = 0;
+            while (i6 < length6)
+            {
+                string s6 = Listed.Get(list5, i6);
+                i6 = i6 + 1;
+                console.Log("`" + s6 + "` -> " + ParseOutcome(s6));
+            }
+        }
+        IReadOnlyList<string> floatCases = Listed.CreateReadOnlyList<string>("0.5", "-0.5", "0.0", "-0.0", "2147483647.0", "123456789012.5", "9223372036854775807.5", "0.0000001", "1.25e3", "1E-2", "1e+2", "1e5", "0e0", "0E+0", "-0e-0", "1e-400", "1.7976931348623157e308");
+        IReadOnlyList<double> floatValues = Listed.CreateReadOnlyList<double>(0.5, -0.5, 0.0, -0.0, 2147483647.0, 123456789012.5, 9.223372036854776e18, 1e-7, 1250.0, 0.01, 100.0, 100000.0, 0.0, 0.0, -0.0, 0.0, 1.7976931348623157e308);
+        {
+            int k3 = 0;
+            while (k3 < floatCases.Count)
+            {
+                string s7 = Listed.Get(floatCases, k3);
+                IJsonSyntaxTree? tree2;
+                try
+                {
+                    tree2 = JsonGlobal.ParseJson(s7);
+                }
+                catch
+                {
+                    tree2 = null;
+                }
+                bool ok = tree2 != null && tree2 is JsonFloat64 && FormatFloat64(((JsonFloat64)tree2).Content) == FormatFloat64(Listed.Get(floatValues, k3));
+                console.Log("`" + s7 + "` -> " + (ok ? "f64 as expected" : ParseOutcome(s7)));
+                k3 = k3 + 1;
+            }
+        }
+        {
+            IReadOnlyList<string> list6 = Listed.CreateReadOnlyList<string>("01", "00", "-01", "007", "0x10", "-", "- 1", "--1", "+1", ".5", "-.5", "-a", "1.", "1.e5", "1.5.2", "1e", "1E", "1e+", "1.0e-", "0.5e+", "1ee5", "1e5e5", "12a");
+            int length7 = list6.Count;
+            int i7 = 0;
+            while (i7 < length7)
+            {
+                string s8 = Listed.Get(list6, i7);
+                i7 = i7 + 1;
+                console.Log("`" + s8 + "` -> " + ParseOutcome(s8));
+            }
+        }
+        {
+            IReadOnlyList<string> list7 = Listed.CreateReadOnlyList<string>("true", "false", "null", "tru", "nul", "fals", "nulll", "falsey", "True", "NaN", "Infinity", "-Infinity", "true false", "", " ", "{}", "[]", " { \"a\" : 1 , \"b\" : [ true , false , null ] } ", "{\"a\":1,\"a\":2,\"b\":3,\"a\":4}", "{\"k\":{\"k\":{\"k\":[]}},\"j\":{}}", "[{\"id\":1,\"name\":\"x\"},{\"id\":2,\"name\":\"y\",\"tags\":[\"a\",\"b\"]}]", "{", "{\"a\"", "{\"a\":", "{\"a\":1", "{\"a\":1,", "{\"a\" 1}", "{\"a\":}", "{\"a\":1,}", "{\"a\":1 \"b\":2}", "{,}", "{1:2}", "[", "[1", "[1,", "[1,2", "[1 2]", "[\"a\" \"b\"]", "[1]x");
+            int length8 = list7.Count;
+            int i8 = 0;
+            while (i8 < length8)
+            {
+                string s9 = Listed.Get(list7, i8);
+                i8 = i8 + 1;
+                console.Log("`" + s9 + "` -> " + ParseOutcome(s9));
+            }
+        }
+        console.Log("spaces: " + ParseOutcome(" \t\n\r[\t1\n,\r2 ] \n"));
     }
 }

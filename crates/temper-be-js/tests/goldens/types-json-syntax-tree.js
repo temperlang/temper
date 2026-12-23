@@ -1,11 +1,24 @@
-import { listedGet, requireInstanceOf } from "@temperlang/core";
+import {
+  float64ToString,
+  listedGet,
+  listedJoin,
+  mappedForEach,
+  requireInstanceOf,
+  stringCountBetween,
+} from "@temperlang/core";
 import {
   InterchangeContext,
   JsonArray,
+  JsonBoolean,
+  JsonFloat64,
+  JsonInt32,
+  JsonInt64,
   JsonNull,
   JsonNumeric,
+  JsonNumericToken,
   JsonObject,
   JsonProducer,
+  JsonString,
   JsonSyntaxTree,
   JsonSyntaxTreeProducer,
   JsonTextProducer,
@@ -16,6 +29,78 @@ import {
   parseJson,
   parseJsonToProducer,
 } from "@temperlang/std/json";
+
+/**
+ * @param {string} s
+ * @returns {string}
+ */
+function quoteJson(s) {
+  const p = new JsonTextProducer();
+  p.stringValue(s);
+  try {
+    return p.toJsonString();
+  } catch {
+    return "?!";
+  }
+}
+
+/**
+ * @param {JsonSyntaxTree} t
+ * @returns {string}
+ */
+function describeJson(t) {
+  {
+    if (t instanceof JsonObject) {
+      /** @type {string[]} */
+      const parts = [];
+      /**
+       * @param {string} k
+       * @param {readonly JsonSyntaxTree[]} vs
+       */
+      function fn(k, vs) {
+        parts.push(`${quoteJson(k)}:[${listedJoin(/** @type {JsonSyntaxTree[]} */ (vs), ",", (v) => describeJson(v))}]`);
+      }
+      mappedForEach(/** @type {JsonObject} */ (/** @type {unknown} */ (t)).properties, fn);
+      return `{${listedJoin(parts, ",", (p) => p)}}`;
+    } else if (t instanceof JsonArray) {
+      return `[${listedJoin(/** @type {JsonSyntaxTree[]} */ (/** @type {JsonArray} */ (/** @type {unknown} */ (t)).elements), ",", (v) => describeJson(v))}]`;
+    } else if (t instanceof JsonString) {
+      return `${quoteJson(/** @type {JsonString} */ (/** @type {unknown} */ (t)).content)}#${stringCountBetween(/** @type {JsonString} */ (/** @type {unknown} */ (t)).content, 0, /** @type {JsonString} */ (/** @type {unknown} */ (t)).content.length)}`;
+    } else if (t instanceof JsonInt32) {
+      return `i32 ${/** @type {JsonInt32} */ (/** @type {unknown} */ (t)).content}`;
+    } else if (t instanceof JsonInt64) {
+      return `i64 ${/** @type {JsonInt64} */ (/** @type {unknown} */ (t)).content.toString()}`;
+    } else if (t instanceof JsonFloat64) {
+      return `f64 ${float64ToString(/** @type {JsonFloat64} */ (/** @type {unknown} */ (t)).content)}`;
+    } else if (t instanceof JsonNumericToken) {
+      return `token ${/** @type {JsonNumericToken} */ (/** @type {unknown} */ (t)).content}`;
+    } else if (t instanceof JsonBoolean) {
+      return /** @type {JsonBoolean} */ (/** @type {unknown} */ (t)).content.toString();
+    } else if (t instanceof JsonNull) {
+      return "null";
+    } else {
+      return "?";
+    }
+  }
+}
+
+/**
+ * @param {string} s
+ * @returns {string}
+ */
+function parseOutcome(s) {
+  const p = new JsonSyntaxTreeProducer();
+  parseJsonToProducer(s, /** @type {JsonProducer} */ (/** @type {unknown} */ (p)));
+  const error = p.jsonError;
+  if (error != null) {
+    return `error: ${error}`;
+  }
+  try {
+    return describeJson(p.toJsonSyntaxTree());
+  } catch {
+    return "MISSING ERROR";
+  }
+}
 
 {
   /** @type {readonly string[]} */
@@ -107,3 +192,128 @@ const normalJson = new JsonTextProducer();
 parseJsonToProducer('{\n  "foo": "bar",\n  "baz": [\n    "boo",\n    { "f": 1, "a": null, "r": 123.0 }\n  ]\n}\n', /** @type {JsonProducer} */ (/** @type {unknown} */ (normalJson)));
 console.log("Normalized:");
 console.log(normalJson.toJsonString());
+{
+  /** @type {readonly string[]} */
+  const list3 = Object.freeze(['""', '"abc"', '"😀é中"', '{"😀":"中"}', '"/"', '"\\/"', '"a\\"b"', '"\\""', '"\\\\"', '"a\\\\"', '"\\\\a"', '"a\\\\b\\/c\\b\\f\\n\\r\\t"', '"\\u0041\\u00e9\\u4e2d"', '"\\u00E9\\u00e9"', '"ab\\u0063"', '"\\uD83D\\uDE00"', '"\\ud83d\\ude00"', '"\\uD83D\\uDE00x"', '"x\\uD83D\\uDE00"', '["a","b\\n",""]', '{"a\\nb":"c\\td"}', '{"\\u0041":1}', '{"":1,"":""}', '"abc" ']);
+  const length3 = list3.length;
+  let i3 = 0;
+  while (i3 < length3) {
+    const s4 = listedGet(/** @type {string[]} */ (list3), i3);
+    i3 = (i3 + 1) | 0;
+    console.log(`\`${s4}\` -> ${parseOutcome(s4)}`);
+  }
+}
+{
+  /** @type {readonly string[]} */
+  const list4 = Object.freeze(['"abc', '"', '"a\\', '"\\', '"\\u', '"\\u00"', '"\\u004"x', '"\\u12"', '"\\u12g4"', '"a\\x"', '"\\U0041"', '"\\0"', '"abc"def', '{"a\\', '{"a', '{"', '{"a":"b']);
+  const length4 = list4.length;
+  let i4 = 0;
+  while (i4 < length4) {
+    const s5 = listedGet(/** @type {string[]} */ (list4), i4);
+    i4 = (i4 + 1) | 0;
+    console.log(`\`${s5}\` -> ${parseOutcome(s5)}`);
+  }
+}
+{
+  const sb = [""];
+  {
+    let k = 0;
+    while (k < 1000) {
+      sb[0] += "ab";
+      k = (k + 1) | 0;
+    }
+  }
+  const ab = sb[0];
+  const sb2 = [""];
+  {
+    let k2 = 0;
+    while (k2 < 300) {
+      sb2[0] += "é中😀";
+      k2 = (k2 + 1) | 0;
+    }
+  }
+  const wide = sb2[0];
+  /** @type {readonly (readonly string[])[]} */
+  const longCases = Object.freeze([Object.freeze(["plain", `"${ab}"`, ab]), Object.freeze(["escape at the end", `"${ab}\\n"`, `${ab}\n`]), Object.freeze(["escape at the start", `"\\t${ab}"`, `\t${ab}`]), Object.freeze(["escaped quote between", `"${ab}\\"${ab}"`, `${ab}"${ab}`]), Object.freeze(["non-ASCII", `"${wide}"`, wide]), Object.freeze(["non-ASCII and an escape", `"${wide}\\u00e9${wide}"`, `${wide}é${wide}`])]);
+  {
+    const length5 = longCases.length;
+    let i5 = 0;
+    while (i5 < length5) {
+      /** @type {readonly string[]} */
+      const c = listedGet(/** @type {(readonly string[])[]} */ (longCases), i5);
+      i5 = (i5 + 1) | 0;
+      /** @type {JsonSyntaxTree | null} */
+      let tree;
+      try {
+        tree = parseJson(listedGet(/** @type {string[]} */ (c), 1));
+      } catch {
+        tree = null;
+      }
+      /** @type {JsonSyntaxTree | null} */
+      let keyTree;
+      try {
+        keyTree = parseJson(`{${listedGet(/** @type {string[]} */ (c), 1)}:0}`);
+      } catch {
+        keyTree = null;
+      }
+      console.log(`long, ${listedGet(/** @type {string[]} */ (c), 0)}: ${tree != null && tree instanceof JsonString && /** @type {JsonString} */ (/** @type {unknown} */ (tree)).content === listedGet(/** @type {string[]} */ (c), 2)}, as a key: ${keyTree != null && keyTree instanceof JsonObject && /** @type {JsonObject} */ (/** @type {unknown} */ (keyTree)).properties.has(listedGet(/** @type {string[]} */ (c), 2))}`);
+    }
+  }
+  console.log(`long, unclosed: ${parseOutcome(`"${ab}`)}`);
+  const badEscape = parseOutcome(`"${ab}\\x${ab}"`);
+  console.log(`long, bad escape: ${badEscape === `error: Expected escape sequence, but got \`${ab}"\``}`);
+}
+{
+  /** @type {readonly string[]} */
+  const list5 = Object.freeze(["0", "-0", "7", "-7", "100", "1000000", "123456789", "-123456789", "999999999", "-999999999", "1000000000", "-1000000000", "1234567890", "2147483647", "2147483648", "-2147483648", "-2147483649", "9223372036854775807", "-9223372036854775807", "9223372036854775808", "-9223372036854775809", "99999999999999999999", "12345678901234567890123", "[999999999,1000000000,-1234567890]", "[12345678901234567890,2]", '{"n":-2147483649}', "1.8e308", "1e999", "-1e999"]);
+  const length6 = list5.length;
+  let i6 = 0;
+  while (i6 < length6) {
+    const s6 = listedGet(/** @type {string[]} */ (list5), i6);
+    i6 = (i6 + 1) | 0;
+    console.log(`\`${s6}\` -> ${parseOutcome(s6)}`);
+  }
+}
+/** @type {readonly string[]} */
+const floatCases = Object.freeze(["0.5", "-0.5", "0.0", "-0.0", "2147483647.0", "123456789012.5", "9223372036854775807.5", "0.0000001", "1.25e3", "1E-2", "1e+2", "1e5", "0e0", "0E+0", "-0e-0", "1e-400", "1.7976931348623157e308"]);
+/** @type {readonly number[]} */
+const floatValues = Object.freeze([0.5, -0.5, 0.0, -0.0, 2147483647.0, 123456789012.5, 9.223372036854776e18, 1e-7, 1250.0, 0.01, 100.0, 100000.0, 0.0, 0.0, -0.0, 0.0, 1.7976931348623157e308]);
+{
+  let k3 = 0;
+  while (k3 < floatCases.length) {
+    const s7 = listedGet(/** @type {string[]} */ (floatCases), k3);
+    /** @type {JsonSyntaxTree | null} */
+    let tree2;
+    try {
+      tree2 = parseJson(s7);
+    } catch {
+      tree2 = null;
+    }
+    const ok = tree2 != null && tree2 instanceof JsonFloat64 && float64ToString(/** @type {JsonFloat64} */ (/** @type {unknown} */ (tree2)).content) === float64ToString(listedGet(/** @type {number[]} */ (floatValues), k3));
+    console.log(`\`${s7}\` -> ${ok ? "f64 as expected" : parseOutcome(s7)}`);
+    k3 = (k3 + 1) | 0;
+  }
+}
+{
+  /** @type {readonly string[]} */
+  const list6 = Object.freeze(["01", "00", "-01", "007", "0x10", "-", "- 1", "--1", "+1", ".5", "-.5", "-a", "1.", "1.e5", "1.5.2", "1e", "1E", "1e+", "1.0e-", "0.5e+", "1ee5", "1e5e5", "12a"]);
+  const length7 = list6.length;
+  let i7 = 0;
+  while (i7 < length7) {
+    const s8 = listedGet(/** @type {string[]} */ (list6), i7);
+    i7 = (i7 + 1) | 0;
+    console.log(`\`${s8}\` -> ${parseOutcome(s8)}`);
+  }
+}
+{
+  /** @type {readonly string[]} */
+  const list7 = Object.freeze(["true", "false", "null", "tru", "nul", "fals", "nulll", "falsey", "True", "NaN", "Infinity", "-Infinity", "true false", "", " ", "{}", "[]", ' { "a" : 1 , "b" : [ true , false , null ] } ', '{"a":1,"a":2,"b":3,"a":4}', '{"k":{"k":{"k":[]}},"j":{}}', '[{"id":1,"name":"x"},{"id":2,"name":"y","tags":["a","b"]}]', "{", '{"a"', '{"a":', '{"a":1', '{"a":1,', '{"a" 1}', '{"a":}', '{"a":1,}', '{"a":1 "b":2}', "{,}", "{1:2}", "[", "[1", "[1,", "[1,2", "[1 2]", '["a" "b"]', "[1]x"]);
+  const length8 = list7.length;
+  let i8 = 0;
+  while (i8 < length8) {
+    const s9 = listedGet(/** @type {string[]} */ (list7), i8);
+    i8 = (i8 + 1) | 0;
+    console.log(`\`${s9}\` -> ${parseOutcome(s9)}`);
+  }
+}
+console.log(`spaces: ${parseOutcome(" \t\n\r[\t1\n,\r2 ] \n")}`);
