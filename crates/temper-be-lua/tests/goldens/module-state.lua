@@ -9,6 +9,9 @@ local count
 local limit
 ---@type string[]
 local prefixes
+---@type integer
+local steps
+local step
 
 ---@class module-state.Palette
 ---@field name string
@@ -41,6 +44,19 @@ local function tick()
   exports.ticks = temper.int32_add(exports.ticks, 1)
 end
 
+---@return integer
+local function stepTwice()
+  steps = temper.int32_add(steps, 1)
+  local stepped = step()
+  return temper.int32_add(stepped, steps)
+end
+
+---@return integer
+function step()
+  steps = temper.int32_add(steps, 1)
+  return steps
+end
+
 ---@return string
 local function report()
   return greeting .. " " .. bump() .. " of " .. limit .. " " .. exports.total
@@ -55,11 +71,13 @@ local local_ = 1
 prefixes = { "p-" }
 Palette.warm = Palette.named("warm")
 local favorite = Palette.warm
+steps = 0
 local_ = temper.int32_add(local_, limit)
 temper.log(report())
 temper.log(report())
 temper.log("local " .. local_)
 temper.log(Palette.warm.name .. " " .. favorite.name)
+temper.log("then " .. stepTwice())
 
 exports.greeting = greeting
 exports.Palette = Palette

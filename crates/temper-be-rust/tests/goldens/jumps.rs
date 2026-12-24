@@ -6,6 +6,8 @@ pub(crate) fn init() -> temper_core::Result<()> {
         .get_or_init(|| {
             println!("{}", search(5));
             println!("{}", odds(9));
+            let sum = pick(1).wrapping_add(pick(2)).wrapping_add(pick(3));
+            println!("{sum}");
             Ok(())
         })
         .clone()
@@ -47,4 +49,22 @@ pub(crate) fn odds(n: i32) -> i32 {
         }
     }
     sum
+}
+
+pub(crate) fn pick(n: i32) -> i32 {
+    let mut r: i32 = 0;
+    match n {
+        1 => {
+            let c: i32 = 3;
+            println!("{c}");
+            r = c;
+        }
+        2 => {
+            let c: i32 = 4;
+            println!("{c}");
+            r = c;
+        }
+        _ => {}
+    }
+    r
 }

@@ -8,28 +8,24 @@ import { Test } from "@temperlang/std/testing";
  * @param {readonly (readonly string[])[]} strings
  */
 function assertMoreThings(t, helper, strings) {
-  {
-    let i = 0;
-    while (i < strings.length) {
+  let i = 0;
+  while (i < strings.length) {
+    let j = 0;
+    while (j < listedGet(/** @type {(readonly string[])[]} */ (strings), i).length) {
       {
-        let j = 0;
-        while (j < listedGet(/** @type {(readonly string[])[]} */ (strings), i).length) {
-          {
-            const actual = helper.i;
-            const expected = helper.j;
-            t.assert(actual === expected, () => `expected helper.i == (${expected}) not (${actual})`);
-          }
-          const s = listedGet(/** @type {string[]} */ (listedGet(/** @type {(readonly string[])[]} */ (strings), i)), j);
-          {
-            const actual = s;
-            const expected = "hi";
-            t.assert(actual === expected, () => `expected s == (${expected}) not (${actual})`);
-          }
-          j = (j + 1) | 0;
-        }
+        const actual = helper.i;
+        const expected = helper.j;
+        t.assert(actual === expected, () => `expected helper.i == (${expected}) not (${actual})`);
       }
-      i = (i + 1) | 0;
+      const s = listedGet(/** @type {string[]} */ (listedGet(/** @type {(readonly string[])[]} */ (strings), i)), j);
+      {
+        const actual = s;
+        const expected = "hi";
+        t.assert(actual === expected, () => `expected s == (${expected}) not (${actual})`);
+      }
+      j = (j + 1) | 0;
     }
+    i = (i + 1) | 0;
   }
 }
 
@@ -108,11 +104,9 @@ it("exported", function () {
   const test = new Test();
   try {
     const vec = new Vec2(1.5, 2.5);
-    {
-      const actual = vec.toString();
-      const expected = "(1.5, 2.5) size squared 8.5";
-      test.assert(actual === expected, () => `expected vec.toString() == (${expected}) not (${actual})`);
-    }
+    const actual = vec.toString();
+    const expected = "(1.5, 2.5) size squared 8.5";
+    test.assert(actual === expected, () => `expected vec.toString() == (${expected}) not (${actual})`);
   } finally {
     test.softFailToHard();
   }
@@ -121,18 +115,14 @@ it("exported", function () {
 it("module values", function () {
   const test = new Test();
   try {
-    {
-      const length = unitVecs.length;
-      let i = 0;
-      while (i < length) {
-        const vec = listedGet(/** @type {Vec2[]} */ (unitVecs), i);
-        i = (i + 1) | 0;
-        {
-          const actual = normSquared(vec);
-          const expected = 1.0;
-          test.assert(eqFloat64(actual, expected), () => `expected normSquared(vec) == (${float64ToString(expected)}) not (${float64ToString(actual)})`);
-        }
-      }
+    const length = unitVecs.length;
+    let i = 0;
+    while (i < length) {
+      const vec = listedGet(/** @type {Vec2[]} */ (unitVecs), i);
+      i = (i + 1) | 0;
+      const actual = normSquared(vec);
+      const expected = 1.0;
+      test.assert(eqFloat64(actual, expected), () => `expected normSquared(vec) == (${float64ToString(expected)}) not (${float64ToString(actual)})`);
     }
   } finally {
     test.softFailToHard();

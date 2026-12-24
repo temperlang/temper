@@ -11,28 +11,24 @@ public final class ForOfFoldedGlobal {
 
     static int total(List<Integer> xs) {
         int t = 0;
-        {
-            int length = xs.size();
-            int i = 0;
-            while (i < length) {
-                int x = Core.listGet(xs, i);
-                i = i + 1;
-                t = t + x;
-            }
+        int length = xs.size();
+        int i = 0;
+        while (i < length) {
+            int x = Core.listGet(xs, i);
+            i = i + 1;
+            t = t + x;
         }
         return t;
     }
 
     static int totalForEach(List<Integer> xs) {
         int t = 0;
-        {
-            int length = xs.size();
-            int i = 0;
-            while (i < length) {
-                int x = Core.listGet(xs, i);
-                i = i + 1;
-                t = t + x;
-            }
+        int length = xs.size();
+        int i = 0;
+        while (i < length) {
+            int x = Core.listGet(xs, i);
+            i = i + 1;
+            t = t + x;
         }
         return t;
     }
@@ -53,36 +49,30 @@ public final class ForOfFoldedGlobal {
 
     static int totalNested(List<List<Integer>> xss) {
         int t = 0;
-        {
-            int length = xss.size();
-            int i = 0;
-            while (i < length) {
-                List<Integer> xs = Core.listGet(xss, i);
-                i = i + 1;
-                {
-                    int length2 = xs.size();
-                    int i2 = 0;
-                    while (i2 < length2) {
-                        int x = Core.listGet(xs, i2);
-                        i2 = i2 + 1;
-                        t = t + x;
-                    }
-                }
+        int length = xss.size();
+        int i = 0;
+        while (i < length) {
+            List<Integer> xs = Core.listGet(xss, i);
+            i = i + 1;
+            int length2 = xs.size();
+            int i2 = 0;
+            while (i2 < length2) {
+                int x = Core.listGet(xs, i2);
+                i2 = i2 + 1;
+                t = t + x;
             }
         }
         return t;
     }
 
     static int firstOver(List<Integer> xs, int n) {
-        {
-            int length = xs.size();
-            int i = 0;
-            while (i < length) {
-                int x = Core.listGet(xs, i);
-                i = i + 1;
-                if (x > n) {
-                    return x;
-                }
+        int length = xs.size();
+        int i = 0;
+        while (i < length) {
+            int x = Core.listGet(xs, i);
+            i = i + 1;
+            if (x > n) {
+                return x;
             }
         }
         return -1;

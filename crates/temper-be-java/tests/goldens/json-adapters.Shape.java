@@ -12,17 +12,15 @@ interface Shape {
     void encodeToJson(JsonProducer p);
 
     static Shape decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) {
-        {
-            JsonObject obj = (JsonObject) t;
-            @Nullable JsonSyntaxTree valueForRadius = obj.propertyValueOrNull("radius");
-            if (valueForRadius != null) {
-                return Circle.jsonAdapter().decodeFromJson(obj, ic);
-            }
-            if (valueForRadius == null) {
-                return Rect.jsonAdapter().decodeFromJson(obj, ic);
-            }
-            throw Core.bubble();
+        JsonObject obj = (JsonObject) t;
+        @Nullable JsonSyntaxTree valueForRadius = obj.propertyValueOrNull("radius");
+        if (valueForRadius != null) {
+            return Circle.jsonAdapter().decodeFromJson(obj, ic);
         }
+        if (valueForRadius == null) {
+            return Rect.jsonAdapter().decodeFromJson(obj, ic);
+        }
+        throw Core.bubble();
     }
 
     static JsonAdapter<Shape> jsonAdapter() {

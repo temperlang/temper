@@ -15,15 +15,13 @@ public static class BubbleGlobal
 
     internal static string Something(string? x)
     {
+        if (x != null)
         {
-            if (x != null)
-            {
-                return x;
-            }
-            else
-            {
-                return Core.Bubble<string>();
-            }
+            return x;
+        }
+        else
+        {
+            return Core.Bubble<string>();
         }
     }
 
@@ -97,36 +95,30 @@ public static class BubbleGlobal
     internal static int SumSkipping(int n)
     {
         int sum = 0;
+        int i = 0;
+        while (i < 5)
         {
-            int i = 0;
-            while (i < 5)
+            if (i == n)
             {
-                if (i == n)
-                {
-                    {
-                        i = i + 1;
-                        continue;
-                    }
-                }
-                sum = sum + i;
                 i = i + 1;
+                continue;
             }
+            sum = sum + i;
+            i = i + 1;
         }
         return sum;
     }
 
     internal static int TenTimes(int n)
     {
+        int i = 0;
+        while (i < 9)
         {
-            int i = 0;
-            while (i < 9)
+            if (i == n)
             {
-                if (i == n)
-                {
-                    return i * 10;
-                }
-                i = i + 1;
+                return i * 10;
             }
+            i = i + 1;
         }
         return Core.Bubble<int>();
     }

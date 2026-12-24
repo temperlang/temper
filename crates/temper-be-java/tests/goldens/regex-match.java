@@ -42,15 +42,13 @@ public final class MatchGlobal {
         Regex regex = new Sequence(List.<RegexNode>of(RegexGlobal.oneOrMore(new CodeSet(List.<CodePart>of(new CodePoints("ab")))), new CodePoints("c"))).compiled();
         Regex full = RegexGlobal.entire(regex.data).compiled();
         List<String> strings = List.<String>of("abc", "ac", "bbabac", "ab", "dc", "acc", "cbc");
-        {
-            int length = strings.size();
-            int i = 0;
-            while (i < length) {
-                String string = Core.listGet(strings, i);
-                i = i + 1;
-                console.log("found " + string + ": " + regex.found(string));
-                console.log("matches " + string + ": " + full.found(string));
-            }
+        int length = strings.size();
+        int i = 0;
+        while (i < length) {
+            String string = Core.listGet(strings, i);
+            i = i + 1;
+            console.log("found " + string + ": " + regex.found(string));
+            console.log("matches " + string + ": " + full.found(string));
         }
         Regex catcher = new Sequence(List.<RegexNode>of(new Repeat(new CodePoints("a"), 1, null, false), new Capture("intro", new Repeat(new CodePoints("b"), 1, null, false)), new CodePoints("c"), new Repeat(new Or(List.<RegexNode>of(new Capture("option1", new CodePoints("d")), new Capture("alphaOption2", new CodePoints("e")))), 1, null, false))).compiled();
         text = "🌍aaabbceef";
@@ -136,15 +134,13 @@ public final class MatchGlobal {
         String ownFull = Core.mappedGet(ownFullMatch.groups, "full").value;
         console.log("Own full: " + ownFull + " vs " + ownFullMatch.full.value);
         String comboLines = "It was the best\nof times.\r\n\rIt was the worst of times.";
-        {
-            List<String> list = new Or(List.<RegexNode>of(new CodePoints("\n"), new Sequence(List.<RegexNode>of(new CodePoints("\r"), new Repeat(new CodePoints("\n"), 0, 1, false))))).compiled().split(comboLines);
-            int length2 = list.size();
-            int i2 = 0;
-            while (i2 < length2) {
-                String line = Core.listGet(list, i2);
-                i2 = i2 + 1;
-                console.log(line + ";");
-            }
+        List<String> list = new Or(List.<RegexNode>of(new CodePoints("\n"), new Sequence(List.<RegexNode>of(new CodePoints("\r"), new Repeat(new CodePoints("\n"), 0, 1, false))))).compiled().split(comboLines);
+        int length2 = list.size();
+        int i2 = 0;
+        while (i2 < length2) {
+            String line = Core.listGet(list, i2);
+            i2 = i2 + 1;
+            console.log(line + ";");
         }
     }
 }

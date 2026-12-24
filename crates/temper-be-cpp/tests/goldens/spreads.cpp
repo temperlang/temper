@@ -296,10 +296,8 @@ core::Str Step::get_tag() const {
 
 template <class T>
 static std::shared_ptr<Two<T>> swapped(std::shared_ptr<Two<T>> const & t) {
-  {
-    std::shared_ptr<Two<T>> spread = t;
-    return Two<T>::make(t->second, t->first);
-  }
+  std::shared_ptr<Two<T>> spread = t;
+  return Two<T>::make(t->second, t->first);
 }
 
 std::shared_ptr<Circle> Circle::make(int32_t r) {
@@ -510,28 +508,26 @@ static int32_t jumped(bool c, std::shared_ptr<Box> const & b) {
 
 static int32_t looped(int32_t n) {
   int32_t sum = 0;
-  {
-    int32_t i = 0;
-    while (i < n) {
-      std::shared_ptr<Box> x;
-      if (i < 2) {
-        x = temper_globals::a.value;
-      } else {
-        break;
-      }
-      std::shared_ptr<Box> spread;
-      if (i < 2) {
-        spread = temper_globals::a.value;
-      } else {
-        break;
-      }
-      std::shared_ptr<Box> y = std::make_shared<Box>(*spread);
-      y->h = i;
-      std::shared_ptr<Box> box = std::make_shared<Box>(*x);
-      box->w = i;
-      sum = core::Int::add(sum, core::Int::add(box->area(), y->area()));
-      i = core::Int::add(i, 1);
+  int32_t i = 0;
+  while (i < n) {
+    std::shared_ptr<Box> x;
+    if (i < 2) {
+      x = temper_globals::a.value;
+    } else {
+      break;
     }
+    std::shared_ptr<Box> spread;
+    if (i < 2) {
+      spread = temper_globals::a.value;
+    } else {
+      break;
+    }
+    std::shared_ptr<Box> y = std::make_shared<Box>(*spread);
+    y->h = i;
+    std::shared_ptr<Box> box = std::make_shared<Box>(*x);
+    box->w = i;
+    sum = core::Int::add(sum, core::Int::add(box->area(), y->area()));
+    i = core::Int::add(i, 1);
   }
   return sum;
 }

@@ -386,14 +386,12 @@ pub(crate) fn nested_roles() {
     let ones: temper_core::List<i32> =
         temper_core::listed::map(&ops, &(|f: Arc<dyn Fn(i32) -> i32 + Send + Sync>| f(1)));
     let mut total: i32 = 0;
-    {
-        let length = temper_core::ListedTrait::len(&ops);
-        let mut i: i32 = 0;
-        while i < length {
-            let f: Arc<dyn Fn(i32) -> i32 + Send + Sync> = temper_core::ListedTrait::get(&ops, i);
-            i = i.wrapping_add(1);
-            total = total.wrapping_add(f(2));
-        }
+    let length = temper_core::ListedTrait::len(&ops);
+    let mut i: i32 = 0;
+    while i < length {
+        let f: Arc<dyn Fn(i32) -> i32 + Send + Sync> = temper_core::ListedTrait::get(&ops, i);
+        i = i.wrapping_add(1);
+        total = total.wrapping_add(f(2));
     }
     println!(
         "nested {} {} {} {} {} {}",

@@ -36,16 +36,14 @@ pub(crate) fn init() -> temper_core::Result<()> {
             round_trip(Celsius::json_adapter(), Celsius::new(21));
             let shape = decode(Shape::json_adapter(), "{\"height\": 6, \"width\": 5}")
                 .unwrap_or_else(|_| panic!());
-            {
-                if temper_core::is::<Rect>(shape.clone()) {
-                    println!(
-                        "rect {}x{}",
-                        temper_core::cast::<Rect>(shape.clone()).unwrap().0.width,
-                        temper_core::cast::<Rect>(shape.clone()).unwrap().0.height
-                    );
-                } else {
-                    println!("not a rect");
-                }
+            if temper_core::is::<Rect>(shape.clone()) {
+                println!(
+                    "rect {}x{}",
+                    temper_core::cast::<Rect>(shape.clone()).unwrap().0.width,
+                    temper_core::cast::<Rect>(shape.clone()).unwrap().0.height
+                );
+            } else {
+                println!("not a rect");
             }
             let record = decode(
                 Record::json_adapter(),
@@ -83,6 +81,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 })()
                 .unwrap_or_else(|_| Arc::new("no such kind".to_string()))
             );
+            println!("shadows {}", shadows_import());
             Ok(())
         })
         .clone()
@@ -586,21 +585,19 @@ impl Shape {
         let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
             .ok_or_else(temper_core::Error::new)?;
         let value_for_radius = obj.property_value_or_null("radius");
-        {
-            if value_for_radius.is_some() {
-                return Ok(Shape::new(temper_std::json::JsonAdapterTrait::decode_from_json(
-                    &Circle::json_adapter(),
-                    temper_std::json::JsonSyntaxTree::new(obj.clone()),
-                    ic.clone(),
-                )?,));
-            }
-            if value_for_radius.is_none() {
-                return Ok(Shape::new(temper_std::json::JsonAdapterTrait::decode_from_json(
-                    &Rect::json_adapter(),
-                    temper_std::json::JsonSyntaxTree::new(obj.clone()),
-                    ic.clone(),
-                )?,));
-            }
+        if value_for_radius.is_some() {
+            return Ok(Shape::new(temper_std::json::JsonAdapterTrait::decode_from_json(
+                &Circle::json_adapter(),
+                temper_std::json::JsonSyntaxTree::new(obj.clone()),
+                ic.clone(),
+            )?,));
+        }
+        if value_for_radius.is_none() {
+            return Ok(Shape::new(temper_std::json::JsonAdapterTrait::decode_from_json(
+                &Rect::json_adapter(),
+                temper_std::json::JsonSyntaxTree::new(obj.clone()),
+                ic.clone(),
+            )?,));
         }
         Err(temper_core::Error::new())
     }
@@ -887,28 +884,25 @@ impl Message {
         let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
             .ok_or_else(temper_core::Error::new)?;
         let value_for_kind = obj.property_value_or_null("kind");
+        if value_for_kind.is_some()
+            && temper_core::is::<temper_std::json::JsonString>(value_for_kind.clone().unwrap())
         {
-            if value_for_kind.is_some()
-                && temper_core::is::<temper_std::json::JsonString>(value_for_kind.clone().unwrap())
-            {
-                let subject = temper_core::cast::<temper_std::json::JsonString>(
-                    value_for_kind.clone().unwrap(),
-                )
-                .unwrap()
-                .content();
-                if subject.as_str() == "hello" {
-                    return Ok(Message::new(temper_std::json::JsonAdapterTrait::decode_from_json(
-                        &Hello::json_adapter(),
-                        temper_std::json::JsonSyntaxTree::new(obj.clone()),
-                        ic.clone(),
-                    )?,));
-                } else if subject.as_str() == "bye" {
-                    return Ok(Message::new(temper_std::json::JsonAdapterTrait::decode_from_json(
-                        &Bye::json_adapter(),
-                        temper_std::json::JsonSyntaxTree::new(obj.clone()),
-                        ic.clone(),
-                    )?,));
-                }
+            let subject =
+                temper_core::cast::<temper_std::json::JsonString>(value_for_kind.clone().unwrap())
+                    .unwrap()
+                    .content();
+            if subject.as_str() == "hello" {
+                return Ok(Message::new(temper_std::json::JsonAdapterTrait::decode_from_json(
+                    &Hello::json_adapter(),
+                    temper_std::json::JsonSyntaxTree::new(obj.clone()),
+                    ic.clone(),
+                )?,));
+            } else if subject.as_str() == "bye" {
+                return Ok(Message::new(temper_std::json::JsonAdapterTrait::decode_from_json(
+                    &Bye::json_adapter(),
+                    temper_std::json::JsonSyntaxTree::new(obj.clone()),
+                    ic.clone(),
+                )?,));
             }
         }
         Err(temper_core::Error::new())
@@ -1058,4 +1052,15 @@ pub(crate) fn round_trip<T: Clone + Send + Sync + 'static>(
             Arc::new(format!("{text} became {again}"))
         }
     );
+}
+
+pub(crate) fn shadows_import() -> i32 {
+    let mut t: i32 = 0;
+    let parse_json2: i32 = 2;
+    t = t.wrapping_add(parse_json2);
+    let tree = temper_std::json::parse_json("3").unwrap_or_else(|_| panic!());
+    let numeric = temper_core::cast::<temper_std::json::JsonNumeric>(tree.clone())
+        .ok_or_else(temper_core::Error::new)
+        .unwrap_or_else(|_| panic!());
+    t.wrapping_add(temper_std::json::JsonNumericTrait::as_int32(&numeric).unwrap_or(-1))
 }

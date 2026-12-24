@@ -93,15 +93,13 @@ public static class NullablesGlobal
 
     internal static int OrZero(int? x)
     {
+        if (x == null)
         {
-            if (x == null)
-            {
-                return 0;
-            }
-            else
-            {
-                return x.Value;
-            }
+            return 0;
+        }
+        else
+        {
+            return x.Value;
         }
     }
 

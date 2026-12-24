@@ -34,13 +34,11 @@ public static class CallbackChangesGlobal
     internal static IList<string> Words(int n)
     {
         IList<string> w = new List<string>();
+        int i = 0;
+        while (i < n)
         {
-            int i = 0;
-            while (i < n)
-            {
-                w.Add("w" + i.ToString(CultureInfo.InvariantCulture));
-                i = i + 1;
-            }
+            w.Add("w" + i.ToString(CultureInfo.InvariantCulture));
+            i = i + 1;
         }
         return w;
     }
@@ -72,13 +70,11 @@ public static class CallbackChangesGlobal
     {
         IEnumerable<string> fnSteps1()
         {
+            int i = 0;
+            while (i < 1)
             {
-                int i = 0;
-                while (i < 1)
-                {
-                    yield return ShowWords(Listed.AsReadOnly(Words(1)));
-                    i = i + 1;
-                }
+                yield return ShowWords(Listed.AsReadOnly(Words(1)));
+                i = i + 1;
             }
         }
         IGenerator<string> fn()
@@ -264,20 +260,18 @@ public static class CallbackChangesGlobal
         current = Fresh();
         IEnumerable<string> fn15Steps1()
         {
+            int i = 0;
+            while (i < 2)
             {
-                int i = 0;
-                while (i < 2)
+                if (i == 1)
                 {
-                    if (i == 1)
-                    {
-                        current = Fresh();
-                    }
-                    else
-                    {
-                        yield return "first";
-                    }
-                    i = i + 1;
+                    current = Fresh();
                 }
+                else
+                {
+                    yield return "first";
+                }
+                i = i + 1;
             }
         }
         IGenerator<string> fn15()

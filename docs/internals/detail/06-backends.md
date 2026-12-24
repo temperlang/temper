@@ -38,7 +38,8 @@ flowchart LR
   registry["temper-driver's Registry"] -->|"BACKEND"| translate["translate(program, variant)"]
   translate --> lower["Shared lowerings, by profile"]
   lower --> names["naming::assign_checked with names::RULES"]
-  names --> tx["translate.rs: Translator, per module"]
+  names --> denest["blocks::denest with names::BLOCKS"]
+  denest --> tx["translate.rs: Translator, per module"]
   tx --> ops["ops.rs: operators"]
   tx --> conn["connected.rs: core and std"]
   tx --> tree["tree.rs: output tree"]
@@ -463,20 +464,22 @@ CI and locally.
 ## The pipeline each backend runs
 
 Every backend's `translate` starts the same way: shared lowerings,
-then the naming pass, then its own translator, module by module.
+then the naming pass, then (in all but Python, which writes no blocks)
+[denesting](05-tmpl.md#denesting-blocks), then its own translator,
+module by module.
 
 | Backend | Profile: native | Generators | Lowerings, in order |
 |---|---|---|---|
-| C++ | `SWITCH` | state machines | errors, coroutines, cells, naming (for its effects analysis), `spill_with` (what its order of evaluation needs), naming again |
-| C# | none | C# iterators | errors, switches, `spill_with` (`panic()`), naming |
-| Java | statements in expressions, `SWITCH` | state machines | errors, coroutines, cells, switches on `Int64` only, naming |
-| JavaScript | `RUNS_TYPE_ERRORS` | `function*` | errors, switches, naming |
-| Lua | `RUNS_TYPE_ERRORS` | coroutines | errors, switches, `spill`, naming |
+| C++ | `SWITCH` | state machines | errors, coroutines, cells, naming (for its effects analysis), `spill_with` (what its order of evaluation needs), naming again, denest |
+| C# | none | C# iterators | errors, switches, `spill_with` (`panic()`), naming, denest |
+| Java | statements in expressions, `SWITCH` | state machines | errors, coroutines, cells, switches on `Int64` only, naming, denest |
+| JavaScript | `RUNS_TYPE_ERRORS` | `function*` | errors, switches, naming, denest |
+| Lua | `RUNS_TYPE_ERRORS` | coroutines | errors, switches, `spill`, naming, denest (keeping blocks with locals) |
 | Python | statements in expressions, `RUNS_TYPE_ERRORS` | generators | errors, switches, naming |
-| Rust | statements in expressions, `SWITCH` | state machines | errors, coroutines, cells, naming |
+| Rust | statements in expressions, `SWITCH` | state machines | errors, coroutines, cells, naming, denest |
 
 Read across, the order is the same everywhere: errors, coroutines,
-cells, switches, spill, naming. That's by care: each list is written
+cells, switches, spill, naming, denest. That's by care: each list is written
 out by hand in its crate. And "statements in expressions" means
 "handles them somehow": Rust has block expressions, but Java's and
 Python's translators hoist them, and JS lacks the feature yet neither

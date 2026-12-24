@@ -140,12 +140,10 @@ int32_t stops() {
 }
 
 static int32_t orZero(core::NullableParam<int32_t> x) {
-  {
-    if (x == nullptr) {
-      return 0;
-    } else {
-      return x.value;
-    }
+  if (x == nullptr) {
+    return 0;
+  } else {
+    return x.value;
   }
 }
 

@@ -2524,8 +2524,8 @@ impl<'a> Translator<'a> {
             Node::ExprStatement { expr } if matches!(p.nodes.get(expr), Node::Bubble { .. }) => {
                 out.push(self.bubble());
             }
-            // A block inside a block keeps its braces: its locals may
-            // share names with another block's (names::RULES).
+            // A block inside a block, which `temper_tmpl::blocks` left
+            // where its locals need its braces.
             Node::Block { .. } => out.push(Stmt::Block(self.stmts(id)?)),
             // A local function with statements, or one of a group that
             // names itself or a later one (a lambda can't: CS0165, CS0841),

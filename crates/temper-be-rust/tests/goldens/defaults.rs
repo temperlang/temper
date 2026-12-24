@@ -116,12 +116,10 @@ impl Greeter {
         let name = name.unwrap_or_else(|| Arc::new("world".to_string()));
         let times = times.unwrap_or(1);
         let mut out = Arc::new(String::new());
-        {
-            let mut i: i32 = 0;
-            while i < times {
-                out = Arc::new(format!("{out}{}, {name}{}", self.0.greeting, self.0.punct));
-                i = i.wrapping_add(1);
-            }
+        let mut i: i32 = 0;
+        while i < times {
+            out = Arc::new(format!("{out}{}, {name}{}", self.0.greeting, self.0.punct));
+            i = i.wrapping_add(1);
         }
         out.clone()
     }

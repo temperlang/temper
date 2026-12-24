@@ -9,25 +9,21 @@ internal interface IMessage
 
     public static IMessage DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
     {
+        JsonObject obj = (JsonObject)t;
+        IJsonSyntaxTree? valueForKind = obj.PropertyValueOrNull("kind");
+        if (valueForKind != null && valueForKind is JsonString)
         {
-            JsonObject obj = (JsonObject)t;
-            IJsonSyntaxTree? valueForKind = obj.PropertyValueOrNull("kind");
+            string subject = ((JsonString)valueForKind).Content;
+            if (subject == "hello")
             {
-                if (valueForKind != null && valueForKind is JsonString)
-                {
-                    string subject = ((JsonString)valueForKind).Content;
-                    if (subject == "hello")
-                    {
-                        return Hello.JsonAdapter().DecodeFromJson(obj, ic);
-                    }
-                    else if (subject == "bye")
-                    {
-                        return Bye.JsonAdapter().DecodeFromJson(obj, ic);
-                    }
-                }
+                return Hello.JsonAdapter().DecodeFromJson(obj, ic);
             }
-            return Core.Bubble<IMessage>();
+            else if (subject == "bye")
+            {
+                return Bye.JsonAdapter().DecodeFromJson(obj, ic);
+            }
         }
+        return Core.Bubble<IMessage>();
     }
 
     public static IJsonAdapter<IMessage> JsonAdapter()

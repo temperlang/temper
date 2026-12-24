@@ -19,15 +19,13 @@ public final class DateGlobal {
         LocalDate yonksAgo = LocalDate.of(12, 11, 10);
         console.log("ISO 8601 yonks: " + yonksAgo.toString());
         console.log("yonksAgo.year = " + yonksAgo.getYear());
-        {
-            List<Integer> list = List.<Integer>of(1700, 1800, 1900, 2000, 2100, 2400);
-            int length = list.size();
-            int i = 0;
-            while (i < length) {
-                int y = Core.listGet(list, i);
-                i = i + 1;
-                console.log(y + ": Jan 1 weekday " + LocalDate.of(y, 1, 1).getDayOfWeek().getValue() + ", Mar 1 weekday " + LocalDate.of(y, 3, 1).getDayOfWeek().getValue());
-            }
+        List<Integer> list = List.<Integer>of(1700, 1800, 1900, 2000, 2100, 2400);
+        int length = list.size();
+        int i = 0;
+        while (i < length) {
+            int y = Core.listGet(list, i);
+            i = i + 1;
+            console.log(y + ": Jan 1 weekday " + LocalDate.of(y, 1, 1).getDayOfWeek().getValue() + ", Mar 1 weekday " + LocalDate.of(y, 3, 1).getDayOfWeek().getValue());
         }
         LocalDate.now(ZoneOffset.UTC);
         LocalDate start = LocalDate.of(2010, 3, 21);

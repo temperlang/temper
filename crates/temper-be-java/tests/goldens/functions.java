@@ -98,28 +98,24 @@ public final class FunctionsGlobal {
 
     static void drive(int steps, Supplier<Generator<Optional<? super Object>>> body) {
         Generator<Optional<? super Object>> g = body.get();
-        {
-            int s = 0;
-            while (s < steps) {
-                g.get();
-                s = s + 1;
-            }
+        int s = 0;
+        while (s < steps) {
+            g.get();
+            s = s + 1;
         }
     }
 
     static int sumFrom(List<Integer> xs, int least) {
         int sum = 0;
-        {
-            int length = xs.size();
-            int i = 0;
-            while (i < length) {
-                int x = Core.listGet(xs, i);
-                i = i + 1;
-                if (x < least) {
-                    continue;
-                }
-                sum = sum + x;
+        int length = xs.size();
+        int i = 0;
+        while (i < length) {
+            int x = Core.listGet(xs, i);
+            i = i + 1;
+            if (x < least) {
+                continue;
             }
+            sum = sum + x;
         }
         return sum;
     }
@@ -127,16 +123,14 @@ public final class FunctionsGlobal {
     static int doubles(String s) {
         int n = 0;
         int end = s.length();
-        {
-            int i = 0;
-            int prev = i;
-            while (Integer.compare(i, end) < 0) {
-                if (Integer.compare(prev, i) < 0 && Core.stringGet(s, prev) == Core.stringGet(s, i)) {
-                    n = n + 1;
-                }
-                prev = i;
-                i = Core.stringNext(s, i);
+        int i = 0;
+        int prev = i;
+        while (Integer.compare(i, end) < 0) {
+            if (Integer.compare(prev, i) < 0 && Core.stringGet(s, prev) == Core.stringGet(s, i)) {
+                n = n + 1;
             }
+            prev = i;
+            i = Core.stringNext(s, i);
         }
         return n;
     }
@@ -211,12 +205,10 @@ public final class FunctionsGlobal {
     static String stringPadded(String s, int n, @Nullable String fill) {
         String fill2 = fill != null ? fill : ".";
         String out = s;
-        {
-            int i = 0;
-            while (i < n) {
-                out = out + fill2;
-                i = i + 1;
-            }
+        int i = 0;
+        while (i < n) {
+            out = out + fill2;
+            i = i + 1;
         }
         return out;
     }
@@ -266,13 +258,11 @@ public final class FunctionsGlobal {
     }
 
     static int orLess(MaybeInt m, int n) {
-        {
-            @Nullable Integer subject = m.apply(n);
-            if (subject == null) {
-                return -1;
-            } else {
-                return subject;
-            }
+        @Nullable Integer subject = m.apply(n);
+        if (subject == null) {
+            return -1;
+        } else {
+            return subject;
         }
     }
 
@@ -344,14 +334,12 @@ public final class FunctionsGlobal {
             notes.value = notes.value + k2 + v2;
         };
         List<Double> floats = List.<Double>of(0.5, 1.5, 2.0);
-        {
-            int length = ns.size();
-            int i = 0;
-            while (i < length) {
-                int item = Core.listGet(ns, i);
-                i = i + 1;
-                count.accept(item);
-            }
+        int length = ns.size();
+        int i = 0;
+        while (i < length) {
+            int item = Core.listGet(ns, i);
+            i = i + 1;
+            count.accept(item);
         }
         Core.mappedForEach(named, note::accept);
         List<Double> scaled = scaleAll(floats, doubleIt);
@@ -647,14 +635,12 @@ public final class FunctionsGlobal {
         List<Integer> order = Core.listSortedInt(ns, (a, b) -> a - b);
         console.log(Core.listJoinInt(order, " ", n -> Integer.toString(n)));
         int total = 0;
-        {
-            int length = ns.size();
-            int i2 = 0;
-            while (i2 < length) {
-                int n = Core.listGet(ns, i2);
-                i2 = i2 + 1;
-                total = total + n;
-            }
+        int length = ns.size();
+        int i2 = 0;
+        while (i2 < length) {
+            int n = Core.listGet(ns, i2);
+            i2 = i2 + 1;
+            total = total + n;
         }
         console.log("total " + total);
         Button button = new Button("hits", makeCounter(0));
@@ -858,24 +844,20 @@ public final class FunctionsGlobal {
         shortCut.accept(-1);
         shortCut.accept(100);
         branchedLast.accept(1000);
-        {
-            List<Integer> list = List.<Integer>of(1, 2);
-            int length2 = list.size();
-            int i3 = 0;
-            while (i3 < length2) {
-                int n2 = Core.listGet(list, i3);
-                i3 = i3 + 1;
-            }
+        List<Integer> list = List.<Integer>of(1, 2);
+        int length2 = list.size();
+        int i3 = 0;
+        while (i3 < length2) {
+            int n2 = Core.listGet(list, i3);
+            i3 = i3 + 1;
         }
-        {
-            List<Integer> list2 = List.<Integer>of(20000, 0);
-            int length3 = list2.size();
-            int i4 = 0;
-            while (i4 < length3) {
-                int n3 = Core.listGet(list2, i4);
-                i4 = i4 + 1;
-                bumpedBy(n3);
-            }
+        List<Integer> list2 = List.<Integer>of(20000, 0);
+        int length3 = list2.size();
+        int i4 = 0;
+        while (i4 < length3) {
+            int n3 = Core.listGet(list2, i4);
+            i4 = i4 + 1;
+            bumpedBy(n3);
         }
         console.log("voided " + voided);
         Object anyPositive = positive;

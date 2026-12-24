@@ -7,6 +7,8 @@ import temper.core.Core.Console;
 public final class JumpsGlobal {
     private JumpsGlobal() {}
 
+    static final Console console;
+
     static int search(int n) {
         int found = -1;
         int i = 0;
@@ -40,9 +42,32 @@ public final class JumpsGlobal {
         return sum;
     }
 
+    static int pick(int n) {
+        int r = 0;
+        switch (n) {
+            case 1: {
+                int c = 3;
+                console.log(Integer.toString(c));
+                r = c;
+                break;
+            }
+            case 2: {
+                int c = 4;
+                console.log(Integer.toString(c));
+                r = c;
+                break;
+            }
+            default:
+                break;
+        }
+        return r;
+    }
+
     static {
-        Console console = Core.getConsole(Logger.getLogger("jumps"));
+        console = Core.getConsole(Logger.getLogger("jumps"));
         console.log(Integer.toString(search(5)));
         console.log(Integer.toString(odds(9)));
+        int sum = pick(1) + pick(2) + pick(3);
+        console.log(Integer.toString(sum));
     }
 }

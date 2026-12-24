@@ -11,17 +11,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
             Greet::new(Some("Salut!"), None);
             Greet::new(None::<Arc<String>>, Some(true));
             Greet::new(None::<Arc<String>>, Some(true));
-            {
-                let arg = true;
-                Greet::new(Some("Ni hao!"), Some(arg));
-            }
+            let arg = true;
+            Greet::new(Some("Ni hao!"), Some(arg));
             *MESSAGE.write().unwrap() = Some(Arc::new("Hi!".to_string()));
             *REPEAT.write().unwrap() = Some(false);
-            {
-                let arg2 = change_message();
-                let arg3 = change_repeat();
-                Greet::new(Some(arg3.clone()), Some(arg2));
-            }
+            let arg2 = change_message();
+            let arg3 = change_repeat();
+            Greet::new(Some(arg3.clone()), Some(arg2));
             println!("{}", Person::new(None::<Arc<String>>, None));
             println!("{}", Person::new(Some("Bob"), None));
             println!("{}", Person::new(Some("Carrie"), Some(50)));

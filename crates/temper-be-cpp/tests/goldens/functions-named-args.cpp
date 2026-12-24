@@ -193,17 +193,13 @@ void global_init_init() {
     Greet::make(TEMPER_STR("Salut!"));
     Greet::make(nullptr, true);
     Greet::make(nullptr, true);
-    {
-      bool arg = true;
-      Greet::make(TEMPER_STR("Ni hao!"), arg);
-    }
+    bool arg = true;
+    Greet::make(TEMPER_STR("Ni hao!"), arg);
     temper_globals::message.value = TEMPER_STR("Hi!");
     temper_globals::repeat.value = false;
-    {
-      bool arg2 = changeMessage();
-      core::Str arg3 = changeRepeat();
-      Greet::make(arg3, arg2);
-    }
+    bool arg2 = changeMessage();
+    core::Str arg3 = changeRepeat();
+    Greet::make(arg3, arg2);
     core::Console::log(temper_globals::console.value, Person::make()->toString());
     core::Console::log(temper_globals::console.value, Person::make(TEMPER_STR("Bob"))->toString());
     core::Console::log(temper_globals::console.value, Person::make(TEMPER_STR("Carrie"), 50)->toString());

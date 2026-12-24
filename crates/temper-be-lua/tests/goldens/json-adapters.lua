@@ -224,17 +224,15 @@ local Shape = temper.type("json-adapters.Shape")
 ---@param ic std.json.InterchangeContext
 ---@return json-adapters.Shape
 function Shape.decodeFromJson(t, ic)
-  do
-    local obj = temper.cast_to(t, JsonObject)
-    local valueForRadius = obj:propertyValueOrNull("radius")
-    if not temper.is_null(valueForRadius) then
-      return Circle.jsonAdapter():decodeFromJson(obj, ic)
-    end
-    if temper.is_null(valueForRadius) then
-      return Rect.jsonAdapter():decodeFromJson(obj, ic)
-    end
-    return temper.bubble()
+  local obj = temper.cast_to(t, JsonObject)
+  local valueForRadius = obj:propertyValueOrNull("radius")
+  if not temper.is_null(valueForRadius) then
+    return Circle.jsonAdapter():decodeFromJson(obj, ic)
   end
+  if temper.is_null(valueForRadius) then
+    return Rect.jsonAdapter():decodeFromJson(obj, ic)
+  end
+  return temper.bubble()
 end
 
 ---@return std.json.JsonAdapter
@@ -416,19 +414,17 @@ local Message = temper.type("json-adapters.Message")
 ---@param ic std.json.InterchangeContext
 ---@return json-adapters.Message
 function Message.decodeFromJson(t, ic)
-  do
-    local obj = temper.cast_to(t, JsonObject)
-    local valueForKind = obj:propertyValueOrNull("kind")
-    if not temper.is_null(valueForKind) and temper.instance_of(valueForKind --[[@as std.json.JsonSyntaxTree]], JsonString) then
-      local subject = (valueForKind --[[@as std.json.JsonString]]).content
-      if subject == "hello" then
-        return Hello.jsonAdapter():decodeFromJson(obj, ic)
-      elseif subject == "bye" then
-        return Bye.jsonAdapter():decodeFromJson(obj, ic)
-      end
+  local obj = temper.cast_to(t, JsonObject)
+  local valueForKind = obj:propertyValueOrNull("kind")
+  if not temper.is_null(valueForKind) and temper.instance_of(valueForKind --[[@as std.json.JsonSyntaxTree]], JsonString) then
+    local subject = (valueForKind --[[@as std.json.JsonString]]).content
+    if subject == "hello" then
+      return Hello.jsonAdapter():decodeFromJson(obj, ic)
+    elseif subject == "bye" then
+      return Bye.jsonAdapter():decodeFromJson(obj, ic)
     end
-    return temper.bubble()
   end
+  return temper.bubble()
 end
 
 ---@return std.json.JsonAdapter
@@ -670,6 +666,37 @@ local function roundTrip(adapter, value)
   temper.log(again == text and text or text .. " became " .. again)
 end
 
+---@return integer
+local function shadowsImport()
+  local t = 0
+  do
+    local parseJson2 = 2
+    t = temper.int32_add(t, parseJson2)
+  end
+  ---@type std.json.JsonSyntaxTree
+  local tree
+  if not temper.pcall(function()
+    tree = parseJson("3")
+  end) then
+    error("panic")
+  end
+  ---@type std.json.JsonNumeric
+  local numeric
+  if not temper.pcall(function()
+    numeric = temper.cast_to(tree, JsonNumeric)
+  end) then
+    error("panic")
+  end
+  ---@type integer
+  local t_1
+  if not temper.pcall(function()
+    t_1 = numeric:asInt32()
+  end) then
+    t_1 = -1
+  end
+  return temper.int32_add(t, t_1)
+end
+
 roundTrip(Point.jsonAdapter(), Point(1, -2))
 roundTrip(Record.jsonAdapter(), Record("Ada", true, 1.5, int64_123456789012, temper.null, { Point(3, 4) }))
 local shapes = { Circle(2), Rect(3, 4) }
@@ -717,5 +744,6 @@ end) then
   t_2 = "no such kind"
 end
 temper.log(t_2)
+temper.log("shadows " .. shadowsImport())
 
 return {}

@@ -149,12 +149,10 @@ static int32_t shapeKey(core::Str const & name, int32_t n, int32_t i, std::share
 
 static std::shared_ptr<std::vector<std::shared_ptr<Item>>> shapeItems(core::Str const & name, int32_t n, std::shared_ptr<Random> const & random) {
   std::shared_ptr<std::vector<std::shared_ptr<Item>>> items = core::ListBuilder::make<std::shared_ptr<Item>>();
-  {
-    int32_t i = 0;
-    while (i < n) {
-      core::ListBuilder::add<std::shared_ptr<Item>>(items, Item::make(sorting::shapeKey(name, n, i, random), i));
-      i = core::Int::add(i, 1);
-    }
+  int32_t i = 0;
+  while (i < n) {
+    core::ListBuilder::add<std::shared_ptr<Item>>(items, Item::make(sorting::shapeKey(name, n, i, random), i));
+    i = core::Int::add(i, 1);
   }
   return core::List::toList<std::shared_ptr<Item>>(items);
 }
@@ -212,14 +210,12 @@ static bool sameOrder(std::shared_ptr<std::vector<std::shared_ptr<Item>>> const 
   if (core::List::length<std::shared_ptr<Item>>(got) != core::List::length<std::shared_ptr<Item>>(want)) {
     return false;
   }
-  {
-    int32_t i = 0;
-    while (i < core::List::length<std::shared_ptr<Item>>(want)) {
-      if (core::List::get<std::shared_ptr<Item>>(got, i)->index != core::List::get<std::shared_ptr<Item>>(want, i)->index) {
-        return false;
-      }
-      i = core::Int::add(i, 1);
+  int32_t i = 0;
+  while (i < core::List::length<std::shared_ptr<Item>>(want)) {
+    if (core::List::get<std::shared_ptr<Item>>(got, i)->index != core::List::get<std::shared_ptr<Item>>(want, i)->index) {
+      return false;
     }
+    i = core::Int::add(i, 1);
   }
   return true;
 }
@@ -250,23 +246,19 @@ static bool checkSorts(core::Str const & what, std::shared_ptr<std::vector<std::
 
 static void bySign(core::Str const & label, std::function<int32_t(std::shared_ptr<Item>, std::shared_ptr<Item>)> const & compare) {
   bool ok = true;
-  {
-    int32_t length = core::List::length<core::Str>(temper_globals::shapeNames.value);
-    int32_t i = 0;
-    while (i < length) {
-      core::Str name = core::List::get<core::Str>(temper_globals::shapeNames.value, i);
-      i = core::Int::add(i, 1);
-      {
-        std::shared_ptr<std::vector<int32_t>> list = core::List::make<int32_t>(2, 13, 100, 1000);
-        int32_t length2 = core::List::length<int32_t>(list);
-        int32_t i2 = 0;
-        while (i2 < length2) {
-          int32_t n = core::List::get<int32_t>(list, i2);
-          i2 = core::Int::add(i2, 1);
-          if (!sorting::checkSorts(name + " " + std::to_string(n) + " by " + label, sorting::shapeItems(name, n, temper_globals::random.value), compare)) {
-            ok = false;
-          }
-        }
+  int32_t length = core::List::length<core::Str>(temper_globals::shapeNames.value);
+  int32_t i = 0;
+  while (i < length) {
+    core::Str name = core::List::get<core::Str>(temper_globals::shapeNames.value, i);
+    i = core::Int::add(i, 1);
+    std::shared_ptr<std::vector<int32_t>> list = core::List::make<int32_t>(2, 13, 100, 1000);
+    int32_t length2 = core::List::length<int32_t>(list);
+    int32_t i2 = 0;
+    while (i2 < length2) {
+      int32_t n = core::List::get<int32_t>(list, i2);
+      i2 = core::Int::add(i2, 1);
+      if (!sorting::checkSorts(name + " " + std::to_string(n) + " by " + label, sorting::shapeItems(name, n, temper_globals::random.value), compare)) {
+        ok = false;
       }
     }
   }
@@ -295,47 +287,39 @@ void global_init_init() {
     sorting::mungeFloats(core::List::make<double>(3.4, 1.2));
     std::shared_ptr<Random> first = Random::make(int64_t{1172});
     std::shared_ptr<std::vector<int32_t>> firstValues = core::ListBuilder::make<int32_t>();
-    {
-      int32_t i = 0;
-      while (i < 5) {
-        core::ListBuilder::add<int32_t>(firstValues, first->next(1000));
-        i = core::Int::add(i, 1);
-      }
+    int32_t i = 0;
+    while (i < 5) {
+      core::ListBuilder::add<int32_t>(firstValues, first->next(1000));
+      i = core::Int::add(i, 1);
     }
     core::Console::log(temper_globals::console.value, "prng " + core::List::join(firstValues, TEMPER_STR(", "), [](int32_t a) -> core::Str { return std::to_string(a); }));
     temper_globals::shapeNames.value = core::List::make<core::Str>(TEMPER_STR("descending_big"), TEMPER_STR("descending_rest"), TEMPER_STR("dups"), TEMPER_STR("equal"), TEMPER_STR("nearly"), TEMPER_STR("random"), TEMPER_STR("reversed"), TEMPER_STR("reversed_dups"), TEMPER_STR("sawtooth"), TEMPER_STR("sorted"), TEMPER_STR("sorted_tail"), TEMPER_STR("swapped"));
     std::shared_ptr<std::vector<int32_t>> sizes = core::ListBuilder::make<int32_t>();
-    {
-      int32_t n = 0;
-      while (n <= 40) {
-        core::ListBuilder::add<int32_t>(sizes, n);
-        n = core::Int::add(n, 1);
-      }
+    int32_t n = 0;
+    while (n <= 40) {
+      core::ListBuilder::add<int32_t>(sizes, n);
+      n = core::Int::add(n, 1);
     }
     core::ListBuilder::addAll<int32_t>(sizes, core::List::make<int32_t>(63, 64, 65, 100, 257, 1000, 3001));
     temper_globals::random.value = Random::make(int64_t{1172});
-    {
-      int32_t length = core::List::length<core::Str>(temper_globals::shapeNames.value);
-      int32_t i2 = 0;
-      while (i2 < length) {
-        core::Str name = core::List::get<core::Str>(temper_globals::shapeNames.value, i2);
-        i2 = core::Int::add(i2, 1);
-        int32_t passed = 0;
-        {
-          std::shared_ptr<std::vector<int32_t>> list = core::List::toList<int32_t>(sizes);
-          int32_t length2 = core::List::length<int32_t>(list);
-          int32_t i3 = 0;
-          while (i3 < length2) {
-            int32_t n2 = core::List::get<int32_t>(list, i3);
-            i3 = core::Int::add(i3, 1);
-            bool ok = sorting::checkSorts(name + " " + std::to_string(n2), sorting::shapeItems(name, n2, temper_globals::random.value), [](std::shared_ptr<Item> a, std::shared_ptr<Item> b) -> int32_t { return core::Int::sub(a->key, b->key); });
-            if (ok) {
-              passed = core::Int::add(passed, 1);
-            }
-          }
+    int32_t length = core::List::length<core::Str>(temper_globals::shapeNames.value);
+    int32_t i2 = 0;
+    while (i2 < length) {
+      core::Str name = core::List::get<core::Str>(temper_globals::shapeNames.value, i2);
+      i2 = core::Int::add(i2, 1);
+      int32_t passed = 0;
+      std::shared_ptr<std::vector<int32_t>> list = core::List::toList<int32_t>(sizes);
+      int32_t length2 = core::List::length<int32_t>(list);
+      int32_t i3 = 0;
+      while (i3 < length2) {
+        int32_t n2 = core::List::get<int32_t>(list, i3);
+        i3 = core::Int::add(i3, 1);
+        bool ok = sorting::checkSorts(name + " " + std::to_string(n2), sorting::shapeItems(name, n2, temper_globals::random.value), [](std::shared_ptr<Item> a, std::shared_ptr<Item> b) -> int32_t { return core::Int::sub(a->key, b->key); });
+        if (ok) {
+          passed = core::Int::add(passed, 1);
         }
-        core::Console::log(temper_globals::console.value, name + ": " + std::to_string(passed) + " sizes ok");
       }
+      core::Console::log(temper_globals::console.value, name + ": " + std::to_string(passed) + " sizes ok");
     }
     sorting::bySign(TEMPER_STR("Int difference * 1"), [](std::shared_ptr<Item> a, std::shared_ptr<Item> b) -> int32_t { return core::Int::sub(a->key, b->key); });
     sorting::bySign(TEMPER_STR("Int difference * 1000000"), millionsApart);

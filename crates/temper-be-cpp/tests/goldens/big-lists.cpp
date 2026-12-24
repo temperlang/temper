@@ -35,12 +35,10 @@ void global_init_init() {
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
     int32_t n = 200000;
     std::shared_ptr<std::vector<int32_t>> source = core::ListBuilder::make<int32_t>();
-    {
-      int32_t i = 0;
-      while (i < n) {
-        core::ListBuilder::add<int32_t>(source, i);
-        i = core::Int::add(i, 1);
-      }
+    int32_t i = 0;
+    while (i < n) {
+      core::ListBuilder::add<int32_t>(source, i);
+      i = core::Int::add(i, 1);
     }
     std::shared_ptr<std::vector<int32_t>> values = core::List::toList<int32_t>(source);
     std::shared_ptr<std::vector<int32_t>> b = core::ListBuilder::make<int32_t>();
@@ -71,12 +69,10 @@ void global_init_init() {
     std::shared_ptr<std::vector<int32_t>> kept = core::List::filter(values, [](int32_t x) -> bool { return x != 5; });
     core::Console::log(console, std::to_string(core::List::length<int32_t>(kept)) + " " + std::to_string(core::List::get<int32_t>(kept, 4)) + " " + std::to_string(core::List::get<int32_t>(kept, 5)) + " " + std::to_string(core::List::get<int32_t>(kept, core::Int::sub(n, 2))));
     std::shared_ptr<std::vector<int32_t>> codes = core::ListBuilder::make<int32_t>();
-    {
-      int32_t i2 = 0;
-      while (i2 < n) {
-        core::ListBuilder::add<int32_t>(codes, core::Int::add(97, i2 % 3));
-        i2 = core::Int::add(i2, 1);
-      }
+    int32_t i2 = 0;
+    while (i2 < n) {
+      core::ListBuilder::add<int32_t>(codes, core::Int::add(97, i2 % 3));
+      i2 = core::Int::add(i2, 1);
     }
     core::Str text;
     try {

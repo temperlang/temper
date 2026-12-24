@@ -599,41 +599,35 @@ static core::Str renamed(std::shared_ptr<Tally> const & t, core::Str const & nam
 static core::Str compared(LooseEq const & eq) {
   std::shared_ptr<std::vector<int32_t>> ns = core::List::make<int32_t>(0, 1, -1, 2);
   std::shared_ptr<std::vector<core::Str>> out = core::ListBuilder::make<core::Str>();
-  {
-    int32_t length = core::List::length<int32_t>(ns);
-    int32_t i = 0;
-    while (i < length) {
-      int32_t a = core::List::get<int32_t>(ns, i);
-      i = core::Int::add(i, 1);
-      {
-        int32_t length2 = core::List::length<int32_t>(ns);
-        int32_t i2 = 0;
-        while (i2 < length2) {
-          int32_t b = core::List::get<int32_t>(ns, i2);
-          i2 = core::Int::add(i2, 1);
-          core::ListBuilder::add<core::Str>(out, eq(maybeLoose(a), maybeLoose(b)) ? TEMPER_STR("T") : TEMPER_STR("f"));
-        }
-      }
+  int32_t length = core::List::length<int32_t>(ns);
+  int32_t i = 0;
+  while (i < length) {
+    int32_t a = core::List::get<int32_t>(ns, i);
+    i = core::Int::add(i, 1);
+    int32_t length2 = core::List::length<int32_t>(ns);
+    int32_t i2 = 0;
+    while (i2 < length2) {
+      int32_t b = core::List::get<int32_t>(ns, i2);
+      i2 = core::Int::add(i2, 1);
+      core::ListBuilder::add<core::Str>(out, eq(maybeLoose(a), maybeLoose(b)) ? TEMPER_STR("T") : TEMPER_STR("f"));
     }
   }
   return core::List::join(out, core::Str(), [](core::Str s) -> core::Str { return s; });
 }
 
 static std::type_index typeNamed(int32_t n) {
-  {
-    if (n == 0) {
-      return std::type_index(typeid(void));
-    } else if (n == 1) {
-      return std::type_index(typeid(bool));
-    } else if (n == 2) {
-      return std::type_index(typeid(int32_t));
-    } else if (n == 3) {
-      return std::type_index(typeid(int64_t));
-    } else if (n == 4) {
-      return std::type_index(typeid(double));
-    } else {
-      return std::type_index(typeid(core::Str));
-    }
+  if (n == 0) {
+    return std::type_index(typeid(void));
+  } else if (n == 1) {
+    return std::type_index(typeid(bool));
+  } else if (n == 2) {
+    return std::type_index(typeid(int32_t));
+  } else if (n == 3) {
+    return std::type_index(typeid(int64_t));
+  } else if (n == 4) {
+    return std::type_index(typeid(double));
+  } else {
+    return std::type_index(typeid(core::Str));
   }
 }
 
@@ -810,13 +804,11 @@ void global_init_init() {
     std::type_index favorite = classes::same(std::type_index(typeid(int64_t)));
     static_cast<void>(favorite);
     int32_t named = 0;
-    {
-      int32_t i = 0;
-      while (i < 6) {
-        typeNamed(i);
-        named = core::Int::add(named, 1);
-        i = core::Int::add(i, 1);
-      }
+    int32_t i = 0;
+    while (i < 6) {
+      typeNamed(i);
+      named = core::Int::add(named, 1);
+      i = core::Int::add(i, 1);
     }
     core::Console::log(temper_globals::console.value, std::to_string(named) + " types");
     std::shared_ptr<Sql> sql = Sql::make();
@@ -828,14 +820,12 @@ void global_init_init() {
     core::Console::log(temper_globals::console.value, sql->get_accumulated());
     int32_t seven = 7;
     std::shared_ptr<Sql> accumulator = Sql::make();
-    {
-      accumulator->appendSafe(TEMPER_STR("SELECT "));
-      accumulator->appendInt(seven);
-      accumulator->appendSafe(TEMPER_STR(", "));
-      accumulator->appendString(TEMPER_STR("x"));
-      accumulator->appendSafe(TEMPER_STR(" FROM "));
-      accumulator->appendRect(Rect::make(2, 2));
-    }
+    accumulator->appendSafe(TEMPER_STR("SELECT "));
+    accumulator->appendInt(seven);
+    accumulator->appendSafe(TEMPER_STR(", "));
+    accumulator->appendString(TEMPER_STR("x"));
+    accumulator->appendSafe(TEMPER_STR(" FROM "));
+    accumulator->appendRect(Rect::make(2, 2));
     core::Console::log(temper_globals::console.value, accumulator->get_accumulated());
     std::shared_ptr<Limited> stepper = core::to_base<Limited>(Stepper::make(3));
     core::Console::log(temper_globals::console.value, "next " + std::to_string(stepper->next(1)));

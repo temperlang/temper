@@ -46,12 +46,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
             munge_floats(Arc::new(vec![3.4, 1.2]));
             let first = Random::new(1172);
             let first_values: temper_core::ListBuilder<i32> = temper_core::listed::new_builder();
-            {
-                let mut i: i32 = 0;
-                while i < 5 {
-                    temper_core::listed::add(&first_values, first.next(1000), None);
-                    i = i.wrapping_add(1);
-                }
+            let mut i: i32 = 0;
+            while i < 5 {
+                temper_core::listed::add(&first_values, first.next(1000), None);
+                i = i.wrapping_add(1);
             }
             println!(
                 "prng {}",
@@ -78,12 +76,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 ]))
                 .unwrap_or_else(|_| panic!());
             let sizes: temper_core::ListBuilder<i32> = temper_core::listed::new_builder();
-            {
-                let mut n: i32 = 0;
-                while n <= 40 {
-                    temper_core::listed::add(&sizes, n, None);
-                    n = n.wrapping_add(1);
-                }
+            let mut n: i32 = 0;
+            while n <= 40 {
+                temper_core::listed::add(&sizes, n, None);
+                n = n.wrapping_add(1);
             }
             temper_core::listed::add_all(
                 &sizes,
@@ -91,33 +87,28 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 None,
             );
             RANDOM.set(Random::new(1172)).unwrap_or_else(|_| panic!());
-            {
-                let length = temper_core::ListedTrait::len(&shape_names());
-                let mut i2: i32 = 0;
-                while i2 < length {
-                    let name = temper_core::ListedTrait::get(&shape_names(), i2);
-                    i2 = i2.wrapping_add(1);
-                    let mut passed: i32 = 0;
-                    {
-                        let list: temper_core::List<i32> =
-                            temper_core::ListedTrait::to_list(&sizes);
-                        let length2 = temper_core::ListedTrait::len(&list);
-                        let mut i3: i32 = 0;
-                        while i3 < length2 {
-                            let n2 = temper_core::ListedTrait::get(&list, i3);
-                            i3 = i3.wrapping_add(1);
-                            let ok = check_sorts(
-                                Arc::new(format!("{name} {n2}")),
-                                shape_items(name.clone(), n2, random()),
-                                Arc::new(move |a: Item, b: Item| a.0.key.wrapping_sub(b.0.key)),
-                            );
-                            if ok {
-                                passed = passed.wrapping_add(1);
-                            }
-                        }
+            let length = temper_core::ListedTrait::len(&shape_names());
+            let mut i2: i32 = 0;
+            while i2 < length {
+                let name = temper_core::ListedTrait::get(&shape_names(), i2);
+                i2 = i2.wrapping_add(1);
+                let mut passed: i32 = 0;
+                let list: temper_core::List<i32> = temper_core::ListedTrait::to_list(&sizes);
+                let length2 = temper_core::ListedTrait::len(&list);
+                let mut i3: i32 = 0;
+                while i3 < length2 {
+                    let n2 = temper_core::ListedTrait::get(&list, i3);
+                    i3 = i3.wrapping_add(1);
+                    let ok = check_sorts(
+                        Arc::new(format!("{name} {n2}")),
+                        shape_items(name.clone(), n2, random()),
+                        Arc::new(move |a: Item, b: Item| a.0.key.wrapping_sub(b.0.key)),
+                    );
+                    if ok {
+                        passed = passed.wrapping_add(1);
                     }
-                    println!("{name}: {passed} sizes ok");
                 }
+                println!("{name}: {passed} sizes ok");
             }
             by_sign(
                 "Int difference * 1",
@@ -323,16 +314,14 @@ pub(crate) fn shape_items(
 ) -> temper_core::List<Item> {
     let name = name.to_arc_string();
     let items: temper_core::ListBuilder<Item> = temper_core::listed::new_builder();
-    {
-        let mut i: i32 = 0;
-        while i < n {
-            temper_core::listed::add(
-                &items,
-                Item::new(shape_key(name.clone(), n, i, random.clone()), i),
-                None,
-            );
-            i = i.wrapping_add(1);
-        }
+    let mut i: i32 = 0;
+    while i < n {
+        temper_core::listed::add(
+            &items,
+            Item::new(shape_key(name.clone(), n, i, random.clone()), i),
+            None,
+        );
+        i = i.wrapping_add(1);
     }
     temper_core::ListedTrait::to_list(&items)
 }
@@ -340,66 +329,56 @@ pub(crate) fn shape_items(
 pub(crate) fn reference(items: impl temper_core::ToList<Item>) -> temper_core::List<Item> {
     let items = items.to_list();
     let mut most: i32 = 0;
-    {
-        let length = temper_core::ListedTrait::len(&items);
-        let mut i: i32 = 0;
-        while i < length {
-            let item = temper_core::ListedTrait::get(&items, i);
-            i = i.wrapping_add(1);
-            most = most.max(item.0.key);
-        }
+    let length = temper_core::ListedTrait::len(&items);
+    let mut i: i32 = 0;
+    while i < length {
+        let item = temper_core::ListedTrait::get(&items, i);
+        i = i.wrapping_add(1);
+        most = most.max(item.0.key);
     }
     let starts: temper_core::ListBuilder<i32> = temper_core::listed::new_builder();
-    {
-        let mut k: i32 = 0;
-        while k <= most.wrapping_add(1) {
-            temper_core::listed::add(&starts, 0, None);
-            k = k.wrapping_add(1);
-        }
+    let mut k: i32 = 0;
+    while k <= most.wrapping_add(1) {
+        temper_core::listed::add(&starts, 0, None);
+        k = k.wrapping_add(1);
     }
-    {
-        let length = temper_core::ListedTrait::len(&items);
-        let mut i: i32 = 0;
-        while i < length {
-            let item = temper_core::ListedTrait::get(&items, i);
-            i = i.wrapping_add(1);
-            temper_core::listed::set(
-                &starts,
-                item.0.key.wrapping_add(1),
-                temper_core::ListedTrait::get(&starts, item.0.key.wrapping_add(1)).wrapping_add(1),
-            );
-        }
+    let length = temper_core::ListedTrait::len(&items);
+    let mut i: i32 = 0;
+    while i < length {
+        let item = temper_core::ListedTrait::get(&items, i);
+        i = i.wrapping_add(1);
+        temper_core::listed::set(
+            &starts,
+            item.0.key.wrapping_add(1),
+            temper_core::ListedTrait::get(&starts, item.0.key.wrapping_add(1)).wrapping_add(1),
+        );
     }
-    {
-        let mut k: i32 = 1;
-        while k <= most.wrapping_add(1) {
-            temper_core::listed::set(
-                &starts,
-                k,
-                temper_core::ListedTrait::get(&starts, k)
-                    .wrapping_add(temper_core::ListedTrait::get(&starts, k.wrapping_sub(1))),
-            );
-            k = k.wrapping_add(1);
-        }
+    let mut k: i32 = 1;
+    while k <= most.wrapping_add(1) {
+        temper_core::listed::set(
+            &starts,
+            k,
+            temper_core::ListedTrait::get(&starts, k)
+                .wrapping_add(temper_core::ListedTrait::get(&starts, k.wrapping_sub(1))),
+        );
+        k = k.wrapping_add(1);
     }
     let out: temper_core::ListBuilder<Item> = temper_core::ListedTrait::to_list_builder(&items);
-    {
-        let length = temper_core::ListedTrait::len(&items);
-        let mut i: i32 = 0;
-        while i < length {
-            let item = temper_core::ListedTrait::get(&items, i);
-            i = i.wrapping_add(1);
-            temper_core::listed::set(
-                &out,
-                temper_core::ListedTrait::get(&starts, item.0.key),
-                item.clone(),
-            );
-            temper_core::listed::set(
-                &starts,
-                item.0.key,
-                temper_core::ListedTrait::get(&starts, item.0.key).wrapping_add(1),
-            );
-        }
+    let length = temper_core::ListedTrait::len(&items);
+    let mut i: i32 = 0;
+    while i < length {
+        let item = temper_core::ListedTrait::get(&items, i);
+        i = i.wrapping_add(1);
+        temper_core::listed::set(
+            &out,
+            temper_core::ListedTrait::get(&starts, item.0.key),
+            item.clone(),
+        );
+        temper_core::listed::set(
+            &starts,
+            item.0.key,
+            temper_core::ListedTrait::get(&starts, item.0.key).wrapping_add(1),
+        );
     }
     temper_core::ListedTrait::to_list(&out)
 }
@@ -413,16 +392,14 @@ pub(crate) fn same_order(
     if temper_core::ListedTrait::len(&*got) != temper_core::ListedTrait::len(&*want) {
         return false;
     }
-    {
-        let mut i: i32 = 0;
-        while i < temper_core::ListedTrait::len(&*want) {
-            if temper_core::ListedTrait::get(&*got, i).0.index
-                != temper_core::ListedTrait::get(&*want, i).0.index
-            {
-                return false;
-            }
-            i = i.wrapping_add(1);
+    let mut i: i32 = 0;
+    while i < temper_core::ListedTrait::len(&*want) {
+        if temper_core::ListedTrait::get(&*got, i).0.index
+            != temper_core::ListedTrait::get(&*want, i).0.index
+        {
+            return false;
         }
+        i = i.wrapping_add(1);
     }
     true
 }
@@ -472,27 +449,23 @@ pub(crate) fn by_sign(
 ) {
     let label = label.to_arc_string();
     let mut ok = true;
-    {
-        let length = temper_core::ListedTrait::len(&shape_names());
-        let mut i: i32 = 0;
-        while i < length {
-            let name = temper_core::ListedTrait::get(&shape_names(), i);
-            i = i.wrapping_add(1);
-            {
-                let list: temper_core::List<i32> = Arc::new(vec![2, 13, 100, 1000]);
-                let length2 = temper_core::ListedTrait::len(&list);
-                let mut i2: i32 = 0;
-                while i2 < length2 {
-                    let n = temper_core::ListedTrait::get(&list, i2);
-                    i2 = i2.wrapping_add(1);
-                    if !check_sorts(
-                        Arc::new(format!("{name} {n} by {label}")),
-                        shape_items(name.clone(), n, random()),
-                        compare.clone(),
-                    ) {
-                        ok = false;
-                    }
-                }
+    let length = temper_core::ListedTrait::len(&shape_names());
+    let mut i: i32 = 0;
+    while i < length {
+        let name = temper_core::ListedTrait::get(&shape_names(), i);
+        i = i.wrapping_add(1);
+        let list: temper_core::List<i32> = Arc::new(vec![2, 13, 100, 1000]);
+        let length2 = temper_core::ListedTrait::len(&list);
+        let mut i2: i32 = 0;
+        while i2 < length2 {
+            let n = temper_core::ListedTrait::get(&list, i2);
+            i2 = i2.wrapping_add(1);
+            if !check_sorts(
+                Arc::new(format!("{name} {n} by {label}")),
+                shape_items(name.clone(), n, random()),
+                compare.clone(),
+            ) {
+                ok = false;
             }
         }
     }

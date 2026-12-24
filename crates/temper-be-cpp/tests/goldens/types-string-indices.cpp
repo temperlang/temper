@@ -112,33 +112,29 @@ void global_init_init() {
     indices::comparePositions(TEMPER_STR("cookie"), 101, 120);
     indices::comparePositions(TEMPER_STR("cookie"), 120, 121);
     core::Str s = TEMPER_STR("cookie");
-    {
-      std::shared_ptr<std::vector<int32_t>> list = core::List::make<int32_t>(111, 105, 122);
-      int32_t length = core::List::length<int32_t>(list);
-      int32_t i = 0;
-      while (i < length) {
-        int32_t c = core::List::get<int32_t>(list, i);
-        i = core::Int::add(i, 1);
-        core::Str value;
-        try {
-          value = core::String::fromCodepoint(c);
-        } catch (core::TemperBubble const &) {
-          value = TEMPER_STR("?");
-        }
-        core::Str string = value;
-        core::Console::log(temper_globals::console.value, "'" + string + "' in \"" + s + "\": " + (indices::has0(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has1(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has2(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has3(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has4(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")));
+    std::shared_ptr<std::vector<int32_t>> list = core::List::make<int32_t>(111, 105, 122);
+    int32_t length = core::List::length<int32_t>(list);
+    int32_t i = 0;
+    while (i < length) {
+      int32_t c = core::List::get<int32_t>(list, i);
+      i = core::Int::add(i, 1);
+      core::Str value;
+      try {
+        value = core::String::fromCodepoint(c);
+      } catch (core::TemperBubble const &) {
+        value = TEMPER_STR("?");
       }
+      core::Str string = value;
+      core::Console::log(temper_globals::console.value, "'" + string + "' in \"" + s + "\": " + (indices::has0(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has1(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has2(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has3(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has4(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")));
     }
-    {
-      std::shared_ptr<std::ostringstream> stringBuilder = core::StringBuilder::make();
-      core::StringBuilder::append(stringBuilder, TEMPER_STR("Hello"));
-      core::StringBuilder::append(stringBuilder, TEMPER_STR(","));
-      int32_t afterComma = core::StringBuilder::end(stringBuilder);
-      core::StringBuilder::append(stringBuilder, TEMPER_STR(" World!"));
-      core::Str str = core::StringBuilder::toString(stringBuilder);
-      core::Console::log(temper_globals::console.value, core::String::slice(str, core::String::begin(), afterComma));
-      core::Console::log(temper_globals::console.value, core::String::slice(str, afterComma, core::String::end(str)));
-    }
+    std::shared_ptr<std::ostringstream> stringBuilder = core::StringBuilder::make();
+    core::StringBuilder::append(stringBuilder, TEMPER_STR("Hello"));
+    core::StringBuilder::append(stringBuilder, TEMPER_STR(","));
+    int32_t afterComma = core::StringBuilder::end(stringBuilder);
+    core::StringBuilder::append(stringBuilder, TEMPER_STR(" World!"));
+    core::Str str = core::StringBuilder::toString(stringBuilder);
+    core::Console::log(temper_globals::console.value, core::String::slice(str, core::String::begin(), afterComma));
+    core::Console::log(temper_globals::console.value, core::String::slice(str, afterComma, core::String::end(str)));
   });
 }
 

@@ -209,12 +209,10 @@ static core::Str tag(core::Str const & text) {
 
 static core::Str named(core::NullableParam<core::Str> name) {
   core::NullableParam<core::Str> name2 = name == nullptr ? core::NullableParam<core::Str>(TEMPER_STR("nobody")) : name;
-  {
-    if (name2 == nullptr) {
-      return TEMPER_STR("null");
-    } else {
-      return name2.value;
-    }
+  if (name2 == nullptr) {
+    return TEMPER_STR("null");
+  } else {
+    return name2.value;
   }
 }
 
@@ -243,12 +241,10 @@ core::Str Greeter::greet(core::NullableParam<core::Str> name, core::NullablePara
   core::Str name2 = name == nullptr ? TEMPER_STR("world") : name.value;
   int32_t times2 = times == nullptr ? 1 : times.value;
   core::Str out = core::Str();
-  {
-    int32_t i = 0;
-    while (i < times2) {
-      out = out + this->greeting + ", " + name2 + this->punct;
-      i = core::Int::add(i, 1);
-    }
+  int32_t i = 0;
+  while (i < times2) {
+    out = out + this->greeting + ", " + name2 + this->punct;
+    i = core::Int::add(i, 1);
   }
   return out;
 }

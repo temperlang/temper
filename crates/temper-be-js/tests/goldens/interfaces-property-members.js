@@ -261,13 +261,11 @@ const high3 = new Low3();
 const high3b = new Low3();
 /** @type {readonly import("@temperlang/core/pair.js").Pair<High, High>[]} */
 const pairs = Object.freeze([pairConstructor(high1, high1b), pairConstructor(high1b, high1c), pairConstructor(high1, high2), pairConstructor(high2, high2b), pairConstructor(high2b, high2c), pairConstructor(high1, high3), pairConstructor(high3, high3b)]);
-{
-  const length = pairs.length;
-  let i2 = 0;
-  while (i2 < length) {
-    /** @type {import("@temperlang/core/pair.js").Pair<High, High>} */
-    const pair = listedGet(/** @type {import("@temperlang/core/pair.js").Pair<High, High>[]} */ (pairs), i2);
-    i2 = (i2 + 1) | 0;
-    console.log(`${pair.key.toString()} == ${pair.value.toString()}: ${pair.key.eq(pair.value)}`);
-  }
+const length = pairs.length;
+let i2 = 0;
+while (i2 < length) {
+  /** @type {import("@temperlang/core/pair.js").Pair<High, High>} */
+  const pair = listedGet(/** @type {import("@temperlang/core/pair.js").Pair<High, High>[]} */ (pairs), i2);
+  i2 = (i2 + 1) | 0;
+  console.log(`${pair.key.toString()} == ${pair.value.toString()}: ${pair.key.eq(pair.value)}`);
 }

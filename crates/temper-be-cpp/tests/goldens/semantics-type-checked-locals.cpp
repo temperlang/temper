@@ -72,18 +72,16 @@ void global_init_init() {
     static_cast<void>(a2);
     yay();
     core::Console::log(temper_globals::console.value, TEMPER_STR("Checkpoint 2"));
-    {
-      int32_t a3 = 1;
-      try {
-        core::bubble();
-      } catch (core::TemperBubble const &) {
-        meh();
-      }
-      if (a3 == 1) {
-        meh();
-      } else {
-        meh();
-      }
+    int32_t a3 = 1;
+    try {
+      core::bubble();
+    } catch (core::TemperBubble const &) {
+      meh();
+    }
+    if (a3 == 1) {
+      meh();
+    } else {
+      meh();
     }
     core::Console::log(temper_globals::console.value, TEMPER_STR("Checkpoint 3"));
     int32_t a4 = 1;

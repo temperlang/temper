@@ -13,19 +13,17 @@ interface Message {
     void encodeToJson(JsonProducer p);
 
     static Message decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) {
-        {
-            JsonObject obj = (JsonObject) t;
-            @Nullable JsonSyntaxTree valueForKind = obj.propertyValueOrNull("kind");
-            if (valueForKind != null && valueForKind instanceof JsonString) {
-                String subject = ((JsonString) valueForKind).content;
-                if (subject.equals("hello")) {
-                    return Hello.jsonAdapter().decodeFromJson(obj, ic);
-                } else if (subject.equals("bye")) {
-                    return Bye.jsonAdapter().decodeFromJson(obj, ic);
-                }
+        JsonObject obj = (JsonObject) t;
+        @Nullable JsonSyntaxTree valueForKind = obj.propertyValueOrNull("kind");
+        if (valueForKind != null && valueForKind instanceof JsonString) {
+            String subject = ((JsonString) valueForKind).content;
+            if (subject.equals("hello")) {
+                return Hello.jsonAdapter().decodeFromJson(obj, ic);
+            } else if (subject.equals("bye")) {
+                return Bye.jsonAdapter().decodeFromJson(obj, ic);
             }
-            throw Core.bubble();
         }
+        throw Core.bubble();
     }
 
     static JsonAdapter<Message> jsonAdapter() {

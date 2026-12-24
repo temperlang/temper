@@ -83,31 +83,27 @@ public final class IndicesGlobal {
         comparePositions("cookie", 101, 120);
         comparePositions("cookie", 120, 121);
         String s = "cookie";
-        {
-            List<Integer> list = List.<Integer>of(111, 105, 122);
-            int length = list.size();
-            int i = 0;
-            while (i < length) {
-                int c = Core.listGet(list, i);
-                i = i + 1;
-                String t;
-                try {
-                    t = Core.stringFromCodePoint(c);
-                } catch (RuntimeException ignored) {
-                    t = "?";
-                }
-                console.log("'" + t + "' in \"" + s + "\": " + (has0(s, c) ? "y" : "n") + ", " + (has1(s, c) ? "y" : "n") + ", " + (has2(s, c) ? "y" : "n") + ", " + (has3(s, c) ? "y" : "n") + ", " + (has4(s, c) ? "y" : "n"));
+        List<Integer> list = List.<Integer>of(111, 105, 122);
+        int length = list.size();
+        int i = 0;
+        while (i < length) {
+            int c = Core.listGet(list, i);
+            i = i + 1;
+            String t;
+            try {
+                t = Core.stringFromCodePoint(c);
+            } catch (RuntimeException ignored) {
+                t = "?";
             }
+            console.log("'" + t + "' in \"" + s + "\": " + (has0(s, c) ? "y" : "n") + ", " + (has1(s, c) ? "y" : "n") + ", " + (has2(s, c) ? "y" : "n") + ", " + (has3(s, c) ? "y" : "n") + ", " + (has4(s, c) ? "y" : "n"));
         }
-        {
-            StringBuilder stringBuilder = new StringBuilder();
-            stringBuilder.append("Hello");
-            stringBuilder.append(",");
-            int afterComma = stringBuilder.length();
-            stringBuilder.append(" World!");
-            String str = stringBuilder.toString();
-            console.log(Core.stringSlice(str, 0, afterComma));
-            console.log(Core.stringSlice(str, afterComma, str.length()));
-        }
+        StringBuilder stringBuilder = new StringBuilder();
+        stringBuilder.append("Hello");
+        stringBuilder.append(",");
+        int afterComma = stringBuilder.length();
+        stringBuilder.append(" World!");
+        String str = stringBuilder.toString();
+        console.log(Core.stringSlice(str, 0, afterComma));
+        console.log(Core.stringSlice(str, afterComma, str.length()));
     }
 }

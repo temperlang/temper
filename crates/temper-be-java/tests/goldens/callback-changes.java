@@ -51,12 +51,10 @@ public final class CallbackChangesGlobal {
 
     static List<String> words(int n) {
         List<String> w = new ArrayList<>();
-        {
-            int i = 0;
-            while (i < n) {
-                w.add("w" + i);
-                i = i + 1;
-            }
+        int i = 0;
+        while (i < n) {
+            w.add("w" + i);
+            i = i + 1;
         }
         return w;
     }

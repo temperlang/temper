@@ -129,15 +129,13 @@ static core::Str maybeEmpty(std::shared_ptr<StringHolder> const & a) {
     std::lock_guard<std::mutex> lock(moduleMutex);
     temper_globals::inked.value = core::Int::add(temper_globals::inked.value, 1);
   }
-  {
-    core::NullableParam<core::Str> subject3 = a == nullptr ? nullptr : core::NullableParam<core::Str>(a->string);
-    core::NullableParam<bool> subject2 = subject3 == nullptr ? nullptr : core::NullableParam<bool>(subject3.value.empty());
-    core::NullableParam<core::Str> subject = subject2 == nullptr ? nullptr : core::NullableParam<core::Str>(core::Boolean::toString(subject2.value));
-    if (subject == nullptr) {
-      return TEMPER_STR("null");
-    } else {
-      return subject.value;
-    }
+  core::NullableParam<core::Str> subject3 = a == nullptr ? nullptr : core::NullableParam<core::Str>(a->string);
+  core::NullableParam<bool> subject2 = subject3 == nullptr ? nullptr : core::NullableParam<bool>(subject3.value.empty());
+  core::NullableParam<core::Str> subject = subject2 == nullptr ? nullptr : core::NullableParam<core::Str>(core::Boolean::toString(subject2.value));
+  if (subject == nullptr) {
+    return TEMPER_STR("null");
+  } else {
+    return subject.value;
   }
 }
 
@@ -146,12 +144,10 @@ static core::NullableParam<int32_t> maybeLength(core::NullableParam<core::Str> a
     std::lock_guard<std::mutex> lock(moduleMutex);
     temper_globals::inked.value = core::Int::add(temper_globals::inked.value, 1);
   }
-  {
-    if (a == nullptr) {
-      return nullptr;
-    } else {
-      return core::String::countBetween(a.value, core::String::begin(), core::String::end(a.value));
-    }
+  if (a == nullptr) {
+    return nullptr;
+  } else {
+    return core::String::countBetween(a.value, core::String::begin(), core::String::end(a.value));
   }
 }
 

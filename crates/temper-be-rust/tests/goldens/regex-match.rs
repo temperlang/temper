@@ -30,15 +30,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 Arc::new("acc".to_string()),
                 Arc::new("cbc".to_string()),
             ]);
-            {
-                let length = temper_core::ListedTrait::len(&strings);
-                let mut i: i32 = 0;
-                while i < length {
-                    let string = temper_core::ListedTrait::get(&strings, i);
-                    i = i.wrapping_add(1);
-                    println!("found {string}: {}", regex.found(string.clone()));
-                    println!("matches {string}: {}", full.found(string.clone()));
-                }
+            let length = temper_core::ListedTrait::len(&strings);
+            let mut i: i32 = 0;
+            while i < length {
+                let string = temper_core::ListedTrait::get(&strings, i);
+                i = i.wrapping_add(1);
+                println!("found {string}: {}", regex.found(string.clone()));
+                println!("matches {string}: {}", full.found(string.clone()));
             }
             let catcher = temper_std::regex::RegexNodeTrait::compiled(
                 &temper_std::regex::Sequence::new(Arc::new(vec![
@@ -369,40 +367,33 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!("Own full: {own_full} vs {}", own_full_match.full().value());
             let combo_lines =
                 Arc::new("It was the best\nof times.\r\n\rIt was the worst of times.".to_string());
-            {
-                let list: temper_core::List<Arc<String>> =
-                    temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Or::new(
-                        Arc::new(vec![
+            let list: temper_core::List<Arc<String>> = temper_std::regex::RegexNodeTrait::compiled(
+                &temper_std::regex::Or::new(Arc::new(vec![
+                    temper_std::regex::RegexNode::new(temper_std::regex::CodePoints::new("\n")),
+                    temper_std::regex::RegexNode::new(temper_std::regex::Sequence::new(Arc::new(
+                        vec![
                             temper_std::regex::RegexNode::new(temper_std::regex::CodePoints::new(
-                                "\n",
+                                "\r",
                             )),
-                            temper_std::regex::RegexNode::new(temper_std::regex::Sequence::new(
-                                Arc::new(vec![
-                                    temper_std::regex::RegexNode::new(
-                                        temper_std::regex::CodePoints::new("\r"),
-                                    ),
-                                    temper_std::regex::RegexNode::new(
-                                        temper_std::regex::Repeat::new(
-                                            temper_std::regex::RegexNode::new(
-                                                temper_std::regex::CodePoints::new("\n"),
-                                            ),
-                                            0,
-                                            Some(1),
-                                            Some(false),
-                                        ),
-                                    ),
-                                ]),
+                            temper_std::regex::RegexNode::new(temper_std::regex::Repeat::new(
+                                temper_std::regex::RegexNode::new(
+                                    temper_std::regex::CodePoints::new("\n"),
+                                ),
+                                0,
+                                Some(1),
+                                Some(false),
                             )),
-                        ]),
-                    ))
-                    .split(combo_lines.clone());
-                let length2 = temper_core::ListedTrait::len(&list);
-                let mut i2: i32 = 0;
-                while i2 < length2 {
-                    let line = temper_core::ListedTrait::get(&list, i2);
-                    i2 = i2.wrapping_add(1);
-                    println!("{line};");
-                }
+                        ],
+                    ))),
+                ])),
+            )
+            .split(combo_lines.clone());
+            let length2 = temper_core::ListedTrait::len(&list);
+            let mut i2: i32 = 0;
+            while i2 < length2 {
+                let line = temper_core::ListedTrait::get(&list, i2);
+                i2 = i2.wrapping_add(1);
+                println!("{line};");
             }
             Ok(())
         })

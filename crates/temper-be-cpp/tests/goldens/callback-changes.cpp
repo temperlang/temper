@@ -62,12 +62,10 @@ static core::Str show(std::shared_ptr<std::vector<int32_t>> const & ls) {
 
 static std::shared_ptr<std::vector<core::Str>> words(int32_t n) {
   std::shared_ptr<std::vector<core::Str>> w = core::ListBuilder::make<core::Str>();
-  {
-    int32_t i = 0;
-    while (i < n) {
-      core::ListBuilder::add<core::Str>(w, "w" + std::to_string(i));
-      i = core::Int::add(i, 1);
-    }
+  int32_t i = 0;
+  while (i < n) {
+    core::ListBuilder::add<core::Str>(w, "w" + std::to_string(i));
+    i = core::Int::add(i, 1);
   }
   return w;
 }
@@ -326,9 +324,7 @@ void global_init_init() {
               }
               break;
             case 3:
-              {
-                temper_globals::current.value = fresh();
-              }
+              temper_globals::current.value = fresh();
               *caseIndex = 4;
               break;
             case 4:

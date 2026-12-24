@@ -28,16 +28,14 @@ public static class MatchGlobal
         Regex regex = ((IRegexNode)new Sequence(Listed.CreateReadOnlyList<IRegexNode>(RegexGlobal.OneOrMore(new CodeSet(Listed.CreateReadOnlyList<ICodePart>(new CodePoints("ab")))), new CodePoints("c")))).Compiled();
         Regex full = RegexGlobal.Entire(regex.Data).Compiled();
         IReadOnlyList<string> strings = Listed.CreateReadOnlyList<string>("abc", "ac", "bbabac", "ab", "dc", "acc", "cbc");
+        int length = strings.Count;
+        int i = 0;
+        while (i < length)
         {
-            int length = strings.Count;
-            int i = 0;
-            while (i < length)
-            {
-                string @string = Listed.Get(strings, i);
-                i = i + 1;
-                console.Log("found " + @string + ": " + (regex.Found(@string) ? "true" : "false"));
-                console.Log("matches " + @string + ": " + (full.Found(@string) ? "true" : "false"));
-            }
+            string @string = Listed.Get(strings, i);
+            i = i + 1;
+            console.Log("found " + @string + ": " + (regex.Found(@string) ? "true" : "false"));
+            console.Log("matches " + @string + ": " + (full.Found(@string) ? "true" : "false"));
         }
         Regex catcher = ((IRegexNode)new Sequence(Listed.CreateReadOnlyList<IRegexNode>(new Repeat(new CodePoints("a"), 1, null, false), new Capture("intro", new Repeat(new CodePoints("b"), 1, null, false)), new CodePoints("c"), new Repeat(new Or(Listed.CreateReadOnlyList<IRegexNode>(new Capture("option1", new CodePoints("d")), new Capture("alphaOption2", new CodePoints("e")))), 1, null, false)))).Compiled();
         text = "🌍aaabbceef";
@@ -136,16 +134,14 @@ public static class MatchGlobal
         string ownFull = ownFullMatch.Groups["full"].Value;
         console.Log("Own full: " + ownFull + " vs " + ownFullMatch.Full.Value);
         string comboLines = "It was the best\nof times.\r\n\rIt was the worst of times.";
+        IReadOnlyList<string> list = ((IRegexNode)new Or(Listed.CreateReadOnlyList<IRegexNode>(new CodePoints("\n"), new Sequence(Listed.CreateReadOnlyList<IRegexNode>(new CodePoints("\r"), new Repeat(new CodePoints("\n"), 0, 1, false)))))).Compiled().Split(comboLines);
+        int length2 = list.Count;
+        int i2 = 0;
+        while (i2 < length2)
         {
-            IReadOnlyList<string> list = ((IRegexNode)new Or(Listed.CreateReadOnlyList<IRegexNode>(new CodePoints("\n"), new Sequence(Listed.CreateReadOnlyList<IRegexNode>(new CodePoints("\r"), new Repeat(new CodePoints("\n"), 0, 1, false)))))).Compiled().Split(comboLines);
-            int length2 = list.Count;
-            int i2 = 0;
-            while (i2 < length2)
-            {
-                string line = Listed.Get(list, i2);
-                i2 = i2 + 1;
-                console.Log(line + ";");
-            }
+            string line = Listed.Get(list, i2);
+            i2 = i2 + 1;
+            console.Log(line + ";");
         }
     }
 }

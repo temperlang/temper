@@ -30,6 +30,7 @@ architecture and its trade-offs, checked against the code.
   - [What a backend is to tools](#what-a-backend-is-to-tools)
 - [From the frontend: `to_tmpl`](#from-the-frontend-to_tmpl)
 - [The shared lowerings](#the-shared-lowerings)
+- [Denesting blocks](#denesting-blocks)
 - [Spreads](#spreads)
 - [The main types and functions](#the-main-types-and-functions)
 - [Tests](#tests)
@@ -49,6 +50,7 @@ flowchart LR
     cells --> switches["switches"]
     switches --> spill["spill"]
     spill --> naming["naming::assign"]
+    naming --> denest["blocks::denest"]
   end
   be --> tmpl
   tmpl --> out["The backend's own translator and printer"]
@@ -418,6 +420,7 @@ already have errors).
 | [`to_if_chains`](../../../crates/temper-tmpl/src/switches.rs) and [`to_if_chains_where`](../../../crates/temper-tmpl/src/switches.rs) | A `Switch` as `if`s, its scrutinee held once | Targets without `switch`, or Java's without `long` | C#, JS, Lua, Python; Java for `Int64` |
 | [`spill`](../../../crates/temper-tmpl/src/spill.rs) and [`spill_with`](../../../crates/temper-tmpl/src/spill.rs) | Operands that run before an `orelse` or a block's value are held first, so order survives hoisting; choices and loop conditions that need statements become statements | Step 1 of the planned `hoist` pass | C#, C++, Lua |
 | [`naming::assign`](../../../crates/temper-tmpl/src/naming.rs) | Pretty, collision-free names | One resolver | all seven |
+| [`blocks::denest`](../../../crates/temper-tmpl/src/blocks.rs) | A block standing as a statement joins its parent where no name changes meaning ([below](#denesting-blocks)) | Lowerings make blocks freely; one rule for when braces can go | all but Python |
 
 Shared analyses ([`analysis`](../../../crates/temper-tmpl/src/analysis.rs))
 feed them and the backends: [`imports`](../../../crates/temper-tmpl/src/analysis.rs)
@@ -436,6 +439,35 @@ and [`copyable_classes`](../../../crates/temper-tmpl/src/analysis.rs)
 To see a lowering's effect, compare
 [`control-flow-async.tmpl`](../../../crates/temper-frontend/tests/to_tmpl/control-flow-async.tmpl)
 with its [state-machine form](../../../crates/temper-frontend/tests/to_tmpl/control-flow-async.state-machine.tmpl).
+
+## Denesting blocks
+
+Lowerings make blocks freely (`for` loops, `assert`s, `when`, content
+tags), since each swaps one node for one.
+[`blocks::denest`](../../../crates/temper-tmpl/src/blocks.rs), run
+last, after naming, by each backend that writes blocks, puts a block's
+statements in its parent's (a block's or a block's value's) where no
+name changes meaning:
+
+- it's its parent block's only statement;
+- it declares nothing (no `let` or function literal, its own or its
+  blocks' values');
+- each name it declares is its function's alone (`UniqueNames`: C++,
+  C#, Java, JS); or
+- the backend may declare a name again (`Redeclares`: Rust).
+
+Lua (`KeepLets`) takes the first two only, as `do … end` frees its
+locals' slots toward 200. Unique names suffice because naming keeps a
+local off any module-level or imported name its function refers to
+anywhere (`referred`), and the names backends make (`temporary`,
+`fresh`) avoid every name in the function, not only those in scope.
+A `void` block's value standing as a statement is a block. Loop bodies,
+branches, and case bodies stay, so locals are fresh each time round.
+Python writes no blocks and skips the pass. Each backend's rule is
+`names::BLOCKS`.
+
+**Not yet:** the hoisting steps' block values (JS's `let t$1; { … }`),
+and Rust's `void` `orelse` fallbacks written as blocks.
 
 ## Spreads
 
@@ -551,6 +583,7 @@ and the files for classes (`to_tmpl_classes.rs`), function values
 | Model | The tables, spans, and the validator on programs text can't express | [`model.rs`](../../../crates/temper-tmpl/tests/model.rs) |
 | Core fixture | `core.tmpl` matches core's `lib/core/`: names, kinds, parameters, results, bubbling, connected marks | [`core_fixture.rs`](../../../crates/temper-tmpl/tests/core_fixture.rs) |
 | Lowerings | Coroutines' state machines, switches, spill, each result validated | [`coroutines.rs`](../../../crates/temper-tmpl/tests/coroutines.rs), [`switches.rs`](../../../crates/temper-tmpl/tests/switches.rs), [`spill.rs`](../../../crates/temper-tmpl/tests/spill.rs) |
+| Denesting | Each rule and what stays, names unchanged, nothing nesting under naming's own names, spans kept, a second run a no-op, on seeded generated programs too | [`blocks.rs`](../../../crates/temper-tmpl/tests/blocks.rs) |
 | Naming, qnames, host | Kotlin's cases, sharing, prefixes, escapes, suffixes only on clashes; Kotlin's qname examples; Kotlin's connected choice | [`naming.rs`](../../../crates/temper-tmpl/tests/naming.rs), [`qname.rs`](../../../crates/temper-tmpl/tests/qname.rs), [`host.rs`](../../../crates/temper-tmpl/tests/host.rs) |
 | Analyses | Which operands' order shows, and temporaries' names | [`analysis.rs`](../../../crates/temper-tmpl/tests/analysis.rs) |
 | `to_tmpl` goldens | Covered functional tests translate, validate, round-trip with spans, and match goldens in `tests/to_tmpl/` (viewed without ids); the state-machine goldens too | [`subset_a_goldens`](../../../crates/temper-frontend/tests/to_tmpl.rs) |

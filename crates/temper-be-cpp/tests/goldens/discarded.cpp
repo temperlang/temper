@@ -65,17 +65,15 @@ int32_t Lexer::get_seen() {
 static core::Str finish(std::shared_ptr<std::vector<core::Str>> const & texts) {
   std::shared_ptr<Lexer> lexer = Lexer::make();
   core::NullableParam<core::Str> problem = nullptr;
-  {
-    int32_t length = core::List::length<core::Str>(texts);
-    int32_t i = 0;
-    while (i < length) {
-      core::Str text = core::List::get<core::Str>(texts, i);
-      i = core::Int::add(i, 1);
-      core::NullableParam<core::Str> found = nullptr;
-      found = lexer->scan(text);
-      if (problem == nullptr) {
-        problem = found;
-      }
+  int32_t length = core::List::length<core::Str>(texts);
+  int32_t i = 0;
+  while (i < length) {
+    core::Str text = core::List::get<core::Str>(texts, i);
+    i = core::Int::add(i, 1);
+    core::NullableParam<core::Str> found = nullptr;
+    found = lexer->scan(text);
+    if (problem == nullptr) {
+      problem = found;
     }
   }
   if (lexer->get_inComment()) {

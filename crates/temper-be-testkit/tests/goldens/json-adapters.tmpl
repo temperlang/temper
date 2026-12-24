@@ -417,6 +417,17 @@ module `json-adapters` {
     ~console.log((if (%String.eq(again, text~8)) text~8 else %String.cat(%String.cat(text~8, " became "), again)): String);
   }
 
+  fn shadowsImport(): Int32 {
+    var t~19: Int32 = 0;
+    {
+      let parseJson~2: Int32 = 2;
+      t~19 = %Int32.add(t~19, parseJson~2);
+    }
+    let tree: JsonSyntaxTree = (orelse(parseJson("3")^, (panic()): JsonSyntaxTree)): JsonSyntaxTree;
+    let numeric: JsonNumeric = (orelse((as(tree)^): JsonNumeric, (panic()): JsonNumeric)): JsonNumeric;
+    return %Int32.add(t~19, (orelse(numeric.asInt32()^, %Int32.neg(1))): Int32);
+  }
+
   let shapes: List<Shape>;
 
   let messages: List<Message>;
@@ -446,5 +457,6 @@ module `json-adapters` {
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(record.name, " "), record.active.toString~2()), " "), (value { let subject~2: String? = record.nickname; (if (isNull(subject~2)) "none" else (nonNull(subject~2)): String): String }): String), " "), record.points.length().toString(omitted)));
     ~console.log((orelse((value { decode<Point>(jsonAdapter(), "{\"x\": 1}")^; "decoded" }): String, "no y")): String);
     ~console.log((orelse((value { decode<Message>(jsonAdapter~8(), "{\"kind\": \"what\", \"text\": \"?\"}")^; "decoded" }): String, "no such kind")): String);
+    ~console.log(%String.cat("shadows ", shadowsImport().toString(omitted)));
   }
 }

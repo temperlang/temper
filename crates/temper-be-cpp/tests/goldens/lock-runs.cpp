@@ -10,6 +10,7 @@ namespace lock_runs {
 // optional.
 void global_init_init();
 
+int32_t h();
 int32_t f();
 
 }  // namespace lock_runs
@@ -38,6 +39,17 @@ static std::mutex moduleMutex;
 
 static int32_t g();
 
+int32_t h() {
+  global_init_init();
+  {
+    std::lock_guard<std::mutex> lock(moduleMutex);
+    temper_globals::count.value = core::Int::add(temper_globals::count.value, 1);
+  }
+  int32_t y = 2;
+  int32_t z = g();
+  return core::Int::add(y, z);
+}
+
 int32_t f() {
   global_init_init();
   {
@@ -58,7 +70,8 @@ void global_init_init() {
     temper_globals::count.construct();
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
     temper_globals::count.value = 0;
-    core::Console::log(console, std::to_string(f()));
+    int32_t int32 = f();
+    core::Console::log(console, std::to_string(int32) + " " + std::to_string(h()));
   });
 }
 

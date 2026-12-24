@@ -11,19 +11,15 @@ pub(crate) fn init() -> temper_core::Result<()> {
             }
             yay();
             println!("Checkpoint 1");
-            {
-                let _a2: i32 = 1;
-                yay();
-            };
+            let _a2: i32 = 1;
+            yay();
             println!("Checkpoint 2");
-            {
-                let a3: i32 = 1;
+            let a3: i32 = 1;
+            meh();
+            if a3 == 1 {
                 meh();
-                if a3 == 1 {
-                    meh();
-                } else {
-                    meh();
-                }
+            } else {
+                meh();
             }
             println!("Checkpoint 3");
             {

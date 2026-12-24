@@ -325,10 +325,13 @@ pub fn without_net(cases: &mut [Case]) {
 /// ending with a sort whose comparison grows its builder, which panics,
 /// so the run fails (`expectRunFailure = true`, as functional tests say
 /// it), with the message its ` ```panic ` block gives ([`check_case`]);
+/// `blocks` blocks that backends may write as their statements, as one
+/// whose local shadows a module-level function called after it, and
+/// locals set by an `if`'s branches after they're declared;
 /// `generic-references` generic functions and methods as values, each
 /// specialized to the `@fun` interface its place wants, as hosts'
 /// function values can't be generic.
-pub const PROGRAMS: [&str; 27] = [
+pub const PROGRAMS: [&str; 28] = [
     "classes",
     "spreads",
     "nullables",
@@ -355,6 +358,7 @@ pub const PROGRAMS: [&str; 27] = [
     "generic-null-checks",
     "core-numbers",
     "callback-changes",
+    "blocks",
     "generic-references",
 ];
 

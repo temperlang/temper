@@ -276,6 +276,8 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     // errors' may drop a call.
     let parted = temper_tmpl::reach::partition(p, connected::connects_std);
     let p = &parted;
+    // No denesting (`temper_tmpl::blocks`): Python writes no blocks, so
+    // it would change nothing.
     let names = assign_checked(p, &variant.rules).map_err(|what| NotYet { what })?;
     // std's is `temper-std`, its package `temper_std`, as Kotlin's; a
     // config's `PyConfig` name names the project and its package, but not its

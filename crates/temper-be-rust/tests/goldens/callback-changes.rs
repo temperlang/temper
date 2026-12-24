@@ -257,9 +257,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                 }
                             }
                             3 => {
-                                {
-                                    *CURRENT.write().unwrap() = Some(fresh());
-                                }
+                                *CURRENT.write().unwrap() = Some(fresh());
                                 *case_index.write().unwrap() = 4;
                             }
                             4 => {
@@ -349,12 +347,10 @@ pub(crate) fn peeks() -> i32 {
 
 pub(crate) fn words(n: i32) -> temper_core::ListBuilder<Arc<String>> {
     let w: temper_core::ListBuilder<Arc<String>> = temper_core::listed::new_builder();
-    {
-        let mut i: i32 = 0;
-        while i < n {
-            temper_core::listed::add(&w, Arc::new(format!("w{i}")), None);
-            i = i.wrapping_add(1);
-        }
+    let mut i: i32 = 0;
+    while i < n {
+        temper_core::listed::add(&w, Arc::new(format!("w{i}")), None);
+        i = i.wrapping_add(1);
     }
     w.clone()
 }

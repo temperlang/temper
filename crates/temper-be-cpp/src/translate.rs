@@ -1933,7 +1933,8 @@ impl<'a> Translator<'a> {
         let mut runs = vec![0; list.len()];
         // What fits from the statement on: where it stops, after a
         // `return` or before what doesn't fit, the last statement there
-        // that uses shared state, and whether any declares a local.
+        // that uses shared state, and whether any up to that one
+        // declares a local.
         let (mut end, mut last, mut locals) = (list.len(), None, false);
         for (i, &s) in list.iter().enumerate().rev() {
             let fits = match p.nodes.get(s) {
@@ -1951,11 +1952,11 @@ impl<'a> Translator<'a> {
             if !fits {
                 continue;
             }
-            locals |= matches!(p.nodes.get(s), Node::Let { .. });
             if last.is_none() && shared(s) {
                 last = Some(i);
             }
             let Some(last) = last else { continue };
+            locals |= matches!(p.nodes.get(s), Node::Let { .. });
             // Trailing statements that don't use shared state stay
             // outside, unless the run reaches the end of the block.
             let stop = if end == list.len() { end } else { last + 1 };

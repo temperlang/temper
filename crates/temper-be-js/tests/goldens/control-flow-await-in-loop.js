@@ -11,19 +11,17 @@ const later = new PromiseBuilder();
  * @returns {Generator<any>}
  */
 function* fn(doAwait) {
-  {
-    let i = 0;
-    while (i < 2) {
-      /** @type {string} */
-      let s;
-      try {
-        s = yield doAwait(once.promise);
-      } catch {
-        s = "?";
-      }
-      console.log(`${s} ${i}`);
-      i = (i + 1) | 0;
+  let i = 0;
+  while (i < 2) {
+    /** @type {string} */
+    let s;
+    try {
+      s = yield doAwait(once.promise);
+    } catch {
+      s = "?";
     }
+    console.log(`${s} ${i}`);
+    i = (i + 1) | 0;
   }
   let j = 0;
   while (j < 2) {

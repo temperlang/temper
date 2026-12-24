@@ -178,12 +178,10 @@ core::Str Slot::run() {
 core::Str Slot::relabel() {
   core::NullableParam<core::Str> was = this->tag;
   this->tag = TEMPER_STR("after");
-  {
-    if (was == nullptr) {
-      return TEMPER_STR("unlabeled");
-    } else {
-      return was.value;
-    }
+  if (was == nullptr) {
+    return TEMPER_STR("unlabeled");
+  } else {
+    return was.value;
   }
 }
 
@@ -238,12 +236,10 @@ static std::shared_ptr<std::vector<core::Str>> made() {
 
 static core::Str joined(int32_t n) {
   std::shared_ptr<std::vector<core::Str>> b = core::ListBuilder::make<core::Str>();
-  {
-    int32_t i = 0;
-    while (i < n) {
-      core::ListBuilder::add<core::Str>(b, "w" + std::to_string(i));
-      i = core::Int::add(i, 1);
-    }
+  int32_t i = 0;
+  while (i < n) {
+    core::ListBuilder::add<core::Str>(b, "w" + std::to_string(i));
+    i = core::Int::add(i, 1);
   }
   return core::List::join(b, TEMPER_STR(","), [](core::Str s) -> core::Str { return s; });
 }

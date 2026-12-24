@@ -6,7 +6,9 @@ another `@json` class, and a field `@jsonName` renames; a sealed
 interface whose decoder tells its classes apart by their properties,
 and one by a `@jsonExtra` value; and a class that encodes itself.
 Decoding bubbles on a missing property and on a value no class has.
-The log is what the interpreter gives.
+And a block's local named as an imported function, which is called
+after the block (`temper_tmpl::blocks` may join the block only where
+that call means the same). The log is what the interpreter gives.
 
     let {
       InterchangeContext,
@@ -71,6 +73,17 @@ The log is what the interpreter gives.
       console.log(if (again == text) { text } else { "${text} became ${again}" });
     }
 
+    let shadowsImport(): Int {
+      var t = 0;
+      do {
+        let parseJson = 2;
+        t += parseJson;
+      }
+      let tree = parseJson("3") orelse panic();
+      let numeric = (tree as JsonNumeric) orelse panic();
+      t + (numeric.asInt32() orelse -1)
+    }
+
     roundTrip(Point.jsonAdapter(), new Point(1, -2));
     roundTrip(
       Record.jsonAdapter(),
@@ -97,6 +110,7 @@ The log is what the interpreter gives.
       do { decode(Message.jsonAdapter(), "{\"kind\": \"what\", \"text\": \"?\"}"); "decoded" }
         orelse "no such kind"
     );
+    console.log("shadows ${shadowsImport()}");
 
 ```log
 {"x":1,"y":-2}
@@ -108,4 +122,5 @@ rect 5x6
 Bo false B 0
 no y
 no such kind
+shadows 5
 ```

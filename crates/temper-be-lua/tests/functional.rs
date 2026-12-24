@@ -373,10 +373,19 @@ const MEMBERS_LOG: [&str; 3] = ["2 4 1", "false 2 7", "rex"];
 /// what Lua allows a chunk as locals.
 const MANY: usize = 220;
 
+/// How many `for` loops [`locals`] runs at its top level, each declaring
+/// a counter of a name of its own (`j0`, `j1`, …; each body's `k` is the
+/// body's), whose block, as that name is its function's alone, would
+/// join the chunk's, but that Lua keeps as `do … end` (`names::BLOCKS`):
+/// joined, the counters alone would be past Lua's 200 locals alive at
+/// once in one function.
+const LOOPS: usize = 250;
+const _: () = assert!(LOOPS > 200);
+
 /// A library with more module-level declarations than Lua allows a chunk
 /// locals, so those past the first 100 are fields of a table, a
-/// function that uses the first and the last, and one with more `Int64`
-/// constants than a chunk declares as locals.
+/// function that uses the first and the last, one with more `Int64`
+/// constants than a chunk declares as locals, and [`LOOPS`] loops.
 fn locals() -> (String, Vec<String>) {
     let mut text = String::from("# Locals\n\n");
     for i in 0..MANY / 2 {
@@ -396,8 +405,20 @@ fn locals() -> (String, Vec<String>) {
         terms.join(" + ")
     ));
     text.push_str("    console.log(sum64().toString());\n");
+    text.push_str("    var total = 0;\n");
+    for i in 0..LOOPS {
+        text.push_str(&format!(
+            "    for (var j{i} = 0; j{i} < 2; j{i} += 1) {{ let k = j{i}; total += k; }}\n"
+        ));
+    }
+    text.push_str("    console.log(total.toString());\n");
     let sum64 = INT64_LOCALS * (INT64_LOCALS + 1) / 2 - 3 + (1 << 32);
-    (text, vec![format!("{}", 1 + 2 * last), sum64.to_string()])
+    let logs = [
+        format!("{}", 1 + 2 * last),
+        sum64.to_string(),
+        LOOPS.to_string(),
+    ];
+    (text, logs.to_vec())
 }
 
 fn cases() -> Vec<Case> {
@@ -1118,7 +1139,8 @@ fn runs() {
             .output()
             .unwrap();
         let stdout = kit::printed(&read.stdout);
-        let expected = "hi 1 of 3 11\nhi 2 of 3 13\nlocal 4\np-warm p-warm\n2\t13\thi\tnil\n";
+        let expected =
+            "hi 1 of 3 11\nhi 2 of 3 13\nlocal 4\np-warm p-warm\nthen 4\n2\t13\thi\tnil\n";
         if !read.status.success() || stdout != expected {
             failures.push(format!(
                 "module-state's exports: expected {expected:?}, got {stdout:?}\n{}",

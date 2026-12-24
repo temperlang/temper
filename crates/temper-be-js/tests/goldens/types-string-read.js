@@ -26,13 +26,11 @@ function reportSliceInfo(s) {
   console.log(`Has at least 7: ${stringHasAtLeast(s, start, end, 7)}`);
   console.log(`Has at least 8: ${stringHasAtLeast(s, start, end, 8)}`);
   console.log("code-points");
-  {
-    let i = 0;
-    while (s.length > i) {
-      const cp = stringGet(s, i);
-      i = stringNext(s, i);
-      console.log(`  ${cp.toString(16)}`);
-    }
+  let i = 0;
+  while (s.length > i) {
+    const cp = stringGet(s, i);
+    i = stringNext(s, i);
+    console.log(`  ${cp.toString(16)}`);
   }
 }
 
@@ -91,15 +89,13 @@ function checkParse(string, radix) {
 function reportFound(label, haystack, needle, start) {
   start ??= 0;
   const index = haystack.indexOf(needle, start);
-  {
-    if (index >= 0) {
-      const before = haystack.substring(stringPrev(hay, start), /** @type {number} */ (/** @type {unknown} */ (index)));
-      console.log(`${label}: ${before}...`);
-      return stringNext(haystack, /** @type {number} */ (/** @type {unknown} */ (index)));
-    } else {
-      console.log(`${label}: (nope)`);
-      return 0;
-    }
+  if (index >= 0) {
+    const before = haystack.substring(stringPrev(hay, start), /** @type {number} */ (/** @type {unknown} */ (index)));
+    console.log(`${label}: ${before}...`);
+    return stringNext(haystack, /** @type {number} */ (/** @type {unknown} */ (index)));
+  } else {
+    console.log(`${label}: (nope)`);
+    return 0;
   }
 }
 
@@ -112,12 +108,10 @@ function reportFound(label, haystack, needle, start) {
 function foundAt(haystack, needle, start) {
   start ??= 0;
   const index = haystack.indexOf(needle, start);
-  {
-    if (index >= 0) {
-      return stringCountBetween(haystack, 0, /** @type {number} */ (/** @type {unknown} */ (index)));
-    } else {
-      return -1;
-    }
+  if (index >= 0) {
+    return stringCountBetween(haystack, 0, /** @type {number} */ (/** @type {unknown} */ (index)));
+  } else {
+    return -1;
   }
 }
 
@@ -162,25 +156,23 @@ checkParse("2a", 16);
 checkParse("20", 7);
 checkParse("20", 17);
 checkParse("20", 37);
-{
-  const s = "foo-bar";
-  const after1_2 = stringNext(s, 0);
-  const after2_2 = stringNext(s, after1_2);
-  const after3 = stringNext(s, after2_2);
-  const after4 = stringNext(s, after3);
-  const after4b = stringStep(s, 0, 4);
-  const before1 = stringPrev(s, after4b);
-  const before3 = stringStep(s, before1, -2);
-  const before3b = stringStep(s, before3, 0);
-  const wayBefore = stringStep(s, before3, -100);
-  const wayAfter = stringStep(s, before3, 100);
-  console.log(`s[3:]  -> ${s.substring(after3, s.length)}`);
-  console.log(`s[:3]  -> ${s.substring(0, after3)}`);
-  console.log(`s[1:4] -> ${s.substring(after1_2, after4)}`);
-  console.log(`s[:4]  -> ${s.substring(0, after4)}`);
-  console.log(`s[1:4] -> ${s.substring(before3b, after4b)}`);
-  console.log(`s[-many:many] -> ${s.substring(wayBefore, wayAfter)}`);
-}
+const s = "foo-bar";
+const after1_2 = stringNext(s, 0);
+const after2_2 = stringNext(s, after1_2);
+const after3 = stringNext(s, after2_2);
+const after4 = stringNext(s, after3);
+const after4b = stringStep(s, 0, 4);
+const before1 = stringPrev(s, after4b);
+const before3 = stringStep(s, before1, -2);
+const before3b = stringStep(s, before3, 0);
+const wayBefore = stringStep(s, before3, -100);
+const wayAfter = stringStep(s, before3, 100);
+console.log(`s[3:]  -> ${s.substring(after3, s.length)}`);
+console.log(`s[:3]  -> ${s.substring(0, after3)}`);
+console.log(`s[1:4] -> ${s.substring(after1_2, after4)}`);
+console.log(`s[:4]  -> ${s.substring(0, after4)}`);
+console.log(`s[1:4] -> ${s.substring(before3b, after4b)}`);
+console.log(`s[-many:many] -> ${s.substring(wayBefore, wayAfter)}`);
 const hay = "It was the best of times, it was the worst of times, ...";
 const needle = "time";
 const after1 = reportFound("found 1", hay, needle);

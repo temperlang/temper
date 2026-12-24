@@ -197,15 +197,13 @@ function nestedRoles() {
   /** @type {readonly number[]} */
   const ones = listedMap(/** @type {((arg0: number) => number)[]} */ (ops), (f3) => f3(1));
   let total = 0;
-  {
-    const length = ops.length;
-    let i = 0;
-    while (i < length) {
-      /** @type {(arg0: number) => number} */
-      const f4 = listedGet(/** @type {((arg0: number) => number)[]} */ (ops), i);
-      i = (i + 1) | 0;
-      total = (total + f4(2)) | 0;
-    }
+  const length = ops.length;
+  let i = 0;
+  while (i < length) {
+    /** @type {(arg0: number) => number} */
+    const f4 = listedGet(/** @type {((arg0: number) => number)[]} */ (ops), i);
+    i = (i + 1) | 0;
+    total = (total + f4(2)) | 0;
   }
   console.log(`nested ${listedGet(/** @type {((arg0: number) => number)[]} */ (ops), 1)(20)} ${first(21)} ${lifted(listedGet(/** @type {((arg0: number) => number)[]} */ (ops), 2), 22)} ${mappedGetOr(byName, "plus", ofInt)(23)} ${fallback(24)} ${listedGet(/** @type {((arg0: number) => number)[]} */ (fromList), 0)(25)}`);
   console.log(`nested ${orLess(maybeInt, 26)} ${orLess(noneInt, 27)} ${orLess(mine, 28)} ${listedGet(/** @type {((arg0: number) => number)[]} */ (pack.fs), 0)(29)} ${orLess(pack.last, 30)} ${held.value(33)} ${lifted(held.value, 34)}`);

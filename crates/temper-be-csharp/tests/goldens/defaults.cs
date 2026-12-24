@@ -40,15 +40,13 @@ public static class DefaultsGlobal
     internal static string Named(string? name = null)
     {
         string? name2 = name ?? "nobody";
+        if (name2 == null)
         {
-            if (name2 == null)
-            {
-                return "null";
-            }
-            else
-            {
-                return name2;
-            }
+            return "null";
+        }
+        else
+        {
+            return name2;
         }
     }
 

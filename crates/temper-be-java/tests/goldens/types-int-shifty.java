@@ -24,12 +24,10 @@ public final class ShiftyGlobal {
         boolean needsUnderscore = false;
         if (nFirstGroup != 0) {
             int groupStart = idx;
-            {
-                int i = 0;
-                while (i < nFirstGroup) {
-                    idx = Core.stringNext(hexString, idx);
-                    i = i + 1;
-                }
+            int i = 0;
+            while (i < nFirstGroup) {
+                idx = Core.stringNext(hexString, idx);
+                i = i + 1;
             }
             Core.stringBuilderAppendBetween(sb, hexString, groupStart, idx);
             needsUnderscore = true;

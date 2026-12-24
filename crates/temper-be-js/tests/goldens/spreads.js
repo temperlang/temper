@@ -109,11 +109,9 @@ function widths(b, n) {
  * @returns {Two<T>}
  */
 function swapped(t) {
-  {
-    /** @type {Two<T>} */
-    const spread = t;
-    return new Two(t.second, t.first);
-  }
+  /** @type {Two<T>} */
+  const spread = t;
+  return new Two(t.second, t.first);
 }
 
 /**
@@ -272,32 +270,30 @@ function jumped(c, b) {
  */
 function looped(n) {
   let sum = 0;
-  {
-    let i = 0;
-    while (i < n) {
+  let i = 0;
+  while (i < n) {
+    /** @type {Box} */
+    let x;
+    if (i < 2) {
+      x = a;
+    } else {
+      break;
+    }
+    /** @type {Box} */
+    let t$13;
+    {
       /** @type {Box} */
-      let x;
+      let spread;
       if (i < 2) {
-        x = a;
+        spread = a;
       } else {
         break;
       }
-      /** @type {Box} */
-      let t$13;
-      {
-        /** @type {Box} */
-        let spread;
-        if (i < 2) {
-          spread = a;
-        } else {
-          break;
-        }
-        t$13 = new Box(spread.w, i, spread.label);
-      }
-      const y = t$13;
-      sum = (sum + ((new Box(i, x.h, x.label).area() + y.area()) | 0)) | 0;
-      i = (i + 1) | 0;
+      t$13 = new Box(spread.w, i, spread.label);
     }
+    const y = t$13;
+    sum = (sum + ((new Box(i, x.h, x.label).area() + y.area()) | 0)) | 0;
+    i = (i + 1) | 0;
   }
   return sum;
 }

@@ -1110,14 +1110,12 @@ pub(crate) fn join_effects<T: Clone + Send + Sync + 'static>(
     more: impl temper_core::ToList<Effect<T>>,
 ) -> i32 {
     let more = more.to_list();
-    {
-        let length = temper_core::ListedTrait::len(&more);
-        let mut i: i32 = 0;
-        while i < length {
-            let e: Effect<T> = temper_core::ListedTrait::get(&more, i);
-            i = i.wrapping_add(1);
-            temper_core::listed::add(&into, e.clone(), None);
-        }
+    let length = temper_core::ListedTrait::len(&more);
+    let mut i: i32 = 0;
+    while i < length {
+        let e: Effect<T> = temper_core::ListedTrait::get(&more, i);
+        i = i.wrapping_add(1);
+        temper_core::listed::add(&into, e.clone(), None);
     }
     temper_core::ListedTrait::len(&into)
 }
@@ -1143,21 +1141,19 @@ pub fn effects_of<T: Clone + Send + Sync + 'static>(
         ]),
     );
     let mut shown = Arc::new(String::new());
-    {
-        let list: temper_core::List<Effect<T>> = temper_core::ListedTrait::to_list(&into);
-        let length = temper_core::ListedTrait::len(&list);
-        let mut i: i32 = 0;
-        while i < length {
-            let e: Effect<T> = temper_core::ListedTrait::get(&list, i);
-            i = i.wrapping_add(1);
-            if temper_core::is::<Plain<T>>(e.clone()) {
-                shown = Arc::new(format!(
-                    "{shown}{}",
-                    temper_core::cast::<Plain<T>>(e.clone()).unwrap().0.text
-                ));
-            } else {
-                shown = Arc::new(format!("{shown}*"));
-            }
+    let list: temper_core::List<Effect<T>> = temper_core::ListedTrait::to_list(&into);
+    let length = temper_core::ListedTrait::len(&list);
+    let mut i: i32 = 0;
+    while i < length {
+        let e: Effect<T> = temper_core::ListedTrait::get(&list, i);
+        i = i.wrapping_add(1);
+        if temper_core::is::<Plain<T>>(e.clone()) {
+            shown = Arc::new(format!(
+                "{shown}{}",
+                temper_core::cast::<Plain<T>>(e.clone()).unwrap().0.text
+            ));
+        } else {
+            shown = Arc::new(format!("{shown}*"));
         }
     }
     shown.clone()
@@ -1517,47 +1513,41 @@ pub(crate) fn message(n: i32) -> Option<Arc<String>> {
 pub(crate) fn sum_parsed(xs: impl temper_core::ToList<Arc<String>>) -> i32 {
     let xs = xs.to_list();
     let mut total: i32 = 0;
-    {
-        let mut i: i32 = 0;
-        while i < temper_core::ListedTrait::len(&xs) {
-            let x = temper_core::ListedTrait::get(&xs, i);
-            let n: i32;
-            let mut held: Option<i32> = None;
-            let _ = (|| {
-                held = Some(temper_core::string::to_int(&x, None)?);
-                Ok::<_, temper_core::Error>(())
-            })();
-            if let Some(held) = held {
-                n = held;
-            } else {
-                {
-                    i = i.wrapping_add(1);
-                    continue;
-                }
-            }
-            total = total.wrapping_add(n);
+    let mut i: i32 = 0;
+    while i < temper_core::ListedTrait::len(&xs) {
+        let x = temper_core::ListedTrait::get(&xs, i);
+        let n: i32;
+        let mut held: Option<i32> = None;
+        let _ = (|| {
+            held = Some(temper_core::string::to_int(&x, None)?);
+            Ok::<_, temper_core::Error>(())
+        })();
+        if let Some(held) = held {
+            n = held;
+        } else {
             i = i.wrapping_add(1);
+            continue;
         }
+        total = total.wrapping_add(n);
+        i = i.wrapping_add(1);
     }
-    {
-        let length = temper_core::ListedTrait::len(&xs);
-        let mut i: i32 = 0;
-        while i < length {
-            let x = temper_core::ListedTrait::get(&xs, i);
-            i = i.wrapping_add(1);
-            let m: i32;
-            let mut held: Option<i32> = None;
-            let _ = (|| {
-                held = Some(temper_core::string::to_int(&x, None)?);
-                Ok::<_, temper_core::Error>(())
-            })();
-            if let Some(held) = held {
-                m = held;
-            } else {
-                continue;
-            }
-            total = total.wrapping_add(m.wrapping_mul(10));
+    let length = temper_core::ListedTrait::len(&xs);
+    let mut i: i32 = 0;
+    while i < length {
+        let x = temper_core::ListedTrait::get(&xs, i);
+        i = i.wrapping_add(1);
+        let m: i32;
+        let mut held: Option<i32> = None;
+        let _ = (|| {
+            held = Some(temper_core::string::to_int(&x, None)?);
+            Ok::<_, temper_core::Error>(())
+        })();
+        if let Some(held) = held {
+            m = held;
+        } else {
+            continue;
         }
+        total = total.wrapping_add(m.wrapping_mul(10));
     }
     total
 }
@@ -1565,17 +1555,15 @@ pub(crate) fn sum_parsed(xs: impl temper_core::ToList<Arc<String>>) -> i32 {
 pub(crate) fn backwards(xs: impl temper_core::ToList<i32>) -> i32 {
     let xs = xs.to_list();
     let mut t: i32 = 0;
+    let mut i = temper_core::ListedTrait::len(&xs);
+    while {
+        i = i.wrapping_sub(1);
+        i
+    } >= 0
     {
-        let mut i = temper_core::ListedTrait::len(&xs);
-        while {
-            i = i.wrapping_sub(1);
-            i
-        } >= 0
-        {
-            t = t
-                .wrapping_mul(10)
-                .wrapping_add(temper_core::ListedTrait::get(&xs, i));
-        }
+        t = t
+            .wrapping_mul(10)
+            .wrapping_add(temper_core::ListedTrait::get(&xs, i));
     }
     t
 }

@@ -117,6 +117,7 @@ lists backends.
 | [`switches::to_if_chains`](../../crates/temper-tmpl/src/switches.rs) | A `Switch` as `if`s | C#, JS, Lua, Python, and Java for `Int64` |
 | [`spill`](../../crates/temper-tmpl/src/spill.rs) and [`spill_with`](../../crates/temper-tmpl/src/spill.rs) | Keeps evaluation order when a backend moves statements out of an expression | C#, C++, Lua |
 | [`naming::assign`](../../crates/temper-tmpl/src/naming.rs) | Pretty, collision-free names by each language's [`NamingRules`](../../crates/temper-tmpl/src/naming.rs) | all seven |
+| [`blocks::denest`](../../crates/temper-tmpl/src/blocks.rs) | After naming, a nested block joins its parent where no name changes meaning ([in detail](detail/05-tmpl.md#denesting-blocks)) | all but Python |
 
 Why profiles and hand-picked lowerings, rather than one fixed
 pipeline: [in detail](detail/05-tmpl.md#profiles-and-lowerings-each-backend-calls).

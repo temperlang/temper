@@ -37,12 +37,10 @@ public final class SortingGlobal {
 
     static List<Item> shapeItems(String name, int n, Random random) {
         List<Item> items = new ArrayList<>();
-        {
-            int i = 0;
-            while (i < n) {
-                items.add(new Item(shapeKey(name, n, i, random), i));
-                i = i + 1;
-            }
+        int i = 0;
+        while (i < n) {
+            items.add(new Item(shapeKey(name, n, i, random), i));
+            i = i + 1;
         }
         return List.copyOf(items);
     }
@@ -100,14 +98,12 @@ public final class SortingGlobal {
         if (got.size() != want.size()) {
             return false;
         }
-        {
-            int i = 0;
-            while (i < want.size()) {
-                if (Core.listGet(got, i).index != Core.listGet(want, i).index) {
-                    return false;
-                }
-                i = i + 1;
+        int i = 0;
+        while (i < want.size()) {
+            if (Core.listGet(got, i).index != Core.listGet(want, i).index) {
+                return false;
             }
+            i = i + 1;
         }
         return true;
     }
@@ -138,23 +134,19 @@ public final class SortingGlobal {
 
     static void bySign(String label, Comparator<Item> compare) {
         boolean ok = true;
-        {
-            int length = shapeNames.size();
-            int i = 0;
-            while (i < length) {
-                String name = Core.listGet(shapeNames, i);
-                i = i + 1;
-                {
-                    List<Integer> list = List.<Integer>of(2, 13, 100, 1000);
-                    int length2 = list.size();
-                    int i2 = 0;
-                    while (i2 < length2) {
-                        int n = Core.listGet(list, i2);
-                        i2 = i2 + 1;
-                        if (!checkSorts(name + " " + n + " by " + label, shapeItems(name, n, random), compare)) {
-                            ok = false;
-                        }
-                    }
+        int length = shapeNames.size();
+        int i = 0;
+        while (i < length) {
+            String name = Core.listGet(shapeNames, i);
+            i = i + 1;
+            List<Integer> list = List.<Integer>of(2, 13, 100, 1000);
+            int length2 = list.size();
+            int i2 = 0;
+            while (i2 < length2) {
+                int n = Core.listGet(list, i2);
+                i2 = i2 + 1;
+                if (!checkSorts(name + " " + n + " by " + label, shapeItems(name, n, random), compare)) {
+                    ok = false;
                 }
             }
         }
@@ -179,47 +171,39 @@ public final class SortingGlobal {
         mungeFloats(List.<Double>of(3.4, 1.2));
         Random first = new Random(1172L);
         List<Integer> firstValues = new ArrayList<>();
-        {
-            int i = 0;
-            while (i < 5) {
-                firstValues.add(first.next(1000));
-                i = i + 1;
-            }
+        int i = 0;
+        while (i < 5) {
+            firstValues.add(first.next(1000));
+            i = i + 1;
         }
         console.log("prng " + Core.listJoinInt(firstValues, ", ", a -> Integer.toString(a)));
         shapeNames = List.<String>of("descending_big", "descending_rest", "dups", "equal", "nearly", "random", "reversed", "reversed_dups", "sawtooth", "sorted", "sorted_tail", "swapped");
         List<Integer> sizes = new ArrayList<>();
-        {
-            int n = 0;
-            while (n <= 40) {
-                sizes.add(n);
-                n = n + 1;
-            }
+        int n = 0;
+        while (n <= 40) {
+            sizes.add(n);
+            n = n + 1;
         }
         Core.listAddAll(sizes, List.<Integer>of(63, 64, 65, 100, 257, 1000, 3001));
         random = new Random(1172L);
-        {
-            int length = shapeNames.size();
-            int i2 = 0;
-            while (i2 < length) {
-                String name = Core.listGet(shapeNames, i2);
-                i2 = i2 + 1;
-                int passed = 0;
-                {
-                    List<Integer> list = List.copyOf(sizes);
-                    int length2 = list.size();
-                    int i3 = 0;
-                    while (i3 < length2) {
-                        int n2 = Core.listGet(list, i3);
-                        i3 = i3 + 1;
-                        boolean ok = checkSorts(name + " " + n2, shapeItems(name, n2, random), (a, b) -> a.key - b.key);
-                        if (ok) {
-                            passed = passed + 1;
-                        }
-                    }
+        int length = shapeNames.size();
+        int i2 = 0;
+        while (i2 < length) {
+            String name = Core.listGet(shapeNames, i2);
+            i2 = i2 + 1;
+            int passed = 0;
+            List<Integer> list = List.copyOf(sizes);
+            int length2 = list.size();
+            int i3 = 0;
+            while (i3 < length2) {
+                int n2 = Core.listGet(list, i3);
+                i3 = i3 + 1;
+                boolean ok = checkSorts(name + " " + n2, shapeItems(name, n2, random), (a, b) -> a.key - b.key);
+                if (ok) {
+                    passed = passed + 1;
                 }
-                console.log(name + ": " + passed + " sizes ok");
             }
+            console.log(name + ": " + passed + " sizes ok");
         }
         bySign("Int difference * 1", (a, b) -> a.key - b.key);
         bySign("Int difference * 1000000", SortingGlobal::millionsApart);

@@ -70,9 +70,7 @@ class Ping extends type() {
 class Pong extends type() {
   /** @param {Ping} a */
   pong(a) {
-    {
-      a.n = (a.n + 1) | 0;
-    }
+    a.n = (a.n + 1) | 0;
   }
 
   /**
@@ -81,9 +79,7 @@ class Pong extends type() {
    * @returns {number}
    */
   bump(a, by) {
-    {
-      a.n = (a.n + by) | 0;
-    }
+    a.n = (a.n + by) | 0;
     return a.n;
   }
 }

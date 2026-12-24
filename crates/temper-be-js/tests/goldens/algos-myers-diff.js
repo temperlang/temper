@@ -24,26 +24,22 @@ export function formatPatch(patch) {
   /** @type {readonly Change<string>[]} */
   const changes = patch.changes;
   const n = changes.length;
-  {
-    let i = 0;
-    while (i < n) {
-      /** @type {Change<string>} */
-      const change = listedGet(/** @type {Change<string>[]} */ (changes), i);
-      const changeType = change.type;
-      /** @type {readonly string[]} */
-      const items = change.items;
-      const prefix = changeType === ChangeTypeAddition ? "+" : changeType === ChangeTypeDeletion ? "-" : " ";
-      const nItems = items.length;
-      {
-        let j = 0;
-        while (j < nItems) {
-          const item = listedGet(/** @type {string[]} */ (items), j);
-          formatted = `${formatted}${prefix}${item}\n`;
-          j = (j + 1) | 0;
-        }
-      }
-      i = (i + 1) | 0;
+  let i = 0;
+  while (i < n) {
+    /** @type {Change<string>} */
+    const change = listedGet(/** @type {Change<string>[]} */ (changes), i);
+    const changeType = change.type;
+    /** @type {readonly string[]} */
+    const items = change.items;
+    const prefix = changeType === ChangeTypeAddition ? "+" : changeType === ChangeTypeDeletion ? "-" : " ";
+    const nItems = items.length;
+    let j = 0;
+    while (j < nItems) {
+      const item = listedGet(/** @type {string[]} */ (items), j);
+      formatted = `${formatted}${prefix}${item}\n`;
+      j = (j + 1) | 0;
     }
+    i = (i + 1) | 0;
   }
   return formatted;
 }
@@ -73,13 +69,11 @@ export function diff(left, right, eq) {
     if (leftIndex === leftLength && rightIndex === rightLength) {
       /** @type {DiffPath[]} */
       const pathElements = [];
-      {
-        let pathElement = diffPath;
-        while (pathElement != null) {
-          const path = requireNotNull(pathElement);
-          pathElements.push(path);
-          pathElement = path.previous;
-        }
+      let pathElement = diffPath;
+      while (pathElement != null) {
+        const path = requireNotNull(pathElement);
+        pathElements.push(path);
+        pathElement = path.previous;
       }
       listBuilderReverse(pathElements);
       let leftPatchIndex = 0;
@@ -87,36 +81,34 @@ export function diff(left, right, eq) {
       /** @type {Change<T>[]} */
       const changes = [];
       const n = pathElements.length;
-      {
-        let i = 0;
-        /** @type {number} */
-        let end;
-        while (i < n) {
-          const changeType = listedGet(pathElements, i).changeType;
-          end = (i + 1) | 0;
-          while (end < n && changeType === listedGet(pathElements, end).changeType) {
-            end = (end + 1) | 0;
-          }
-          const nItems = (end - i) | 0;
-          /** @type {readonly T[]} */
-          let items;
-          let nLeftItems = 0;
-          let nRightItems = 0;
-          if (changeType === ChangeTypeAddition) {
-            items = listedSlice(/** @type {T[]} */ (right), rightPatchIndex, (rightPatchIndex + nItems) | 0);
-            nRightItems = nItems;
-          } else {
-            items = listedSlice(/** @type {T[]} */ (left), leftPatchIndex, (leftPatchIndex + nItems) | 0);
-            if (changeType === ChangeTypeUnchanged) {
-              nRightItems = nItems;
-            }
-            nLeftItems = nItems;
-          }
-          changes.push(new Change(changeType, leftPatchIndex, rightPatchIndex, items));
-          leftPatchIndex = (leftPatchIndex + nLeftItems) | 0;
-          rightPatchIndex = (rightPatchIndex + nRightItems) | 0;
-          i = end;
+      let i = 0;
+      /** @type {number} */
+      let end;
+      while (i < n) {
+        const changeType = listedGet(pathElements, i).changeType;
+        end = (i + 1) | 0;
+        while (end < n && changeType === listedGet(pathElements, end).changeType) {
+          end = (end + 1) | 0;
         }
+        const nItems = (end - i) | 0;
+        /** @type {readonly T[]} */
+        let items;
+        let nLeftItems = 0;
+        let nRightItems = 0;
+        if (changeType === ChangeTypeAddition) {
+          items = listedSlice(/** @type {T[]} */ (right), rightPatchIndex, (rightPatchIndex + nItems) | 0);
+          nRightItems = nItems;
+        } else {
+          items = listedSlice(/** @type {T[]} */ (left), leftPatchIndex, (leftPatchIndex + nItems) | 0);
+          if (changeType === ChangeTypeUnchanged) {
+            nRightItems = nItems;
+          }
+          nLeftItems = nItems;
+        }
+        changes.push(new Change(changeType, leftPatchIndex, rightPatchIndex, items));
+        leftPatchIndex = (leftPatchIndex + nLeftItems) | 0;
+        rightPatchIndex = (rightPatchIndex + nRightItems) | 0;
+        i = end;
       }
       return new Patch(listBuilderToList(changes));
     }
