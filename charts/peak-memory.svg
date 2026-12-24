@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 296" width="720" height="296" role="img" aria-labelledby="t d">
 <title id="t">Peak memory, settling every Temper file (MiB)</title>
-<desc id="d">local: 15 MiB at first, 12.1 MiB latest (f104ea0); GitHub: 9.4 MiB at first, 10.5 MiB latest (6930b3d).</desc>
+<desc id="d">local: 15 MiB at first, 12.1 MiB latest (f104ea0); GitHub: 9.4 MiB at first, 10.5 MiB latest (2bb2da0).</desc>
 <style>
   svg { --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --grid: #e4e3df;
         --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
@@ -29,130 +29,132 @@
 <line x1="56" x2="530" y1="72.0" y2="72.0" stroke="var(--grid)" stroke-width="1"/>
 <text x="48" y="76.0" text-anchor="end">20</text>
 <text x="56.0" y="276" text-anchor="middle">10-22</text>
-<text x="68.8" y="276" text-anchor="middle">10-23</text>
-<text x="88.0" y="276" text-anchor="middle">10-24</text>
-<text x="126.5" y="276" text-anchor="middle">10-25</text>
-<text x="139.3" y="276" text-anchor="middle">10-26</text>
-<text x="164.9" y="276" text-anchor="middle">10-27</text>
-<text x="196.9" y="276" text-anchor="middle">10-28</text>
-<text x="312.2" y="276" text-anchor="middle">10-29</text>
-<text x="382.7" y="276" text-anchor="middle">10-30</text>
-<text x="389.1" y="276" text-anchor="middle">11-03</text>
-<text x="408.3" y="276" text-anchor="middle">11-04</text>
-<text x="427.5" y="276" text-anchor="middle">11-06</text>
-<text x="440.3" y="276" text-anchor="middle">11-07</text>
-<text x="446.7" y="276" text-anchor="middle">11-08</text>
-<text x="453.1" y="276" text-anchor="middle">11-24</text>
-<text x="459.5" y="276" text-anchor="middle">12-01</text>
-<text x="465.9" y="276" text-anchor="middle">12-05</text>
-<text x="472.4" y="276" text-anchor="middle">12-08</text>
-<text x="478.8" y="276" text-anchor="middle">12-11</text>
-<text x="485.2" y="276" text-anchor="middle">12-12</text>
-<text x="491.6" y="276" text-anchor="middle">12-15</text>
-<text x="498.0" y="276" text-anchor="middle">12-17</text>
-<text x="504.4" y="276" text-anchor="middle">12-18</text>
-<text x="510.8" y="276" text-anchor="middle">12-19</text>
-<text x="517.2" y="276" text-anchor="middle">12-21</text>
-<text x="523.6" y="276" text-anchor="middle">12-22</text>
-<text x="530.0" y="276" text-anchor="middle">12-23</text>
-<line x1="145.7" x2="145.7" y1="118.9" y2="114.3" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="152.1" x2="152.1" y1="118.0" y2="115.2" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="158.5" x2="158.5" y1="116.2" y2="115.2" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="164.9" x2="164.9" y1="117.1" y2="116.2" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="171.3" x2="171.3" y1="116.2" y2="114.3" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="177.7" x2="177.7" y1="118.0" y2="113.4" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="184.1" x2="184.1" y1="125.4" y2="124.4" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="190.5" x2="190.5" y1="124.4" y2="123.5" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="196.9" x2="196.9" y1="123.5" y2="106.0" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="203.3" x2="203.3" y1="124.4" y2="123.5" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="248.2" x2="248.2" y1="125.4" y2="124.4" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="261.0" x2="261.0" y1="123.5" y2="122.6" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="273.8" x2="273.8" y1="125.4" y2="123.5" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="280.2" x2="280.2" y1="125.4" y2="122.6" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="286.6" x2="286.6" y1="124.4" y2="123.5" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="293.0" x2="293.0" y1="125.4" y2="123.5" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="350.6" x2="350.6" y1="125.4" y2="124.4" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="357.1" x2="357.1" y1="124.4" y2="123.5" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="363.5" x2="363.5" y1="125.4" y2="121.7" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="369.9" x2="369.9" y1="124.4" y2="123.5" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="382.7" x2="382.7" y1="134.6" y2="133.6" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<path d="M56.0,118.0 L62.4,118.9 L68.8,118.0 L75.2,118.9 L81.6,118.9 L88.0,117.1 L94.4,118.0 L100.8,117.1 L107.2,117.1 L113.6,118.0 L120.1,113.4 L126.5,133.6 L132.9,133.6 L139.3,132.7 L145.7,116.6 L152.1,116.6 L158.5,115.7 L164.9,116.6 L171.3,115.2 L177.7,115.7 L184.1,124.9 L190.5,124.0 L196.9,114.8 L203.3,124.0 L209.7,124.4 L216.1,124.4 L222.5,124.4 L228.9,124.4 L235.4,125.4 L241.8,125.4 L248.2,124.9 L254.6,124.4 L261.0,123.1 L267.4,122.6 L273.8,124.4 L280.2,124.0 L286.6,124.0 L293.0,124.4 L299.4,125.4 L305.8,123.5 L312.2,123.5 L318.6,123.5 L325.0,123.5 L331.4,123.5 L337.8,123.5 L344.2,123.5 L350.6,124.9 L357.1,124.0 L363.5,123.5 L369.9,124.0 L376.3,133.6 L382.7,134.1 L389.1,147.4 L395.5,144.7 L401.9,148.4 L408.3,149.3 L414.7,146.5 L421.1,143.8 L427.5,146.5 L433.9,142.8 L440.3,139.2 L446.7,144.7" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>
+<text x="68.6" y="276" text-anchor="middle">10-23</text>
+<text x="87.6" y="276" text-anchor="middle">10-24</text>
+<text x="125.5" y="276" text-anchor="middle">10-25</text>
+<text x="138.2" y="276" text-anchor="middle">10-26</text>
+<text x="163.4" y="276" text-anchor="middle">10-27</text>
+<text x="195.0" y="276" text-anchor="middle">10-28</text>
+<text x="308.8" y="276" text-anchor="middle">10-29</text>
+<text x="378.3" y="276" text-anchor="middle">10-30</text>
+<text x="384.6" y="276" text-anchor="middle">11-03</text>
+<text x="403.6" y="276" text-anchor="middle">11-04</text>
+<text x="422.6" y="276" text-anchor="middle">11-06</text>
+<text x="435.2" y="276" text-anchor="middle">11-07</text>
+<text x="441.5" y="276" text-anchor="middle">11-08</text>
+<text x="447.8" y="276" text-anchor="middle">11-24</text>
+<text x="454.2" y="276" text-anchor="middle">12-01</text>
+<text x="460.5" y="276" text-anchor="middle">12-05</text>
+<text x="466.8" y="276" text-anchor="middle">12-08</text>
+<text x="473.1" y="276" text-anchor="middle">12-11</text>
+<text x="479.4" y="276" text-anchor="middle">12-12</text>
+<text x="485.8" y="276" text-anchor="middle">12-15</text>
+<text x="492.1" y="276" text-anchor="middle">12-17</text>
+<text x="498.4" y="276" text-anchor="middle">12-18</text>
+<text x="504.7" y="276" text-anchor="middle">12-19</text>
+<text x="511.0" y="276" text-anchor="middle">12-21</text>
+<text x="517.4" y="276" text-anchor="middle">12-22</text>
+<text x="523.7" y="276" text-anchor="middle">12-23</text>
+<text x="530.0" y="276" text-anchor="middle">12-24</text>
+<line x1="144.5" x2="144.5" y1="118.9" y2="114.3" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="150.8" x2="150.8" y1="118.0" y2="115.2" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="157.1" x2="157.1" y1="116.2" y2="115.2" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="163.4" x2="163.4" y1="117.1" y2="116.2" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="169.8" x2="169.8" y1="116.2" y2="114.3" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="176.1" x2="176.1" y1="118.0" y2="113.4" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="182.4" x2="182.4" y1="125.4" y2="124.4" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="188.7" x2="188.7" y1="124.4" y2="123.5" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="195.0" x2="195.0" y1="123.5" y2="106.0" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="201.4" x2="201.4" y1="124.4" y2="123.5" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="245.6" x2="245.6" y1="125.4" y2="124.4" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="258.2" x2="258.2" y1="123.5" y2="122.6" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="270.9" x2="270.9" y1="125.4" y2="123.5" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="277.2" x2="277.2" y1="125.4" y2="122.6" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="283.5" x2="283.5" y1="124.4" y2="123.5" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="289.8" x2="289.8" y1="125.4" y2="123.5" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="346.7" x2="346.7" y1="125.4" y2="124.4" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="353.0" x2="353.0" y1="124.4" y2="123.5" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="359.4" x2="359.4" y1="125.4" y2="121.7" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="365.7" x2="365.7" y1="124.4" y2="123.5" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="378.3" x2="378.3" y1="134.6" y2="133.6" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<path d="M56.0,118.0 L62.3,118.9 L68.6,118.0 L75.0,118.9 L81.3,118.9 L87.6,117.1 L93.9,118.0 L100.2,117.1 L106.6,117.1 L112.9,118.0 L119.2,113.4 L125.5,133.6 L131.8,133.6 L138.2,132.7 L144.5,116.6 L150.8,116.6 L157.1,115.7 L163.4,116.6 L169.8,115.2 L176.1,115.7 L182.4,124.9 L188.7,124.0 L195.0,114.8 L201.4,124.0 L207.7,124.4 L214.0,124.4 L220.3,124.4 L226.6,124.4 L233.0,125.4 L239.3,125.4 L245.6,124.9 L251.9,124.4 L258.2,123.1 L264.6,122.6 L270.9,124.4 L277.2,124.0 L283.5,124.0 L289.8,124.4 L296.2,125.4 L302.5,123.5 L308.8,123.5 L315.1,123.5 L321.4,123.5 L327.8,123.5 L334.1,123.5 L340.4,123.5 L346.7,124.9 L353.0,124.0 L359.4,123.5 L365.7,124.0 L372.0,133.6 L378.3,134.1 L384.6,147.4 L391.0,144.7 L397.3,148.4 L403.6,149.3 L409.9,146.5 L416.2,143.8 L422.6,146.5 L428.9,142.8 L435.2,139.2 L441.5,144.7" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="118.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, cd8a59b with changes (2026-10-22): 15 MiB</title></circle>
-<circle cx="62.4" cy="118.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 8945bcb with changes (2026-10-22): 14.9 MiB</title></circle>
-<circle cx="68.8" cy="118.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 85b5cbb with changes (2026-10-23): 15 MiB</title></circle>
-<circle cx="75.2" cy="118.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 04789c6 with changes (2026-10-23): 14.9 MiB</title></circle>
-<circle cx="81.6" cy="118.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 704dca9 with changes (2026-10-23): 14.9 MiB</title></circle>
-<circle cx="88.0" cy="117.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, f735e3d with changes (2026-10-24): 15.1 MiB</title></circle>
-<circle cx="94.4" cy="118.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 0827f8a with changes (2026-10-24): 15 MiB</title></circle>
-<circle cx="100.8" cy="117.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 6a4f4dc with changes (2026-10-24): 15.1 MiB</title></circle>
-<circle cx="107.2" cy="117.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 3f2c331 with changes (2026-10-24): 15.1 MiB</title></circle>
-<circle cx="113.6" cy="118.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 5ab2a49 with changes (2026-10-24): 15 MiB</title></circle>
-<circle cx="120.1" cy="113.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, f3beacc with changes (2026-10-24): 15.5 MiB</title></circle>
-<circle cx="126.5" cy="133.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 561b4d9 with changes (2026-10-25): 13.3 MiB</title></circle>
-<circle cx="132.9" cy="133.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 25e32ca with changes (2026-10-25): 13.3 MiB</title></circle>
-<circle cx="139.3" cy="132.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 13f4889 with changes (2026-10-26): 13.4 MiB</title></circle>
-<circle cx="145.7" cy="116.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 684e37c with changes (2026-10-26): 14.9–15.4 MiB</title></circle>
-<circle cx="152.1" cy="116.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 3fdf7e7 with changes (2026-10-26): 15–15.3 MiB</title></circle>
-<circle cx="158.5" cy="115.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, d225dee with changes (2026-10-26): 15.2–15.3 MiB</title></circle>
-<circle cx="164.9" cy="116.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, b0db559 with changes (2026-10-27): 15.1–15.2 MiB</title></circle>
-<circle cx="171.3" cy="115.2" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 9f65728 with changes (2026-10-27): 15.2–15.4 MiB</title></circle>
-<circle cx="177.7" cy="115.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, e128e4c with changes (2026-10-27): 15–15.5 MiB</title></circle>
-<circle cx="184.1" cy="124.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 518fd73 (2026-10-27): 14.2–14.3 MiB</title></circle>
-<circle cx="190.5" cy="124.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, aa2d723 (2026-10-27): 14.3–14.4 MiB</title></circle>
-<circle cx="196.9" cy="114.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, b19d7ac with changes (2026-10-28): 14.4–16.3 MiB</title></circle>
-<circle cx="203.3" cy="124.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, b19d7ac (2026-10-28): 14.3–14.4 MiB</title></circle>
-<circle cx="209.7" cy="124.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 0faea27 (2026-10-28): 14.3 MiB</title></circle>
-<circle cx="216.1" cy="124.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 0faea27 with changes (2026-10-28): 14.3 MiB</title></circle>
-<circle cx="222.5" cy="124.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, a52d64b (2026-10-28): 14.3 MiB</title></circle>
-<circle cx="228.9" cy="124.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, a52d64b with changes (2026-10-28): 14.3 MiB</title></circle>
-<circle cx="235.4" cy="125.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, e550a2d (2026-10-28): 14.2 MiB</title></circle>
-<circle cx="241.8" cy="125.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, e550a2d with changes (2026-10-28): 14.2 MiB</title></circle>
-<circle cx="248.2" cy="124.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 3e29f54 (2026-10-28): 14.2–14.3 MiB</title></circle>
-<circle cx="254.6" cy="124.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 3e29f54 with changes (2026-10-28): 14.3 MiB</title></circle>
-<circle cx="261.0" cy="123.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 09fbc5f (2026-10-28): 14.4–14.5 MiB</title></circle>
-<circle cx="267.4" cy="122.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 09fbc5f with changes (2026-10-28): 14.5 MiB</title></circle>
-<circle cx="273.8" cy="124.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 96267ff (2026-10-28): 14.2–14.4 MiB</title></circle>
-<circle cx="280.2" cy="124.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 96267ff with changes (2026-10-28): 14.2–14.5 MiB</title></circle>
-<circle cx="286.6" cy="124.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, c74b270 (2026-10-28): 14.3–14.4 MiB</title></circle>
-<circle cx="293.0" cy="124.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, c74b270 with changes (2026-10-28): 14.2–14.4 MiB</title></circle>
-<circle cx="299.4" cy="125.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, fddb24a with changes (2026-10-28): 14.2 MiB</title></circle>
-<circle cx="305.8" cy="123.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 2e17cb0 with changes (2026-10-28): 14.4 MiB</title></circle>
-<circle cx="312.2" cy="123.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, cdec4c9 with changes (2026-10-29): 14.4 MiB</title></circle>
-<circle cx="318.6" cy="123.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 51acb11 with changes (2026-10-29): 14.4 MiB</title></circle>
-<circle cx="325.0" cy="123.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, ed9faa9 with changes (2026-10-29): 14.4 MiB</title></circle>
-<circle cx="331.4" cy="123.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 273ee31 with changes (2026-10-29): 14.4 MiB</title></circle>
-<circle cx="337.8" cy="123.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 86bc92c with changes (2026-10-29): 14.4 MiB</title></circle>
-<circle cx="344.2" cy="123.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 17af4d6 with changes (2026-10-29): 14.4 MiB</title></circle>
-<circle cx="350.6" cy="124.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 218c44e with changes (2026-10-29): 14.2–14.3 MiB</title></circle>
-<circle cx="357.1" cy="124.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 2fc1955 with changes (2026-10-29): 14.3–14.4 MiB</title></circle>
-<circle cx="363.5" cy="123.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 173262a with changes (2026-10-29): 14.2–14.6 MiB</title></circle>
-<circle cx="369.9" cy="124.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 0e7260f with changes (2026-10-29): 14.3–14.4 MiB</title></circle>
-<circle cx="376.3" cy="133.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, d106e3b with changes (2026-10-29): 13.3 MiB</title></circle>
-<circle cx="382.7" cy="134.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 06a7e0a (2026-10-30): 13.2–13.3 MiB</title></circle>
-<circle cx="389.1" cy="147.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 3d88eec with changes (2026-11-03): 11.8 MiB</title></circle>
-<circle cx="395.5" cy="144.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 42092b8 with changes (2026-11-03): 12.1 MiB</title></circle>
-<circle cx="401.9" cy="148.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 21ca58d with changes (2026-11-03): 11.7 MiB</title></circle>
-<circle cx="408.3" cy="149.3" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 807c5be with changes (2026-11-04): 11.6 MiB</title></circle>
-<circle cx="414.7" cy="146.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 8417090 with changes (2026-11-04): 11.9 MiB</title></circle>
-<circle cx="421.1" cy="143.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 6615672 with changes (2026-11-04): 12.2 MiB</title></circle>
-<circle cx="427.5" cy="146.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 3d91b41 with changes (2026-11-06): 11.9 MiB</title></circle>
-<circle cx="433.9" cy="142.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 75e0d51 with changes (2026-11-06): 12.3 MiB</title></circle>
-<circle cx="440.3" cy="139.2" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 849ccbd (2026-11-07): 12.7 MiB</title></circle>
-<circle cx="446.7" cy="144.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, f104ea0 (2026-11-08): 12.1 MiB</title></circle>
-<path d="M453.1,169.5 L459.5,160.3 L465.9,165.8 L472.4,167.7 L478.8,161.2 L485.2,162.2 L491.6,162.2 L498.0,158.5 L504.4,160.3 L510.8,160.3 L517.2,158.5 L523.6,157.6 L530.0,159.4" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
-<circle cx="453.1" cy="169.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, f0f0715 (2026-11-24): 9.4 MiB</title></circle>
-<circle cx="459.5" cy="160.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 9672d64 (2026-12-01): 10.4 MiB</title></circle>
-<circle cx="465.9" cy="165.8" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, edad115 (2026-12-05): 9.8 MiB</title></circle>
-<circle cx="472.4" cy="167.7" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, f16b64e (2026-12-08): 9.6 MiB</title></circle>
-<circle cx="478.8" cy="161.2" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 5d99c07 (2026-12-11): 10.3 MiB</title></circle>
-<circle cx="485.2" cy="162.2" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, fee15bc (2026-12-12): 10.2 MiB</title></circle>
-<circle cx="491.6" cy="162.2" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, a762097 (2026-12-15): 10.2 MiB</title></circle>
-<circle cx="498.0" cy="158.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 8f3c020 (2026-12-17): 10.6 MiB</title></circle>
-<circle cx="504.4" cy="160.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 96acc2a (2026-12-18): 10.4 MiB</title></circle>
-<circle cx="510.8" cy="160.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 024a58d (2026-12-19): 10.4 MiB</title></circle>
-<circle cx="517.2" cy="158.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 76bc698 (2026-12-21): 10.6 MiB</title></circle>
-<circle cx="523.6" cy="157.6" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 058fdc4 (2026-12-22): 10.7 MiB</title></circle>
-<circle cx="530.0" cy="159.4" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 6930b3d (2026-12-23): 10.5 MiB</title></circle>
+<circle cx="62.3" cy="118.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 8945bcb with changes (2026-10-22): 14.9 MiB</title></circle>
+<circle cx="68.6" cy="118.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 85b5cbb with changes (2026-10-23): 15 MiB</title></circle>
+<circle cx="75.0" cy="118.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 04789c6 with changes (2026-10-23): 14.9 MiB</title></circle>
+<circle cx="81.3" cy="118.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 704dca9 with changes (2026-10-23): 14.9 MiB</title></circle>
+<circle cx="87.6" cy="117.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, f735e3d with changes (2026-10-24): 15.1 MiB</title></circle>
+<circle cx="93.9" cy="118.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 0827f8a with changes (2026-10-24): 15 MiB</title></circle>
+<circle cx="100.2" cy="117.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 6a4f4dc with changes (2026-10-24): 15.1 MiB</title></circle>
+<circle cx="106.6" cy="117.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 3f2c331 with changes (2026-10-24): 15.1 MiB</title></circle>
+<circle cx="112.9" cy="118.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 5ab2a49 with changes (2026-10-24): 15 MiB</title></circle>
+<circle cx="119.2" cy="113.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, f3beacc with changes (2026-10-24): 15.5 MiB</title></circle>
+<circle cx="125.5" cy="133.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 561b4d9 with changes (2026-10-25): 13.3 MiB</title></circle>
+<circle cx="131.8" cy="133.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 25e32ca with changes (2026-10-25): 13.3 MiB</title></circle>
+<circle cx="138.2" cy="132.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 13f4889 with changes (2026-10-26): 13.4 MiB</title></circle>
+<circle cx="144.5" cy="116.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 684e37c with changes (2026-10-26): 14.9–15.4 MiB</title></circle>
+<circle cx="150.8" cy="116.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 3fdf7e7 with changes (2026-10-26): 15–15.3 MiB</title></circle>
+<circle cx="157.1" cy="115.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, d225dee with changes (2026-10-26): 15.2–15.3 MiB</title></circle>
+<circle cx="163.4" cy="116.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, b0db559 with changes (2026-10-27): 15.1–15.2 MiB</title></circle>
+<circle cx="169.8" cy="115.2" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 9f65728 with changes (2026-10-27): 15.2–15.4 MiB</title></circle>
+<circle cx="176.1" cy="115.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, e128e4c with changes (2026-10-27): 15–15.5 MiB</title></circle>
+<circle cx="182.4" cy="124.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 518fd73 (2026-10-27): 14.2–14.3 MiB</title></circle>
+<circle cx="188.7" cy="124.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, aa2d723 (2026-10-27): 14.3–14.4 MiB</title></circle>
+<circle cx="195.0" cy="114.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, b19d7ac with changes (2026-10-28): 14.4–16.3 MiB</title></circle>
+<circle cx="201.4" cy="124.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, b19d7ac (2026-10-28): 14.3–14.4 MiB</title></circle>
+<circle cx="207.7" cy="124.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 0faea27 (2026-10-28): 14.3 MiB</title></circle>
+<circle cx="214.0" cy="124.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 0faea27 with changes (2026-10-28): 14.3 MiB</title></circle>
+<circle cx="220.3" cy="124.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, a52d64b (2026-10-28): 14.3 MiB</title></circle>
+<circle cx="226.6" cy="124.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, a52d64b with changes (2026-10-28): 14.3 MiB</title></circle>
+<circle cx="233.0" cy="125.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, e550a2d (2026-10-28): 14.2 MiB</title></circle>
+<circle cx="239.3" cy="125.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, e550a2d with changes (2026-10-28): 14.2 MiB</title></circle>
+<circle cx="245.6" cy="124.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 3e29f54 (2026-10-28): 14.2–14.3 MiB</title></circle>
+<circle cx="251.9" cy="124.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 3e29f54 with changes (2026-10-28): 14.3 MiB</title></circle>
+<circle cx="258.2" cy="123.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 09fbc5f (2026-10-28): 14.4–14.5 MiB</title></circle>
+<circle cx="264.6" cy="122.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 09fbc5f with changes (2026-10-28): 14.5 MiB</title></circle>
+<circle cx="270.9" cy="124.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 96267ff (2026-10-28): 14.2–14.4 MiB</title></circle>
+<circle cx="277.2" cy="124.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 96267ff with changes (2026-10-28): 14.2–14.5 MiB</title></circle>
+<circle cx="283.5" cy="124.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, c74b270 (2026-10-28): 14.3–14.4 MiB</title></circle>
+<circle cx="289.8" cy="124.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, c74b270 with changes (2026-10-28): 14.2–14.4 MiB</title></circle>
+<circle cx="296.2" cy="125.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, fddb24a with changes (2026-10-28): 14.2 MiB</title></circle>
+<circle cx="302.5" cy="123.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 2e17cb0 with changes (2026-10-28): 14.4 MiB</title></circle>
+<circle cx="308.8" cy="123.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, cdec4c9 with changes (2026-10-29): 14.4 MiB</title></circle>
+<circle cx="315.1" cy="123.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 51acb11 with changes (2026-10-29): 14.4 MiB</title></circle>
+<circle cx="321.4" cy="123.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, ed9faa9 with changes (2026-10-29): 14.4 MiB</title></circle>
+<circle cx="327.8" cy="123.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 273ee31 with changes (2026-10-29): 14.4 MiB</title></circle>
+<circle cx="334.1" cy="123.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 86bc92c with changes (2026-10-29): 14.4 MiB</title></circle>
+<circle cx="340.4" cy="123.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 17af4d6 with changes (2026-10-29): 14.4 MiB</title></circle>
+<circle cx="346.7" cy="124.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 218c44e with changes (2026-10-29): 14.2–14.3 MiB</title></circle>
+<circle cx="353.0" cy="124.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 2fc1955 with changes (2026-10-29): 14.3–14.4 MiB</title></circle>
+<circle cx="359.4" cy="123.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 173262a with changes (2026-10-29): 14.2–14.6 MiB</title></circle>
+<circle cx="365.7" cy="124.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 0e7260f with changes (2026-10-29): 14.3–14.4 MiB</title></circle>
+<circle cx="372.0" cy="133.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, d106e3b with changes (2026-10-29): 13.3 MiB</title></circle>
+<circle cx="378.3" cy="134.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 06a7e0a (2026-10-30): 13.2–13.3 MiB</title></circle>
+<circle cx="384.6" cy="147.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 3d88eec with changes (2026-11-03): 11.8 MiB</title></circle>
+<circle cx="391.0" cy="144.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 42092b8 with changes (2026-11-03): 12.1 MiB</title></circle>
+<circle cx="397.3" cy="148.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 21ca58d with changes (2026-11-03): 11.7 MiB</title></circle>
+<circle cx="403.6" cy="149.3" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 807c5be with changes (2026-11-04): 11.6 MiB</title></circle>
+<circle cx="409.9" cy="146.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 8417090 with changes (2026-11-04): 11.9 MiB</title></circle>
+<circle cx="416.2" cy="143.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 6615672 with changes (2026-11-04): 12.2 MiB</title></circle>
+<circle cx="422.6" cy="146.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 3d91b41 with changes (2026-11-06): 11.9 MiB</title></circle>
+<circle cx="428.9" cy="142.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 75e0d51 with changes (2026-11-06): 12.3 MiB</title></circle>
+<circle cx="435.2" cy="139.2" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 849ccbd (2026-11-07): 12.7 MiB</title></circle>
+<circle cx="441.5" cy="144.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, f104ea0 (2026-11-08): 12.1 MiB</title></circle>
+<path d="M447.8,169.5 L454.2,160.3 L460.5,165.8 L466.8,167.7 L473.1,161.2 L479.4,162.2 L485.8,162.2 L492.1,158.5 L498.4,160.3 L504.7,160.3 L511.0,158.5 L517.4,157.6 L523.7,159.4 L530.0,159.4" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="447.8" cy="169.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, f0f0715 (2026-11-24): 9.4 MiB</title></circle>
+<circle cx="454.2" cy="160.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 9672d64 (2026-12-01): 10.4 MiB</title></circle>
+<circle cx="460.5" cy="165.8" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, edad115 (2026-12-05): 9.8 MiB</title></circle>
+<circle cx="466.8" cy="167.7" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, f16b64e (2026-12-08): 9.6 MiB</title></circle>
+<circle cx="473.1" cy="161.2" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 5d99c07 (2026-12-11): 10.3 MiB</title></circle>
+<circle cx="479.4" cy="162.2" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, fee15bc (2026-12-12): 10.2 MiB</title></circle>
+<circle cx="485.8" cy="162.2" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, a762097 (2026-12-15): 10.2 MiB</title></circle>
+<circle cx="492.1" cy="158.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 8f3c020 (2026-12-17): 10.6 MiB</title></circle>
+<circle cx="498.4" cy="160.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 96acc2a (2026-12-18): 10.4 MiB</title></circle>
+<circle cx="504.7" cy="160.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 024a58d (2026-12-19): 10.4 MiB</title></circle>
+<circle cx="511.0" cy="158.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 76bc698 (2026-12-21): 10.6 MiB</title></circle>
+<circle cx="517.4" cy="157.6" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 058fdc4 (2026-12-22): 10.7 MiB</title></circle>
+<circle cx="523.7" cy="159.4" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 6930b3d (2026-12-23): 10.5 MiB</title></circle>
+<circle cx="530.0" cy="159.4" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 2bb2da0 (2026-12-24): 10.5 MiB</title></circle>
 <text class="label" x="542" y="148.7">local: 12.1</text>
 <text class="label" x="542" y="164.7">GitHub: 10.5</text>
 </svg>

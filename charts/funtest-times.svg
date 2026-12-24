@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 296" width="720" height="296" role="img" aria-labelledby="t d">
 <title id="t">Functional tests by backend (s)</title>
-<desc id="d">C++: 106 s at first, 182 s latest (6930b3d); C#: 25.1 s at first, 37.9 s latest (6930b3d); Java: 22.5 s at first, 49.2 s latest (6930b3d); JavaScript: 13.5 s at first, 22.4 s latest (6930b3d); Lua: 12.9 s at first, 24.1 s latest (6930b3d); Python: 14.9 s at first, 23.9 s latest (6930b3d); Rust: 33.6 s at first, 40.1 s latest (6930b3d).</desc>
+<desc id="d">C++: 106 s at first, 130 s latest (2bb2da0); C#: 25.1 s at first, 26.9 s latest (2bb2da0); Java: 22.5 s at first, 36.7 s latest (2bb2da0); JavaScript: 13.5 s at first, 16.9 s latest (2bb2da0); Lua: 12.9 s at first, 16.6 s latest (2bb2da0); Python: 14.9 s at first, 16.5 s latest (2bb2da0); Rust: 33.6 s at first, 30.2 s latest (2bb2da0).</desc>
 <style>
   svg { --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --grid: #e4e3df;
         --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
@@ -29,125 +29,133 @@
 <line x1="56" x2="530" y1="72.0" y2="72.0" stroke="var(--grid)" stroke-width="1"/>
 <text x="48" y="76.0" text-anchor="end">200</text>
 <text x="56.0" y="276" text-anchor="middle">11-24</text>
-<text x="95.5" y="276" text-anchor="middle">12-01</text>
-<text x="135.0" y="276" text-anchor="middle">12-05</text>
-<text x="174.5" y="276" text-anchor="middle">12-08</text>
-<text x="214.0" y="276" text-anchor="middle">12-11</text>
-<text x="253.5" y="276" text-anchor="middle">12-12</text>
-<text x="293.0" y="276" text-anchor="middle">12-15</text>
-<text x="332.5" y="276" text-anchor="middle">12-17</text>
-<text x="372.0" y="276" text-anchor="middle">12-18</text>
-<text x="411.5" y="276" text-anchor="middle">12-19</text>
-<text x="451.0" y="276" text-anchor="middle">12-21</text>
-<text x="490.5" y="276" text-anchor="middle">12-22</text>
-<text x="530.0" y="276" text-anchor="middle">12-23</text>
-<polygon points="56.0,136.7 95.5,129.5 135.0,124.7 174.5,105.3 214.0,96.3 253.5,97.5 293.0,112.6 332.5,111.8 372.0,111.8 411.5,125.3 451.0,125.3 490.5,108.1 530.0,90.9 530.0,126.9 490.5,127.8 451.0,128.6 411.5,128.6 372.0,128.6 332.5,128.6 293.0,127.8 253.5,124.7 214.0,144.1 174.5,144.1 135.0,148.6 95.5,151.4 56.0,151.6" fill="var(--s1)" opacity="0.15"/>
-<path d="M56.0,144.1 L95.5,140.4 L135.0,136.7 L174.5,124.7 L214.0,120.2 L253.5,111.1 L293.0,120.2 L332.5,120.2 L372.0,120.2 L411.5,126.9 L451.0,126.9 L490.5,117.9 L530.0,108.9" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>
+<text x="92.5" y="276" text-anchor="middle">12-01</text>
+<text x="128.9" y="276" text-anchor="middle">12-05</text>
+<text x="165.4" y="276" text-anchor="middle">12-08</text>
+<text x="201.8" y="276" text-anchor="middle">12-11</text>
+<text x="238.3" y="276" text-anchor="middle">12-12</text>
+<text x="274.8" y="276" text-anchor="middle">12-15</text>
+<text x="311.2" y="276" text-anchor="middle">12-17</text>
+<text x="347.7" y="276" text-anchor="middle">12-18</text>
+<text x="384.2" y="276" text-anchor="middle">12-19</text>
+<text x="420.6" y="276" text-anchor="middle">12-21</text>
+<text x="457.1" y="276" text-anchor="middle">12-22</text>
+<text x="493.5" y="276" text-anchor="middle">12-23</text>
+<text x="530.0" y="276" text-anchor="middle">12-24</text>
+<polygon points="56.0,136.7 92.5,129.5 128.9,124.7 165.4,105.3 201.8,96.3 238.3,97.5 274.8,112.6 311.2,111.8 347.7,111.8 384.2,125.3 420.6,125.3 457.1,117.2 493.5,104.0 530.0,117.2 530.0,136.7 493.5,131.8 457.1,136.7 420.6,128.6 384.2,128.6 347.7,128.6 311.2,128.6 274.8,127.8 238.3,124.7 201.8,144.1 165.4,144.1 128.9,148.6 92.5,151.4 56.0,151.6" fill="var(--s1)" opacity="0.15"/>
+<path d="M56.0,144.1 L92.5,140.4 L128.9,136.7 L165.4,124.7 L201.8,120.2 L238.3,111.1 L274.8,120.2 L311.2,120.2 L347.7,120.2 L384.2,126.9 L420.6,126.9 L457.1,126.9 L493.5,117.9 L530.0,126.9" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="158.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, f0f0715 (2026-11-24): 106 s</title></circle>
-<circle cx="95.5" cy="136.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, 9672d64 (2026-12-01): 130 s</title></circle>
-<circle cx="135.0" cy="144.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, edad115 (2026-12-05): 122 s</title></circle>
-<circle cx="174.5" cy="88.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, f16b64e (2026-12-08): 182 s</title></circle>
-<circle cx="214.0" cy="124.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, 5d99c07 (2026-12-11): 143 s</title></circle>
-<circle cx="253.5" cy="89.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, fee15bc (2026-12-12): 181 s</title></circle>
-<circle cx="293.0" cy="120.2" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, a762097 (2026-12-15): 148 s</title></circle>
-<circle cx="332.5" cy="111.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, 8f3c020 (2026-12-17): 158 s</title></circle>
-<circle cx="372.0" cy="127.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, 96acc2a (2026-12-18): 139 s</title></circle>
-<circle cx="411.5" cy="128.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, 024a58d (2026-12-19): 138 s</title></circle>
-<circle cx="451.0" cy="108.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, 76bc698 (2026-12-21): 160 s</title></circle>
-<circle cx="490.5" cy="126.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, 058fdc4 (2026-12-22): 140 s</title></circle>
-<circle cx="530.0" cy="88.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, 6930b3d (2026-12-23): 182 s</title></circle>
-<polygon points="56.0,228.1 95.5,226.6 135.0,224.5 174.5,219.2 214.0,219.2 253.5,219.0 293.0,222.4 332.5,222.7 372.0,223.9 411.5,226.6 451.0,226.6 490.5,225.5 530.0,222.0 530.0,229.0 490.5,229.0 451.0,229.0 411.5,229.0 372.0,227.8 332.5,229.0 293.0,226.7 253.5,225.8 214.0,229.9 174.5,229.9 135.0,231.7 95.5,231.4 56.0,231.6" fill="var(--s2)" opacity="0.15"/>
-<path d="M56.0,229.9 L95.5,229.0 L135.0,228.1 L174.5,224.5 L214.0,224.5 L253.5,222.4 L293.0,224.5 L332.5,225.8 L372.0,225.8 L411.5,227.8 L451.0,227.8 L490.5,227.2 L530.0,225.5" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="92.5" cy="136.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, 9672d64 (2026-12-01): 130 s</title></circle>
+<circle cx="128.9" cy="144.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, edad115 (2026-12-05): 122 s</title></circle>
+<circle cx="165.4" cy="88.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, f16b64e (2026-12-08): 182 s</title></circle>
+<circle cx="201.8" cy="124.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, 5d99c07 (2026-12-11): 143 s</title></circle>
+<circle cx="238.3" cy="89.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, fee15bc (2026-12-12): 181 s</title></circle>
+<circle cx="274.8" cy="120.2" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, a762097 (2026-12-15): 148 s</title></circle>
+<circle cx="311.2" cy="111.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, 8f3c020 (2026-12-17): 158 s</title></circle>
+<circle cx="347.7" cy="127.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, 96acc2a (2026-12-18): 139 s</title></circle>
+<circle cx="384.2" cy="128.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, 024a58d (2026-12-19): 138 s</title></circle>
+<circle cx="420.6" cy="108.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, 76bc698 (2026-12-21): 160 s</title></circle>
+<circle cx="457.1" cy="126.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, 058fdc4 (2026-12-22): 140 s</title></circle>
+<circle cx="493.5" cy="88.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, 6930b3d (2026-12-23): 182 s</title></circle>
+<circle cx="530.0" cy="136.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>C++, 2bb2da0 (2026-12-24): 130 s</title></circle>
+<polygon points="56.0,228.1 92.5,226.6 128.9,224.5 165.4,219.2 201.8,219.2 238.3,219.0 274.8,222.4 311.2,222.7 347.7,223.9 384.2,226.6 420.6,226.6 457.1,226.7 493.5,224.3 530.0,226.7 530.0,231.3 493.5,230.1 457.1,231.3 420.6,229.0 384.2,229.0 347.7,227.8 311.2,229.0 274.8,226.7 238.3,225.8 201.8,229.9 165.4,229.9 128.9,231.7 92.5,231.4 56.0,231.6" fill="var(--s2)" opacity="0.15"/>
+<path d="M56.0,229.9 L92.5,229.0 L128.9,228.1 L165.4,224.5 L201.8,224.5 L238.3,222.4 L274.8,224.5 L311.2,225.8 L347.7,225.8 L384.2,227.8 L420.6,227.8 L457.1,229.0 L493.5,227.2 L530.0,229.0" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="232.9" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, f0f0715 (2026-11-24): 25.1 s</title></circle>
-<circle cx="95.5" cy="228.1" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, 9672d64 (2026-12-01): 30.3 s</title></circle>
-<circle cx="135.0" cy="229.9" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, edad115 (2026-12-05): 28.4 s</title></circle>
-<circle cx="174.5" cy="214.7" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, f16b64e (2026-12-08): 44.9 s</title></circle>
-<circle cx="214.0" cy="224.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, 5d99c07 (2026-12-11): 34.2 s</title></circle>
-<circle cx="253.5" cy="214.9" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, fee15bc (2026-12-12): 44.7 s</title></circle>
-<circle cx="293.0" cy="225.8" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, a762097 (2026-12-15): 32.8 s</title></circle>
-<circle cx="332.5" cy="222.4" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, 8f3c020 (2026-12-17): 36.5 s</title></circle>
-<circle cx="372.0" cy="227.8" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, 96acc2a (2026-12-18): 30.7 s</title></circle>
-<circle cx="411.5" cy="229.0" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, 024a58d (2026-12-19): 29.4 s</title></circle>
-<circle cx="451.0" cy="225.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, 76bc698 (2026-12-21): 33.2 s</title></circle>
-<circle cx="490.5" cy="229.0" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, 058fdc4 (2026-12-22): 29.4 s</title></circle>
-<circle cx="530.0" cy="221.1" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, 6930b3d (2026-12-23): 37.9 s</title></circle>
-<polygon points="56.0,232.9 95.5,231.9 135.0,230.5 174.5,225.0 214.0,220.3 253.5,219.0 293.0,214.8 332.5,214.8 372.0,214.8 451.0,210.7 490.5,214.5 530.0,210.7 530.0,219.8 490.5,220.5 451.0,219.8 372.0,219.8 332.5,219.8 293.0,224.7 253.5,229.1 214.0,229.1 174.5,233.3 135.0,235.3 95.5,234.3 56.0,233.6" fill="var(--s3)" opacity="0.15"/>
-<path d="M56.0,233.3 L95.5,233.1 L135.0,232.9 L174.5,229.1 L214.0,224.7 L253.5,224.1 L293.0,219.8 L332.5,217.3 L372.0,217.3 L451.0,215.2 L490.5,217.5 L530.0,215.2" fill="none" stroke="var(--s3)" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="92.5" cy="228.1" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, 9672d64 (2026-12-01): 30.3 s</title></circle>
+<circle cx="128.9" cy="229.9" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, edad115 (2026-12-05): 28.4 s</title></circle>
+<circle cx="165.4" cy="214.7" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, f16b64e (2026-12-08): 44.9 s</title></circle>
+<circle cx="201.8" cy="224.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, 5d99c07 (2026-12-11): 34.2 s</title></circle>
+<circle cx="238.3" cy="214.9" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, fee15bc (2026-12-12): 44.7 s</title></circle>
+<circle cx="274.8" cy="225.8" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, a762097 (2026-12-15): 32.8 s</title></circle>
+<circle cx="311.2" cy="222.4" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, 8f3c020 (2026-12-17): 36.5 s</title></circle>
+<circle cx="347.7" cy="227.8" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, 96acc2a (2026-12-18): 30.7 s</title></circle>
+<circle cx="384.2" cy="229.0" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, 024a58d (2026-12-19): 29.4 s</title></circle>
+<circle cx="420.6" cy="225.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, 76bc698 (2026-12-21): 33.2 s</title></circle>
+<circle cx="457.1" cy="229.0" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, 058fdc4 (2026-12-22): 29.4 s</title></circle>
+<circle cx="493.5" cy="221.1" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, 6930b3d (2026-12-23): 37.9 s</title></circle>
+<circle cx="530.0" cy="231.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>C#, 2bb2da0 (2026-12-24): 26.9 s</title></circle>
+<polygon points="56.0,232.9 92.5,231.9 128.9,230.5 165.4,225.0 201.8,220.3 238.3,219.0 274.8,214.8 311.2,214.8 347.7,214.8 420.6,210.7 457.1,217.3 493.5,214.8 530.0,220.4 530.0,222.2 493.5,221.8 457.1,222.2 420.6,219.8 347.7,219.8 311.2,219.8 274.8,224.7 238.3,229.1 201.8,229.1 165.4,233.3 128.9,235.3 92.5,234.3 56.0,233.6" fill="var(--s3)" opacity="0.15"/>
+<path d="M56.0,233.3 L92.5,233.1 L128.9,232.9 L165.4,229.1 L201.8,224.7 L238.3,224.1 L274.8,219.8 L311.2,217.3 L347.7,217.3 L420.6,215.2 L457.1,219.8 L493.5,218.3 L530.0,221.3" fill="none" stroke="var(--s3)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="235.3" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, f0f0715 (2026-11-24): 22.5 s</title></circle>
-<circle cx="95.5" cy="232.9" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, 9672d64 (2026-12-01): 25.1 s</title></circle>
-<circle cx="135.0" cy="233.3" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, edad115 (2026-12-05): 24.7 s</title></circle>
-<circle cx="174.5" cy="224.1" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, f16b64e (2026-12-08): 34.7 s</title></circle>
-<circle cx="214.0" cy="229.1" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, 5d99c07 (2026-12-11): 29.2 s</title></circle>
-<circle cx="253.5" cy="224.7" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, fee15bc (2026-12-12): 34 s</title></circle>
-<circle cx="293.0" cy="217.3" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, a762097 (2026-12-15): 42.1 s</title></circle>
-<circle cx="332.5" cy="213.6" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, 8f3c020 (2026-12-17): 46.1 s</title></circle>
-<circle cx="372.0" cy="219.8" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, 96acc2a (2026-12-18): 39.4 s</title></circle>
-<circle cx="451.0" cy="215.2" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, 76bc698 (2026-12-21): 44.3 s</title></circle>
-<circle cx="490.5" cy="221.3" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, 058fdc4 (2026-12-22): 37.7 s</title></circle>
-<circle cx="530.0" cy="210.7" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, 6930b3d (2026-12-23): 49.2 s</title></circle>
-<polygon points="56.0,239.7 95.5,238.3 135.0,236.5 174.5,232.2 214.0,232.2 253.5,233.0 293.0,234.8 332.5,235.6 372.0,238.2 411.5,236.9 451.0,236.9 490.5,238.8 530.0,236.4 530.0,241.4 490.5,241.3 451.0,241.3 411.5,241.3 372.0,239.6 332.5,240.7 293.0,238.2 253.5,238.2 214.0,240.8 174.5,240.8 135.0,242.9 95.5,242.2 56.0,241.9" fill="var(--s4)" opacity="0.15"/>
-<path d="M56.0,240.8 L95.5,240.3 L135.0,239.7 L174.5,236.5 L214.0,236.5 L253.5,235.6 L293.0,236.5 L332.5,238.2 L372.0,238.9 L411.5,239.1 L451.0,239.1 L490.5,240.1 L530.0,238.9" fill="none" stroke="var(--s4)" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="92.5" cy="232.9" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, 9672d64 (2026-12-01): 25.1 s</title></circle>
+<circle cx="128.9" cy="233.3" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, edad115 (2026-12-05): 24.7 s</title></circle>
+<circle cx="165.4" cy="224.1" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, f16b64e (2026-12-08): 34.7 s</title></circle>
+<circle cx="201.8" cy="229.1" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, 5d99c07 (2026-12-11): 29.2 s</title></circle>
+<circle cx="238.3" cy="224.7" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, fee15bc (2026-12-12): 34 s</title></circle>
+<circle cx="274.8" cy="217.3" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, a762097 (2026-12-15): 42.1 s</title></circle>
+<circle cx="311.2" cy="213.6" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, 8f3c020 (2026-12-17): 46.1 s</title></circle>
+<circle cx="347.7" cy="219.8" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, 96acc2a (2026-12-18): 39.4 s</title></circle>
+<circle cx="420.6" cy="215.2" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, 76bc698 (2026-12-21): 44.3 s</title></circle>
+<circle cx="457.1" cy="221.3" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, 058fdc4 (2026-12-22): 37.7 s</title></circle>
+<circle cx="493.5" cy="210.7" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, 6930b3d (2026-12-23): 49.2 s</title></circle>
+<circle cx="530.0" cy="222.2" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>Java, 2bb2da0 (2026-12-24): 36.7 s</title></circle>
+<polygon points="56.0,239.7 92.5,238.3 128.9,236.5 165.4,232.2 201.8,232.2 238.3,233.0 274.8,234.8 311.2,235.6 347.7,238.2 384.2,236.9 420.6,236.9 457.1,239.5 493.5,238.4 530.0,239.5 530.0,241.4 493.5,240.9 457.1,241.4 420.6,241.3 384.2,241.3 347.7,239.6 311.2,240.7 274.8,238.2 238.3,238.2 201.8,240.8 165.4,240.8 128.9,242.9 92.5,242.2 56.0,241.9" fill="var(--s4)" opacity="0.15"/>
+<path d="M56.0,240.8 L92.5,240.3 L128.9,239.7 L165.4,236.5 L201.8,236.5 L238.3,235.6 L274.8,236.5 L311.2,238.2 L347.7,238.9 L384.2,239.1 L420.6,239.1 L457.1,240.5 L493.5,239.7 L530.0,240.5" fill="none" stroke="var(--s4)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="243.6" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, f0f0715 (2026-11-24): 13.5 s</title></circle>
-<circle cx="95.5" cy="239.7" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, 9672d64 (2026-12-01): 17.7 s</title></circle>
-<circle cx="135.0" cy="240.8" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, edad115 (2026-12-05): 16.5 s</title></circle>
-<circle cx="174.5" cy="231.0" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, f16b64e (2026-12-08): 27.2 s</title></circle>
-<circle cx="214.0" cy="236.5" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, 5d99c07 (2026-12-11): 21.2 s</title></circle>
-<circle cx="253.5" cy="231.2" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, fee15bc (2026-12-12): 27 s</title></circle>
-<circle cx="293.0" cy="238.2" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, a762097 (2026-12-15): 19.4 s</title></circle>
-<circle cx="332.5" cy="235.6" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, 8f3c020 (2026-12-17): 22.2 s</title></circle>
-<circle cx="372.0" cy="239.1" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, 96acc2a (2026-12-18): 18.4 s</title></circle>
-<circle cx="411.5" cy="241.3" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, 024a58d (2026-12-19): 16 s</title></circle>
-<circle cx="451.0" cy="238.9" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, 76bc698 (2026-12-21): 18.6 s</title></circle>
-<circle cx="490.5" cy="241.4" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, 058fdc4 (2026-12-22): 15.9 s</title></circle>
-<circle cx="530.0" cy="235.4" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, 6930b3d (2026-12-23): 22.4 s</title></circle>
-<polygon points="56.0,234.0 135.0,231.9 174.5,229.7 214.0,230.3 253.5,230.3 293.0,231.3 332.5,234.2 372.0,236.9 411.5,235.6 451.0,235.6 490.5,236.4 530.0,235.4 530.0,238.5 490.5,239.1 451.0,238.5 411.5,238.5 372.0,237.0 332.5,239.7 293.0,237.0 253.5,236.4 214.0,237.9 174.5,238.5 135.0,241.3 56.0,244.1" fill="var(--s5)" opacity="0.15"/>
-<path d="M56.0,239.1 L135.0,236.6 L174.5,234.1 L214.0,234.1 L253.5,233.4 L293.0,234.1 L332.5,237.0 L372.0,237.0 L411.5,237.0 L451.0,237.0 L490.5,237.7 L530.0,237.0" fill="none" stroke="var(--s5)" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="92.5" cy="239.7" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, 9672d64 (2026-12-01): 17.7 s</title></circle>
+<circle cx="128.9" cy="240.8" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, edad115 (2026-12-05): 16.5 s</title></circle>
+<circle cx="165.4" cy="231.0" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, f16b64e (2026-12-08): 27.2 s</title></circle>
+<circle cx="201.8" cy="236.5" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, 5d99c07 (2026-12-11): 21.2 s</title></circle>
+<circle cx="238.3" cy="231.2" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, fee15bc (2026-12-12): 27 s</title></circle>
+<circle cx="274.8" cy="238.2" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, a762097 (2026-12-15): 19.4 s</title></circle>
+<circle cx="311.2" cy="235.6" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, 8f3c020 (2026-12-17): 22.2 s</title></circle>
+<circle cx="347.7" cy="239.1" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, 96acc2a (2026-12-18): 18.4 s</title></circle>
+<circle cx="384.2" cy="241.3" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, 024a58d (2026-12-19): 16 s</title></circle>
+<circle cx="420.6" cy="238.9" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, 76bc698 (2026-12-21): 18.6 s</title></circle>
+<circle cx="457.1" cy="241.4" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, 058fdc4 (2026-12-22): 15.9 s</title></circle>
+<circle cx="493.5" cy="235.4" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, 6930b3d (2026-12-23): 22.4 s</title></circle>
+<circle cx="530.0" cy="240.5" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>JavaScript, 2bb2da0 (2026-12-24): 16.9 s</title></circle>
+<polygon points="56.0,234.0 128.9,231.9 165.4,229.7 201.8,230.3 238.3,230.3 274.8,231.3 311.2,234.2 347.7,236.9 384.2,235.6 420.6,235.6 457.1,237.0 493.5,235.9 530.0,236.3 530.0,240.7 493.5,239.6 457.1,240.1 420.6,238.5 384.2,238.5 347.7,237.0 311.2,239.7 274.8,237.0 238.3,236.4 201.8,237.9 165.4,238.5 128.9,241.3 56.0,244.1" fill="var(--s5)" opacity="0.15"/>
+<path d="M56.0,239.1 L128.9,236.6 L165.4,234.1 L201.8,234.1 L238.3,233.4 L274.8,234.1 L311.2,237.0 L347.7,237.0 L384.2,237.0 L420.6,237.0 L457.1,238.5 L493.5,237.7 L530.0,238.5" fill="none" stroke="var(--s5)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="244.1" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, f0f0715 (2026-11-24): 12.9 s</title></circle>
-<circle cx="135.0" cy="239.1" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, edad115 (2026-12-05): 18.4 s</title></circle>
-<circle cx="174.5" cy="229.7" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, f16b64e (2026-12-08): 28.6 s</title></circle>
-<circle cx="214.0" cy="234.1" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, 5d99c07 (2026-12-11): 23.8 s</title></circle>
-<circle cx="253.5" cy="230.3" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, fee15bc (2026-12-12): 27.9 s</title></circle>
-<circle cx="293.0" cy="237.0" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, a762097 (2026-12-15): 20.7 s</title></circle>
-<circle cx="332.5" cy="233.4" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, 8f3c020 (2026-12-17): 24.6 s</title></circle>
-<circle cx="372.0" cy="237.0" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, 96acc2a (2026-12-18): 20.6 s</title></circle>
-<circle cx="411.5" cy="239.7" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, 024a58d (2026-12-19): 17.7 s</title></circle>
-<circle cx="451.0" cy="237.0" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, 76bc698 (2026-12-21): 20.7 s</title></circle>
-<circle cx="490.5" cy="238.5" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, 058fdc4 (2026-12-22): 19 s</title></circle>
-<circle cx="530.0" cy="233.8" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, 6930b3d (2026-12-23): 24.1 s</title></circle>
-<polygon points="56.0,238.1 95.5,236.3 135.0,234.7 174.5,230.5 214.0,230.5 253.5,229.6 293.0,232.6 332.5,232.7 372.0,235.3 411.5,236.8 451.0,236.8 490.5,237.6 530.0,237.0 530.0,239.5 490.5,240.2 451.0,239.7 411.5,239.7 372.0,238.2 332.5,240.6 293.0,236.7 253.5,235.9 214.0,238.8 174.5,238.8 135.0,241.5 95.5,240.5 56.0,239.5" fill="var(--s6)" opacity="0.15"/>
-<path d="M56.0,238.8 L95.5,238.4 L135.0,238.1 L174.5,234.7 L214.0,234.7 L253.5,232.7 L293.0,234.7 L332.5,236.7 L372.0,236.8 L411.5,238.2 L451.0,238.2 L490.5,238.9 L530.0,238.2" fill="none" stroke="var(--s6)" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="128.9" cy="239.1" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, edad115 (2026-12-05): 18.4 s</title></circle>
+<circle cx="165.4" cy="229.7" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, f16b64e (2026-12-08): 28.6 s</title></circle>
+<circle cx="201.8" cy="234.1" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, 5d99c07 (2026-12-11): 23.8 s</title></circle>
+<circle cx="238.3" cy="230.3" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, fee15bc (2026-12-12): 27.9 s</title></circle>
+<circle cx="274.8" cy="237.0" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, a762097 (2026-12-15): 20.7 s</title></circle>
+<circle cx="311.2" cy="233.4" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, 8f3c020 (2026-12-17): 24.6 s</title></circle>
+<circle cx="347.7" cy="237.0" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, 96acc2a (2026-12-18): 20.6 s</title></circle>
+<circle cx="384.2" cy="239.7" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, 024a58d (2026-12-19): 17.7 s</title></circle>
+<circle cx="420.6" cy="237.0" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, 76bc698 (2026-12-21): 20.7 s</title></circle>
+<circle cx="457.1" cy="238.5" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, 058fdc4 (2026-12-22): 19 s</title></circle>
+<circle cx="493.5" cy="233.8" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, 6930b3d (2026-12-23): 24.1 s</title></circle>
+<circle cx="530.0" cy="240.7" r="4" fill="var(--s5)" stroke="var(--surface)" stroke-width="2"><title>Lua, 2bb2da0 (2026-12-24): 16.6 s</title></circle>
+<polygon points="56.0,238.1 92.5,236.3 128.9,234.7 165.4,230.5 201.8,230.5 238.3,229.6 274.8,232.6 311.2,232.7 347.7,235.3 384.2,236.8 420.6,236.8 457.1,238.2 493.5,237.6 530.0,238.2 530.0,240.8 493.5,240.2 457.1,240.8 420.6,239.7 384.2,239.7 347.7,238.2 311.2,240.6 274.8,236.7 238.3,235.9 201.8,238.8 165.4,238.8 128.9,241.5 92.5,240.5 56.0,239.5" fill="var(--s6)" opacity="0.15"/>
+<path d="M56.0,238.8 L92.5,238.4 L128.9,238.1 L165.4,234.7 L201.8,234.7 L238.3,232.7 L274.8,234.7 L311.2,236.7 L347.7,236.8 L384.2,238.2 L420.6,238.2 L457.1,239.5 L493.5,238.9 L530.0,239.5" fill="none" stroke="var(--s6)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="242.3" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, f0f0715 (2026-11-24): 14.9 s</title></circle>
-<circle cx="95.5" cy="238.1" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, 9672d64 (2026-12-01): 19.5 s</title></circle>
-<circle cx="135.0" cy="238.8" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, edad115 (2026-12-05): 18.7 s</title></circle>
-<circle cx="174.5" cy="229.6" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, f16b64e (2026-12-08): 28.7 s</title></circle>
-<circle cx="214.0" cy="234.7" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, 5d99c07 (2026-12-11): 23.2 s</title></circle>
-<circle cx="253.5" cy="228.4" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, fee15bc (2026-12-12): 30 s</title></circle>
-<circle cx="293.0" cy="236.7" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, a762097 (2026-12-15): 21 s</title></circle>
-<circle cx="332.5" cy="232.7" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, 8f3c020 (2026-12-17): 25.3 s</title></circle>
-<circle cx="372.0" cy="236.8" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, 96acc2a (2026-12-18): 20.9 s</title></circle>
-<circle cx="411.5" cy="240.9" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, 024a58d (2026-12-19): 16.4 s</title></circle>
-<circle cx="451.0" cy="238.2" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, 76bc698 (2026-12-21): 19.3 s</title></circle>
-<circle cx="490.5" cy="239.5" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, 058fdc4 (2026-12-22): 17.9 s</title></circle>
-<circle cx="530.0" cy="234.0" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, 6930b3d (2026-12-23): 23.9 s</title></circle>
-<polygon points="56.0,220.7 95.5,218.7 135.0,214.6 174.5,214.0 214.0,211.4 293.0,211.4 332.5,213.8 372.0,216.9 411.5,216.8 451.0,219.1 490.5,221.7 530.0,219.1 530.0,225.4 490.5,228.2 451.0,225.4 411.5,227.7 372.0,223.2 332.5,220.0 293.0,216.9 214.0,216.9 174.5,219.8 135.0,225.1 95.5,224.0 56.0,225.1" fill="var(--s7)" opacity="0.15"/>
-<path d="M56.0,222.9 L95.5,221.4 L135.0,219.8 L174.5,216.9 L214.0,214.1 L293.0,214.1 L332.5,216.9 L372.0,220.0 L411.5,222.2 L451.0,222.2 L490.5,225.0 L530.0,222.2" fill="none" stroke="var(--s7)" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="92.5" cy="238.1" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, 9672d64 (2026-12-01): 19.5 s</title></circle>
+<circle cx="128.9" cy="238.8" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, edad115 (2026-12-05): 18.7 s</title></circle>
+<circle cx="165.4" cy="229.6" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, f16b64e (2026-12-08): 28.7 s</title></circle>
+<circle cx="201.8" cy="234.7" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, 5d99c07 (2026-12-11): 23.2 s</title></circle>
+<circle cx="238.3" cy="228.4" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, fee15bc (2026-12-12): 30 s</title></circle>
+<circle cx="274.8" cy="236.7" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, a762097 (2026-12-15): 21 s</title></circle>
+<circle cx="311.2" cy="232.7" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, 8f3c020 (2026-12-17): 25.3 s</title></circle>
+<circle cx="347.7" cy="236.8" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, 96acc2a (2026-12-18): 20.9 s</title></circle>
+<circle cx="384.2" cy="240.9" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, 024a58d (2026-12-19): 16.4 s</title></circle>
+<circle cx="420.6" cy="238.2" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, 76bc698 (2026-12-21): 19.3 s</title></circle>
+<circle cx="457.1" cy="239.5" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, 058fdc4 (2026-12-22): 17.9 s</title></circle>
+<circle cx="493.5" cy="234.0" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, 6930b3d (2026-12-23): 23.9 s</title></circle>
+<circle cx="530.0" cy="240.8" r="4" fill="var(--s6)" stroke="var(--surface)" stroke-width="2"><title>Python, 2bb2da0 (2026-12-24): 16.5 s</title></circle>
+<polygon points="56.0,220.7 92.5,218.7 128.9,214.6 165.4,214.0 201.8,211.4 274.8,211.4 311.2,213.8 347.7,216.9 384.2,216.8 420.6,219.1 457.1,226.7 493.5,222.0 530.0,227.1 530.0,228.2 493.5,227.9 457.1,228.7 420.6,225.4 384.2,227.7 347.7,223.2 311.2,220.0 274.8,216.9 201.8,216.9 165.4,219.8 128.9,225.1 92.5,224.0 56.0,225.1" fill="var(--s7)" opacity="0.15"/>
+<path d="M56.0,222.9 L92.5,221.4 L128.9,219.8 L165.4,216.9 L201.8,214.1 L274.8,214.1 L311.2,216.9 L347.7,220.0 L384.2,222.2 L420.6,222.2 L457.1,227.7 L493.5,225.0 L530.0,227.7" fill="none" stroke="var(--s7)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="225.1" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, f0f0715 (2026-11-24): 33.6 s</title></circle>
-<circle cx="95.5" cy="219.8" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, 9672d64 (2026-12-01): 39.3 s</title></circle>
-<circle cx="135.0" cy="222.9" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, edad115 (2026-12-05): 36 s</title></circle>
-<circle cx="174.5" cy="203.7" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, f16b64e (2026-12-08): 56.9 s</title></circle>
-<circle cx="214.0" cy="214.1" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, 5d99c07 (2026-12-11): 45.5 s</title></circle>
-<circle cx="293.0" cy="216.9" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, a762097 (2026-12-15): 42.5 s</title></circle>
-<circle cx="332.5" cy="212.7" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, 8f3c020 (2026-12-17): 47.1 s</title></circle>
-<circle cx="372.0" cy="220.0" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, 96acc2a (2026-12-18): 39.1 s</title></circle>
-<circle cx="411.5" cy="228.7" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, 024a58d (2026-12-19): 29.7 s</title></circle>
-<circle cx="451.0" cy="222.2" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, 76bc698 (2026-12-21): 36.7 s</title></circle>
-<circle cx="490.5" cy="227.7" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, 058fdc4 (2026-12-22): 30.8 s</title></circle>
-<circle cx="530.0" cy="219.1" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, 6930b3d (2026-12-23): 40.1 s</title></circle>
-<text class="label" x="542" y="92.7">C++: 182</text>
-<text class="label" x="542" y="208.0">Java: 49.2</text>
-<text class="label" x="542" y="224.0">Rust: 40.1</text>
-<text class="label" x="542" y="240.0">C#: 37.9</text>
-<text class="label" x="542" y="256.0">Lua: 24.1</text>
-<text class="label" x="542" y="272.0">Python: 23.9</text>
-<text class="label" x="542" y="288.0">JavaScript: 22.4</text>
+<circle cx="92.5" cy="219.8" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, 9672d64 (2026-12-01): 39.3 s</title></circle>
+<circle cx="128.9" cy="222.9" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, edad115 (2026-12-05): 36 s</title></circle>
+<circle cx="165.4" cy="203.7" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, f16b64e (2026-12-08): 56.9 s</title></circle>
+<circle cx="201.8" cy="214.1" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, 5d99c07 (2026-12-11): 45.5 s</title></circle>
+<circle cx="274.8" cy="216.9" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, a762097 (2026-12-15): 42.5 s</title></circle>
+<circle cx="311.2" cy="212.7" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, 8f3c020 (2026-12-17): 47.1 s</title></circle>
+<circle cx="347.7" cy="220.0" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, 96acc2a (2026-12-18): 39.1 s</title></circle>
+<circle cx="384.2" cy="228.7" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, 024a58d (2026-12-19): 29.7 s</title></circle>
+<circle cx="420.6" cy="222.2" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, 76bc698 (2026-12-21): 36.7 s</title></circle>
+<circle cx="457.1" cy="227.7" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, 058fdc4 (2026-12-22): 30.8 s</title></circle>
+<circle cx="493.5" cy="219.1" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, 6930b3d (2026-12-23): 40.1 s</title></circle>
+<circle cx="530.0" cy="228.2" r="4" fill="var(--s7)" stroke="var(--surface)" stroke-width="2"><title>Rust, 2bb2da0 (2026-12-24): 30.2 s</title></circle>
+<text class="label" x="542" y="140.7">C++: 130</text>
+<text class="label" x="542" y="208.0">Java: 36.7</text>
+<text class="label" x="542" y="224.0">Rust: 30.2</text>
+<text class="label" x="542" y="240.0">C#: 26.9</text>
+<text class="label" x="542" y="256.0">JavaScript: 16.9</text>
+<text class="label" x="542" y="272.0">Lua: 16.6</text>
+<text class="label" x="542" y="288.0">Python: 16.5</text>
 </svg>
