@@ -522,6 +522,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Templated("Queue::removeFirst"),
     ),
     (
+        "std/random.systemStrongRandomInt64()",
+        Connection::Call("StrongRandom::int64"),
+    ),
+    (
         "std/regex.type Regex.compiledFind()",
         Connection::Call("Regex::compiledFind"),
     ),
@@ -761,6 +765,7 @@ pub const STD: &[&str] = &[
     "std/collections.type Queue.constructor()",
     "std/collections.type Queue.get isEmpty()",
     "std/collections.type Queue.removeFirst()",
+    "std/random.systemStrongRandomInt64()",
     "std/regex.type Regex.compiledFind()",
     "std/regex.type Regex.compiledFound()",
     "std/regex.type Regex.compiledReplace()",

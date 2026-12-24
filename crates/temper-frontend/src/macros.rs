@@ -160,6 +160,15 @@ impl Settle {
             // `let { … } = import(…)` is `Settle::import`'s; this is a
             // bare `import("…")` statement.
             Macro::Import => match *args {
+                // `import(I)` of an interface, not a module's path: the
+                // service the environment provides for `I` (RFC 674).
+                [ty] if self.lib.tree.kind(ty) != NodeKind::Value => {
+                    let span = self.lib.tree.span(call);
+                    let link = self.scopes.hidden(Builtin::Function(Function::LinkService));
+                    let callee = self.builtin_name(link, span, call);
+                    self.rewrite(call, NodeKind::Call, 0, &[callee, ty]);
+                    true
+                }
                 [path] => self.bare_import(call, path),
                 _ => false,
             },

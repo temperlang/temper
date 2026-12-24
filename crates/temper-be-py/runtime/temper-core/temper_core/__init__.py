@@ -9,6 +9,7 @@ Implementation of many of the connected methods in temper.
 # hopefully prove useful when we eventually can use that
 # in line.
 
+import os
 import sys
 import logging
 from abc import abstractmethod
@@ -1490,6 +1491,35 @@ class NetResponse:
     @property
     def text(self) -> TemperFuture[str]:
         return self._body
+
+
+# Services (Temper RFC 674): implementations of interfaces, by the
+# interfaces' qnames.
+_services: dict[str, Any] = {}
+
+
+def provide_service(qname: str, implementation: Any) -> None:
+    """Makes `implementation` what later `link_service(qname, …)`s give."""
+    _services[qname] = implementation
+
+
+def link_service(qname: str, interface: Any) -> Any:
+    """
+    The implementation provided for the interface, bubbling if none is.
+
+    `interface` isn't typed `type[T]`, as mypy won't pass an abstract class
+    there (`type-abstract`); the translation types what this gives.
+    """
+    implementation = _services.get(qname)
+    if not isinstance(implementation, interface):
+        bubble()
+    return implementation
+
+
+# Support for std/random
+def std_random_system_strong_int64() -> int:
+    """64 random bits from the operating system, as a signed int."""
+    return int.from_bytes(os.urandom(8), "little", signed=True)
 
 
 # Support for std/net

@@ -883,6 +883,20 @@ impl Writer {
                 self.ty(p, ty);
                 self.out.push(')');
             }
+            Node::LinkService { .. } => {
+                self.out.push_str("(linkService()");
+                if p.nodes.flags(id).contains(Flags::MAY_BUBBLE) {
+                    self.out.push('^');
+                }
+                self.written_type(p, id);
+            }
+            Node::ProvideService { interface, value } => {
+                self.out.push_str("provideService(");
+                self.ty(p, interface);
+                self.out.push_str(", ");
+                self.expr(p, value);
+                self.out.push(')');
+            }
             Node::Identical { left, right } => {
                 self.out.push_str("identical(");
                 self.expr(p, left);

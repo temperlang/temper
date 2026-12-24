@@ -1863,6 +1863,37 @@ console.log(d.toString()); //!outputs "2023-12-13"
 // ✅
 ```
 
+#### <a id="import-service"></a>Importing a service
+
+`import(I)`, given an interface instead of a path, links to the
+implementation of `I` that the environment provides: a *service*. It
+fails if none is provided.
+
+```temper
+let { Random } = import("std/random");
+let random = import(Random);
+let f = random.nextFloat64;
+console.log((f >= 0.0 && f < 1.0).toString()); //!outputs "true"
+// ✅
+```
+
+`I` MUST be an interface without type parameters.
+`provideService(I, implementation)` makes `implementation` what later
+`import(I)`s link to; a library SHOULD provide a default implementation
+of its own service interfaces this way, in the module that declares
+them.
+
+<details>
+<summary>How services link</summary>
+
+Each backend keys services by the interface's qualified name, as
+`std/random.type Random`. Importing a service also loads the module
+that declares the interface, so its default implementation is provided
+before the link. A provider that replaces the default must run before
+the `import(I)` it means to affect. See Temper RFC 674.
+
+</details>
+
 ### `interface`
 Defines an abstract `interface` type.
 Interface types may define abstract properties but may not define constructors or backed

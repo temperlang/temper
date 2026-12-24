@@ -1,0 +1,50 @@
+# Services (Temper RFC 674), with std loaded: `import(I)` of an
+# interface links to the implementation provided for it; std/random
+# provides `Random`'s. Input, then diagnostics and what running it logs.
+=== import of an interface links to std's default implementation
+let { Random } = import("std/random");
+let random = import(Random);
+let f = random.nextFloat64;
+console.log("${f >= 0.0 && f < 1.0}");
+--- settled
+log true
+
+=== a provided implementation replaces the default for later links
+let { Random } = import("std/random");
+class Fixed extends Random {
+  public get nextInt64(): Int64 { 42i64 }
+}
+provideService(Random, new Fixed());
+let random = import(Random);
+console.log("${random.nextInt64}");
+--- settled
+log 42
+
+=== an interface nothing provides fails to link
+interface Greeter {
+  greet(): String;
+}
+let greeter = import(Greeter);
+console.log(greeter.greet());
+--- settled
+Failed
+
+=== only an interface without type parameters is a service
+class Plain {}
+interface Box<T> {
+  get value(): T;
+}
+let a = import(Plain);
+let b = import(Box<String>);
+provideService(Plain, new Plain());
+--- settled
+error `Plain`#2: Plain can't be imported as a service: only an interface without type parameters can
+error `Box<String>`: Box<String> can't be imported as a service: only an interface without type parameters can
+error `Plain`#3: Plain can't be imported as a service: only an interface without type parameters can
+Failed: Plain can't be imported as a service: only an interface without type parameters can
+
+=== what's provided must implement the interface
+let { Random } = import("std/random");
+provideService(Random, "not random");
+--- settled
+error `"not random"`: Expected subtype of Random, but got String

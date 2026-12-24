@@ -3312,6 +3312,26 @@ impl<'a> Translator<'a> {
                 let ty = self.ty(ty)?;
                 Expr::Is(Box::new(self.expr(value)?), ty)
             }
+            // Services, by their interfaces' qnames (RFC 674), typed by
+            // the type argument.
+            Node::LinkService { .. } => {
+                let Some(interface) = temper_tmpl::analysis::nominal_decl(p, p.nodes.ty(id)) else {
+                    return not_yet("a service of a type that isn't an interface's");
+                };
+                let qname = Expr::Str(self.qname(interface));
+                let ty = self.ty(p.nodes.ty(id))?;
+                self.class("Core")
+                    .method(format!("LinkService<{ty}>"), vec![qname])
+            }
+            Node::ProvideService { interface, value } => {
+                let Some(interface) = temper_tmpl::analysis::nominal_decl(p, interface) else {
+                    return not_yet("a service of a type that isn't an interface's");
+                };
+                let qname = Expr::Str(self.qname(interface));
+                let value = self.expr(value)?;
+                self.class("Core")
+                    .method("ProvideService", vec![qname, value])
+            }
             Node::Identical { left, right } => {
                 let args = vec![self.expr(left)?, self.expr(right)?];
                 Expr::name("object").method("ReferenceEquals", args)

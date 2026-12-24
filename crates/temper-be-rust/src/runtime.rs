@@ -45,6 +45,10 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../runtime/temper-core/src/promise.rs"),
     ),
     (
+        "src/services.rs",
+        include_str!("../runtime/temper-core/src/services.rs"),
+    ),
+    (
         "src/string.rs",
         include_str!("../runtime/temper-core/src/string.rs"),
     ),

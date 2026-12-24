@@ -113,6 +113,13 @@ later, from the run queue.
     @connected
     export let async;
 
+`provideService` makes an implementation of an interface what later
+imports of the interface link to: after `provideService(I, impl)`,
+`import(I)` gives `impl`.
+
+    @connected
+    export let provideService;
+
 ## Macros
 
 `let` defines names for variables and functions.

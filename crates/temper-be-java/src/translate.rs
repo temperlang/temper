@@ -807,7 +807,11 @@ impl<'a> Translator<'a> {
                 }
                 // Called by classes' static blocks, and the test class's,
                 // loading this class, whose static initializer runs first.
-                if self.init_statics {
+                // Public where the module declares a service's interface,
+                // as linking calls it (RFC 674).
+                if !self.in_tests && declares_service(p, items, init) {
+                    helpers.push("    public static void initStatics() {}\n".to_string());
+                } else if self.init_statics {
                     helpers.push("    static void initStatics() {}\n".to_string());
                 }
                 helpers
@@ -2103,6 +2107,35 @@ impl<'a> Translator<'a> {
                 ty.truncate(ty.find('<').unwrap_or(ty.len()));
                 Expr::InstanceOf(Box::new(self.expr(value)?), ty)
             }
+            // Services, by their interfaces' qnames (RFC 674): the class
+            // literal types the result, and the interface's module's
+            // `initStatics()`, run first, loads its class, whose static
+            // initializer provides any default implementation.
+            Node::LinkService { .. } => {
+                let Some(interface) = temper_tmpl::analysis::nominal_decl(p, p.nodes.ty(id)) else {
+                    return not_yet("a service of a type that isn't an interface's");
+                };
+                let Some(module) = home(p, interface) else {
+                    return not_yet("a service whose interface has no module");
+                };
+                let qname = Expr::Str(self.qname(interface));
+                let ty = self.ty(p.nodes.ty(id))?;
+                let class = Expr::name(format!("{ty}.class"));
+                let (package, global) = global_class(p, module);
+                let global = self.class_ref(&format!("{package}.{global}"));
+                let init = Expr::name(format!("{global}::initStatics"));
+                self.import("temper.core.Core");
+                Expr::name("Core").method("linkService", vec![qname, class, init])
+            }
+            Node::ProvideService { interface, value } => {
+                let Some(interface) = temper_tmpl::analysis::nominal_decl(p, interface) else {
+                    return not_yet("a service of a type that isn't an interface's");
+                };
+                let qname = Expr::Str(self.qname(interface));
+                let value = self.expr(value)?;
+                self.import("temper.core.Core");
+                Expr::name("Core").method("provideService", vec![qname, value])
+            }
             Node::Identical { left, right } => {
                 Expr::bin(Bin::Eq, self.expr(left)?, self.expr(right)?)
             }
@@ -2617,6 +2650,33 @@ pub fn module_names(p: &Program, module: DeclId) -> (String, String) {
     let last = package.rsplit('.').next().unwrap_or(&package);
     let base = crate::names::class_base(last);
     (package, base)
+}
+
+/// Whether a module declares an interface that `import(I)` may link to
+/// as a service elsewhere, exported and without type parameters, or links
+/// to one of its own, so that its class of statics has a public
+/// `initStatics()` for linking to load it by (RFC 674).
+fn declares_service(p: &Program, items: &[NodeId], init: Option<NodeId>) -> bool {
+    let mut own = Vec::new();
+    for &item in items {
+        if let Node::Interface { decl, .. } = p.nodes.get(item)
+            && p.decls.type_params(decl).is_empty()
+        {
+            if p.decls.get(decl).facts.contains(Facts::EXPORTED) {
+                return true;
+            }
+            own.push(decl);
+        }
+    }
+    let mut links = false;
+    for root in items.iter().copied().chain(init) {
+        temper_tmpl::analysis::walk(p, root, &mut |id| {
+            links |= matches!(p.nodes.get(id), Node::LinkService { .. })
+                && temper_tmpl::analysis::nominal_decl(p, p.nodes.ty(id))
+                    .is_some_and(|d| own.contains(&d));
+        });
+    }
+    links
 }
 
 /// A module's package and its statics' class, `NAMEGlobal`.

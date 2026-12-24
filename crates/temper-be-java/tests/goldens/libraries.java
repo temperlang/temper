@@ -376,6 +376,8 @@ public final class LibrariesGlobal {
         return Integer.signum(a.length() - b.length());
     }
 
+    public static void initStatics() {}
+
     static {
         Console console = Core.getConsole(Logger.getLogger("libraries"));
         ticks = 0;

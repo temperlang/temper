@@ -80,6 +80,9 @@ impl Settle {
         let path = match children[1..] {
             [arg] => match self.lib.value(arg) {
                 Some(Value::String(path)) => Some(path.clone()),
+                // `import(I)` of an interface links to a service, an
+                // expression, not a module (`Macro::Import`'s expansion).
+                _ if tree.kind(arg) != NodeKind::Value => return Ok(None),
                 _ => None,
             },
             _ => None,

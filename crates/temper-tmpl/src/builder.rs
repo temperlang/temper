@@ -855,6 +855,23 @@ impl Builder {
         self.expr(Kind::Is, TypeId::BOOLEAN, (ty.0, 0), &[value])
     }
 
+    /// The service provided for the interface `ty`, bubbling if none is
+    /// (RFC 674).
+    pub fn link_service(&mut self, ty: TypeId) -> NodeId {
+        self.raw(Kind::LinkService, ty, (0, 0), Flags::MAY_BUBBLE, &[])
+    }
+
+    /// Provides `value` as the service for the interface `interface` (RFC
+    /// 674).
+    pub fn provide_service(&mut self, interface: TypeId, value: NodeId) -> NodeId {
+        self.expr(
+            Kind::ProvideService,
+            TypeId::VOID,
+            (interface.0, 0),
+            &[value],
+        )
+    }
+
     pub fn identical(&mut self, left: NodeId, right: NodeId) -> NodeId {
         self.expr(Kind::Identical, TypeId::BOOLEAN, (0, 0), &[left, right])
     }

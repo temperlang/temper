@@ -259,6 +259,8 @@ public final class AsyncTurnsGlobal {
         return Core.listJoinInt(ints, " ", i -> Integer.toString(i));
     }
 
+    public static void initStatics() {}
+
     static {
         console = Core.getConsole(Logger.getLogger("async_turns"));
         Generator<Optional<? super Object>> t = ticks(2, i -> console.log("tick " + i));

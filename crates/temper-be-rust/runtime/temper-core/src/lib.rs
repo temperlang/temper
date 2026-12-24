@@ -12,6 +12,7 @@ pub use listed::{List, ListBuilder, Listed, ListedTrait, ToList, ToListBuilder, 
 pub mod mapped;
 pub use mapped::{mapped_to_list_with, Map, MapBuilder, Mapped, MappedTrait, Pair};
 pub mod promise;
+pub mod services;
 pub use promise::{
     in_turn, AsyncRunner, AsyncRunnerTrait, Hold, Promise, PromiseBuilder, SingleThreadAsyncRunner,
     Task,

@@ -2637,6 +2637,31 @@ impl<'a> Translator<'a> {
             }
             Node::As { value, .. } => self.cast(id, value)?,
             Node::Is { ty, value } => self.is_type(ty, value)?,
+            // Services, by their interfaces' qnames (RFC 674). Referring to
+            // the interface requires its module, whose init provides any
+            // default implementation.
+            Node::LinkService { .. } => {
+                let Some(interface) = temper_tmpl::analysis::nominal_decl(p, p.nodes.ty(id)) else {
+                    return Err(NotYet {
+                        what: "a service of a type that isn't an interface".into(),
+                    });
+                };
+                let qname = Expr::Str(self.qname(interface));
+                let class = self.type_ref(interface);
+                self.uses_temper = true;
+                ops::temper().method("link_service", vec![qname, class])
+            }
+            Node::ProvideService { interface, value } => {
+                let Some(interface) = temper_tmpl::analysis::nominal_decl(p, interface) else {
+                    return Err(NotYet {
+                        what: "a service of a type that isn't an interface".into(),
+                    });
+                };
+                let qname = Expr::Str(self.qname(interface));
+                let value = self.expr(value)?;
+                self.uses_temper = true;
+                ops::temper().method("provide_service", vec![qname, value])
+            }
             Node::Identical { left, right } => {
                 Expr::bin(Bin::Eq, self.expr(left)?, self.expr(right)?)
             }

@@ -293,6 +293,39 @@ public final class Core {
         return new RuntimeException();
     }
 
+    /** Services (Temper RFC 674): implementations, by interfaces' qnames. */
+    private static final Map<String, Object> services =
+        new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Makes implementation what later {@code linkService(qname, ...)}s give. */
+    public static void provideService(String qname, Object implementation) {
+        services.put(qname, implementation);
+    }
+
+    /**
+     * The implementation provided for an interface, by its qname.
+     *
+     * @param init the interface's module's {@code initStatics}, which loads
+     *     its class, whose static initializer provides any default
+     * @throws RuntimeException if none is, as a bubble
+     */
+    public static <T> T linkService(String qname, Class<T> type, Runnable init) {
+        init.run();
+        Object implementation = services.get(qname);
+        if (!type.isInstance(implementation)) {
+            throw bubble();
+        }
+        return type.cast(implementation);
+    }
+
+    private static final java.security.SecureRandom strongRandom =
+        new java.security.SecureRandom();
+
+    /** 64 random bits, for std/random's SystemStrongRandom. */
+    public static long systemStrongRandomInt64() {
+        return strongRandom.nextLong();
+    }
+
     /**
      * <p>Throws an exception for Temper bubbling.
      * </p>

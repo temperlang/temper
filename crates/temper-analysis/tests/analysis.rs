@@ -1094,6 +1094,11 @@ const BUILTIN_USES: &[(&str, &str, &str)] = &[
         "async",
     ),
     ("rgx", "let a = rgx\"a\";", "rgx"),
+    (
+        "provideService",
+        "interface I {} class C extends I {} provideService(I, new C());",
+        "provideService",
+    ),
     ("cat", "let n = 1; let a = \"a${n}\";", "${"),
     ("list", "let a = [1, 2];", "["),
     ("<>", "let a = new ListBuilder<Int>();", "<"),
