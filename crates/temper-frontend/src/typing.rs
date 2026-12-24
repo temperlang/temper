@@ -518,15 +518,13 @@ impl Settle {
             },
             NodeKind::Let | NodeKind::Loop => VOID,
             NodeKind::Return | NodeKind::Break | NodeKind::Continue | NodeKind::Fail => NEVER,
-            // An assignment's value is what it assigns; one to a member is
-            // a setter's call, but passes the value on where it's used, as
-            // in `c.p = c.p = v`, not as a block's statement or result.
-            NodeKind::Assign => match (first.and_then(|t| self.local_target(t)), last) {
-                (Some(_), Some(value)) => self.expr_type(value, forced)?,
-                (None, Some(value)) if self.assignment_used(node) => {
-                    self.expr_type(value, forced)?
-                }
-                _ => UNKNOWN,
+            // Anywhere else, an assignment's value is what it assigns
+            // (R7); one to a member is a setter's call, but passes the
+            // value on, as in `c.p = c.p = v` or a used `(c.p = v) orelse
+            // …`.
+            NodeKind::Assign => match last {
+                Some(value) => self.expr_type(value, forced)?,
+                None => UNKNOWN,
             },
             NodeKind::Fn => self.literal_type(node, forced)?,
             NodeKind::Call => self.call_type(node, forced)?,
@@ -2255,19 +2253,6 @@ impl Settle {
             }
             self.check_member_exists_of(part, to_string, true, part, scope);
         }
-    }
-
-    /// Whether an assignment's value is used, as an initializer's, an
-    /// argument's or another assignment's, or as the result of a block
-    /// whose value is, as `do { c.p = v }`; not as a block's statement.
-    fn assignment_used(&self, node: NodeId) -> bool {
-        let tree = &self.lib.tree;
-        (self.typing.parent(node)).is_some_and(|p| match tree.kind(p) {
-            NodeKind::Let | NodeKind::Call => true,
-            NodeKind::Assign => tree.children(p).get(1) == Some(&node),
-            NodeKind::Block => tree.children(p).last() == Some(&node) && self.assignment_used(p),
-            _ => false,
-        })
     }
 
     /// Whether a value of type `t` has an instance setter named `name`.

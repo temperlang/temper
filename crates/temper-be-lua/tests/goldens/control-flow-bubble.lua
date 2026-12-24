@@ -230,6 +230,51 @@ local function shout(s)
   return t .. "!"
 end
 
+---@param n integer
+---@return integer
+local function noisy(n)
+  temper.log("noisy " .. n)
+  if n < 0 then
+    return temper.bubble()
+  end
+  return n
+end
+
+local function dropAll()
+  if not temper.pcall(function()
+    noisy(1)
+  end) then
+  end
+  if not temper.pcall(function()
+    noisy(-1)
+  end) then
+  end
+  noisy(2)
+  noisy(3)
+  if not temper.pcall(function()
+    noisy(-4)
+  end) then
+    noisy(5)
+  end
+  noisy(-2)
+  temper.log("not reached")
+end
+
+---@param m table<string, integer>
+---@param k string
+local function dropGet(m, k)
+  temper.mapped_get(m, k)
+  temper.log("got " .. k)
+end
+
+---@param x integer
+---@param y integer
+local function dropDiv(x, y)
+  temper.int32_div(x, y)
+  temper.int32_mod(x, y)
+  temper.log("divided by " .. y)
+end
+
 ---@param a integer
 ---@param b integer
 local function branch(a, b)
@@ -292,6 +337,32 @@ end) then
 end
 temper.log(t_4 .. " " .. t_5 .. " " .. t_6)
 temper.log(chosen(true) .. " " .. shout("hey"))
+local m = temper.map_constructor({ temper.pair_constructor("a", 1) })
+if not temper.pcall(function()
+  dropAll()
+end) then
+  temper.log("dropAll bubbled")
+end
+if not temper.pcall(function()
+  dropGet(m, "a")
+end) then
+  temper.log("get a bubbled")
+end
+if not temper.pcall(function()
+  dropGet(m, "b")
+end) then
+  temper.log("get b bubbled")
+end
+if not temper.pcall(function()
+  dropDiv(6, 3)
+end) then
+  temper.log("divide by 3 bubbled")
+end
+if not temper.pcall(function()
+  dropDiv(6, 0)
+end) then
+  temper.log("divide by 0 bubbled")
+end
 branch(0, 2)
 branch(2, 0)
 

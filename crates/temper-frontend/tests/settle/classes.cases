@@ -657,6 +657,54 @@ log Assigned 123
 log Assigned 123
 log Assigned 5
 
+=== a setter's assignment as a value is the assigned value: a used orelse's body, returned, or an argument (RFC 698 R7)
+class C {
+  public var q: String = "";
+  public get p(): String { q }
+  public set p(newValue: String) { q = newValue; }
+}
+let c = new C();
+let f(): String {
+  let x = (c.p = "a") orelse panic();
+  x
+}
+let g(): String { return (c.p = "b"); }
+console.log("${f()} ${g()} ${(c.p = "c")} ${c.p}");
+--- settled
+(Block
+  (Class
+    ^C
+    (Var ^q String "")
+    (Get ^p (Fn String (Block q)))
+    (Set ^p~2 (Fn (Let ^newValue String) (Block (Assign q newValue) #void))))
+  (Let ^c (Call new C))
+  (Let
+    ^f
+    (Fn
+      String
+      (Block (Let ^x (Orelse (Assign (Call . c \p) "a") (Call panic))) x)))
+  (Let
+    ^g
+    (Fn
+      String
+      (Block
+        (Return @`let g(): String { return (c.p = "b"); }`
+          (Assign (Call . c \p) "b"))
+        #void)))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call f)
+      " "
+      (Call g)
+      " "
+      (Assign (Call . c \p) "c")
+      " "
+      (Call . c \p)))
+  #void)
+log a b c c
+
 === exports that expose what isn't exported, as Kotlin Temper's ExportChecker reports them
 interface Hidden {}
 export class Exported<HI extends Hidden>(public hi: Hidden) extends Hidden {

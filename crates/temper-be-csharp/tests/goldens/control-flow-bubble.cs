@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using TemperLang.Core;
 
@@ -266,6 +267,59 @@ public static class BubbleGlobal
         return t + "!";
     }
 
+    internal static int Noisy(int n)
+    {
+        console.Log("noisy " + n.ToString(CultureInfo.InvariantCulture));
+        if (n < 0)
+        {
+            return Core.Bubble<int>();
+        }
+        return n;
+    }
+
+    internal static void DropAll()
+    {
+        try
+        {
+            Noisy(1);
+        }
+        catch
+        {
+        }
+        try
+        {
+            Noisy(-1);
+        }
+        catch
+        {
+        }
+        Noisy(2);
+        Noisy(3);
+        try
+        {
+            Noisy(-4);
+        }
+        catch
+        {
+            Noisy(5);
+        }
+        Noisy(-2);
+        console.Log("not reached");
+    }
+
+    internal static void DropGet(IReadOnlyDictionary<string, int> m, string k)
+    {
+        _ = m[k];
+        console.Log("got " + k);
+    }
+
+    internal static void DropDiv(int x, int y)
+    {
+        Core.Div(x, y);
+        Core.Mod(x, y);
+        console.Log("divided by " + y.ToString(CultureInfo.InvariantCulture));
+    }
+
     internal static void Branch(int a, int b)
     {
         string c = a == 0 ? (b == 0 ? "00" : b == 1 ? "01" : b == 2 ? "02" : "0x") : a == 1 ? "1x" : a == 2 ? "2x" : a == 3 ? "3x" : "xx";
@@ -342,6 +396,47 @@ public static class BubbleGlobal
         }
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{t8} {t9} {t10}"));
         console.Log(Chosen(true).ToString(CultureInfo.InvariantCulture) + " " + Shout("hey"));
+        IReadOnlyDictionary<string, int> m = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, int>>(new KeyValuePair<string, int>("a", 1)));
+        try
+        {
+            DropAll();
+        }
+        catch
+        {
+            console.Log("dropAll bubbled");
+        }
+        try
+        {
+            DropGet(m, "a");
+        }
+        catch
+        {
+            console.Log("get a bubbled");
+        }
+        try
+        {
+            DropGet(m, "b");
+        }
+        catch
+        {
+            console.Log("get b bubbled");
+        }
+        try
+        {
+            DropDiv(6, 3);
+        }
+        catch
+        {
+            console.Log("divide by 3 bubbled");
+        }
+        try
+        {
+            DropDiv(6, 0);
+        }
+        catch
+        {
+            console.Log("divide by 0 bubbled");
+        }
         Branch(0, 2);
         Branch(2, 0);
     }

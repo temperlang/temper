@@ -2971,8 +2971,8 @@ impl Translator<'_> {
         }
         // An assignment as a statement, as a dropped `(x = 1) orelse …`'s
         // body (RFC 698 R6): the assignment, then `void`. A used one's, as
-        // `do { c.p = v }`'s, is the assigned value (R7), as typing says
-        // ([`Self::expr`]).
+        // a used `(x = 1) orelse …`'s body, is the assigned value (R7), as
+        // typing says ([`Self::expr`]).
         let statement = ty == TypeId::VOID || self.s.typing.expr(node) == Some(ft::VOID);
         if self.kind(node) == NodeKind::Assign && statement {
             let mut stmts = Vec::new();
@@ -3896,12 +3896,39 @@ impl Translator<'_> {
         });
         // A `Void` one drops its parts' values, whatever their types.
         let (body, fallback) = if ty == TypeId::VOID {
-            (self.fit_void(body), self.fit_void(fallback))
+            (
+                self.dropped_part(body, node),
+                self.dropped_part(fallback, node),
+            )
         } else {
             (self.fit(body, ty), self.fit(fallback, ty))
         };
         let made = self.b.or_else(ty, body, fallback);
         Ok(self.own(made, node))
+    }
+
+    /// A part of a `Void` `orelse`, whose value is dropped: only what of
+    /// it may do something, as a statement's value runs
+    /// ([`temper_tmpl::analysis::discarded`]), so `_ = t() orelse 0`'s
+    /// fallback is `void`, not a `0;` that does nothing.
+    fn dropped_part(&mut self, value: NodeId, node: FNode) -> NodeId {
+        let ran = temper_tmpl::analysis::discarded(self.b.program(), &mut self.pure_core, value);
+        if ran == [value] {
+            return self.fit_void(value);
+        }
+        let stmts: Vec<NodeId> = (ran.into_iter())
+            .map(|v| {
+                let stmt = self.b.expr_statement(v);
+                self.made(stmt, node)
+            })
+            .collect();
+        let void = self.b.void();
+        let void = self.made(void, node);
+        if stmts.is_empty() {
+            return void;
+        }
+        let made = self.b.block_value(TypeId::VOID, &stmts, void);
+        self.made(made, node)
     }
 
     /// Whether anything in a translated value may bubble.

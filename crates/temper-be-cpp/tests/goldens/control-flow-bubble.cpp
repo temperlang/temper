@@ -15,13 +15,17 @@ void global_init_init();
 
 #include <temper-core/temper_bubble.hpp>
 #include <temper-core/nullable_param.hpp>
+#include <temper-core/pair.hpp>
 #include <temper-core/str.hpp>
 #include <temper-core/base_types.hpp>
+#include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/boolean.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
 #include <temper-core/string.hpp>
+#include <temper-core/mapped.hpp>
+#include <temper-core/map.hpp>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -227,6 +231,45 @@ static core::Str shout(core::NullableParam<core::Str> s) {
   return t + "!";
 }
 
+static int32_t noisy(int32_t n) {
+  core::Console::log(temper_globals::console.value, "noisy " + std::to_string(n));
+  if (n < 0) {
+    core::bubble();
+  }
+  return n;
+}
+
+static void dropAll() {
+  try {
+    noisy(1);
+  } catch (core::TemperBubble const &) {
+  }
+  try {
+    noisy(-1);
+  } catch (core::TemperBubble const &) {
+  }
+  noisy(2);
+  noisy(3);
+  try {
+    noisy(-4);
+  } catch (core::TemperBubble const &) {
+    noisy(5);
+  }
+  noisy(-2);
+  core::Console::log(temper_globals::console.value, TEMPER_STR("not reached"));
+}
+
+static void dropGet(std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>> const & m, core::Str const & k) {
+  core::Mapped::get<core::Str, int32_t>(m, k);
+  core::Console::log(temper_globals::console.value, "got " + k);
+}
+
+static void dropDiv(int32_t x, int32_t y) {
+  core::Int::div_wrap(x, y);
+  core::Int::mod_wrap(x, y);
+  core::Console::log(temper_globals::console.value, "divided by " + std::to_string(y));
+}
+
 static void branch(int32_t a, int32_t b) {
   core::Str c = a == 0 ? (b == 0 ? TEMPER_STR("00") : b == 1 ? TEMPER_STR("01") : b == 2 ? TEMPER_STR("02") : TEMPER_STR("0x")) : a == 1 ? TEMPER_STR("1x") : a == 2 ? TEMPER_STR("2x") : a == 3 ? TEMPER_STR("3x") : TEMPER_STR("xx");
   core::Console::log(temper_globals::console.value, "branch(" + std::to_string(a) + ", " + std::to_string(b) + ") -> " + c);
@@ -288,6 +331,32 @@ void global_init_init() {
     core::Console::log(temper_globals::console.value, std::to_string(int32) + " " + std::to_string(value6) + " " + std::to_string(value7));
     int32_t value8 = chosen(true);
     core::Console::log(temper_globals::console.value, std::to_string(value8) + " " + bubble::shout(TEMPER_STR("hey")));
+    std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>> m = core::Map::make<core::Str, int32_t>(core::List::make<std::shared_ptr<core::Pair<core::Str, int32_t>>>(core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("a"), 1)));
+    try {
+      dropAll();
+    } catch (core::TemperBubble const &) {
+      core::Console::log(temper_globals::console.value, TEMPER_STR("dropAll bubbled"));
+    }
+    try {
+      bubble::dropGet(m, TEMPER_STR("a"));
+    } catch (core::TemperBubble const &) {
+      core::Console::log(temper_globals::console.value, TEMPER_STR("get a bubbled"));
+    }
+    try {
+      bubble::dropGet(m, TEMPER_STR("b"));
+    } catch (core::TemperBubble const &) {
+      core::Console::log(temper_globals::console.value, TEMPER_STR("get b bubbled"));
+    }
+    try {
+      dropDiv(6, 3);
+    } catch (core::TemperBubble const &) {
+      core::Console::log(temper_globals::console.value, TEMPER_STR("divide by 3 bubbled"));
+    }
+    try {
+      dropDiv(6, 0);
+    } catch (core::TemperBubble const &) {
+      core::Console::log(temper_globals::console.value, TEMPER_STR("divide by 0 bubbled"));
+    }
     branch(0, 2);
     branch(2, 0);
   });

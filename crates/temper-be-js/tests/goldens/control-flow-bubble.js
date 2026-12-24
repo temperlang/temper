@@ -1,7 +1,10 @@
 import {
   bubble,
   divIntInt,
+  mapConstructor,
+  mappedGet,
   modIntInt,
+  pairConstructor,
   panic,
   requireNotNull,
   stringToInt32,
@@ -269,6 +272,57 @@ function shout(s) {
 }
 
 /**
+ * @param {number} n
+ * @returns {number}
+ */
+function noisy(n) {
+  console.log(`noisy ${n}`);
+  if (n < 0) {
+    bubble();
+  }
+  return n;
+}
+
+function dropAll() {
+  try {
+    noisy(1);
+  } catch {
+  }
+  try {
+    noisy(-1);
+  } catch {
+  }
+  noisy(2);
+  noisy(3);
+  try {
+    noisy(-4);
+  } catch {
+    noisy(5);
+  }
+  noisy(-2);
+  console.log("not reached");
+}
+
+/**
+ * @param {Map<string, number>} m
+ * @param {string} k
+ */
+function dropGet(m, k) {
+  mappedGet(m, k);
+  console.log(`got ${k}`);
+}
+
+/**
+ * @param {number} x
+ * @param {number} y
+ */
+function dropDiv(x, y) {
+  divIntInt(x, y);
+  modIntInt(x, y);
+  console.log(`divided by ${y}`);
+}
+
+/**
  * @param {number} a
  * @param {number} b
  */
@@ -329,5 +383,32 @@ try {
 }
 console.log(`${t$7} ${t$8} ${t$9}`);
 console.log(`${chosen(true)} ${shout("hey")}`);
+/** @type {Map<string, number>} */
+const m = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("a", 1)])));
+try {
+  dropAll();
+} catch {
+  console.log("dropAll bubbled");
+}
+try {
+  dropGet(m, "a");
+} catch {
+  console.log("get a bubbled");
+}
+try {
+  dropGet(m, "b");
+} catch {
+  console.log("get b bubbled");
+}
+try {
+  dropDiv(6, 3);
+} catch {
+  console.log("divide by 3 bubbled");
+}
+try {
+  dropDiv(6, 0);
+} catch {
+  console.log("divide by 0 bubbled");
+}
 branch(0, 2);
 branch(2, 0);

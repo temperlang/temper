@@ -742,8 +742,8 @@ Temper 0.6.0 rejects there is an error where it's written again:
 - A class is core's `Console` only if it extends it:
   `let q: Console = new Z()` is `Cannot assign to Console from Z`.
 - Unary `+` gives its operand, an `Int64`'s and a `Float64`'s too, and a
-  setter's assignment as a block's value, as `do { c.p = v }`, the value
-  assigned; both stopped translation.
+  setter's assignment used as a value, as `f((c.p = v))` or a used
+  `(c.p = v) orelse …`, the value assigned; both stopped translation.
 - Should typing still leave an expression's type unknown in a library
   with no other error, that's an error,
   `Temper couldn't work out the type of …`, naming what it is.

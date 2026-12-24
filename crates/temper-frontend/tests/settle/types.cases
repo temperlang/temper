@@ -8928,6 +8928,124 @@ let f(): Void {
 error `v()`#2: Void expressions cannot be used as values
 error `console.log("a")`: Void expressions cannot be used as values
 
+=== `_ = e` checks all of e: its type errors, undeclared names, and failures it doesn't handle
+// R10 (#698): `_ = e` evaluates e, so e is checked as any value is,
+// though translation runs only its effects (`_ = n() + 1;` is `n();`).
+// t's calls read a parameter, so Kotlin can't fold them.
+let n(): Int { 1 }
+let t(i: Int): Int throws Bubble {
+  if (i < 0) { bubble() }
+  i
+}
+let f(m: Map<String, Int>, x: Int, y: Int): Void {
+  _ = n() + "x";
+  _ = undeclared + 1;
+  _ = t(x) + 1;
+  _ = [t(x), n()];
+  _ = m["a"];
+  _ = x / y;
+  _ = t(x) orelse 0;
+}
+let g(m: Map<String, Int>, x: Int, y: Int): Void throws Bubble {
+  _ = t(x) + 1;
+  _ = m["a"];
+  _ = x / y;
+}
+--- settled
+(Block
+  (Let ^n (Fn Int (Block 1)))
+  (Let
+    ^t
+    (Fn
+      (Let ^i Int)
+      (Call throws Int Bubble)
+      (Block (If (Call < i 0) (Block (Fail)) (Block)) i)))
+  (Let
+    ^f
+    (Fn
+      (Let ^m (Call <> Map String Int))
+      (Let ^x Int)
+      (Let ^y Int)
+      Void
+      (Block
+        (Call ignore (Call + (Call n) "x"))
+        (Call ignore (Call + (Error) 1))
+        (Call ignore (Call + (Call t x) 1))
+        (Call ignore (Call list (Call t x) (Call n)))
+        (Call ignore (Call [] m "a"))
+        (Call ignore (Call / x y))
+        (Call ignore (Orelse (Call t x) 0))
+        #void)))
+  (Let
+    ^g
+    (Fn
+      (Let ^m~2 (Call <> Map String Int))
+      (Let ^x~2 Int)
+      (Let ^y~2 Int)
+      (Call throws Void Bubble)
+      (Block
+        (Call ignore (Call + (Call t x~2) 1))
+        (Call ignore (Call [] m~2 "a"))
+        (Call ignore (Call / x~2 y~2))
+        #void))))
+error `undeclared`: undeclared has not been declared
+error `"x"`: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, String]
+error `t(x)`#1: Cannot bubble from a function without Bubble in its return type
+error `t(x)`#2: Cannot bubble from a function without Bubble in its return type
+error `m["a"]`#1: Cannot bubble from a function without Bubble in its return type
+error `x / y`#1: Cannot bubble from a function without Bubble in its return type
+
+=== `_ = e` drops only e's own value: what e drops inside is still checked
+// R1, R8, and R10 (#698): in `_ = e`, e is used, so its operands,
+// elements, and a used block's or `if`'s last values are too; but a
+// block's statements before its last are dropped, there as anywhere, so
+// an unmarked call's result there is unused, and a pure value has no
+// effect.
+let n(): Int { 1 }
+let v(): Void {}
+@mayIgnoreResult let r(): Int { 2 }
+let f(c: Boolean): Void {
+  _ = n() + 1;
+  _ = [n(), 2];
+  _ = n() == 1;
+  _ = do { n() };
+  _ = if (c) { n() } else { 2 };
+  _ = do { n(); 1 };
+  _ = do { v(); r(); _ = n(); 1 };
+  _ = do { 1; 2 };
+  _ = if (c) { n(); 1 } else { 2 };
+  _ = do {
+    if (c) { n() } else { v() }
+    3
+  };
+}
+--- settled
+(Block
+  (Let ^n (Fn Int (Block 1)))
+  (Let ^v (Fn Void (Block)))
+  (Let ^r (Fn Int (Block 2)))
+  (Let
+    ^f
+    (Fn
+      (Let ^c Boolean)
+      Void
+      (Block
+        (Call ignore (Call + (Call n) 1))
+        (Call ignore (Call list (Call n) 2))
+        (Call ignore (Call == (Call n) 1))
+        (Call ignore (Block (Call n)))
+        (Call ignore (If c (Block (Call n)) (Block 2)))
+        (Call ignore (Block (Call n) 1))
+        (Call ignore (Block (Call v) (Call r) (Call ignore (Call n)) 1))
+        (Call ignore (Block 1 2))
+        (Call ignore (If c (Block (Call n) 1) (Block 2)))
+        (Call ignore (Block (If c (Block (Call n)) (Block (Call v))) 3))
+        #void))))
+error `n()`#7: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error `1`#6: This has no effect
+error `n()`#9: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error `n()`#10: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+
 === `_ = apply { 1 }` drops a generic value
 // R10 (#698): a generic call's value is never Void, so `_ =` of one is
 // fine.

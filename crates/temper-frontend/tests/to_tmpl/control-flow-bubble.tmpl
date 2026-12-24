@@ -1,6 +1,13 @@
 tmpl 1 model 1 library bubble 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
+  class Map<K extends MapKey<K>, V> extends Mapped<K, V> {
+    connected constructor constructor(entries: List<Pair<K, V>>): Map<K, V>;
+  }
+  interface MapKey<EQ> {}
+  interface Mapped<K~2 extends MapKey<K~2>, V~2> {
+    connected method get(key: K~2): V~2 throws Bubble;
+  }
   class Int32 {
     connected method toString(radix?: Int32): String;
   }
@@ -12,6 +19,11 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   }
   class Boolean {
     connected method toString~2(): String;
+  }
+  class List<T> extends Listed<T> {}
+  interface Listed<T~2> {}
+  class Pair<K~3, V~3> {
+    connected constructor constructor~2(key: K~3, value: V~3): Pair<K~3, V~3>;
   }
   connected fn getConsole(name?: String): Console;
 }
@@ -109,7 +121,7 @@ module bubble {
     (panic()): Void;
   }
 
-  fn failAs<T>(fallback: T): Never<T> throws Bubble {
+  fn failAs<T~3>(fallback: T~3): Never<T~3> throws Bubble {
     (bubble()^): Void;
   }
 
@@ -171,6 +183,37 @@ module bubble {
     return %String.cat(t, "!");
   }
 
+  fn noisy(n~6: Int32): Int32 throws Bubble {
+    ~console.log(%String.cat("noisy ", n~6.toString(omitted)));
+    if (%Int32.lt(n~6, 0)) {
+      (bubble()^): Void;
+    }
+    return n~6;
+  }
+
+  fn dropAll(): Void throws Bubble {
+    (orelse(noisy(1)^, void)): Void;
+    (orelse(noisy(%Int32.neg(1))^, void)): Void;
+    noisy(2)^;
+    noisy(3)^;
+    (orelse((value { noisy(%Int32.neg(4))^; void }): Void, (value { noisy(5)^; void }): Void)): Void;
+    noisy(%Int32.neg(2))^;
+    ~console.log("not reached");
+  }
+
+  fn dropGet(m: Map<String, Int32>, k: String): Void throws Bubble {
+    m.get(k)^;
+    ~console.log(%String.cat("got ", k));
+  }
+
+  fn dropDiv(x~5: Int32, y: Int32): Void throws Bubble {
+    %Int32.div(x~5, y)^;
+    %Int32.mod(x~5, y)^;
+    ~console.log(%String.cat("divided by ", y.toString(omitted)));
+  }
+
+  let m~2: Map<String, Int32>;
+
   fn branch(a: Int32, b~4: Int32): Void {
     let c: String = (if (%Int32.eq(a, 0)) (if (%Int32.eq(b~4, 0)) "00" else (if (%Int32.eq(b~4, 1)) "01" else (if (%Int32.eq(b~4, 2)) "02" else "0x"): String): String): String else (if (%Int32.eq(a, 1)) "1x" else (if (%Int32.eq(a, 2)) "2x" else (if (%Int32.eq(a, 3)) "3x" else "xx"): String): String): String): String;
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("branch(", a.toString(omitted)), ", "), b~4.toString(omitted)), ") -> "), c));
@@ -188,6 +231,12 @@ module bubble {
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(pick(true).toString(omitted), " "), (value { let subject: String? = named(true); (if (isNull(subject)) "-" else (nonNull(subject)): String): String }): String), " "), (value { let subject~2: String? = named(false); (if (isNull(subject~2)) "null" else (nonNull(subject~2)): String): String }): String));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(((orelse(half(4)^, %Int32.neg(1))): Int32).toString(omitted), " "), ((orelse(half(3)^, %Int32.neg(1))): Int32).toString(omitted)), " "), ((orelse(half(%Int32.neg(2))^, %Int32.neg(1))): Int32).toString(omitted)));
     ~console.log(%String.cat(%String.cat(chosen(true).toString(omitted), " "), shout((asNullable("hey")): String?)));
+    init m~2 = new constructor<String, Int32>((list(new constructor~2<String, Int32>("a", 1))): List<Pair<String, Int32>>);
+    (orelse(dropAll()^, ~console.log("dropAll bubbled"))): Void;
+    (orelse(dropGet(m~2, "a")^, ~console.log("get a bubbled"))): Void;
+    (orelse(dropGet(m~2, "b")^, ~console.log("get b bubbled"))): Void;
+    (orelse(dropDiv(6, 3)^, ~console.log("divide by 3 bubbled"))): Void;
+    (orelse(dropDiv(6, 0)^, ~console.log("divide by 0 bubbled"))): Void;
     branch(0, 2);
     branch(2, 0);
   }

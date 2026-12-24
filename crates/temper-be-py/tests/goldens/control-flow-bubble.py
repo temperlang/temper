@@ -1,13 +1,16 @@
 from temper_core import (
     LoggingConsole as _LoggingConsole,
+    Pair as _Pair,
     arith_int_mod as _arith_int_mod,
     boolean_to_string as _boolean_to_string,
     cast_none as _cast_none,
     int_add as _int_add,
     int_div as _int_div,
     int_mul as _int_mul,
+    map_constructor as _map_constructor,
     string_to_int32 as _string_to_int32,
 )
+from types import MappingProxyType as _MappingProxyType
 from typing import NoReturn as _NoReturn
 
 __all__ = ()
@@ -169,6 +172,43 @@ def _shout(s: str | None, /) -> str:
     return f'{t}!'
 
 
+def _noisy(n: int, /) -> int:
+    _console.log(f'noisy {n}')
+    if n < 0:
+        raise RuntimeError()
+    return n
+
+
+def _drop_all() -> None:
+    try:
+        _noisy(1)
+    except Exception:
+        pass
+    try:
+        _noisy(-1)
+    except Exception:
+        pass
+    _noisy(2)
+    _noisy(3)
+    try:
+        _noisy(-4)
+    except Exception:
+        _noisy(5)
+    _noisy(-2)
+    _console.log('not reached')
+
+
+def _drop_get(m: _MappingProxyType[str, int], k: str, /) -> None:
+    _ = m[k]
+    _console.log(f'got {k}')
+
+
+def _drop_div(x: int, y: int, /) -> None:
+    _int_div(x, y)
+    _arith_int_mod(x, y)
+    _console.log(f'divided by {y}')
+
+
 def _branch(a: int, b: int, /) -> None:
     c = ('00' if b == 0 else '01' if b == 1 else '02' if b == 2 else '0x') if a == 0 else '1x' if a == 1 else '2x' if a == 2 else '3x' if a == 3 else 'xx'
     _console.log(f'branch({a}, {b}) -> {c}')
@@ -215,5 +255,26 @@ except Exception:
     _t_5 = -1
 _console.log(f'{_t_3} {_t_4} {_t_5}')
 _console.log(f"{_chosen(True)} {_shout('hey')}")
+_m: _MappingProxyType[str, int] = _map_constructor((_Pair('a', 1),))
+try:
+    _drop_all()
+except Exception:
+    _console.log('dropAll bubbled')
+try:
+    _drop_get(_m, 'a')
+except Exception:
+    _console.log('get a bubbled')
+try:
+    _drop_get(_m, 'b')
+except Exception:
+    _console.log('get b bubbled')
+try:
+    _drop_div(6, 3)
+except Exception:
+    _console.log('divide by 3 bubbled')
+try:
+    _drop_div(6, 0)
+except Exception:
+    _console.log('divide by 0 bubbled')
 _branch(0, 2)
 _branch(2, 0)

@@ -37,6 +37,23 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 half(-2).unwrap_or(-1)
             );
             println!("{} {}", chosen(true), shout(Some("hey")));
+            let m: temper_core::Map<Arc<String>, i32> =
+                temper_core::Map::new(Arc::new(vec![(Arc::new("a".to_string()), 1)]));
+            if drop_all().is_err() {
+                println!("dropAll bubbled");
+            }
+            if drop_get(m.clone(), "a").is_err() {
+                println!("get a bubbled");
+            }
+            if drop_get(m.clone(), "b").is_err() {
+                println!("get b bubbled");
+            }
+            if drop_div(6, 3).is_err() {
+                println!("divide by 3 bubbled");
+            }
+            if drop_div(6, 0).is_err() {
+                println!("divide by 0 bubbled");
+            }
             branch(0, 2);
             branch(2, 0);
             Ok(())
@@ -216,6 +233,51 @@ pub(crate) fn shout(s: Option<impl ToArcString>) -> Arc<String> {
     }
     let t = s.clone().unwrap();
     Arc::new(format!("{t}!"))
+}
+
+pub(crate) fn noisy(n: i32) -> temper_core::Result<i32> {
+    println!("noisy {n}");
+    if n < 0 {
+        return Err(temper_core::Error::new());
+    }
+    Ok(n)
+}
+
+pub(crate) fn drop_all() -> temper_core::Result<()> {
+    let _ = noisy(1);
+    let _ = noisy(-1);
+    noisy(2)?;
+    noisy(3)?;
+    if (|| {
+        noisy(-4)?;
+        Ok::<_, temper_core::Error>(())
+    })()
+    .is_err()
+    {
+        {
+            noisy(5)?;
+        };
+    }
+    noisy(-2)?;
+    println!("not reached");
+    Ok(())
+}
+
+pub(crate) fn drop_get(
+    m: temper_core::Map<Arc<String>, i32>,
+    k: impl ToArcString,
+) -> temper_core::Result<()> {
+    let k = k.to_arc_string();
+    temper_core::MappedTrait::get(&m, k.clone())?;
+    println!("got {k}");
+    Ok(())
+}
+
+pub(crate) fn drop_div(x: i32, y: i32) -> temper_core::Result<()> {
+    let _ = temper_core::int_div(x, y)?;
+    let _ = temper_core::int_rem(x, y)?;
+    println!("divided by {y}");
+    Ok(())
 }
 
 pub(crate) fn branch(a: i32, b: i32) {
