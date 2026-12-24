@@ -249,9 +249,39 @@ its additions reaching the host's list. Beware `default` where C#
 types it by `T` first: a lambda returning `i > 0 ? i : default` gives
 `Some(0)`, not none, as `int? x = b ? i : default` gives 0 in plain C#.
 The names follow [DotNext][CsDotNext]'s `Optional<T>` where they mean
-the same, for familiarity, but Temper doesn't depend on DotNext, and
-its `Optional<T>` has one empty state, where DotNext's tells a null
-value from no value.
+the same, for familiarity, but it isn't a drop-in match. Where they
+differ:
+
+- Two states, none or a value, where DotNext has three (undefined,
+  null, and a value): Temper's `T?` is flat, so a null is none, and
+  `HasValue` is all there is to test. DotNext's `IsNull`,
+  `IsUndefined`, and `Optional.Null<T>()` have no counterpart.
+- `Optional.None` is typeless, converting to every `Optional<T>`, so
+  hosts needn't write `T`; DotNext's `Optional.None<T>()` can't sit
+  beside it, as C# allows no property and method of one name.
+  `Optional<T>.None` matches DotNext's.
+- `Optional.Some(null)` throws, as a null can't be a value; use
+  `Optional.Of` for a value that may be null.
+- `Optional.Of` makes one from a `T?`, value type or reference, where
+  DotNext has `ToOptional` for value types.
+- `ToString()` is empty for none, as `Nullable<T>`'s is.
+- Equality is `IEquatable<Optional<T>>` only: symmetric, and never
+  equal to a plain `T` (DotNext's `Equals(T)`), with no
+  `IStructuralEquatable` or operators (`==`, `|`, `^`, `true`).
+- The implicit conversion from a `T` stays, as DotNext's does, so
+  hosts pass plain values, with the `default` trap above.
+- Members DotNext lacks, which generated code uses: `Up` (a subtype's
+  optional as its supertype's), `Wrap` (function values between
+  generic and concrete types), `ToNullable`, `ToObject` (null for
+  none), and the `AsOptionals` and `AsNullables` views.
+- Members of DotNext's it lacks, such as `OrThrow`, `OrInvoke`,
+  `OrDefault`, `ValueOrDefault`, `If`, `Flatten`, `Box`, and the
+  async helpers; `Convert` takes a plain converter, with a null result
+  as none.
+
+Temper doesn't depend on DotNext, as its 2.x and later releases need
+.NET Standard 2.1, which .NET Framework 4.8 lacks, and its current
+ones .NET 10.
 
 To show intent clearly, Temper collection types translate to .NET
 generic interfaces, including "ReadOnly" variants as appropriate. For
