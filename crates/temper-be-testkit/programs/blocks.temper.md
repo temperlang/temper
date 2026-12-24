@@ -3,14 +3,17 @@
 Blocks that each backend may write as their statements or must keep
 (`temper_tmpl::blocks`), and locals set after they're declared. A
 block's local shadows a module-level function that's called after the
-block, so joining the block must not change what that call means. A
-local declared without a value is set by every branch of an `if … else
-if … else`, and one is set again after, which Rust writes as `let x: T
-= if …`, `mut` only for the second; one is set by one branch only, the
-other logging, and one is read in the branch that sets it, which stay
-`let d; if …`. (Rust doesn't yet translate a captured local declared
-without a value: its `functional.rs` checks one says so.) The log is
-what the interpreter gives.
+block, so joining the block must not change what that call means.
+Sibling blocks each declare `x`, an `Int` then a `String`: Rust joins
+both and declares `x` again, C++, C#, Java, and JS keep the braces, Lua
+keeps `do … end`, and Python, which has no blocks, names the second
+`x2`. A local declared without a value is set by every branch of an
+`if … else if … else`, and one is set again after, which Rust writes as
+`let x: T = if …`, `mut` only for the second; one is set by one branch
+only, the other logging, and one is read in the branch that sets it,
+which stay `let d; if …`. (Rust doesn't yet translate a captured local
+declared without a value: its `functional.rs` checks one says so.) The
+log is what the interpreter gives.
 
     let helper(): Int { 1 }
 
@@ -21,6 +24,19 @@ what the interpreter gives.
         t += helper;
       }
       t + helper()
+    }
+
+    let redeclared(): String {
+      var s = "";
+      do {
+        let x = 1;
+        s = "${s}${x + 1}";
+      }
+      do {
+        let x = "a";
+        s = "${s}${x}b";
+      }
+      s
     }
 
     let chain(n: Int): Int {
@@ -65,6 +81,7 @@ what the interpreter gives.
     }
 
     console.log("shadowed ${shadowed()}");
+    console.log("redeclared ${redeclared()}");
     console.log("chain ${chain(0)} ${chain(1)} ${chain(2)}");
     console.log("again ${again(2)} ${again(-3)}");
     console.log("partial ${partial(2)} ${partial(0)}");
@@ -72,6 +89,7 @@ what the interpreter gives.
 
 ```log
 shadowed 6
+redeclared 2ab
 chain 10 12 14
 again 3 4
 none

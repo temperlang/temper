@@ -19,6 +19,15 @@ def _shadowed() -> int:
     return _int_add(t, _helper())
 
 
+def _redeclared() -> str:
+    s = ''
+    x = 1
+    s = s + str(_int_add(x, 1))
+    x2 = 'a'
+    s = f'{s}{x2}b'
+    return s
+
+
 def _chain(n: int, /) -> int:
     d: int
     if n == 0:
@@ -62,6 +71,7 @@ def _unset(n: int, /) -> int:
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _console.log(f'shadowed {_shadowed()}')
+_console.log(f'redeclared {_redeclared()}')
 _console.log(f'chain {_chain(0)} {_chain(1)} {_chain(2)}')
 _console.log(f'again {_again(2)} {_again(-3)}')
 _console.log(f'partial {_partial(2)} {_partial(0)}')

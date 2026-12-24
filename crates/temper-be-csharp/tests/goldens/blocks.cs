@@ -20,6 +20,20 @@ public static class BlocksGlobal
         return t + Helper();
     }
 
+    internal static string Redeclared()
+    {
+        string s = "";
+        {
+            int x = 1;
+            s = s + (x + 1).ToString(CultureInfo.InvariantCulture);
+        }
+        {
+            string x = "a";
+            s = s + x + "b";
+        }
+        return s;
+    }
+
     internal static int Chain(int n)
     {
         int d;
@@ -87,6 +101,7 @@ public static class BlocksGlobal
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("Blocks");
         console.Log("shadowed " + Shadowed().ToString(CultureInfo.InvariantCulture));
+        console.Log("redeclared " + Redeclared());
         console.Log(string.Create(CultureInfo.InvariantCulture, $"chain {Chain(0)} {Chain(1)} {Chain(2)}"));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"again {Again(2)} {Again(-3)}"));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"partial {Partial(2)} {Partial(0)}"));

@@ -42,6 +42,19 @@ static int32_t shadowed() {
   return core::Int::add(t, helper());
 }
 
+static core::Str redeclared() {
+  core::Str s = core::Str();
+  {
+    int32_t x = 1;
+    s = s + std::to_string(core::Int::add(x, 1));
+  }
+  {
+    core::Str x = TEMPER_STR("a");
+    s = s + x + "b";
+  }
+  return s;
+}
+
 static int32_t chain(int32_t n) {
   int32_t d;
   if (n == 0) {
@@ -93,6 +106,7 @@ void global_init_init() {
     temper_globals::console.construct();
     temper_globals::console.value = core::Console::get_console();
     core::Console::log(temper_globals::console.value, "shadowed " + std::to_string(shadowed()));
+    core::Console::log(temper_globals::console.value, "redeclared " + redeclared());
     core::Console::log(temper_globals::console.value, "chain " + std::to_string(chain(0)) + " " + std::to_string(chain(1)) + " " + std::to_string(chain(2)));
     core::Console::log(temper_globals::console.value, "again " + std::to_string(again(2)) + " " + std::to_string(again(-3)));
     int32_t int32 = partial(2);

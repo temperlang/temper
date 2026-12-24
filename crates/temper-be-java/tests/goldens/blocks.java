@@ -20,6 +20,19 @@ public final class BlocksGlobal {
         return t + helper();
     }
 
+    static String redeclared() {
+        String s = "";
+        {
+            int x = 1;
+            s = s + (x + 1);
+        }
+        {
+            String x = "a";
+            s = s + x + "b";
+        }
+        return s;
+    }
+
     static int chain(int n) {
         int d;
         if (n == 0) {
@@ -68,6 +81,7 @@ public final class BlocksGlobal {
     static {
         console = Core.getConsole(Logger.getLogger("blocks"));
         console.log("shadowed " + shadowed());
+        console.log("redeclared " + redeclared());
         console.log("chain " + chain(0) + " " + chain(1) + " " + chain(2));
         console.log("again " + again(2) + " " + again(-3));
         console.log("partial " + partial(2) + " " + partial(0));

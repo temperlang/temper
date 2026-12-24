@@ -11,6 +11,20 @@ function shadowed() {
   return (t + helper()) | 0;
 }
 
+/** @returns {string} */
+function redeclared() {
+  let s = "";
+  {
+    const x = 1;
+    s = `${s}${(x + 1) | 0}`;
+  }
+  {
+    const x = "a";
+    s = `${s}${x}b`;
+  }
+  return s;
+}
+
 /**
  * @param {number} n
  * @returns {number}
@@ -77,6 +91,7 @@ function unset(n) {
 }
 
 console.log(`shadowed ${shadowed()}`);
+console.log(`redeclared ${redeclared()}`);
 console.log(`chain ${chain(0)} ${chain(1)} ${chain(2)}`);
 console.log(`again ${again(2)} ${again(-3)}`);
 console.log(`partial ${partial(2)} ${partial(0)}`);

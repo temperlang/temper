@@ -1,11 +1,11 @@
 tmpl 1 model 1 library blocks 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
-  interface Console {
-    connected method log(message: String): Void;
-  }
   class Int32 {
     connected method toString(radix?: Int32): String;
+  }
+  interface Console {
+    connected method log(message: String): Void;
   }
   connected fn getConsole(name?: String): Console;
 }
@@ -24,6 +24,19 @@ module blocks {
       t = %Int32.add(t, helper~2);
     }
     return %Int32.add(t, helper());
+  }
+
+  fn redeclared(): String {
+    var s: String = "";
+    {
+      let x: Int32 = 1;
+      s = %String.cat(s, %Int32.add(x, 1).toString(omitted));
+    }
+    {
+      let x~2: String = "a";
+      s = %String.cat(%String.cat(s, x~2), "b");
+    }
+    return s;
   }
 
   fn chain(n: Int32): Int32 {
@@ -74,6 +87,7 @@ module blocks {
   init {
     init ~console = getConsole(omitted);
     ~console.log(%String.cat("shadowed ", shadowed().toString(omitted)));
+    ~console.log(%String.cat("redeclared ", redeclared()));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("chain ", chain(0).toString(omitted)), " "), chain(1).toString(omitted)), " "), chain(2).toString(omitted)));
     ~console.log(%String.cat(%String.cat(%String.cat("again ", again(2).toString(omitted)), " "), again(%Int32.neg(3)).toString(omitted)));
     ~console.log(%String.cat(%String.cat(%String.cat("partial ", partial(2).toString(omitted)), " "), partial(0).toString(omitted)));

@@ -15,6 +15,20 @@ local function shadowed()
   return temper.int32_add(t, helper())
 end
 
+---@return string
+local function redeclared()
+  local s = ""
+  do
+    local x = 1
+    s = s .. temper.int32_add(x, 1)
+  end
+  do
+    local x = "a"
+    s = s .. x .. "b"
+  end
+  return s
+end
+
 ---@param n integer
 ---@return integer
 local function chain(n)
@@ -73,6 +87,7 @@ local function unset(n)
 end
 
 temper.log("shadowed " .. shadowed())
+temper.log("redeclared " .. redeclared())
 temper.log("chain " .. chain(0) .. " " .. chain(1) .. " " .. chain(2))
 temper.log("again " .. again(2) .. " " .. again(-3))
 temper.log("partial " .. partial(2) .. " " .. partial(0))
