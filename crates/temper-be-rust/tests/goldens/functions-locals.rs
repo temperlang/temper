@@ -13,6 +13,16 @@ pub(crate) fn init() -> temper_core::Result<()> {
             self_recursion(Arc::new(vec![1, 2, 3]));
             self_recursion_nested(Arc::new(vec![1, 2, 3]));
             mutual_recursion(Arc::new(vec![1, 2, 3]));
+            println!("sumTallies = {}", sum_tallies(1));
+            println!(
+                "pickOf = {}",
+                pick_of(
+                    Arc::new("a".to_string()),
+                    Arc::new("b".to_string()),
+                    Arc::new("c".to_string()),
+                    1,
+                )
+            );
             let hub: Hub<i32> = Hub::new();
             let _items: temper_core::ListBuilder<i32> = gather_handlers(hub.clone());
             hub.action_performed(1);
@@ -227,6 +237,50 @@ pub(crate) fn mutual_recursion(x: impl temper_core::ToList<i32>) {
     let out: temper_core::ListBuilder<i32> = temper_core::listed::new_builder();
     walker(0, out.clone());
     println!("mutualRecursion = {}", show(out.clone()));
+}
+
+struct TallyStruct {
+    n: i32,
+}
+
+#[derive(Clone)]
+pub(crate) struct Tally(Arc<TallyStruct>);
+
+impl Tally {
+    pub fn new(n: i32) -> Tally {
+        Tally(Arc::new(TallyStruct { n }))
+    }
+}
+
+temper_core::impl_any_value_trait!(Tally, []);
+
+pub(crate) fn sum_tallies(n: i32) -> i32 {
+    let add = Arc::new(move |a: Tally, b: Tally, c: Tally| {
+        Tally::new(a.0.n.wrapping_add(b.0.n).wrapping_add(c.0.n))
+    });
+    let scale = Arc::new(move |a: Tally, k: i32, b: Tally| {
+        Tally::new(a.0.n.wrapping_add(b.0.n).wrapping_mul(k))
+    });
+    add(
+        Tally::new(n),
+        scale(Tally::new(n), 2, Tally::new(n)),
+        Tally::new(n),
+    )
+    .0
+    .n
+}
+
+pub(crate) fn pick_of<T: Clone + Send + Sync + 'static>(a: T, b: T, c: T, i: i32) -> T {
+    let pick = Arc::new(move |x: T, y: T, z: T| {
+        if i == 0 {
+            x.clone()
+        } else if i == 1 {
+            y.clone()
+        } else {
+            z.clone()
+        }
+    });
+    pick(a.clone(), b.clone(), c.clone())
 }
 
 /// Parameters: `item`.

@@ -16,12 +16,19 @@ namespace locals {
 // optional.
 void global_init_init();
 
+struct Tally;
 template <class T>
 struct Hub;
 
 using BlockBody = std::function<void()>;
 template <class T>
 using Handler = std::function<void(T item)>;
+
+struct Tally : public std::enable_shared_from_this<Tally> {
+  int32_t n;
+  static std::shared_ptr<Tally> make(int32_t n);
+  int32_t get_n() const;
+};
 
 template <class T>
 struct Hub : public std::enable_shared_from_this<Hub<T>> {
@@ -207,6 +214,28 @@ static void mutualRecursion(std::shared_ptr<std::vector<int32_t>> const & x) {
   core::Console::log(temper_globals::console.value, "mutualRecursion = " + locals::show(out3));
 }
 
+std::shared_ptr<Tally> Tally::make(int32_t n) {
+  std::shared_ptr<Tally> self = std::make_shared<Tally>();
+  self->n = n;
+  return self;
+}
+
+int32_t Tally::get_n() const {
+  return this->n;
+}
+
+static int32_t sumTallies(int32_t n) {
+  std::function<std::shared_ptr<Tally>(std::shared_ptr<Tally>, std::shared_ptr<Tally>, std::shared_ptr<Tally>)> add = [](std::shared_ptr<Tally> a, std::shared_ptr<Tally> b, std::shared_ptr<Tally> c) -> std::shared_ptr<Tally> { return Tally::make(core::Int::add(core::Int::add(a->n, b->n), c->n)); };
+  std::function<std::shared_ptr<Tally>(std::shared_ptr<Tally>, int32_t, std::shared_ptr<Tally>)> scale = [](std::shared_ptr<Tally> a2, int32_t k, std::shared_ptr<Tally> b2) -> std::shared_ptr<Tally> { return Tally::make(core::Int::mul(core::Int::add(a2->n, b2->n), k)); };
+  return add(Tally::make(n), scale(Tally::make(n), 2, Tally::make(n)), Tally::make(n))->n;
+}
+
+template <class T>
+static T pickOf(T a, T b, T c, int32_t i) {
+  std::function<T(T, T, T)> pick = [=](T x, T y, T z) -> T { if (i == 0) { return x; } else if (i == 1) { return y; } else { return z; } };
+  return pick(a, b, c);
+}
+
 static std::shared_ptr<std::vector<int32_t>> gatherHandlers(std::shared_ptr<Hub<int32_t>> const & hub) {
   std::shared_ptr<std::vector<int32_t>> items = core::ListBuilder::make<int32_t>();
   {
@@ -233,6 +262,8 @@ void global_init_init() {
     locals::selfRecursion(core::List::make<int32_t>(1, 2, 3));
     locals::selfRecursionNested(core::List::make<int32_t>(1, 2, 3));
     locals::mutualRecursion(core::List::make<int32_t>(1, 2, 3));
+    core::Console::log(temper_globals::console.value, "sumTallies = " + std::to_string(sumTallies(1)));
+    core::Console::log(temper_globals::console.value, "pickOf = " + locals::pickOf<core::Str>(TEMPER_STR("a"), TEMPER_STR("b"), TEMPER_STR("c"), 1));
     std::shared_ptr<Hub<int32_t>> hub = Hub<int32_t>::make();
     std::shared_ptr<std::vector<int32_t>> items = locals::gatherHandlers(hub);
     hub->actionPerformed(1);

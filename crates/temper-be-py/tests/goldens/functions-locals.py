@@ -129,6 +129,37 @@ def _mutual_recursion(x: _Sequence[int], /) -> None:
     _console.log(f'mutualRecursion = {_show(out)}')
 
 
+class _Tally:
+    __slots__ = ('_n',)
+    _n: int
+
+    def __init__(self, /, n: int) -> None:
+        self._n = n
+
+    @property
+    def n(self, /) -> int:
+        return self._n
+
+
+def _sum_tallies(n: int, /) -> int:
+    def add(a: _Tally, b: _Tally, c: _Tally, /) -> _Tally:
+        return _Tally(_int_add(_int_add(a.n, b.n), c.n))
+    def scale(a: _Tally, k: int, b: _Tally, /) -> _Tally:
+        return _Tally(_int_mul(_int_add(a.n, b.n), k))
+    return add(_Tally(n), scale(_Tally(n), 2, _Tally(n)), _Tally(n)).n
+
+
+def _pick_of(a: _T, b: _T, c: _T, i: int, /) -> _T:
+    def pick(x: _T, y: _T, z: _T, /) -> _T:
+        if i == 0:
+            return x
+        elif i == 1:
+            return y
+        else:
+            return z
+    return pick(a, b, c)
+
+
 _Handler: _TypeAlias = _Callable[[_T], None]
 'Parameters: `item`.'
 
@@ -174,6 +205,8 @@ thresh2((4, 5, 6), 4)
 _self_recursion((1, 2, 3))
 _self_recursion_nested((1, 2, 3))
 _mutual_recursion((1, 2, 3))
+_console.log(f'sumTallies = {_sum_tallies(1)}')
+_console.log(f"pickOf = {_pick_of('a', 'b', 'c', 1)}")
 _hub: _Hub[int] = _Hub()
 _items: _MutableSequence[int] = _gather_handlers(_hub)
 _hub.action_performed(1)

@@ -151,6 +151,33 @@ public static class LocalsGlobal
         console.Log("mutualRecursion = " + Show(Listed.AsReadOnly(@out3)));
     }
 
+    internal static int SumTallies(int n)
+    {
+        Func<Tally, Tally, Tally, Tally> add = (Tally a, Tally b, Tally c) => new Tally(a.N + b.N + c.N);
+        Func<Tally, int, Tally, Tally> scale = (Tally a2, int k, Tally b2) => new Tally((a2.N + b2.N) * k);
+        return add(new Tally(n), scale(new Tally(n), 2, new Tally(n)), new Tally(n)).N;
+    }
+
+    internal static T PickOf<T>(T a, T b, T c, int i)
+    {
+        T pick(T x, T y, T z)
+        {
+            if (i == 0)
+            {
+                return x;
+            }
+            else if (i == 1)
+            {
+                return y;
+            }
+            else
+            {
+                return z;
+            }
+        }
+        return pick(a, b, c);
+    }
+
     internal static IList<int> GatherHandlers(Hub<int> hub)
     {
         IList<int> items = new List<int>();
@@ -178,6 +205,8 @@ public static class LocalsGlobal
         SelfRecursion(Listed.CreateReadOnlyList<int>(1, 2, 3));
         SelfRecursionNested(Listed.CreateReadOnlyList<int>(1, 2, 3));
         MutualRecursion(Listed.CreateReadOnlyList<int>(1, 2, 3));
+        console.Log("sumTallies = " + SumTallies(1).ToString(CultureInfo.InvariantCulture));
+        console.Log("pickOf = " + PickOf("a", "b", "c", 1));
         Hub<int> hub = new Hub<int>();
         IList<int> items = GatherHandlers(hub);
         hub.ActionPerformed(1);

@@ -151,6 +151,63 @@ local function mutualRecursion(x)
   temper.log("mutualRecursion = " .. show(out3))
 end
 
+---@class locals.Tally
+---@field n integer
+
+---@class locals.Tally.type: temper.Type
+---@operator call: locals.Tally
+local Tally = temper.type("locals.Tally")
+
+---@param this locals.Tally
+---@param n integer
+function Tally.constructor(this, n)
+  this.n = n
+end
+
+---@param n integer
+---@return integer
+local function sumTallies(n)
+  ---@param a locals.Tally
+  ---@param b locals.Tally
+  ---@param c locals.Tally
+  ---@return locals.Tally
+  local function add(a, b, c)
+    return Tally(temper.int32_add(temper.int32_add(a.n, b.n), c.n))
+  end
+  ---@param a2 locals.Tally
+  ---@param k integer
+  ---@param b2 locals.Tally
+  ---@return locals.Tally
+  local function scale(a2, k, b2)
+    return Tally(temper.int32_mul(temper.int32_add(a2.n, b2.n), k))
+  end
+  return add(Tally(n), scale(Tally(n), 2, Tally(n)), Tally(n)).n
+end
+
+---@generic T
+---@param a T
+---@param b T
+---@param c T
+---@param i integer
+---@return T
+local function pickOf(a, b, c, i)
+  ---@generic T
+  ---@param x T
+  ---@param y T
+  ---@param z T
+  ---@return T
+  local function pick(x, y, z)
+    if i == 0 then
+      return x
+    elseif i == 1 then
+      return y
+    else
+      return z
+    end
+  end
+  return pick(a, b, c)
+end
+
 ---@alias locals.Handler<T> fun(item: T)
 
 ---@class locals.Hub
@@ -209,6 +266,8 @@ thresh2({ 4, 5, 6 }, 4)
 selfRecursion({ 1, 2, 3 })
 selfRecursionNested({ 1, 2, 3 })
 mutualRecursion({ 1, 2, 3 })
+temper.log("sumTallies = " .. sumTallies(1))
+temper.log("pickOf = " .. pickOf("a", "b", "c", 1))
 local hub = Hub()
 local items = gatherHandlers(hub)
 hub:actionPerformed(1)

@@ -5,7 +5,9 @@ import java.util.List;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
-import locals.function.Int32ListBuilderProcedure;
+import locals.function.IntObjConsumer;
+import locals.function.ObjIntObjFunction;
+import locals.function.ObjObjObjFunction;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Nullable;
@@ -115,7 +117,7 @@ public final class LocalsGlobal {
             }
         }
         MapperGroup mapperGroup = new MapperGroup();
-        Int32ListBuilderProcedure mapper = mapperGroup::mapper;
+        IntObjConsumer<List<Integer>> mapper = mapperGroup::mapper;
         List<Integer> out2 = new ArrayList<>();
         mapper.accept(0, out2);
         console.log("selfRecursion = " + show(out2));
@@ -134,7 +136,7 @@ public final class LocalsGlobal {
             }
         }
         MapperGroup mapperGroup = new MapperGroup();
-        Int32ListBuilderProcedure mapper = mapperGroup::mapper;
+        IntObjConsumer<List<Integer>> mapper = mapperGroup::mapper;
         List<Integer> out2 = new ArrayList<>();
         mapper.accept(0, out2);
         console.log("selfRecursionNested = " + show(out2));
@@ -154,10 +156,29 @@ public final class LocalsGlobal {
             }
         }
         WalkerGroup walkerGroup = new WalkerGroup();
-        Int32ListBuilderProcedure walker = walkerGroup::walker;
+        IntObjConsumer<List<Integer>> walker = walkerGroup::walker;
         List<Integer> out3 = new ArrayList<>();
         walker.accept(0, out3);
         console.log("mutualRecursion = " + show(out3));
+    }
+
+    static int sumTallies(int n) {
+        ObjObjObjFunction<Tally, Tally, Tally, Tally> add = (a, b, c) -> new Tally(a.n + b.n + c.n);
+        ObjIntObjFunction<Tally, Tally, Tally> scale = (a2, k, b2) -> new Tally((a2.n + b2.n) * k);
+        return add.apply(new Tally(n), scale.apply(new Tally(n), 2, new Tally(n)), new Tally(n)).n;
+    }
+
+    static <T extends @Nullable Object> T pickOf(T a, T b, T c, int i) {
+        ObjObjObjFunction<T, T, T, T> pick = (x, y, z) -> {
+            if (i == 0) {
+                return x;
+            } else if (i == 1) {
+                return y;
+            } else {
+                return z;
+            }
+        };
+        return pick.apply(a, b, c);
     }
 
     static List<Integer> gatherHandlers(Hub<Integer> hub) {
@@ -184,6 +205,8 @@ public final class LocalsGlobal {
         selfRecursion(List.<Integer>of(1, 2, 3));
         selfRecursionNested(List.<Integer>of(1, 2, 3));
         mutualRecursion(List.<Integer>of(1, 2, 3));
+        console.log("sumTallies = " + sumTallies(1));
+        console.log("pickOf = " + pickOf("a", "b", "c", 1));
         Hub<Integer> hub = new Hub<Integer>();
         List<Integer> items = gatherHandlers(hub);
         hub.actionPerformed(1);

@@ -171,6 +171,34 @@ Mutually recursive local functions need hoisting or forward declaration.
 mutualRecursion = [2, 4, 6]
 ```
 
+Local functions may take more parameters than a backend's standard
+function types have, of a class that isn't exported, or of a type
+parameter.
+
+    class Tally(public n: Int) {}
+
+    let sumTallies(n: Int): Int {
+      let add = fn (a: Tally, b: Tally, c: Tally): Tally {
+        new Tally(a.n + b.n + c.n)
+      };
+      let scale(a: Tally, k: Int, b: Tally): Tally { new Tally((a.n + b.n) * k) }
+      add(new Tally(n), scale(new Tally(n), 2, new Tally(n)), new Tally(n)).n
+    }
+    console.log("sumTallies = ${sumTallies(1)}");
+
+    let pickOf<T>(a: T, b: T, c: T, i: Int): T {
+      let pick(x: T, y: T, z: T): T {
+        if (i == 0) { x } else if (i == 1) { y } else { z }
+      }
+      pick(a, b, c)
+    }
+    console.log("pickOf = ${pickOf("a", "b", "c", 1)}");
+
+```log
+sumTallies = 6
+pickOf = b
+```
+
 ### Capture scope in a loop
 
 Capture scope can also get tricky across languages. Here we gather up some

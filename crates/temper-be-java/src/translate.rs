@@ -151,8 +151,8 @@ pub struct Translator<'a> {
     /// read by the parameters' names.
     same: HashMap<DeclId, DeclId>,
     /// The functional interfaces the module synthesizes: each by its
-    /// signature, with its name and its file's text ([`functions`]).
-    sams: Vec<(TypeId, String, String)>,
+    /// name, with its file's text ([`functions`]).
+    sams: Vec<(String, String)>,
     /// Lambdas' parameters that their interfaces give in another
     /// interface than their types' ([`Self::fun_slots`]).
     held: HashMap<DeclId, functions::Sam>,

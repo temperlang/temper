@@ -188,6 +188,59 @@ function mutualRecursion(x) {
 }
 
 /**
+ * @param {number} n
+ * @returns {number}
+ */
+function sumTallies(n) {
+  /**
+   * @param {Tally} a
+   * @param {Tally} b
+   * @param {Tally} c
+   * @returns {Tally}
+   */
+  function add(a, b, c) {
+    return new Tally((((a.n + b.n) | 0) + c.n) | 0);
+  }
+  /**
+   * @param {Tally} a2
+   * @param {number} k
+   * @param {Tally} b2
+   * @returns {Tally}
+   */
+  function scale(a2, k, b2) {
+    return new Tally(Math.imul((a2.n + b2.n) | 0, k));
+  }
+  return add(new Tally(n), scale(new Tally(n), 2, new Tally(n)), new Tally(n)).n;
+}
+
+/**
+ * @template T
+ * @param {T} a
+ * @param {T} b
+ * @param {T} c
+ * @param {number} i
+ * @returns {T}
+ */
+function pickOf(a, b, c, i) {
+  /**
+   * @param {T} x
+   * @param {T} y
+   * @param {T} z
+   * @returns {T}
+   */
+  function pick(x, y, z) {
+    if (i === 0) {
+      return x;
+    } else if (i === 1) {
+      return y;
+    } else {
+      return z;
+    }
+  }
+  return pick(a, b, c);
+}
+
+/**
  * @param {Hub<number>} hub
  * @returns {number[]}
  */
@@ -212,6 +265,22 @@ function gatherHandlers(hub) {
 /**
  * @callback BlockBody
  */
+
+class Tally extends type() {
+  /** @type {number} */
+  #n;
+
+  /** @param {number} n */
+  constructor(n) {
+    super();
+    this.#n = n;
+  }
+
+  /** @returns {number} */
+  get n() {
+    return this.#n;
+  }
+}
 
 /**
  * @template T
@@ -255,6 +324,8 @@ thresh2(Object.freeze([4, 5, 6]), 4);
 selfRecursion(Object.freeze([1, 2, 3]));
 selfRecursionNested(Object.freeze([1, 2, 3]));
 mutualRecursion(Object.freeze([1, 2, 3]));
+console.log(`sumTallies = ${sumTallies(1)}`);
+console.log(`pickOf = ${pickOf("a", "b", "c", 1)}`);
 /** @type {Hub<number>} */
 const hub = new Hub();
 /** @type {number[]} */

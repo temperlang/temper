@@ -7,14 +7,17 @@
 //! `DoubleUnaryOperator` for `Mapper<Float64, Float64>` and `IntPredicate`
 //! for `Predicate<Int>` ([`ROLES`]), though inside another type and
 //! nullable, always the generic one ([`Translator::boxed_role`]), which
-//! values going between the two are adapted to. A function type, which only core's internals and
-//! conversions have, is as Kotlin's Java backend writes it: the
+//! values going between the two are adapted to. A function type, which
+//! only core's internals, conversions, and local functions have, is the
 //! functional interface of `java.util.function` whose method's signature
 //! fits it, by its parameters' and result's kinds (`int`, `double`,
-//! `boolean` as a result, or an object), as `IntUnaryOperator` for
-//! `fn (Int): Int`, or where none fits, one of the module's own,
-//! synthesized in its package's `function` package and named for its
-//! types (`Float64Float64Int32`); core's helpers take those. A literal is
+//! `boolean` as a result, or an object), as Kotlin's Java backend writes
+//! it, as `IntUnaryOperator` for `fn (Int): Int`, which core's helpers
+//! take; or where none fits, one of the module's own, synthesized in its
+//! package's `function` package, named for its kinds as the JDK names
+//! its own and generic over its object kinds, as
+//! `ObjIntToIntFunction<String>` for `fn (String, Int): Int`, so it never
+//! names a class its package can't see. A literal is
 //! a lambda, `x -> f(f(x))`, or with statements, a local of its
 //! interface's type declared before what uses it; a reference to a
 //! function is a method reference, `WorkGlobal::addOne`; and a call of a
@@ -32,7 +35,8 @@ use crate::tree::{Expr, Stmt};
 use temper_tmpl::{DeclId, Facts, Kids, Node, NodeId, Scalar, TypeData, TypeId};
 
 /// `java.util.function`'s interfaces (and `Runnable`), as Kotlin's
-/// `JavaTypes.kt` lists them: each by its signature's kinds, its
+/// `JavaTypes.kt` lists them, and `ObjDoubleConsumer` and
+/// `ObjIntConsumer`, which it doesn't: each by its signature's kinds, its
 /// parameters' then its result's (`v` void, `o` an object, `b` boolean,
 /// `d` double, `i` int, `l` long), and its method.
 const STANDARD: &[(&str, &str, &str)] = &[
@@ -58,6 +62,8 @@ const STANDARD: &[(&str, &str, &str)] = &[
     ("IntToDoubleFunction", "id", "applyAsDouble"),
     ("IntToLongFunction", "il", "applyAsLong"),
     ("IntUnaryOperator", "ii", "applyAsInt"),
+    ("ObjDoubleConsumer", "odv", "accept"),
+    ("ObjIntConsumer", "oiv", "accept"),
     ("Predicate", "ob", "test"),
     ("Supplier", "o", "get"),
     ("ToDoubleBiFunction", "ood", "applyAsDouble"),
@@ -554,7 +560,9 @@ impl Translator<'_> {
 
     /// The functional interface of `java.util.function` that fits a
     /// function value's signature by its kinds, as Kotlin's, which core's
-    /// helpers take, or one the module synthesizes.
+    /// helpers take, or one the module synthesizes for those kinds
+    /// ([`Self::synthetic_sam`]); either way, its type arguments are its
+    /// object kinds' types.
     pub(crate) fn shape_sam(&mut self, ty: TypeId) -> R<Sam> {
         let Some(sig) = temper_tmpl::analysis::fun_signature(self.p, ty) else {
             return not_yet("a functional interface for another type");
@@ -568,160 +576,97 @@ impl Translator<'_> {
         let (params, result) = (s.params.to_vec(), s.result);
         let mut code: String = params.iter().map(|&t| self.kind(t, false)).collect();
         code.push(self.kind(result, true));
-        if let Some(&(name, _, method)) = STANDARD.iter().find(|(_, c, _)| *c == code) {
-            let mut args = Vec::new();
-            for (&t, c) in params.iter().chain([&result]).zip(code.chars()) {
-                if c == 'o' {
-                    args.push(self.type_arg(t)?);
-                }
+        let mut args = Vec::new();
+        for (&t, c) in params.iter().chain([&result]).zip(code.chars()) {
+            if c == 'o' {
+                args.push(self.type_arg(t)?);
             }
-            let class = if name == "Runnable" {
-                name.to_string()
-            } else {
-                self.class_ref(&format!("java.util.function.{name}"))
-            };
-            let ty = if args.is_empty() {
-                class.clone()
-            } else {
-                format!("{class}<{}>", args.join(", "))
-            };
-            return Ok(Sam {
-                ty,
-                class: name.to_string(),
-                method,
-            });
         }
-        self.synthetic_sam(sig, &params, result, code.chars().last().unwrap_or('o'))
-    }
-
-    /// One of the module's own functional interfaces, for a signature that
-    /// none of `java.util.function`'s fits, as Kotlin synthesizes them:
-    /// named for its parameters' and result's types, in the `function`
-    /// package beside the module's, its method named for its result's
-    /// kind.
-    fn synthetic_sam(
-        &mut self,
-        sig: TypeId,
-        params: &[TypeId],
-        result: TypeId,
-        kind: char,
-    ) -> R<Sam> {
-        let method = match kind {
-            'v' => "accept",
-            'b' => "test",
-            'd' => "applyAsDouble",
-            'i' => "applyAsInt",
-            _ => "apply",
-        };
-        let name = match self.sams.iter().find(|(s, _, _)| *s == sig) {
-            Some((_, name, _)) => name.clone(),
+        let (class, name, method) = match STANDARD.iter().find(|(_, c, _)| *c == code) {
+            Some(&("Runnable", _, method)) => ("Runnable".to_string(), "Runnable".into(), method),
+            Some(&(name, _, method)) => {
+                let class = self.class_ref(&format!("java.util.function.{name}"));
+                (class, name.to_string(), method)
+            }
             None => {
-                let mut base: String = params.iter().map(|&t| self.simple_name(t)).collect();
-                if base.is_empty() {
-                    base.push_str("Nullary");
-                }
-                base.push_str(&match self.p.types.get(result) {
-                    TypeData::Scalar(Scalar::Void) => "Procedure".to_string(),
-                    TypeData::Scalar(Scalar::Boolean) => "Predicate".to_string(),
-                    _ => self.simple_name(result),
-                });
-                let taken = |n: &str, sams: &[(TypeId, String, String)]| {
-                    sams.iter().any(|(_, m, _)| m == n)
-                };
-                let name = (0..)
-                    .map(|i| {
-                        if i == 0 {
-                            base.clone()
-                        } else {
-                            format!("{base}{i}")
-                        }
-                    })
-                    .find(|n| !taken(n, &self.sams))
-                    .unwrap_or(base);
-                if params
-                    .iter()
-                    .chain([&result])
-                    .any(|&t| self.mentions_type_param(t))
-                {
-                    return not_yet("a synthesized functional interface of type parameters");
-                }
-                // Its types as its own file names them, with its imports.
-                let package = format!("{}.function", self.package);
-                let saved = (
-                    std::mem::take(&mut self.imports),
-                    std::mem::replace(&mut self.package, package.clone()),
-                    std::mem::replace(&mut self.class, name.clone()),
-                );
-                let types = (|| -> R<(Vec<String>, String)> {
-                    let mut ps = Vec::new();
-                    for (i, &t) in params.iter().enumerate() {
-                        ps.push(format!("{} arg{}", self.ty(t)?, i + 1));
-                    }
-                    Ok((ps, self.ty(result)?))
-                })();
-                let imports = std::mem::replace(&mut self.imports, saved.0);
-                self.package = saved.1;
-                self.class = saved.2;
-                let (ps, result_ty) = types?;
-                // `package …;`, its imports between blank lines, then it.
-                let mut text = format!("package {package};\n");
-                if !imports.is_empty() {
-                    text.push('\n');
-                    for i in &imports {
-                        text.push_str(&format!("import {i};\n"));
-                    }
-                    text.push('\n');
-                }
-                text.push_str(&format!(
-                    "public interface {name} {{\n    {result_ty} {method}({});\n}}\n",
-                    ps.join(", ")
-                ));
-                self.sams.push((sig, name.clone(), text));
-                name
+                let (name, method) = self.synthetic_sam(&code);
+                let class = self.class_ref(&format!("{}.function.{name}", self.package));
+                (class, name, method)
             }
         };
-        let class = self.class_ref(&format!("{}.function.{name}", self.package));
+        let ty = match args.is_empty() {
+            true => class,
+            false => format!("{class}<{}>", args.join(", ")),
+        };
         Ok(Sam {
-            ty: class.clone(),
+            ty,
             class: name,
             method,
         })
     }
 
-    /// Whether a type is or has a type parameter.
-    fn mentions_type_param(&self, ty: TypeId) -> bool {
-        let p = self.p;
-        match p.types.get(ty) {
-            TypeData::Never(t) => self.mentions_type_param(t),
-            TypeData::TypeParam { .. } => true,
-            TypeData::Nullable(t) => self.mentions_type_param(t),
-            TypeData::Nominal { args, .. } => {
-                (p.types.list(args).iter()).any(|&t| self.mentions_type_param(t))
+    /// One of the module's own functional interfaces, for kinds that none
+    /// of `java.util.function`'s fits, in the `function` package beside
+    /// the module's: named as the JDK names its specializations, for its
+    /// parameters' kinds and its result's, as `ObjIntToIntFunction`, with
+    /// a type parameter for each object kind, by its parameter's place,
+    /// or `R` for the result's, so a class appears only in its type
+    /// arguments where it's used, and one interface serves every
+    /// signature of its kinds, the module's classes' or type parameters'
+    /// alike, as `ObjObjObjFunction<T1, T2, T3, R>`.
+    fn synthetic_sam(&mut self, code: &str) -> (String, &'static str) {
+        let (params, result) = code.split_at(code.len() - 1);
+        let mut name: String = (params.chars())
+            .map(|c| match c {
+                'i' => "Int",
+                'd' => "Double",
+                _ => "Obj",
+            })
+            .collect();
+        let (suffix, method, result_ty) = match result {
+            "v" => ("Consumer", "accept", "void"),
+            "b" => ("Predicate", "test", "boolean"),
+            "i" => ("ToIntFunction", "applyAsInt", "int"),
+            "d" => ("ToDoubleFunction", "applyAsDouble", "double"),
+            _ => ("Function", "apply", "R"),
+        };
+        name.push_str(suffix);
+        if !self.sams.iter().any(|(n, _)| *n == name) {
+            let mut formals = Vec::new();
+            let mut ps = Vec::new();
+            for (i, c) in params.chars().enumerate() {
+                let n = i + 1;
+                ps.push(match c {
+                    'i' => format!("int arg{n}"),
+                    'd' => format!("double arg{n}"),
+                    _ => {
+                        formals.push(format!("T{n}"));
+                        format!("T{n} arg{n}")
+                    }
+                });
             }
-            TypeData::Function { params, result, .. } => (p.types.list(params).iter())
-                .chain([&result])
-                .any(|&t| self.mentions_type_param(t)),
-            TypeData::Scalar(_) => false,
-        }
-    }
-
-    /// A type's name in a synthesized interface's name, as Kotlin's
-    /// `suggestSimpleTypeName`.
-    fn simple_name(&self, ty: TypeId) -> String {
-        let p = self.p;
-        match p.types.get(p.types.non_null(ty)) {
-            TypeData::Never(t) => self.simple_name(t),
-            TypeData::Scalar(Scalar::AnyValue) => "Any".into(),
-            TypeData::Scalar(s) => s.name().into(),
-            TypeData::Function { .. } => "Function".into(),
-            TypeData::Nominal { decl, .. }
-                if temper_tmpl::analysis::fun_apply(p, decl).is_some() =>
-            {
-                "Function".into()
+            if result_ty == "R" {
+                formals.push("R".into());
             }
-            TypeData::Nominal { decl, .. } | TypeData::TypeParam { decl } => p.name(decl).into(),
-            TypeData::Nullable(_) => "Any".into(),
+            let formals: Vec<String> = (formals.iter())
+                .map(|t| format!("{t} extends @Nullable Object"))
+                .collect();
+            let (imports, formals) = match formals.is_empty() {
+                true => (String::new(), String::new()),
+                false => (
+                    "\nimport temper.core.Nullable;\n\n".to_string(),
+                    format!("<{}>", formals.join(", ")),
+                ),
+            };
+            let text = format!(
+                "package {}.function;\n{imports}public interface {name}{formals} {{\n    \
+                 {result_ty} {method}({});\n}}\n",
+                self.package,
+                ps.join(", "),
+            );
+            self.sams.push((name.clone(), text));
         }
+        (name, method)
     }
 
     /// The functional interfaces the module synthesized, as files: each
@@ -731,7 +676,7 @@ impl Translator<'_> {
     pub fn synthesized(&self, tests: bool) -> Vec<(String, String)> {
         let (library, tests_only) = self.sams.split_at(self.library_sams.min(self.sams.len()));
         (if tests { tests_only } else { library }.iter())
-            .map(|(_, name, text)| (format!("function/{name}.java"), text.clone()))
+            .map(|(name, text)| (format!("function/{name}.java"), text.clone()))
             .collect()
     }
 
