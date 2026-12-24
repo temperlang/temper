@@ -47,31 +47,42 @@ pub fn lower_where(p: &Program, keep: &dyn Fn(&Program, DeclId) -> bool) -> Opti
 /// [`lower_where`], as a step of a [`Lowering`].
 pub fn lower_where_in(l: &mut Lowering, keep: &dyn Fn(&Program, DeclId) -> bool) {
     let p = l.program();
-    let decls = p.decls.ids().filter(|&d| p.decls.contains(d));
-    let nodes = (0..p.nodes.len()).map(|i| p.nodes.ty(NodeId(i as u32)));
-    if !(decls.map(|d| p.decls.get(d).ty).chain(nodes)).any(|t| has_never(p, t)) {
+    let never_in = nevers(&p.types);
+    let has = |t: TypeId| never_in.get(t.index()).copied().unwrap_or(false);
+    let decls: Vec<DeclId> = p.decls.ids().filter(|&d| p.decls.contains(d)).collect();
+    // The nodes with a `Never<T>` in their types, the only ones this
+    // changes, though every program has some, if only core's
+    // `Never<Error>`.
+    let retyped: Vec<NodeId> = (0..p.nodes.len())
+        .map(|i| NodeId(i as u32))
+        .filter(|&id| has(p.nodes.ty(id)) || payload_has(p, id, &has))
+        .collect();
+    let typed = |id: NodeId| has(p.nodes.ty(id));
+    if !decls.iter().any(|&d| has(p.decls.get(d).ty)) && !retyped.iter().any(|&id| typed(id)) {
         return;
     }
     let kept: HashSet<DeclId> = (p.decls.ids())
         .filter(|&d| p.decls.contains(d) && returns_never(p, d) && keep(p, d))
         .collect();
     // Blocks whose last statement's call never returns, before any type
-    // here is lowered.
-    let ends: Vec<NodeId> = (0..p.nodes.len())
-        .map(|i| NodeId(i as u32))
-        .filter(|&id| match p.nodes.get(id) {
-            Node::Block { stmts } => {
-                let last = p.nodes.list(stmts).last().copied();
-                last.is_some_and(|s| match p.nodes.get(s) {
-                    Node::ExprStatement { expr } => {
-                        p.types.is_never(p.nodes.ty(expr)) && !calls_kept(p, expr, &kept)
-                    }
-                    _ => false,
-                })
-            }
-            _ => false,
-        })
-        .collect();
+    // here is lowered, where some call doesn't.
+    let ends_early = |id: NodeId| p.types.is_never(p.nodes.ty(id)) && !calls_kept(p, id, &kept);
+    let ends: Vec<NodeId> = match retyped.iter().any(|&id| ends_early(id)) {
+        false => Vec::new(),
+        true => (0..p.nodes.len())
+            .map(|i| NodeId(i as u32))
+            .filter(|&id| match p.nodes.get(id) {
+                Node::Block { stmts } => {
+                    let last = p.nodes.list(stmts).last().copied();
+                    last.is_some_and(|s| match p.nodes.get(s) {
+                        Node::ExprStatement { expr } => ends_early(expr),
+                        _ => false,
+                    })
+                }
+                _ => false,
+            })
+            .collect(),
+    };
     // For each generic declaration, which of its type parameters are
     // error parameters ([`lowered_list`]).
     let error_params: HashMap<DeclId, Vec<bool>> = (p.decls.ids())
@@ -82,11 +93,6 @@ pub fn lower_where_in(l: &mut Lowering, keep: &dyn Fn(&Program, DeclId) -> bool)
             (d, errors.collect())
         })
         .collect();
-    let (decls, nodes) = (
-        p.decls.ids().filter(|&d| p.decls.contains(d)),
-        p.nodes.len(),
-    );
-    let decls: Vec<DeclId> = decls.collect();
     let b = l.builder();
     let mut lowered = Lowered {
         error_params,
@@ -106,7 +112,7 @@ pub fn lower_where_in(l: &mut Lowering, keep: &dyn Fn(&Program, DeclId) -> bool)
         b.set_decl_type(d, ty);
         b.set_bounds(d, &supers);
     }
-    for id in (0..nodes).map(|i| NodeId(i as u32)) {
+    for id in retyped {
         let p = b.program();
         let (ty, kept_call) = (p.nodes.ty(id), calls_kept(p, id, &kept));
         let types = &mut b.program_mut().types;
@@ -171,24 +177,39 @@ fn returns_never(p: &Program, decl: DeclId) -> bool {
     p.signature(decl).is_some_and(|s| p.types.is_never(s.pass))
 }
 
-/// Whether a type is or has `Never<T>`, as a signature's result.
-fn has_never(p: &Program, ty: TypeId) -> bool {
-    if !p.types.contains(ty) {
-        return false;
+/// Whether each type, by id, is or has `Never<T>`, as a signature's
+/// result: in one pass, as a type's parts are interned before it.
+fn nevers(types: &crate::TypeTable) -> Vec<bool> {
+    let mut has: Vec<bool> = Vec::with_capacity(types.len());
+    for i in 0..types.len() {
+        let ty = TypeId(i as u32);
+        let any = |ts: &[TypeId]| ts.iter().any(|t| has.get(t.index()) == Some(&true));
+        let it = match types.get(ty) {
+            TypeData::Never(_) => true,
+            TypeData::Scalar(_) | TypeData::TypeParam { .. } | TypeData::Join(_) => false,
+            TypeData::Nullable(inner) => any(&[inner]),
+            TypeData::Nominal { args, .. } => any(types.list(args)),
+            TypeData::Function { .. } => types
+                .signature(ty)
+                .is_some_and(|sig| any(sig.params) || any(&[sig.returns])),
+            TypeData::Result { pass, fail } => any(&[pass, fail]),
+        };
+        has.push(it);
     }
-    match p.types.get(ty) {
-        TypeData::Never(_) => true,
-        TypeData::Scalar(_) | TypeData::TypeParam { .. } | TypeData::Join(_) => false,
-        TypeData::Nullable(inner) => has_never(p, inner),
-        TypeData::Nominal { args, .. } => p.types.list(args).iter().any(|&a| has_never(p, a)),
-        TypeData::Function { .. } => p.types.signature(ty).is_some_and(|sig| {
-            sig.params
-                .iter()
-                .chain([&sig.returns])
-                .any(|&t| has_never(p, t))
-        }),
-        TypeData::Result { pass, fail } => has_never(p, pass) || has_never(p, fail),
-    }
+    has
+}
+
+/// Whether a node's payload has a type, or type arguments, that `has`.
+fn payload_has(p: &Program, id: NodeId, has: &dyn Fn(TypeId) -> bool) -> bool {
+    let (a, b) = p.nodes.slots(id);
+    let args = |slot: u32| p.types.args_of(TypeArgs(slot)).iter().any(|&t| has(t));
+    (p.nodes.kind(id).fields().iter()).any(|field| match field.slot {
+        Slot::A(Payload::Type) => has(TypeId(a)),
+        Slot::B(Payload::Type) => has(TypeId(b)),
+        Slot::A(Payload::Args) => args(a),
+        Slot::B(Payload::Args) => args(b),
+        _ => false,
+    })
 }
 
 /// Whether `expr` is a call of a declaration in `kept`.

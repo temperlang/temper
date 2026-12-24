@@ -21,6 +21,8 @@
 //!   same each run, so build caches such as ccache hit.
 //! - `errors_fail_a_case_unless_allowed`: a case whose build reports
 //!   errors fails, unless its `allowedErrors` name them.
+//! - `nevers_lower_only_nodes_with_them`: lowering `Never<T>` retypes only
+//!   the nodes that have one, so its work doesn't grow with the rest.
 
 use temper_be_testkit::{self as kit};
 
@@ -217,5 +219,36 @@ fn errors_fail_a_case_unless_allowed() {
         };
         kit::program(&allowed);
         kit::interpret(&allowed);
+    });
+}
+
+/// Lowering `Never<T>` ([`temper_tmpl::nevers`]) retypes only the nodes
+/// with a `Never` in their types, so its work, before the renumbering
+/// that any change takes, doesn't grow with the others, though every
+/// program has some, if only core's `Never<Error>`.
+#[test]
+fn nevers_lower_only_nodes_with_them() {
+    use temper_tmpl::{Features, Lowering, Profile, nevers};
+    kit::with_stack(|| {
+        let work = |n: usize| {
+            let mut source = String::from("    let stop(): Never<Int> { panic() }\n");
+            for i in 0..n {
+                source += &format!("    export let f{i}(n: Int): Int {{ n + {i} }}\n");
+            }
+            source += "    export let g(n: Int): Int { if (n < 0) { stop() } else { n } }\n";
+            let case = kit::Case::inline("nevers", "nevers.temper.md", source, Vec::new());
+            let program = kit::program(&case);
+            let profile = Profile {
+                native: Features::STATEMENT_EXPRESSIONS,
+                ..Profile::full()
+            };
+            let mut lowering = Lowering::new(&program);
+            let before = temper_tmpl::kids_read();
+            nevers::lower_in(&mut lowering, &profile);
+            let work = temper_tmpl::kids_read() - before;
+            assert!(lowering.finish().is_some(), "no nevers");
+            work
+        };
+        assert_eq!(work(250), work(1000));
     });
 }
