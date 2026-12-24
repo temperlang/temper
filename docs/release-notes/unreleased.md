@@ -6,6 +6,7 @@
 - [🚨Breaking change: a module's top-level names are declared once](#breaking-change-a-modules-top-level-names-are-declared-once)
 - [🚨Breaking change: map walks are a `Map`'s; list walks see changes](#breaking-change-map-walks-are-a-maps-list-walks-see-changes)
 - [🚨Breaking change: `_ = x` replaces `ignore(x)`](#breaking-change-_--x-replaces-ignorex)
+- [🚨Breaking change: an assignment statement has no value](#breaking-change-an-assignment-statement-has-no-value)
 - [🚨Breaking change: Rest parameter syntax removed.](#breaking-change-rest-parameter-syntax-removed)
 - [Auto operator implementation](#auto-operator-implementation)
 - [Rust resumes every block awaiting a promise](#rust-resumes-every-block-awaiting-a-promise)
@@ -154,6 +155,16 @@ write `_ = f();` for `ignore(f());`. A module may declare its own
 `ignore`. `_` is no name otherwise: reading it, declaring it (`let _`,
 a parameter `_`), or `_ += 1` is an error, and `x` must be a value, so
 `_ = v();` for a `Void` function `v` is an error too.
+
+## 🚨Breaking change: an assignment statement has no value
+
+An assignment that is a statement is `Void`, so a block ending in
+`x = 1;` has no value: `let b = do { x = 1; };` is an error. Anywhere
+else, a bare `=` used as a value needs parentheses, as `return (x = 1)`
+(a chain, `a = b = 0`, needs none), and `f(x = 2)` is "Temper has no
+named arguments; to assign here, write `(x = 2)`". So is an untyped
+default in `constructor(k = 3)`: write its type, `constructor(k: Int =
+3)`.
 
 ## 🚨Breaking change: backend settings are typed config values
 
@@ -986,14 +997,15 @@ needs its `;` too.
 
 Anything with `=` ends in a written `;`: an assignment (`x = 1`, `i++`,
 `_ = f()`) or a declaration with an initializer (`let o = { a: 1 }`, or
-a property's), also last in a block or module, and after a `}`. In
-the REPL, an input missing one, like any input with a syntax error,
-doesn't run:
+a property's), also last in a block or module, and after a `}`:
 
 ```diff
 -if (c) { x = 1 } else { x = 2 }
 +if (c) { x = 1; } else { x = 2; }
 ```
+
+In the REPL, an input missing one, like any input with a syntax error,
+doesn't run.
 
 A `;` with no statement before it, first in a block or module or right
 after another `;`, is an error too: "Extra `;`: remove it". `temper fmt`

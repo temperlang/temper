@@ -90,6 +90,17 @@ impl Ast {
         &self.diagnostics
     }
 
+    /// Where the `;`s that end no statement are, which the grammar step
+    /// reports as extra ([`Message::ExtraSemicolon`]), in order.
+    pub fn extra_semicolons(&self) -> Vec<usize> {
+        let mut extra: Vec<usize> = (self.diagnostics.iter())
+            .filter(|d| d.message == Message::ExtraSemicolon)
+            .map(|d| d.span.start as usize)
+            .collect();
+        extra.sort_unstable();
+        extra
+    }
+
     pub(crate) fn add(
         &mut self,
         kind: NodeKind,

@@ -774,7 +774,7 @@ fn group_comments(source: &str, tokens: &[Token]) -> Vec<Comment> {
 }
 
 /// Line breaks in text, counting CRLF as one, up to 2.
-fn line_breaks(text: &str) -> usize {
+pub(crate) fn line_breaks(text: &str) -> usize {
     let mut count = 0;
     let bytes = text.as_bytes();
     let mut i = 0;

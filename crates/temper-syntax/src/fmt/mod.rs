@@ -42,7 +42,7 @@
 //! that constant per token (tested by `formatting_time_grows_linearly`
 //! and `indentation_stops_at_the_cap`).
 
-use crate::ast::{self, Message};
+use crate::ast;
 use crate::lex::{SourceKind, Synthetic, Token, TokenKind};
 use crate::literate::{self, Kind};
 use crate::parse::{Parsed, parse};
@@ -143,14 +143,10 @@ fn format_capped(parsed: &Parsed, kind: SourceKind, max_level: usize) -> Result<
 /// `None` if it has none. The grammar step's tree must stay the same.
 fn without_extra_semicolons(parsed: &Parsed, kind: SourceKind) -> Result<Option<Parsed>, FmtError> {
     let before = ast::build(parsed);
-    let mut extra: Vec<usize> = (before.diagnostics().iter())
-        .filter(|d| d.message == Message::ExtraSemicolon)
-        .map(|d| d.span.start as usize)
-        .collect();
+    let extra = before.extra_semicolons();
     if extra.is_empty() {
         return Ok(None);
     }
-    extra.sort_unstable();
     let unsafe_ = |why: &str| FmtError::Unsafe(why.to_string());
     let source = parsed.source();
     let mut text = String::with_capacity(source.len());

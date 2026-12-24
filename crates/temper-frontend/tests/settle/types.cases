@@ -10239,3 +10239,133 @@ let either = k.d(fn (x) { x > 0 });
 error `k.d`#3: No member d in K
 log 1 2 3 4 5 6 7 8
 Failed: No member d in K
+
+=== compound assignments to members keep their values (R7)
+// R7 (#698): `+=` and `++` are the assigned value anywhere but
+// statement position, a property's too, though settling lowers `c.p +=
+// 1` to a block around an assignment.
+class C { public var p: Int = 1; public var q: Int = 0; }
+let f(c: C, ls: ListBuilder<Int>): Void {
+  let a = (c.p += 1) * 2;
+  let b = c.p++;
+  let d = ++c.p;
+  c.q = c.p = 5;
+  let e = (c.q = 7) + 1;
+  let g = ls[0]++;
+  console.log("${a} ${b} ${d} ${e} ${g} ${c.p} ${c.q}");
+}
+let ls = new ListBuilder<Int>();
+ls.add(1);
+f(new C(), ls);
+--- settled
+(Block
+  (Class ^C (Var ^p Int 1) (Var ^q Int 0))
+  (Let
+    ^f
+    (Fn
+      (Let ^c C)
+      (Let ^ls (Call <> ListBuilder Int))
+      Void
+      (Block
+        (Let
+          ^a
+          (Call * (Block (Assign (Call . c \p) (Call + (Call . c \p) 1))) 2))
+        (Let
+          ^b
+          (Block
+            (Let ^t#1 (Call . c \p))
+            (Assign (Call . c \p) (Call + t#1 1))
+            t#1))
+        (Let ^d (Block (Assign (Call . c \p) (Call + (Call . c \p) 1))))
+        (Assign (Call . c \q) (Assign (Call . c \p) 5))
+        (Let ^e (Call + (Assign (Call . c \q) 7) 1))
+        (Let
+          ^g
+          (Block
+            (Let ^t#2 (Call [] ls 0))
+            (Call (Call . ls \set) 0 (Call + t#2 1))
+            t#2))
+        (Call
+          (Call . console \log)
+          (Call
+            cat
+            a
+            " "
+            b
+            " "
+            d
+            " "
+            e
+            " "
+            g
+            " "
+            (Call . c \p)
+            " "
+            (Call . c \q)))
+        #void)))
+  (Let ^ls~2 (Call new (Call <> ListBuilder Int)))
+  (Call (Call . ls~2 \add) 1)
+  (Call f (Call new C) ls~2)
+  #void)
+log 4 2 4 8 1 5 7
+
+=== member and index assignments as statements need no `_ =` (R6, R8)
+// R6 and R8 (#698): an assignment statement is Void, whatever settling
+// lowers it to: a setter's assignment, a `set` call, or a block holding
+// the old or new value in a temporary, which isn't a dropped name.
+class C { public var p: Int = 1; }
+let f(c: C, ls: ListBuilder<Int>): Void {
+  c.p = 1;
+  c.p += 1;
+  c.p++;
+  ++c.p;
+  ls[0] = 1;
+  ls[0] += 1;
+  ls[0]++;
+  --ls[0];
+}
+--- settled
+(Block
+  (Class ^C (Var ^p Int 1))
+  (Let
+    ^f
+    (Fn
+      (Let ^c C)
+      (Let ^ls (Call <> ListBuilder Int))
+      Void
+      (Block
+        (Assign (Call . c \p) 1)
+        (Block (Assign (Call . c \p) (Call + (Call . c \p) 1)))
+        (Block
+          (Let ^t#1 (Call . c \p))
+          (Assign (Call . c \p) (Call + t#1 1))
+          t#1)
+        (Block (Assign (Call . c \p) (Call + (Call . c \p) 1)))
+        (Call (Call . ls \set) 0 1)
+        (Block (Call (Call . ls \set) 0 (Call + (Call [] ls 0) 1)))
+        (Block
+          (Let ^t#2 (Call [] ls 0))
+          (Call (Call . ls \set) 0 (Call + t#2 1))
+          t#2)
+        (Block
+          (Let ^t#3 (Call - (Call [] ls 0) 1))
+          (Call (Call . ls \set) 0 t#3)
+          t#3)
+        #void))))
+
+=== an unresolved call is no unused result: one error per site (R8)
+// R8 (#698): a call whose callee or member isn't found has no known
+// result, so it reports only that.
+class C {}
+let f(c: C): Void {
+  nope();
+  c.nope();
+}
+--- settled
+(Block
+  (Class ^C)
+  (Let
+    ^f
+    (Fn (Let ^c C) Void (Block (Call (Error)) (Call (Call . c \nope)) #void))))
+error `nope`#1: nope has not been declared
+error `c.nope`: No member nope in C

@@ -799,7 +799,7 @@ impl Settle {
         }
         let name = self.lib.name(name_node).unwrap();
         if self.is_underscore(name_node) {
-            let (span, message) = (self.lib.tree.span(name_node), Message::Underscore(true));
+            let (span, message) = (self.lib.tree.span(name_node), Message::UnderscoreDeclared);
             self.lib.report(Level::Error, message, span);
         }
         let is_let = self.lib.tree.kind(let_node) == NodeKind::Let;
@@ -1170,7 +1170,7 @@ impl Settle {
             Lookup::Wait(s) => return Err(Fact::ScopeComplete(s)),
             Lookup::Missing => match self.core_binding(node, name) {
                 Some(b) => self.scopes.resolve(node, b),
-                None if self.is_underscore(node) => self.error(node, Message::Underscore(false)),
+                None if self.is_underscore(node) => self.error(node, Message::UnderscoreRead),
                 None => {
                     let text = self.lib.names.get(name).to_string();
                     self.error(node, Message::UndeclaredName(text));

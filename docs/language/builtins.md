@@ -208,12 +208,13 @@ console.log(s); //!outputs "after"
 > **Note:** both compilers log `after` twice here, since a module's top-level reads of a `var` wait for its assignments; inside a function, it logs as shown ([inconsistencies](../inconsistencies.md#i20-top-level-statements-run-out-of-order)).
 
 As a statement, the last of a block included, an assignment is `Void`,
-so a block whose value is used can't end in one: `let y = do { x = 1 };`
-is an error, as are `let y = if (c) { x = 1 } else { x = 2 };` and a
+so a block whose value is used can't end in one: `let y = do { x = 1; };`
+is an error, as are `let y = if (c) { x = 1; } else { x = 2; };` and a
 function body that ends in one where the result isn't `Void`. Used as
 a value, written in parentheses (`f((x = 1))`) or as the right of
 another `=`, its result is the assigned value; so is that of `+=`,
-`++`, and the like (`ls[i++]`).
+`++`, and the like (`ls[i++]`). A bare `=` used as a value anywhere
+else, as `return x = 1` or `f(x = 1)`, is an error.
 
 ```temper
 let a;

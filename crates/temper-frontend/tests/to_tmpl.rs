@@ -1249,10 +1249,37 @@ fn a_used_orelse_assignment_is_its_value() {
 ";
         let program = translate_source("orelse_assign", source);
         let written = text::write(&program);
+        let module = &written[..written.find("\nspans {").unwrap_or(written.len())];
         // The assigned value where used, `void` where dropped.
-        assert!(!written.contains("= 3; void"), "{written}");
-        assert!(!written.contains("= 4; void"), "{written}");
-        assert!(written.contains("= 5; void"), "{written}");
+        let expected = "tmpl 1 model 1 library orelse_assign 0.0.0
+
+module orelse_assign#0 {
+  var g#1: Int32;
+
+  export fn f#2(): Int32 {
+    return (value { g#1 = 3; g#1 }): Int32;
+  }
+
+  export fn h#3(): Int32 {
+    var n#6: Int32 = 0;
+    let m#7: Int32 = (value { n#6 = 4; n#6 }): Int32;
+    return %Int32.add(m#7, n#6);
+  }
+
+  export fn k#4(): Void {
+    (value { g#1 = 5; void }): Void;
+  }
+
+  export fn r#5(): Int32 {
+    return (value { g#1 = 6; g#1 }): Int32;
+  }
+
+  init {
+    init g#1 = 0;
+  }
+}
+";
+        assert_eq!(module, expected);
     });
 }
 

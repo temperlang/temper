@@ -1,7 +1,7 @@
 //! Checks of the formatter's results apart from its own, and pieces for
 //! fuzzing it, shared by the formatter's and the language server's tests.
 
-use temper_syntax::ast::{Message, build};
+use temper_syntax::ast::build;
 use temper_syntax::lex::{SourceKind, TokenKind, lex};
 use temper_syntax::literate::find_blocks;
 use temper_syntax::parse::parse;
@@ -58,11 +58,7 @@ pub fn only_space_changed(input: &str, output: &str, kind: SourceKind) -> Result
 
 /// `text` without the `;`s the grammar step reports as extra.
 fn without_extra_semicolons(text: &str, kind: SourceKind) -> String {
-    let ast = build(&parse(text, kind));
-    let extra: Vec<usize> = (ast.diagnostics().iter())
-        .filter(|d| d.message == Message::ExtraSemicolon)
-        .map(|d| d.span.start as usize)
-        .collect();
+    let extra = build(&parse(text, kind)).extra_semicolons();
     (text.char_indices())
         .filter(|(i, _)| !extra.contains(i))
         .map(|(_, c)| c)

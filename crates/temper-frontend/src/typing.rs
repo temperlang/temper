@@ -2180,7 +2180,10 @@ impl Settle {
     /// Whether `node` is an assignment, or an assignment operator's
     /// lowering ([`core::BLOCK_STEP`]), in statement position (RFC 698
     /// R1): a block's statement, the last included, a `for` header's last
-    /// part, or a side of a dropped `orelse` ([`Self::dropped`]).
+    /// part, or a side of a dropped `orelse` ([`Self::dropped`]). The
+    /// lowering's block isn't a statement position of its own: an
+    /// assignment inside it is a statement only where the lowering is
+    /// (RFC 698 R7: `(c.p += 1) * 2` keeps its value).
     fn is_assignment_statement(&mut self, node: NodeId) -> bool {
         let tree = &self.lib.tree;
         let assignment = match tree.kind(node) {
@@ -2193,6 +2196,9 @@ impl Settle {
                 .typing
                 .parent(node)
                 .is_some_and(|p| match self.lib.tree.kind(p) {
+                    NodeKind::Block if self.lib.tree.data(p) & core::BLOCK_STEP != 0 => {
+                        self.is_assignment_statement(p)
+                    }
                     NodeKind::Block | NodeKind::Loop => true,
                     NodeKind::Orelse => self.dropped(p),
                     _ => false,

@@ -222,3 +222,15 @@ f() + g()
 interactive#0: void
 interactive#1: void
 interactive#2: 15
+
+=== a dropped name has no effect, and the last input's value still shows
+let x = 1;
+x;
+x
+--- transcript
+interactive#0: void
+interactive#1:1:1: error: This has no effect
+    x;
+    ^
+interactive#1: void
+interactive#2: 1

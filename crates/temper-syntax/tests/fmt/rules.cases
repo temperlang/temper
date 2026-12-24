@@ -817,3 +817,12 @@ f { };
 for (;;) { break; }
 if (c) { g() };
 class C { x: Int; }
+
+=== an extra `;` with comments on its line goes, and the comments stay
+f(); // a
+; // b
+g();
+--- formatted
+f(); // a
+// b
+g();

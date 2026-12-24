@@ -1737,3 +1737,55 @@ let ß = 1; let ñÄ = 2; let ÿ = 3; let aé1 = "µs ª"; // µs ºx
   (Decl ^ÿ \init 3)
   (Decl ^aé1 \init "µs ª")
   #void)
+
+=== no missing semicolon after an assignment or initialized declaration that a recovered bracket ends
+if (c) { let z = ( }
+let w = [1, 2
+--- ast
+(Block
+  (Call if c (Fun (Block (Decl ^z \init))))
+  (Decl ^w \init (Call #list 1 2)))
+error ` `#7: Expected `)` to close the `(` on line 1
+error at end: Expected `]` to close the `[` on line 2
+
+=== missing semicolon after a markdown code block's last assignment, last in the module (markdown)
+Prose.
+
+```temper
+let y = 2;
+```
+
+More.
+
+```temper
+g();
+x = 1
+```
+--- ast
+(Block
+  (Call #REM "Prose." #true #true)
+  (Decl ^y \init 2)
+  (Call #REM "More." #true #true)
+  (Call g)
+  (Call #desugarOperation = x 1))
+error `1`: Expected `;` after an assignment or an initialized declaration
+
+=== a function literal's untyped defaults need no parentheses, as a declaration's
+let k = fn (j = 3) { j };
+let m = fn (j = 3): Int { j };
+--- ast
+(Block
+  (Decl ^k \init (Call fn (Block \_complexArg_ j \default 3) (Fun (Block j))))
+  (Decl
+    ^m
+    \init
+    (Call fn (Block \_complexArg_ j \default 3) \outType Int (Fun (Block j))))
+  #void)
+
+=== comments around an extra semicolon group as they would without it
+f(); // a
+; // b
+g();
+--- ast
+(Block (Call f) (Call #REM "a\nb" #null #false) (Call g) #void)
+error `;`#2: Extra `;`: remove it

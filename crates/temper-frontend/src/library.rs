@@ -75,9 +75,10 @@ pub enum Message {
     /// From the grammar step.
     Syntax(ast::Message),
     UndeclaredName(String),
-    /// `_`, which only `_ = …` uses, to drop a value: read as a value,
-    /// or declared (true).
-    Underscore(bool),
+    /// `_`, which only `_ = …` uses, to drop a value, read as a value.
+    UnderscoreRead,
+    /// `_` declared, as `let _` or a parameter.
+    UnderscoreDeclared,
     /// A builtin used in a way it doesn't support, by its name.
     MalformedSpecial(String),
     MalformedDeclaration,
@@ -538,8 +539,8 @@ impl Message {
                 Some(hint) => format!("{n} has not been declared; {hint}"),
                 None => format!("{n} has not been declared"),
             },
-            Message::Underscore(false) => "`_` isn't a value; `_ = …` drops one".into(),
-            Message::Underscore(true) => {
+            Message::UnderscoreRead => "`_` isn't a value; `_ = …` drops one".into(),
+            Message::UnderscoreDeclared => {
                 "`_` isn't a name to declare; `_ = …` drops a value".into()
             }
             Message::MalformedSpecial(n) => format!("Use of builtin {n} is malformed"),

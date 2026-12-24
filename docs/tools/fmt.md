@@ -2,11 +2,10 @@
 
 `temper fmt` ([command line](cli.md#fmt)) lays out Temper code in one
 standard style. It has no options and no line width: it sets the
-spaces, and keeps your line breaks, except in lists and blocks. Besides
-space, it changes only extra `;`s, which it removes: those with no
-statement before them, an error, as in `f();;`. One
-style saves teams time, ending debates in review over whitespace and
-line breaks.
+spaces, and keeps your line breaks, except in lists and blocks. Beyond
+space, it only removes extra `;`s, which are errors: those with no
+statement before them, as in `f();;`. One style saves teams time,
+ending debates in review over whitespace and line breaks.
 
 ## Spacing
 
@@ -331,13 +330,13 @@ comment on one line stays as it is.
 ## Turning it off
 
 Lines between a `// fmt: off` and a `// fmt: on`, each a comment on a
-line of its own, stay exactly as written, but for extra `;`s, as for a
-table aligned in columns; the two comments indent like any other. The region ends at
-its `// fmt: on` or where the brackets around it close, whichever is
-first, or else at the end of the file or, in `.temper.md`, of its code
-block. Only those exact comments count: `//fmt: off` and
-`/* fmt: off */` don't, and a `// fmt: on` with no region to end is an
-ordinary comment.
+line of its own, stay exactly as written, as for a table aligned in
+columns, but for extra `;`s, which go; the two comments indent like any
+other. The region ends at its `// fmt: on` or where the brackets around
+it close, whichever is first, or else at the end of the file or, in
+`.temper.md`, of its code block. Only those exact comments count:
+`//fmt: off` and `/* fmt: off */` don't, and a `// fmt: on` with no
+region to end is an ordinary comment.
 
 ```temper inert
 // fmt: off
@@ -354,11 +353,11 @@ Code that doesn't parse is left as written, with an error, as is a
 file with a carriage return not followed by a line feed (a line break to
 some editors but not to Temper; `fmt` takes `\n` and `\r\n`), a
 `.temper` file starting with a byte-order mark (which the compiler
-doesn't take either). `fmt` also checks its own work: if formatting would change a file's tokens
-(but its extra `;`s), comments, or parse tree, it leaves the file alone
-and says so. A bug
-that stops formatting a file costs only that file: `fmt` reports it and
-goes on.
+doesn't take either). `fmt` also checks its own work: if formatting
+would change a file's tokens, other than removing extra `;`s, or its
+comments or parse tree, it leaves the file alone and says so. A bug that
+stops formatting a file costs only that file: `fmt` reports it and goes
+on.
 
 Each file is written whole or not at all: the formatted text goes to a
 new file beside it, with its permissions, which then replaces it. A
