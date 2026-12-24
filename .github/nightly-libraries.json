@@ -1,8 +1,8 @@
 [
-  {"name": "hrefine", "repository": "temperlang/hrefine", "ref": "7d5e57e24269f74f6ce639c87e2ae0e9477e55a5", "backends": "interp cpp csharp java js lua py rust"},
-  {"name": "chromarite", "repository": "temperlang/chromarite", "ref": "16e4d1aa44703525a8266c9eadf53bdde89584d8", "backends": "interp cpp csharp java js lua py rust"},
-  {"name": "ordable", "repository": "temperlang/ordable", "ref": "eaf57c0eb2fe30e1150782eb54224f937194c704", "backends": "interp cpp csharp java js lua py rust"},
-  {"name": "kelpto", "repository": "temperlang/kelpto", "ref": "a0f17026b05fc5ae03b613a59b8e76cbba191d63", "backends": "interp cpp csharp java js lua py rust"},
-  {"name": "wherewith", "repository": "temperlang/wherewith", "ref": "83c404214cff38cd19210609d50b7e7f1472e8da", "backends": "interp cpp csharp java js lua py rust"},
-  {"name": "argmas", "repository": "temperlang/argmas", "ref": "3129766cebc6d93ac78f960823023a6da3b135ee", "backends": "interp cpp csharp java js lua py rust"}
+  {"name": "hrefine", "repository": "temperlang/hrefine", "ref": "9fd48999608849ab2d96dfadf595c6028842fa94", "backends": "interp cpp csharp java js lua py rust"},
+  {"name": "chromarite", "repository": "temperlang/chromarite", "ref": "2859b9b64483c638cf3f55011ff0dab082776085", "backends": "interp cpp csharp java js lua py rust"},
+  {"name": "ordable", "repository": "temperlang/ordable", "ref": "edd7d40a0457239d321bfa1f978c6d05f43fc8e7", "backends": "interp cpp csharp java js lua py rust"},
+  {"name": "kelpto", "repository": "temperlang/kelpto", "ref": "de0bef47f20ac03d9f6a42bcfad6e466c7d16beb", "backends": "interp cpp csharp java js lua py rust"},
+  {"name": "wherewith", "repository": "temperlang/wherewith", "ref": "6b2cd545de11411d292d70d8325e2528aa5681bb", "backends": "interp cpp csharp java js lua py rust"},
+  {"name": "argmas", "repository": "temperlang/argmas", "ref": "c64a2b0959d299236ac3bc9d11165ad78a3346c4", "backends": "interp cpp csharp java js lua py rust"}
 ]
