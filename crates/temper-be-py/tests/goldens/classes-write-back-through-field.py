@@ -2,6 +2,7 @@ from temper_core import (
     LoggingConsole as _LoggingConsole,
     boolean_to_string as _boolean_to_string,
     int_add as _int_add,
+    int_mul as _int_mul,
     int_sub as _int_sub,
 )
 
@@ -66,6 +67,18 @@ class _Pong:
         a.n = _int_add(a.n, by)
         return a.n
 
+    def values(self, a: _Ping, /) -> str:
+        t = _int_add(a.n, 1)
+        a.n = t
+        doubled = _int_mul(t, 2)
+        t = a.n
+        a.n = _int_add(t, 1)
+        before = t
+        t = _int_add(a.n, 1)
+        a.n = t
+        after = t
+        return f'{doubled} {before} {after}'
+
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _p: _Ping = _Ping(_Pong())
@@ -73,3 +86,4 @@ _console.log(f'ping={_p.ping()}')
 _console.log(f'pass={_p.pass_()}')
 _console.log(f'record={_boolean_to_string(_p.record())} most={_p.most}')
 _console.log(f'around={_p.around()} n={_p.n}')
+_console.log(f'values={_p.peer.values(_p)} n={_p.n}')

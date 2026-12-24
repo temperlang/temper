@@ -98,6 +98,9 @@ pub(super) struct CoreMember {
     /// The operator it implements, if marked so, as `==` for
     /// `@operator("==")`.
     pub operator: Option<String>,
+    /// Whether it's marked `@mayIgnoreResult`, so its callers may drop
+    /// its result.
+    pub may_ignore_result: bool,
     /// A method's parameters' names, `_` where not read.
     pub param_names: Vec<String>,
     /// Where its name is in core's text: an instance extension's
@@ -522,6 +525,17 @@ pub(super) fn has_static(type_name: &str, name: &str) -> bool {
         .is_some_and(|c| (c.members.iter()).any(|m| m.is_static && m.name == name))
 }
 
+/// Whether a builtin member's key, as `ListBuilder.removeLast`, names
+/// one core marks `@mayIgnoreResult`, so its callers may drop its result.
+pub(super) fn core_may_ignore_result(key: &str) -> bool {
+    let Some((ty, name)) = key.split_once('.') else {
+        return false;
+    };
+    let declared = core_shape(ty).map_or(ty, |shape| shape.name);
+    declared_class(declared)
+        .is_some_and(|c| (c.members.iter()).any(|m| m.name == name && m.may_ignore_result))
+}
+
 /// A type core declares that typing doesn't read, as `Console` for an
 /// editor or `MapKey` for its type parameters, read the first time it's
 /// wanted. A name core doesn't declare, as a type parameter's, is kept too, so it's
@@ -792,6 +806,11 @@ impl<'a> Reader<'a> {
                 _ => {
                     let before = out.len();
                     self.member(*target, is_static, out);
+                    if self.text(*decorator) == Some("mayIgnoreResult") {
+                        for m in &mut out[before..] {
+                            m.may_ignore_result = true;
+                        }
+                    }
                     // `@operator("==")`.
                     if let Some((Some("operator"), [op])) = self.call_parts(*decorator)
                         && let Some(Value::String(op)) = self.ast.value(*op)
@@ -1024,6 +1043,7 @@ impl<'a> Reader<'a> {
                 is_static,
                 kind,
                 operator: None,
+                may_ignore_result: false,
                 param_names: Vec::new(),
                 at,
                 function: None,

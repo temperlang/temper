@@ -44,7 +44,7 @@ but we don't auto-run those on all backends as of this writing: 2024-8)
       var bubbled = false;
       let p = new JsonSyntaxTreeProducer();
       parseJsonToProducer(s, p);
-      p.toJsonSyntaxTree() orelse do { bubbled = true; }
+      do { _ = p.toJsonSyntaxTree(); } orelse do { bubbled = true; }
       let error = p.jsonError;
       console.log(
         "`${s}` has${if (bubbled) { "" } else { " no" }} error: ${error ?? "MISSING ERROR"}"

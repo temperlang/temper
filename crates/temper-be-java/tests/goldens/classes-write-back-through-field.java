@@ -14,5 +14,6 @@ public final class WriteBackThroughFieldGlobal {
         console.log("pass=" + p.pass());
         console.log("record=" + p.record_() + " most=" + p.most);
         console.log("around=" + p.around() + " n=" + p.n);
+        console.log("values=" + p.peer.values(p) + " n=" + p.n);
     }
 }

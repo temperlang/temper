@@ -847,12 +847,12 @@ fn generic_call_errors_still_translate() {
     export let fd(): Dog { new Dog() }
     export let fc(): Cat { new Cat() }
     export let f(dogs: List<Dog>, cats: List<Cat>): Void {
-      id(null);
+      _ = id(null);
       let a = id(null);
       let c: Int? = id(null);
       let d = new Box(null);
-      fnj(fd, fc);
-      lst(dogs, cats);
+      _ = fnj(fd, fc);
+      _ = lst(dogs, cats);
       let e = [1, \"s\"];
       let g = new Box([\"a\", 3]);
       let h = [null];
@@ -1439,7 +1439,7 @@ fn reach_as_kotlins_export_some() {
     }
 
     test(\"testCase\") {
-      new TestReachableClass();
+      _ = new TestReachableClass();
       testKeptAndTestCalled();
     }
 

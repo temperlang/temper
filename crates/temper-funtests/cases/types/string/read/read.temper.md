@@ -276,7 +276,7 @@ a substring index.
     let hay = "It was the best of times, it was the worst of times, ...";
     let after1 = reportFound("found 1", hay, needle);
     let after2 = reportFound("found 2", hay, needle, after1);
-    reportFound("found 3", hay, needle, after2);
+    _ = reportFound("found 3", hay, needle, after2);
 
 ```log
 found 1: It was the best of ...
@@ -290,10 +290,10 @@ Also check edge cases.
     let hay3 = "in the nick of time";
     let hay4 = "tim";
 
-    reportFound("hay 2", "time comes for us all", needle); // start
-    reportFound("hay 3", "in the nick of time", needle); // end
-    reportFound("hay 4", "my name is tim", needle); // incomplete at end
-    reportFound("hay 5", "tim", needle); // shorter than needle
+    _ = reportFound("hay 2", "time comes for us all", needle); // start
+    _ = reportFound("hay 3", "in the nick of time", needle); // end
+    _ = reportFound("hay 4", "my name is tim", needle); // incomplete at end
+    _ = reportFound("hay 5", "tim", needle); // shorter than needle
 
 ```log
 hay 2: ...

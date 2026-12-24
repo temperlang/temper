@@ -70,11 +70,11 @@ let a: String = c.x;
 let b: Int = c.s;
 let t: String = c.twice;
 let r: String = c.add(1);
-c.add("q");
-c.add(1, "m");
+_ = c.add("q");
+_ = c.add(1, "m");
 c.s = 3;
 let mk: String = C.make();
-let wrong(): Void { c.add(); }
+let wrong(): Void { _ = c.add(); }
 --- settled
 (Block
   (Class
@@ -97,11 +97,11 @@ let wrong(): Void { c.add(); }
   (Let ^b Int (Call . c \s))
   (Let ^t String (Call . c \twice))
   (Let ^r String (Call (Call . c \add) 1))
-  (Call (Call . c \add) "q")
-  (Call (Call . c \add) 1 "m")
+  (Call ignore (Call (Call . c \add) "q"))
+  (Call ignore (Call (Call . c \add) 1 "m"))
   (Assign (Call . c \s) 3)
   (Let ^mk String (Call (Call . C \make)))
-  (Let ^wrong (Fn Void (Block (Call (Call . c \add)) #void))))
+  (Let ^wrong (Fn Void (Block (Call ignore (Call (Call . c \add))) #void))))
 error `"a"`#2: Expected subtype of Int32, but got String
 error `add("a")`: Cannot assign to String from Int32
 error `this.add(1)`: Cannot assign to String from Int32
@@ -119,6 +119,29 @@ error `C.make()`: Cannot assign to String from C
 error `c.add()`: Wrong number of arguments.  Expected 2
 Failed: Can't apply + to these arguments
 
+=== an untyped constructor default is one error, and still the parameter
+// R7 (#698): a constructor's `k = 3` is an argument's assignment, which
+// has no named arguments, so the grammar reports it, but the
+// constructor still declares `k`, defaulting to 3: no malformed
+// function, and no field left unset.
+class E {
+  public var n: Int;
+  public constructor(k = 3) { n = k; }
+}
+console.log(new E().n.toString());
+--- settled
+(Block
+  (Class
+    ^E
+    (Var ^n Int)
+    (Constructor ^constructor (Fn (Let ^k 3) (Block (Assign n k) #void))))
+  (Call
+    (Call . console \log)
+    (Call (Call . (Call . (Call new E) \n) \toString)))
+  #void)
+error `k = 3`#2: Temper has no named arguments; to assign here, write `(x = 2)`
+log 3
+
 === constructors and field initializers
 class E {
   public k: Int = "k";
@@ -132,10 +155,10 @@ class P {
 class Q(public x: Int, public y: String = "y") {}
 let st: String = E.st;
 let make(): Void {
-  new P(1, 2);
-  new P();
-  new Q("1", 2);
-  new Q(1, "y", 3);
+  _ = new P(1, 2);
+  _ = new P();
+  _ = new Q("1", 2);
+  _ = new Q(1, "y", 3);
 }
 --- settled
 (Block
@@ -156,10 +179,10 @@ let make(): Void {
     (Fn
       Void
       (Block
-        (Call new P 1 2)
-        (Call new P)
-        (Call new Q "1" 2)
-        (Call new Q 1 "y" 3)
+        (Call ignore (Call new P 1 2))
+        (Call ignore (Call new P))
+        (Call ignore (Call new Q "1" 2))
+        (Call ignore (Call new Q 1 "y" 3))
         #void))))
 error `"k"`: Expected subtype of Int32, but got String
 error `1`#1: Expected subtype of String, but got Int32
@@ -490,9 +513,9 @@ interface I {
 interface D extends I {}
 class H(public n: Int) {}
 let use(i: I, d: D, h: H): Int {
-  i.f("a");
-  i.f(1, 2);
-  i.f();
+  _ = i.f("a");
+  _ = i.f(1, 2);
+  _ = i.f();
   i.p = "s";
   let s: String = i.f(1);
   let b = d == h;
@@ -519,9 +542,9 @@ let callF(f: F): String { f.apply("x") }
       (Let ^h H)
       Int
       (Block
-        (Call (Call . i \f) "a")
-        (Call (Call . i \f) 1 2)
-        (Call (Call . i \f))
+        (Call ignore (Call (Call . i \f) "a"))
+        (Call ignore (Call (Call . i \f) 1 2))
+        (Call ignore (Call (Call . i \f)))
         (Assign (Call . i \p) "s")
         (Let ^s String (Call (Call . i \f) 1))
         (Let ^b (Call == d h))
@@ -1038,12 +1061,12 @@ let a7(x: Int): Int { x as Int }
 let a8(d: D): I { d as I }
 let a9(x: Int): String { x as String }
 let b1(c: C): D { c as D }
-let b2(i: I): Boolean { if (i is D) { i as D; true } else { false } }
+let b2(i: I): Boolean { if (i is D) { _ = i as D; true } else { false } }
 let b3(i: I): D throws Bubble { i as D }
 let b4(i: I): D { (i as D) orelse panic() }
 let b5(i: I): Void { let f(): D { i as D }; }
-let b6<T>(x: AnyValue): Void { x as T; }
-let b7(i: I): Void { i as C; }
+let b6<T>(x: AnyValue): Void { _ = x as T; }
+let b7(i: I): Void { _ = i as C; }
 let b8(i: I?): I? { i as I? }
 --- settled
 (Block
@@ -1065,7 +1088,11 @@ let b8(i: I?): I? { i as I? }
     (Fn
       (Let ^i~4 I)
       Boolean
-      (Block (If (Call is i~4 D) (Block (Call as i~4 D) true) (Block false)))))
+      (Block
+        (If
+          (Call is i~4 D)
+          (Block (Call ignore (Call as i~4 D)) true)
+          (Block false)))))
   (Let ^b3 (Fn (Let ^i~5 I) (Call throws D Bubble) (Block (Call as i~5 D))))
   (Let ^b4 (Fn (Let ^i~6 I) D (Block (Orelse (Call as i~6 D) (Call panic)))))
   (Let
@@ -1073,8 +1100,12 @@ let b8(i: I?): I? { i as I? }
     (Fn (Let ^i~7 I) Void (Block (Let ^f (Fn D (Block (Call as i~7 D)))) #void)))
   (Let
     ^b6
-    (Fn (TypeParam ^T) (Let ^x~6 AnyValue) Void (Block (Call as x~6 T) #void)))
-  (Let ^b7 (Fn (Let ^i~8 I) Void (Block (Call as i~8 C) #void)))
+    (Fn
+      (TypeParam ^T)
+      (Let ^x~6 AnyValue)
+      Void
+      (Block (Call ignore (Call as x~6 T)) #void)))
+  (Let ^b7 (Fn (Let ^i~8 I) Void (Block (Call ignore (Call as i~8 C)) #void)))
   (Let
     ^b8
     (Fn (Let ^i~9 (Call ? I)) (Call ? I) (Block (Call as i~9 (Call ? I))))))
@@ -1698,8 +1729,8 @@ class K(public n: Int) {
 interface I {}
 let b = new MapBuilder<I?, Int>();
 let keyed<T extends MapKey<T>>(x: T): MapBuilder<T, Int> { new MapBuilder<T, Int>() }
-keyed(new K(1));
-keyed(1);
+_ = keyed(new K(1));
+_ = keyed(1);
 --- settled
 (Block
   (Class
@@ -1717,8 +1748,8 @@ keyed(1);
       (Let ^x T)
       (Call <> MapBuilder T Int)
       (Block (Call new (Call <> MapBuilder T Int)))))
-  (Call keyed (Call new K 1))
-  (Call keyed 1)
+  (Call ignore (Call keyed (Call new K 1)))
+  (Call ignore (Call keyed 1))
   #void)
 error `new MapBuilder<I?, Int>()`: Type formal <K extends MapKey<K>> cannot bind to I? which does not fit upper bounds [MapKey<K>]
 error `keyed(new K(1))`: Type formal <T extends MapKey<T>> cannot bind to K which does not fit upper bounds [MapKey<T>]
@@ -1740,18 +1771,18 @@ interface NS extends S {}
 @connected
 class E extends NS {}
 export let f(a: AnyValue, s: S): Void throws Bubble {
-  a as C;
-  s as C;
-  s as E;
+  _ = a as C;
+  _ = s as C;
+  _ = s as E;
 }
 let g(a: AnyValue, i: StringIndexOption, r: GeneratorResult<Int>): Void throws Bubble {
-  a is StringIndex;
-  a is StringBuilder;
-  a is Empty;
-  i is StringIndex;
-  i as NoStringIndex;
-  r is DoneResult<Int>;
-  r as ValueResult<Int>;
+  _ = a is StringIndex;
+  _ = a is StringBuilder;
+  _ = a is Empty;
+  _ = i is StringIndex;
+  _ = i as NoStringIndex;
+  _ = r is DoneResult<Int>;
+  _ = r as ValueResult<Int>;
   when (i) {
     is StringIndex -> void;
     else -> void;
@@ -1774,7 +1805,11 @@ let g(a: AnyValue, i: StringIndexOption, r: GeneratorResult<Int>): Void throws B
       (Let ^a AnyValue)
       (Let ^s S)
       (Call throws Void Bubble)
-      (Block (Call as a C) (Call as s C) (Call as s E) #void)))
+      (Block
+        (Call ignore (Call as a C))
+        (Call ignore (Call as s C))
+        (Call ignore (Call as s E))
+        #void)))
   (Let
     ^g
     (Fn
@@ -1783,13 +1818,13 @@ let g(a: AnyValue, i: StringIndexOption, r: GeneratorResult<Int>): Void throws B
       (Let ^r (Call <> GeneratorResult Int))
       (Call throws Void Bubble)
       (Block
-        (Call is a~2 StringIndex)
-        (Call is a~2 StringBuilder)
-        (Call is a~2 Empty)
-        (Call is i StringIndex)
-        (Call as i NoStringIndex)
-        (Call is r (Call <> DoneResult Int))
-        (Call as r (Call <> ValueResult Int))
+        (Call ignore (Call is a~2 StringIndex))
+        (Call ignore (Call is a~2 StringBuilder))
+        (Call ignore (Call is a~2 Empty))
+        (Call ignore (Call is i StringIndex))
+        (Call ignore (Call as i NoStringIndex))
+        (Call ignore (Call is r (Call <> DoneResult Int)))
+        (Call ignore (Call as r (Call <> ValueResult Int)))
         (Block (If (Call is i StringIndex) void void))
         (Block (If (Call is a~2 (Call <> DoneResult Int)) void void))))))
 error `a as C`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[C]> from AnyValue

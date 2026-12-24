@@ -37,7 +37,7 @@ core's list members that take functions (`map`, `filter`, `join`, and
     }
 
     let counter = makeCounter(10);
-    counter();
+    _ = counter();
     console.log("count ${counter()}");
     let other = makeCounter(0);
     console.log("other ${other()} count ${counter()}");
@@ -69,7 +69,7 @@ capturing that time round's `let`, in a function and in a generator,
 which is stepped once past its end.
 
     let button = new Button("hits", makeCounter(0));
-    button.press();
+    _ = button.press();
     console.log(button.press());
     let makers = new ListBuilder<Counter>();
     for (var i = 0; i < 3; i += 1) {
@@ -79,7 +79,7 @@ which is stepped once past its end.
     console.log(makers.join(" ") { (c: Counter): String => "${c()}" });
     let drive(steps: Int, body: Supplier<SafeGenerator<Empty>>): Void {
       let g = body();
-      for (var s = 0; s < steps; s += 1) { g.nextSafe(); }
+      for (var s = 0; s < steps; s += 1) { _ = g.nextSafe(); }
     }
     drive(5) { (): GeneratorResult<Empty> extends GeneratorFn =>
       let fs = new ListBuilder<Counter>();
@@ -516,18 +516,21 @@ literal of its own that calls a method.
 this 4 1,2 3 9
 ```
 
-A literal for a `Void` `apply` drops its last value where that does
-nothing (an operator's, a comparison's, a getter's), and runs it where it
-calls something: in an operator's operand, after `&&`, and in an `if`.
+A literal for a `Void` `apply` drops a value with `_ = …`, which runs
+nothing where that does nothing (an operator's, a comparison's, a
+getter's), and what it calls where it calls something: in an operator's
+operand, after `&&`, and in an `if`.
 
     var voided = 0;
     let bumpedBy(n: Int): Int { voided += n; n }
-    let pureLast: Consumer<Int> = fn (n) { voided += n; n * 2 };
-    let compared: Consumer<String> = fn (s) { s == "" };
-    let emptyKey: EntryConsumer<String, Int> = fn (k, v) { k.isEmpty };
-    let calledLast: Consumer<Int> = fn (n) { bumpedBy(n) * 2 };
-    let shortCut: Consumer<Int> = fn (n) { n > 0 && bumpedBy(n) > 0 };
-    let branchedLast: Consumer<Int> = fn (n) { if (n > 0) { bumpedBy(n) } else { 0 } };
+    let pureLast: Consumer<Int> = fn (n) { voided += n; _ = n * 2; };
+    let compared: Consumer<String> = fn (s) { _ = s == ""; };
+    let emptyKey: EntryConsumer<String, Int> = fn (k, v) { _ = k.isEmpty; };
+    let calledLast: Consumer<Int> = fn (n) { _ = bumpedBy(n) * 2; };
+    let shortCut: Consumer<Int> = fn (n) { _ = n > 0 && bumpedBy(n) > 0; };
+    let branchedLast: Consumer<Int> = fn (n) {
+      _ = if (n > 0) { bumpedBy(n) } else { 0 };
+    };
     pureLast(1);
     compared("x");
     emptyKey("", 1);
@@ -535,8 +538,8 @@ calls something: in an operator's operand, after `&&`, and in an `if`.
     shortCut(-1);
     shortCut(100);
     branchedLast(1000);
-    [1, 2].forEach { n => n + 1 };
-    [20000, 0].forEach { n => bumpedBy(n) + 1 };
+    [1, 2].forEach { n => _ = n + 1; };
+    [20000, 0].forEach { n => _ = bumpedBy(n) + 1; };
     console.log("voided ${voided}");
 
 ```log

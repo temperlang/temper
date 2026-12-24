@@ -181,7 +181,7 @@ and bubbling out of a function that `throws`, which leaves no object:
     let sized(b: Box, n: Int): Box throws Bubble { { ...b, w: positive(n) } }
     let caught = { ...a, w: positive(-1) orelse 0, h: (positive(5) orelse -1) };
     console.log("${caught} ${sized(a, 4).toString() orelse "-"}");
-    console.log(do { sized(a, -1); "sized" } orelse "bubbled");
+    console.log(do { _ = sized(a, -1); "sized" } orelse "bubbled");
 
 ```log
 box 0x5 box 4x3

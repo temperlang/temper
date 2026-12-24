@@ -25,8 +25,8 @@
 //! types list literals, in [`targets`], and decides object literals'
 //! classes, in [`object_literals`], and which `@overload` method a call
 //! means, in [`overloads`], or which `@extension` function, in
-//! [`instance_extensions`]. Before
-//! inferring, flow facts ([`crate::flow`]) find the uses of locals that
+//! [`instance_extensions`], and values dropped that may not be, in
+//! [`unused`]. Before inferring, flow facts ([`crate::flow`]) find the uses of locals that
 //! null checks and `is` checks narrow, so typing a use of `a: String?`
 //! after `if (a != null)` gives `String`, and of `i: I` after `if (i is
 //! D)`, `D`.
@@ -85,6 +85,7 @@ mod rtti;
 mod sealed;
 mod signatures;
 mod targets;
+mod unused;
 
 pub(crate) use bubbles::{fold_float, fold_int};
 pub use core_members::{
@@ -1169,6 +1170,9 @@ impl Settle {
         let timer = Timer::start();
         self.type_all_exprs();
         timer.stop("record types");
+        let timer = Timer::start();
+        self.check_unused_values();
+        timer.stop("unused values");
     }
 
     /// Types and checks nodes a pass made once typing was done, those

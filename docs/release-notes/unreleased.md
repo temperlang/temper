@@ -5,7 +5,7 @@
 - [A library's `version` may be any semantic version](#a-librarys-version-may-be-any-semantic-version)
 - [🚨Breaking change: a module's top-level names are declared once](#breaking-change-a-modules-top-level-names-are-declared-once)
 - [🚨Breaking change: map walks are a `Map`'s; list walks see changes](#breaking-change-map-walks-are-a-maps-list-walks-see-changes)
-- [🚨Breaking change: `_ = x` replaces `ignore(x)`](#breaking-change-_--x-replaces-ignorex)
+- [🚨Breaking change: unused results are errors; `_ = x` drops one](#breaking-change-unused-results-are-errors-_--x-drops-one)
 - [🚨Breaking change: an assignment statement has no value](#breaking-change-an-assignment-statement-has-no-value)
 - [🚨Breaking change: Rest parameter syntax removed.](#breaking-change-rest-parameter-syntax-removed)
 - [Auto operator implementation](#auto-operator-implementation)
@@ -148,7 +148,22 @@ on every backend (it couldn't be translated before), and a member the
 bound lacks is an error, "No member frob in M", as for a `Mapped`'s or
 `Listed`'s own value, so a map walk of such an `M` is the error above.
 
-## 🚨Breaking change: `_ = x` replaces `ignore(x)`
+## 🚨Breaking change: unused results are errors; `_ = x` drops one
+
+A value dropped as a statement whose result isn't `Void` is an error,
+"The result of f is unused; use it or write `_ = …`", unless the call
+never returns, so a `Boolean` or `T?` that says whether something
+worked isn't lost. Operators count as calls (`a == b;` is "The result
+of `==` is unused"), and a dropped name, literal, or property read is
+"This has no effect". A branch of an `if` or `when` statement, both
+sides of an `orelse` statement, a loop's body, and a function literal's
+body where `Void` is wanted drop their last values too, so
+`f() orelse log()` for a non-`Void` `f` needs `do { _ = f(); } orelse
+log()`. Functions and methods marked `@mayIgnoreResult`, and overrides
+of them, may be called for their effect alone; core's
+`ListBuilder.removeLast`, `ListBuilder.splice`, and
+`MapBuilder.remove`, and std's `Queue.removeFirst`, are
+([`@mayIgnoreResult`](../language/builtins.md#mayignoreresult-decorator)).
 
 `_ = x;` evaluates `x` and drops its value; core's `ignore` is gone, so
 write `_ = f();` for `ignore(f());`. A module may declare its own

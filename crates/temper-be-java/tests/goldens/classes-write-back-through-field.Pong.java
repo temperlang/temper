@@ -11,4 +11,17 @@ final class Pong {
         a.n = a.n + by;
         return a.n;
     }
+
+    public String values(Ping a) {
+        int t2 = a.n + 1;
+        a.n = t2;
+        int doubled = t2 * 2;
+        int t = a.n;
+        a.n = t + 1;
+        int before = t;
+        int t3 = a.n + 1;
+        a.n = t3;
+        int after = t3;
+        return doubled + " " + before + " " + after;
+    }
 }

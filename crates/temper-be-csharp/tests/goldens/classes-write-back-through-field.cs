@@ -13,5 +13,6 @@ public static class WriteBackThroughFieldGlobal
         console.Log("pass=" + p.Pass().ToString(CultureInfo.InvariantCulture));
         console.Log("record=" + (p.Record() ? "true" : "false") + " most=" + p.Most.ToString(CultureInfo.InvariantCulture));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"around={p.Around()} n={p.N}"));
+        console.Log("values=" + p.Peer.Values(p) + " n=" + p.N.ToString(CultureInfo.InvariantCulture));
     }
 }

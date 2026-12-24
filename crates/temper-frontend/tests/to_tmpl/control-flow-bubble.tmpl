@@ -196,7 +196,7 @@ module bubble {
     (orelse(noisy(%Int32.neg(1))^, void)): Void;
     noisy(2)^;
     noisy(3)^;
-    (orelse((value { noisy(%Int32.neg(4))^; void }): Void, (value { noisy(5)^; void }): Void)): Void;
+    (orelse(noisy(%Int32.neg(4))^, noisy(5)^)): Void;
     noisy(%Int32.neg(2))^;
     ~console.log("not reached");
   }

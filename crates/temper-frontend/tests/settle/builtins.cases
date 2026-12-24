@@ -228,7 +228,7 @@ let a6(a: Int, b: Int): Int { a / b }
 let a7(a: Int): Int { a / 0 }
 let a8(a: Int): Int { a % -3 }
 let a9(a: Float64): Float64 { a / 2.0 }
-let b1(a: Int): Void { a % a; }
+let b1(a: Int): Void { _ = a % a; }
 let b2(a: Int): Void { console.log("${a / a}") }
 let b3(a: Int): Int { if (a / a == 1) { 1 } else { 0 } }
 let b4(a: Int): Int { do { let f(): Int { a / a }; f() } orelse 0 }
@@ -271,7 +271,9 @@ class D {
   (Let ^a7 (Fn (Let ^a~2 Int) Int (Block (Call / a~2 0))))
   (Let ^a8 (Fn (Let ^a~3 Int) Int (Block (Call % a~3 (Call - 3)))))
   (Let ^a9 (Fn (Let ^a~4 Float64) Float64 (Block (Call / a~4 2.0))))
-  (Let ^b1 (Fn (Let ^a~5 Int) Void (Block (Call % a~5 a~5) #void)))
+  (Let
+    ^b1
+    (Fn (Let ^a~5 Int) Void (Block (Call ignore (Call % a~5 a~5)) #void)))
   (Let
     ^b2
     (Fn
@@ -552,7 +554,7 @@ let f(ls: List<Int>, lb: ListBuilder<String>, ld: Listed<Int>, s: String, n: Int
   let a7: String = ls.isEmpty;
   let a8: String = ls.getOr(0, "z");
   let a9: List<Int> = s.split(",");
-  ls.get("q");
+  _ = ls.get("q");
   let c1: ListBuilder<Int> = ls.toListBuilder();
   let c2: Int = ls.getOr(0, n);
   let c3: Int = g[0];
@@ -609,7 +611,7 @@ let h(xs: List<Int>?): Int { xs.length }
         (Let ^a7 String (Call . ls \isEmpty))
         (Let ^a8 String (Call (Call . ls \getOr) 0 "z"))
         (Let ^a9 (Call <> List Int) (Call (Call . s~2 \split) ","))
-        (Call (Call . ls \get) "q")
+        (Call ignore (Call (Call . ls \get) "q"))
         (Let ^c1 (Call <> ListBuilder Int) (Call (Call . ls \toListBuilder)))
         (Let ^c2 Int (Call (Call . ls \getOr) 0 n))
         (Let ^c3 Int (Call [] g 0))
@@ -720,8 +722,8 @@ let f(ls: List<Int>, lb: ListBuilder<Int>, ld: Listed<Int>, m: Map<String, Int>,
   let c1: List<Int> = m.toListWith(kv);
   let c2: Int = m.toListBuilderWith(kv);
   let c3: List<Dog> = ls.map(anim);
-  ls.map(1);
-  ls.map(toStr, 2);
+  _ = ls.map(1);
+  _ = ls.map(toStr, 2);
   let d1: List<String> = ls.map(addS);
   let d2: String = ls.reduceFrom(0, fn (a: Int, x: Int): Int { a });
   let d3: Int = ls.map(fn (x: Int): String { "" });
@@ -759,8 +761,8 @@ let f(ls: List<Int>, lb: ListBuilder<Int>, ld: Listed<Int>, m: Map<String, Int>,
         (Let ^c1 (Call <> List Int) (Call (Call . m \toListWith) kv))
         (Let ^c2 Int (Call (Call . m \toListBuilderWith) kv))
         (Let ^c3 (Call <> List Dog) (Call (Call . ls \map) anim))
-        (Call (Call . ls \map) 1)
-        (Call (Call . ls \map) toStr 2)
+        (Call ignore (Call (Call . ls \map) 1))
+        (Call ignore (Call (Call . ls \map) toStr 2))
         (Let ^d1 (Call <> List String) (Call (Call . ls \map) addS))
         (Let
           ^d2

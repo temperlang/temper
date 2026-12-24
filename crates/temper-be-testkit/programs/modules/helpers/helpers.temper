@@ -11,6 +11,8 @@ export let applied(rule: Rule, x: Int): Int { rule(x) }
 export let ruleOf(k: Int): Rule { fn (x: Int): Int { x + k } }
 export var calls = 0;
 
+// Its importers may drop its result.
+@mayIgnoreResult
 export let bump(): Int {
   calls = calls + 1;
   calls

@@ -23,8 +23,8 @@ can see what happens.
         }
       }
     }
-    new Greet();
-    new Greet("Bye!");
+    _ = new Greet();
+    _ = new Greet("Bye!");
 
 ```log
 Hi!
@@ -33,8 +33,8 @@ Bye!
 
 Now for named args. Check first that they work if in order and none are skipped.
 
-    { message: "Hola!", repeat: true };
-    { message: "Salut!" };
+    _ = { message: "Hola!", repeat: true };
+    _ = { message: "Salut!" };
 
 ```log
 Hola!
@@ -46,9 +46,9 @@ Salut!
 
 Skipped and out-of-order also work. We can also skip positionally with `null`.
 
-    new Greet(null, true);
-    { repeat: true };
-    { repeat: true, message: "Ni hao!" };
+    _ = new Greet(null, true);
+    _ = { repeat: true };
+    _ = { repeat: true, message: "Ni hao!" };
 
 ```log
 Hi!
@@ -71,7 +71,7 @@ Also check side effects for execution order.
       repeat = true;
       message
     }
-    { repeat: changeMessage(), message: changeRepeat() };
+    _ = { repeat: changeMessage(), message: changeRepeat() };
 
 They should be evaluated in actual argument order, *not* formal parameter order.
 

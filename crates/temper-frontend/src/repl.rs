@@ -1371,7 +1371,7 @@ mod tests {
                  while settling",
                 "interactive#1: fail",
                 "interactive#2: 3",
-                "// interactive#0\nlet x = 1;\n// interactive#2\nx + 2;",
+                "// interactive#0\nlet x = 1;\n// interactive#2\nx + 2",
                 "interactive#3: void",
                 "Failed: input 1 failed as it was settled, a bug in Temper, so it has nothing \
                  to show",

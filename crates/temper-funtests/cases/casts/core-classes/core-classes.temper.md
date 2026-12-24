@@ -15,7 +15,7 @@ are here too.)
         return "thing";
       }
       do {
-        x as Thing;
+        _ = x as Thing;
         "thing, as"
       } orelse "other"
     }

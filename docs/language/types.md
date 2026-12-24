@@ -560,11 +560,12 @@ let whom = "World";
 Multi-quoted string content lines may be split across multiple lines.
 
 ```temper
-"""
-"This is one line.
-~This is a longer line that, because it starts with a tilde,
-~does not have a line feed at the end, until finally we get
-"to a line with a double-quote character in the margin, Phew!
+let line =
+  """
+  "This is one line.
+  ~This is a longer line that, because it starts with a tilde,
+  ~does not have a line feed at the end, until finally we get
+  "to a line with a double-quote character in the margin, Phew!
 ;
 // ✅
 ```

@@ -211,6 +211,7 @@ objects. Preserves insertion order when accessed from Temper code.
 
       /** Removes the given entry if found, and returns its value. */
       @connected
+      @mayIgnoreResult
       public remove(key: K): V throws Bubble;
 
       @connected

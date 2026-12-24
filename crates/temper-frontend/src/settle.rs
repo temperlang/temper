@@ -194,6 +194,8 @@ impl Settle {
             sealed: HashSet::new(),
             data_classes: HashMap::new(),
             imu: HashSet::new(),
+            lowered_operators: HashMap::new(),
+            reported: HashSet::new(),
             json_decorated: HashSet::new(),
             json: crate::json::JsonState::default(),
             static_extension_marks: HashMap::new(),
@@ -391,6 +393,15 @@ pub(crate) struct Settle {
     /// Declarations marked `@imu`, until they're classes, where only
     /// `@data` checks it (a `@data` class's `var`).
     pub(crate) imu: HashSet<NodeId>,
+    /// `&&`, `||`, and `??` calls that expansion lowered to an `if` or a
+    /// block, with the operator: a dropped one is one unused result, at
+    /// the operator, not values in its lowering ([`crate::typing`]'s
+    /// `unused`).
+    pub(crate) lowered_operators: HashMap<NodeId, &'static str>,
+    /// Nodes whose mistake is already reported, as `a === b`, or the
+    /// value standing in for an assignment to a `let`, which isn't
+    /// performed: a dropped one is no second error.
+    pub(crate) reported: HashSet<NodeId>,
     /// Declarations marked `@json`, until they're classes, which get
     /// members to encode and decode JSON ([`crate::json`]).
     pub(crate) json_decorated: HashSet<NodeId>,
@@ -1085,6 +1096,7 @@ impl Settle {
                             self.report_member_assignment(b, target);
                             let value = self.lib.tree.children(node)[1];
                             self.become_node(node, value);
+                            self.reported.insert(node);
                             continue;
                         }
                         let parts = self.lib.tree.children(node).to_vec();
@@ -1123,6 +1135,7 @@ impl Settle {
                             // It's not performed: the value stands in.
                             let value = self.lib.tree.children(node)[1];
                             self.become_node(node, value);
+                            self.reported.insert(node);
                             continue;
                         }
                     }

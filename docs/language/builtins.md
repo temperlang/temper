@@ -171,9 +171,9 @@ parentheses around its operand are optional: `yield (x);` is
 let scheduleTwice(generatorFactory: Supplier<SafeGenerator<Empty>>): Void {
   let generator: SafeGenerator<Empty> = generatorFactory();
   console.log("S: Before first call");
-  generator.nextSafe();
+  _ = generator.nextSafe();
   console.log("S: Between calls");
-  generator.nextSafe();
+  _ = generator.nextSafe();
   console.log("S: After calls");
 }
 
@@ -237,6 +237,34 @@ let next(): Int { console.log("next"); 1 }
 _ = next(); //!outputs "next"
 // ✅
 ```
+
+A value dropped as a statement, whose result isn't `Void`, is an error
+unless it's written `_ = …` or what it calls is marked
+[`@mayIgnoreResult`](#mayignoreresult-decorator), so a `Boolean` or a
+`T?` saying whether something worked isn't lost silently: "The result
+of f is unused; use it or write `_ = …`". A call that never returns, as
+[`panic()`](#panic), needs nothing. Operators, `as` and `is`, indexing,
+`new`, and object literals count as calls, `&&`, `||`, and `??` too; a
+dropped name, literal, list literal, string template, or property read
+does nothing, so it's an error too: "This has no effect".
+
+```temper
+let builder = new ListBuilder<Int>();
+builder.add(1);           // Void: fine
+let n = "1".toInt32();    // used
+_ = "2".toInt32();        // dropped on purpose
+builder.removeLast();     // @mayIgnoreResult: fine
+// ✅
+```
+
+A value is dropped where it's a block's statement but the last, or the
+last of a block whose own value is dropped: an `if` or `when` statement's
+branch, either side of an `orelse` statement, a loop's body, or the body
+of a function literal where `Void` is wanted (a declared `Void`
+function's last expression is already an error unless it's `Void`).
+Anything else uses it: initializers, arguments, operands, assigned and
+returned values, conditions, and a file's last top-level expression, the
+REPL's value. The error changes nothing the code does: it runs as written.
 
 Assignment to a property with a setter is really a method call, under the hood.
 
@@ -419,13 +447,13 @@ and given two [*Float64*](types.md#class-float64)s it produces a *Float64*.
 Modulus by Zero [bubbles](types.md#class-bubble)
 
 ```temper
-(1 % 0) orelse console.log("mod by zero");
+console.log((1 % 0).toString() orelse "mod by zero");
 //!outputs "mod by zero"
 // ✅
 ```
 
 ```temper
-(1.0 % 0.0) orelse console.log("mod by zero");
+console.log((1.0 % 0.0).toString() orelse "mod by zero");
 //!outputs "mod by zero"
 // ✅
 ```
@@ -661,7 +689,7 @@ Integer division [rounds towards zero].
 Division by zero has [*Bubble*](types.md#class-bubble).
 
 ```temper
-(1 / 0) orelse console.log("div by zero");
+console.log((1 / 0).toString() orelse "div by zero");
 //!outputs "div by zero"
 // ✅
 ```
@@ -2865,6 +2893,30 @@ decide whether a type is safe to use.
   and [*Float64*](types.md#class-float64) to their builtin *number* type.
   Perl and PHP blur the distinction between numeric, boolean, and string types.
 - Otherwise, it is assumed distinguishable.
+
+### `@mayIgnoreResult` decorator
+Marks a function or method whose callers may drop its result without
+[`_ =`](#op-assign): its result is useful sometimes but not often, as a
+builder method's that returns the builder, or a `remove`'s that returns
+what it removed.
+
+```temper
+class Counter {
+  public var count: Int = 0;
+  @mayIgnoreResult public bump(): Counter { count += 1; this }
+}
+let c = new Counter();
+c.bump().bump();
+c.count == 2
+// ✅
+```
+
+The declaration a call resolves to decides. An override of a marked
+method is marked too, and can't drop the mark, but one may add it;
+overriding several methods, one marked is enough. A `@fun` interface's
+`apply` may carry it, and calls through the interface's values are
+checked against it. Core marks `ListBuilder`'s `removeLast` and
+`splice`, and `MapBuilder.remove`; std marks `Queue.removeFirst`.
 
 ### `@noProperty` decorator
 The `@noProperty` decorator may apply to constructor inputs that appear inside

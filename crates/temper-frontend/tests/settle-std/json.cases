@@ -54,7 +54,7 @@ let encode(c: C): String {
 }
 console.log(encode(decode("{\"i\": null}") orelse panic()));
 console.log(encode(decode("{\"i\": 5}") orelse panic()));
-console.log(do { decode("{}"); "decoded" } orelse "missing i bubbles");
+console.log(do { _ = decode("{}"); "decoded" } orelse "missing i bubbles");
 --- settled
 log {"i":null}
 log {"i":5}

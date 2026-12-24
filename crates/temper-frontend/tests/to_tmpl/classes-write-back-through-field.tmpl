@@ -1,11 +1,11 @@
 tmpl 1 model 1 library `write-back-through-field` 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
-  interface Console {
-    connected method log(message: String): Void;
-  }
   class Int32 {
     connected method toString(radix?: Int32): String;
+  }
+  interface Console {
+    connected method log(message: String): Void;
   }
   class Boolean {
     connected method toString~2(): String;
@@ -57,6 +57,12 @@ module `write-back-through-field` {
       }
       return a~2.n;
     }
+    method values(a~3: Ping): String {
+      let doubled: Int32 = %Int32.mul((value { let ~t: Int32 = %Int32.add(a~3.n, 1); a~3.n = ~t; ~t }): Int32, 2);
+      let before: Int32 = (value { let t: Int32 = a~3.n; a~3.n = %Int32.add(t, 1); t }): Int32;
+      let after: Int32 = (value { let ~t~2: Int32 = %Int32.add(a~3.n, 1); a~3.n = ~t~2; ~t~2 }): Int32;
+      return %String.cat(%String.cat(%String.cat(%String.cat(doubled.toString(omitted), " "), before.toString(omitted)), " "), after.toString(omitted));
+    }
   }
 
   let p: Ping;
@@ -68,5 +74,6 @@ module `write-back-through-field` {
     ~console.log(%String.cat("pass=", p.pass().toString(omitted)));
     ~console.log(%String.cat(%String.cat(%String.cat("record=", p.record().toString~2()), " most="), p.most.toString(omitted)));
     ~console.log(%String.cat(%String.cat(%String.cat("around=", p.around().toString(omitted)), " n="), p.n.toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat("values=", p.peer.values(p)), " n="), p.n.toString(omitted)));
   }
 }

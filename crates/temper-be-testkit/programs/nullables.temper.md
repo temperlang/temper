@@ -46,7 +46,7 @@ the interpreter gives.
     let orZero(x: Int?): Int { x ?? 0 }
 
     let reason(n: Int, why: String?): String {
-      do { positive(n); "ok" } orelse (why ?? "fails")
+      do { _ = positive(n); "ok" } orelse (why ?? "fails")
     }
 
     let varying(): Void {
@@ -73,7 +73,7 @@ the interpreter gives.
     if (tail != null) {
       console.log(tail.value.toString());
     }
-    positive(-1) orelse console.log("negative");
+    do { _ = positive(-1); } orelse console.log("negative");
     let fallback = positive(-2) orelse 0;
     console.log(fallback.toString());
     console.log("${reason(1, null)} ${reason(-1, null)} ${reason(-1, "bad")}");

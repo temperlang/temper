@@ -299,7 +299,7 @@ error `Never`#2: Never needs the type it stands for, as Never<Int> or Never<Void
 let a = null;
 let b: Int = a;
 let two(x: Int, y: Int): Int { 1 }
-two(null, 2);
+_ = two(null, 2);
 let c: Int = if (b == 1) { null } else { null };
 let d = null + 1;
 let e = null.length;
@@ -313,7 +313,7 @@ let one(): Int { null }
   (Let ^a null)
   (Let ^b Int a)
   (Let ^two (Fn (Let ^x Int) (Let ^y Int) Int (Block 1)))
-  (Call two null 2)
+  (Call ignore (Call two null 2))
   (Let ^c Int (If (Call == b 1) (Block null) (Block null)))
   (Let ^d (Call + null 1))
   (Let ^e (Call . null \length))
@@ -378,7 +378,7 @@ let count(): Void { var n = 0; n += 1; }
 let bump(): Void { var n = 0; n++; }
 let one(): Int { 1 }
 let ignored(): Void { one() }
-let dropped(): Void { one(); }
+let dropped(): Void { _ = one(); }
 let pick(c: Boolean): Int { if (c) { 1 } else { "x" } }
 let early(c: Boolean): Int { if (c) { return 1 }; return "y" }
 let nothing(): Int { return }
@@ -401,7 +401,7 @@ let fallback(x: Int?): Int { x ?? 1 }
         #void)))
   (Let ^one (Fn Int (Block 1)))
   (Let ^ignored (Fn Void (Block (Call one))))
-  (Let ^dropped (Fn Void (Block (Call one) #void)))
+  (Let ^dropped (Fn Void (Block (Call ignore (Call one)) #void)))
   (Let ^pick (Fn (Let ^c Boolean) Int (Block (If c (Block 1) (Block "x")))))
   (Let
     ^early
@@ -634,8 +634,8 @@ let ok2(c: Boolean): AnyValue? {
   let v = if (c) { 1 } else if (!c) { "a" } else { null };
   v
 }
-ok1(true);
-ok2(false);
+_ = ok1(true);
+_ = ok2(false);
 console.log("ok");
 --- settled
 (Block
@@ -677,8 +677,8 @@ console.log("ok");
       (Block
         (Let ^v~3 (If c~6 (Block 1) (If (Call ! c~6) (Block "a") (Block null))))
         v~3)))
-  (Call ok1 true)
-  (Call ok2 false)
+  (Call ignore (Call ok1 true))
+  (Call ignore (Call ok2 false))
   (Call (Call . console \log) "ok")
   #void)
 error `x`#2: Cannot assign to Int32 from AnyValue
@@ -731,8 +731,8 @@ f();
 f("1", 2);
 f(1, null);
 let apply(g: Mapper<Int, Int>): Int { g("s") }
-apply(fn (x: Int): Int { x + 1 });
-apply { (x: Int): Int => x + 1 };
+_ = apply(fn (x: Int): Int { x + 1 });
+_ = apply { (x: Int): Int => x + 1 };
 let h(x: Int): Int { x }
 let i: Int = h;
 let j: String = h(1);
@@ -745,8 +745,8 @@ let j: String = h(1);
   (Call f "1" 2)
   (Call f 1 null)
   (Let ^apply (Fn (Let ^g (Call <> Mapper Int Int)) Int (Block (Call g "s"))))
-  (Call apply (Fn (Let ^x Int) Int (Block (Call + x 1))))
-  (Call apply (Fn (Let ^x~2 Int) Int (Block (Call + x~2 1))))
+  (Call ignore (Call apply (Fn (Let ^x Int) Int (Block (Call + x 1)))))
+  (Call ignore (Call apply (Fn (Let ^x~2 Int) Int (Block (Call + x~2 1)))))
   (Let ^h (Fn (Let ^x~3 Int) Int (Block x~3)))
   (Let ^i Int h)
   (Let ^j String (Call h 1))
@@ -774,8 +774,8 @@ class C {
   public typed(): Int { 3 }
 }
 let apply(g: Mapper<Int, Int>): Int { g(1) }
-apply(fn (x: Int) { x });
-apply { (x: Int) => x };
+_ = apply(fn (x: Int) { x });
+_ = apply { (x: Int) => x };
 for (let x of [1, 2]) { console.log(x.toString()) }
 --- settled
 (Block
@@ -791,8 +791,8 @@ for (let x of [1, 2]) { console.log(x.toString()) }
     (Get ^getter (Fn (Block 2)))
     (Method ^typed~2 (Fn Int (Block 3))))
   (Let ^apply (Fn (Let ^g (Call <> Mapper Int Int)) Int (Block (Call g 1))))
-  (Call apply (Fn (Let ^x~5 Int) (Block x~5)))
-  (Call apply (Fn (Let ^x~6 Int) (Block x~6)))
+  (Call ignore (Call apply (Fn (Let ^x~5 Int) (Block x~5))))
+  (Call ignore (Call apply (Fn (Let ^x~6 Int) (Block x~6))))
   (Loop
     (Block
       (Call
@@ -886,7 +886,7 @@ let f(): Void {
   var y: Int = 1;
   let z = do { y += 1; } while (y < 3);
   let g(n: Int): Int { n }
-  g(b());
+  _ = g(b());
 }
 let h(x: Void): Boolean { x is Int }
 let k(): Void { return b(); }
@@ -930,7 +930,7 @@ let q2(x: Int): Void { let v = when (x) { 1 -> b(); else -> b() }; }
             (Block (Assign y (Call + y 1)) #void)
             (If (Call < y 3) (Block) (Break @`do { y += 1; } while (y < 3)`))))
         (Let ^g (Fn (Let ^n Int) Int (Block n)))
-        (Call g (Call b))
+        (Call ignore (Call g (Call b)))
         #void)))
   (Let ^h (Fn (Let ^x~2 Void) Boolean (Block (Call is x~2 Int))))
   (Let
@@ -1003,6 +1003,7 @@ error `Void`#13: Void is only what a function returns, as f(): Void; it is never
 error `void`#3: Void expressions cannot be used as values
 error `do { b() } orelse do { b() }`: Void expressions cannot be used as values
 error `when (x) { 1 -> b(); else -> b() }`: Void expressions cannot be used as values
+error `u`#2: This has no effect
 Failed: Void expressions cannot be used as values
 
 === generic types and type parameters, as Kotlin Temper reports them
@@ -1229,14 +1230,14 @@ let d3 = id<Int, Int>(1);
 let none<T>(): List<T> { [] }
 let d4 = none<Int>();
 let f(n: Int, s: String, xs: List<Int>): Void {
-  g(n, s);
-  g(n);
-  g<String>(n, s);
-  pick(n);
-  pick<Dog>(new Dog());
-  id<Animal>(new Dog());
+  _ = g(n, s);
+  _ = g(n);
+  _ = g<String>(n, s);
+  _ = pick(n);
+  _ = pick<Dog>(new Dog());
+  _ = id<Animal>(new Dog());
   let a: String = g(n, 1);
-  k(xs, s);
+  _ = k(xs, s);
   let b: String = k(xs, n);
   let c: Int = id(id(s));
   let e: String = id<Int>(n);
@@ -1304,14 +1305,14 @@ console.log(id(1).toString());
       (Let ^xs~2 (Call <> List Int))
       Void
       (Block
-        (Call g n~2 s)
-        (Call g n~2)
-        (Call g \typeArg String n~2 s)
-        (Call pick n~2)
-        (Call pick \typeArg Dog (Call new Dog))
-        (Call id \typeArg Animal (Call new Dog))
+        (Call ignore (Call g n~2 s))
+        (Call ignore (Call g n~2))
+        (Call ignore (Call g \typeArg String n~2 s))
+        (Call ignore (Call pick n~2))
+        (Call ignore (Call pick \typeArg Dog (Call new Dog)))
+        (Call ignore (Call id \typeArg Animal (Call new Dog)))
         (Let ^a~3 String (Call g n~2 1))
-        (Call k xs~2 s)
+        (Call ignore (Call k xs~2 s))
         (Let ^b~3 String (Call k xs~2 n~2))
         (Let ^c Int (Call id (Call id s)))
         (Let ^e String (Call id \typeArg Int n~2))
@@ -1357,7 +1358,7 @@ let use(xs: List<Int>): Void {
   let a: List<String> = mapAll(xs) { (x): String => x.toString() };
   let b: List<Int> = mapAll(xs, fn (x: Int): String { x.toString() });
   let c: Dog = pick(new Dog());
-  pick(1);
+  _ = pick(1);
   let d: Dog = pair(new Dog(), new Dog());
 }
 console.log("ok");
@@ -1398,7 +1399,7 @@ console.log("ok");
             xs~2
             (Fn (Let ^x~3 Int) String (Block (Call (Call . x~3 \toString))))))
         (Let ^c Dog (Call pick (Call new Dog)))
-        (Call pick 1)
+        (Call ignore (Call pick 1))
         (Let ^d Dog (Call pair (Call new Dog) (Call new Dog)))
         #void)))
   (Call (Call . console \log) "ok")
@@ -1448,9 +1449,9 @@ let f(bx: Box<Int>, p: Pair2<Int, String>, o: Order, xs: List<Int>, ss: List<Str
   let h = o.pick(1);
   let i: String = Order.make(1);
   let j: String = bx.both(1, 2);
-  bx.both(1, "a");
-  o.two(1, "a");
-  o.two(1);
+  _ = bx.both(1, "a");
+  _ = o.two(1, "a");
+  _ = o.two(1);
   let k: Int = o.first<String>(ss);
 }
 console.log(new Pair2(1, "a").swap().a);
@@ -1530,9 +1531,9 @@ console.log(new Pair2(1, "a").swap().a);
         (Let ^h (Call (Call . o \pick) 1))
         (Let ^i String (Call (Call . Order \make) 1))
         (Let ^j String (Call (Call . bx \both) 1 2))
-        (Call (Call . bx \both) 1 "a")
-        (Call (Call . o \two) 1 "a")
-        (Call (Call . o \two) 1)
+        (Call ignore (Call (Call . bx \both) 1 "a"))
+        (Call ignore (Call (Call . o \two) 1 "a"))
+        (Call ignore (Call (Call . o \two) 1))
         (Let ^k Int (Call (Call . o \first) \typeArg String ss))
         #void)))
   (Call
@@ -1788,9 +1789,9 @@ let pet<T extends Animal>(x: T): T { x }
 let opt<T>(x: T?): T? { x }
 let k<T>(xs: List<T>, x: T): T { x }
 let f(n: Int?, ns: List<Int>): Void {
-  ap(1);
-  two(1, 2);
-  two(n, 2);
+  _ = ap(1);
+  _ = two(1, 2);
+  _ = two(n, 2);
   let a = id(null);
   let b = id(n);
   let c = pet(null);
@@ -1799,7 +1800,7 @@ let f(n: Int?, ns: List<Int>): Void {
   let g = opt(null);
   let h = id<Int>(null);
   let i = k(ns, null);
-  id(null);
+  _ = id(null);
 }
 --- settled
 (Block
@@ -1834,9 +1835,9 @@ let f(n: Int?, ns: List<Int>): Void {
       (Let ^ns (Call <> List Int))
       Void
       (Block
-        (Call ap 1)
-        (Call two 1 2)
-        (Call two n 2)
+        (Call ignore (Call ap 1))
+        (Call ignore (Call two 1 2))
+        (Call ignore (Call two n 2))
         (Let ^a~2 (Call id null))
         (Let ^b~2 (Call id n))
         (Let ^c (Call pet null))
@@ -1845,7 +1846,7 @@ let f(n: Int?, ns: List<Int>): Void {
         (Let ^g (Call opt null))
         (Let ^h (Call id \typeArg Int null))
         (Let ^i (Call k ns null))
-        (Call id null)
+        (Call ignore (Call id null))
         #void))))
 error `1`#3: Actual arguments do not match signature: <T extends AnyValue>(Mapper<T, T>) -> Int32 expected [Mapper<AnyValue, AnyValue>], but got [Int32]
 error `2`#1: Actual arguments do not match signature: <T extends AnyValue>(Int32, Mapper<T, T>) -> Int32 expected [Int32, Mapper<AnyValue, AnyValue>], but got [Int32, Int32]
@@ -1920,7 +1921,7 @@ let nb(d: Dog?, e: Dog): Void {
   let g = new Pen<Dog>(d);
   let h = pick<Dog?>(d);
   let i: Animal? = pick(d);
-  pick(d);
+  _ = pick(d);
   let j = pick(e);
   let k = same(d);
   let l = new Pen(e);
@@ -2044,7 +2045,7 @@ let nb(d: Dog?, e: Dog): Void {
         (Let ^g~2 (Call new (Call <> Pen Dog) d~2))
         (Let ^h~2 (Call pick \typeArg (Call ? Dog) d~2))
         (Let ^i~2 (Call ? Animal) (Call pick d~2))
-        (Call pick d~2)
+        (Call ignore (Call pick d~2))
         (Let ^j~2 (Call pick e~2))
         (Let ^k~3 (Call same d~2))
         (Let ^l~2 (Call new Pen e~2))
@@ -2419,6 +2420,7 @@ error `a + b`: Expected subtype of String, but got Int32
 error `"a"`#6: Expected subtype of Int32, but got String
 error `x`#31: Expected subtype of String, but got Int32
 error `"a"`#7: Expected subtype of Int32, but got String
+error `x + 1`#2: The result of `+` is unused; use it or write `_ = …`
 
 === a trailing block past the other arguments is typed at its parameter
 // `h(1) { … }` passes the block as `g`, past `s`, which takes its
@@ -2429,9 +2431,9 @@ let h(n: Int, s: String = "d", g: Mapper<Int, Int>? = null): Int { n }
 class C {
   public m(n: Int, s: String = "d", g: Mapper<Int, Int>? = null): Int { n }
 }
-h(1) { x => x + 1 };
-h(1) { x => "a" };
-new C().m(1) { x => "a" };
+_ = h(1) { x => x + 1 };
+_ = h(1) { x => "a" };
+_ = new C().m(1) { x => "a" };
 --- settled
 (Block
   (Let
@@ -2452,9 +2454,9 @@ new C().m(1) { x => "a" };
         (Let ^g~2 (Call ? (Call <> Mapper Int Int)) null)
         Int
         (Block n~2))))
-  (Call h 1 (Fn (Let ^x) (Block (Call + x 1))))
-  (Call h 1 (Fn (Let ^x~2) (Block "a")))
-  (Call (Call . (Call new C) \m) 1 (Fn (Let ^x~3) (Block "a")))
+  (Call ignore (Call h 1 (Fn (Let ^x) (Block (Call + x 1)))))
+  (Call ignore (Call h 1 (Fn (Let ^x~2) (Block "a"))))
+  (Call ignore (Call (Call . (Call new C) \m) 1 (Fn (Let ^x~3) (Block "a"))))
   #void)
 error `"a"`#1: Expected subtype of Int32, but got String
 error `"a"`#2: Expected subtype of Int32, but got String
@@ -4283,7 +4285,7 @@ Failed: A Mapper<AnyValue, Boolean> isn't a Mapper<String, Boolean>; to convert 
 // (bad8, f11, f15), and an optional parameter fits only where it's
 // taken (f10 fits, f9 doesn't). Only a `Void` function fits a `Void`
 // `apply` (bad9, f14), though a literal for one drops its last value, as
-// any `Void` function body does (ok6). Elsewhere too: other parameters
+// any `Void` function body does, so it's checked as unused (ok6). Elsewhere too: other parameters
 // (f1, f7, f17), a type argument (f12, f13), a nullable interface (f16),
 // a `var` assigned (f19), an argument (pass, evens), and a result (mk).
 // Kotlin Temper accepts bad1 to bad5, as an `AnyValue` may hold a
@@ -4480,6 +4482,7 @@ error `ok5`#4: Expected subtype of a function of String returning Boolean, but g
 error `s1`#3: Cannot assign to Any1 (apply(x: AnyValue): Boolean) from Str1 (apply(x: String): Boolean)
 error `two`#2: Cannot assign to Str1 (apply(x: String): Boolean) from a function of String and String returning Boolean
 error `fn (s: String): Int { 1 }`: Cannot assign to Consumer<String> (apply(item: String): Void) from a function of String returning Int32
+error `s.isEmpty`#3: This has no effect
 log true true true false
 
 === a generic function as a value takes the interface's type arguments
@@ -5856,20 +5859,20 @@ let take(xs: List<String>): Void {}
 let nested(xss: List<List<String>>?): Void {}
 let boxed(b: Box<List<String>>): Void {}
 let f(s: Svc): Void {
-  new Opts(["a", 3]);
+  _ = new Opts(["a", 3]);
   let o: Opts = { names: ["a", 3] };
-  new Req(["a", 3]);
+  _ = new Req(["a", 3]);
   takeN(["a", 3]);
   take(["a", 3]);
   take([1]);
   s.put([true, "b"]);
   nested([["a"], ["b", 2]]);
-  new Box<List<String>>(["a", 3]);
+  _ = new Box<List<String>>(["a", 3]);
   let b: Box<List<String>> = new Box(["a", 3]);
   boxed(new Box(["a", 3]));
   takeN(["a", "b"]);
   takeN([]);
-  new Opts(null);
+  _ = new Opts(null);
 }
 --- settled
 (Block
@@ -5891,15 +5894,17 @@ let f(s: Svc): Void {
       (Let ^s Svc)
       Void
       (Block
-        (Call new Opts (Call list "a" 3))
+        (Call ignore (Call new Opts (Call list "a" 3)))
         (Let ^o Opts (Call new Opts (Call list "a" 3)))
-        (Call new Req (Call list "a" 3))
+        (Call ignore (Call new Req (Call list "a" 3)))
         (Call takeN (Call list "a" 3))
         (Call take (Call list "a" 3))
         (Call take (Call list 1))
         (Call (Call . s \put) (Call list true "b"))
         (Call nested (Call list (Call list "a") (Call list "b" 2)))
-        (Call new (Call <> Box (Call <> List String)) (Call list "a" 3))
+        (Call
+          ignore
+          (Call new (Call <> Box (Call <> List String)) (Call list "a" 3)))
         (Let
           ^b~2
           (Call <> Box (Call <> List String))
@@ -5907,7 +5912,7 @@ let f(s: Svc): Void {
         (Call boxed (Call new Box (Call list "a" 3)))
         (Call takeN (Call list "a" "b"))
         (Call takeN (Call list))
-        (Call new Opts null)
+        (Call ignore (Call new Opts null))
         #void))))
 error `3`#2: Actual arguments do not match signature: <listT extends AnyValue>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
 error `3`#3: Actual arguments do not match signature: <listT extends AnyValue>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
@@ -5936,7 +5941,7 @@ let takeLP(ps: List<P>): Void {}
 let f(p: P): Void {
   takeL([new A(1)]);
   takeLN([new A(1)]);
-  new LOpts([new A(1)]);
+  _ = new LOpts([new A(1)]);
   let ls: Listed<P> = [new A(1)];
   let ss: Listed<String> = [1];
   takeL([p]);
@@ -5960,7 +5965,7 @@ let f(p: P): Void {
       (Block
         (Call takeL (Call list (Call new A 1)))
         (Call takeLN (Call list (Call new A 1)))
-        (Call new LOpts (Call list (Call new A 1)))
+        (Call ignore (Call new LOpts (Call list (Call new A 1))))
         (Let ^ls (Call <> Listed P) (Call list (Call new A 1)))
         (Let ^ss (Call <> Listed String) (Call list 1))
         (Call takeL (Call list p))
@@ -6227,13 +6232,13 @@ class Order {
 let apply<T, R, E>(x: T, f: Mapper<T, R>): R { f(x) }
 let id<T>(x: T): T { x }
 let f(n: Int, o: Order, xs: List<Int>): Void {
-  apply<Int, Int>(n) { x => 10 / x };
-  apply<Int, Int>(n, fn (x: Int): Int { x });
+  _ = apply<Int, Int>(n) { x => 10 / x };
+  _ = apply<Int, Int>(n, fn (x: Int): Int { x });
   id<Int, String>(n);
   id<Int, String>(1);
-  new Box<Int, Int>(n);
+  _ = new Box<Int, Int>(n);
   o.first<Int, Int>(xs);
-  apply<Int, Int, Never<Void>>(n) { x => x };
+  _ = apply<Int, Int, Never<Void>>(n) { x => x };
 }
 --- settled
 (Block
@@ -6267,35 +6272,41 @@ let f(n: Int, o: Order, xs: List<Int>): Void {
       Void
       (Block
         (Call
-          apply
-          \typeArg
-          Int
-          \typeArg
-          Int
-          n
-          (Fn (Let ^x~3) (Block (Call / 10 x~3))))
+          ignore
+          (Call
+            apply
+            \typeArg
+            Int
+            \typeArg
+            Int
+            n
+            (Fn (Let ^x~3) (Block (Call / 10 x~3)))))
         (Call
-          apply
-          \typeArg
-          Int
-          \typeArg
-          Int
-          n
-          (Fn (Let ^x~4 Int) Int (Block x~4)))
+          ignore
+          (Call
+            apply
+            \typeArg
+            Int
+            \typeArg
+            Int
+            n
+            (Fn (Let ^x~4 Int) Int (Block x~4))))
         (Call id \typeArg Int \typeArg String n)
         (Call id \typeArg Int \typeArg String 1)
-        (Call new (Call <> Box Int Int) n)
+        (Call ignore (Call new (Call <> Box Int Int) n))
         (Call (Call . o \first) \typeArg Int \typeArg Int xs)
         (Call
-          apply
-          \typeArg
-          Int
-          \typeArg
-          Int
-          \typeArg
-          (Call <> Never Void)
-          n
-          (Fn (Let ^x~5) (Block x~5)))
+          ignore
+          (Call
+            apply
+            \typeArg
+            Int
+            \typeArg
+            Int
+            \typeArg
+            (Call <> Never Void)
+            n
+            (Fn (Let ^x~5) (Block x~5))))
         #void))))
 error `10 / x`: Cannot bubble from a function without Bubble in its return type
 error `id<Int, String>(n)`: id takes 1 type argument, as id<T>
@@ -6313,11 +6324,11 @@ class C(public a: Int) {
 }
 let g(a: Int): Int { a }
 let f(c: C, s: String): Void {
-  g<String>(1);
+  _ = g<String>(1);
   new C<Int>(1);
-  c.m<String>(1);
+  _ = c.m<String>(1);
   c.n<Int, Int>(1);
-  s.split<Int>(",");
+  _ = s.split<Int>(",");
   console.log<Int>("x");
   new StringBuilder<Int>();
 }
@@ -6336,11 +6347,11 @@ let f(c: C, s: String): Void {
       (Let ^s String)
       Void
       (Block
-        (Call g \typeArg String 1)
+        (Call ignore (Call g \typeArg String 1))
         (Call new (Call <> C Int) 1)
-        (Call (Call . c \m) \typeArg String 1)
+        (Call ignore (Call (Call . c \m) \typeArg String 1))
         (Call (Call . c \n) \typeArg Int \typeArg Int 1)
-        (Call (Call . s \split) \typeArg Int ",")
+        (Call ignore (Call (Call . s \split) \typeArg Int ","))
         (Call (Call . console \log) \typeArg Int "x")
         (Call new (Call <> StringBuilder Int))
         #void))))
@@ -6772,15 +6783,15 @@ class Holder<T>(public v: T) {
 }
 let each<T>(x: T, f: Mapper<T, Int>): Int { f(x) }
 let pairUp<A, B>(a: A, b: B, f: EntryMapper<A, B, Int>): Int { f(a, b) }
-each<Int>(1) { y => let s: String = y; 0 };
-each<Int>(1, fn (y) { let s: String = y; 0 });
-each<Int>(1) { y => "r" };
-pairUp<Int>(1, [2]) { a, b => let s: String = a; b.length };
-new Holder(2).map<String> { x => let s: String = x; "m" };
-new Holder(2).map<String> { x => 3 };
-new Applied<Int>(3, fn (x) { let s: String = x; 0 });
-new Applied(3, fn (x) { let s: String = x; 0 });
-new Applied<Int>(3, fn (x) { "r" });
+_ = each<Int>(1) { y => let s: String = y; 0 };
+_ = each<Int>(1, fn (y) { let s: String = y; 0 });
+_ = each<Int>(1) { y => "r" };
+_ = pairUp<Int>(1, [2]) { a, b => let s: String = a; b.length };
+_ = new Holder(2).map<String> { x => let s: String = x; "m" };
+_ = new Holder(2).map<String> { x => 3 };
+_ = new Applied<Int>(3, fn (x) { let s: String = x; 0 });
+_ = new Applied(3, fn (x) { let s: String = x; 0 });
+_ = new Applied<Int>(3, fn (x) { "r" });
 --- settled
 (Block
   (Class ^Applied (TypeParam ^A) (Param ^a A) (Param ^f (Call <> Mapper A Int)))
@@ -6809,36 +6820,50 @@ new Applied<Int>(3, fn (x) { "r" });
       (Let ^f~4 (Call <> EntryMapper A~2 B Int))
       Int
       (Block (Call f~4 a~2 b))))
-  (Call each \typeArg Int 1 (Fn (Let ^y) (Block (Let ^s String y) 0)))
-  (Call each \typeArg Int 1 (Fn (Let ^y~2) (Block (Let ^s~2 String y~2) 0)))
-  (Call each \typeArg Int 1 (Fn (Let ^y~3) (Block "r")))
   (Call
-    pairUp
-    \typeArg
-    Int
-    1
-    (Call list 2)
-    (Fn
-      (Let ^a~3)
-      (Let ^b~2)
-      (Block (Let ^s~3 String a~3) (Call . b~2 \length))))
+    ignore
+    (Call each \typeArg Int 1 (Fn (Let ^y) (Block (Let ^s String y) 0))))
   (Call
-    (Call . (Call new Holder 2) \map)
-    \typeArg
-    String
-    (Fn (Let ^x~2) (Block (Let ^s~4 String x~2) "m")))
+    ignore
+    (Call each \typeArg Int 1 (Fn (Let ^y~2) (Block (Let ^s~2 String y~2) 0))))
+  (Call ignore (Call each \typeArg Int 1 (Fn (Let ^y~3) (Block "r"))))
   (Call
-    (Call . (Call new Holder 2) \map)
-    \typeArg
-    String
-    (Fn (Let ^x~3) (Block 3)))
+    ignore
+    (Call
+      pairUp
+      \typeArg
+      Int
+      1
+      (Call list 2)
+      (Fn
+        (Let ^a~3)
+        (Let ^b~2)
+        (Block (Let ^s~3 String a~3) (Call . b~2 \length)))))
   (Call
-    new
-    (Call <> Applied Int)
-    3
-    (Fn (Let ^x~4) (Block (Let ^s~5 String x~4) 0)))
-  (Call new Applied 3 (Fn (Let ^x~5) (Block (Let ^s~6 String x~5) 0)))
-  (Call new (Call <> Applied Int) 3 (Fn (Let ^x~6) (Block "r")))
+    ignore
+    (Call
+      (Call . (Call new Holder 2) \map)
+      \typeArg
+      String
+      (Fn (Let ^x~2) (Block (Let ^s~4 String x~2) "m"))))
+  (Call
+    ignore
+    (Call
+      (Call . (Call new Holder 2) \map)
+      \typeArg
+      String
+      (Fn (Let ^x~3) (Block 3))))
+  (Call
+    ignore
+    (Call
+      new
+      (Call <> Applied Int)
+      3
+      (Fn (Let ^x~4) (Block (Let ^s~5 String x~4) 0))))
+  (Call
+    ignore
+    (Call new Applied 3 (Fn (Let ^x~5) (Block (Let ^s~6 String x~5) 0))))
+  (Call ignore (Call new (Call <> Applied Int) 3 (Fn (Let ^x~6) (Block "r"))))
   #void)
 error `y`#2: Cannot assign to String from Int32
 error `y`#4: Cannot assign to String from Int32
@@ -6875,7 +6900,7 @@ let h: P<Int, String, Int> = new P(1, "h");
 let i = pair<Int, String, Int>(1, "i");
 let j = new P<Int, String, Int>(1, "j");
 let k: P<Int> = new P("k", "k");
-let l(x: String): Void { pair<Int>(x, 1); }
+let l(x: String): Void { _ = pair<Int>(x, 1); }
 let m = make<Int>(1);
 let n: P<Int, Int> = m;
 let o = make(1);
@@ -6922,7 +6947,10 @@ let p: P<Int, Int> = o;
   (Let ^k (Call <> P Int) (Call new P "k" "k"))
   (Let
     ^l
-    (Fn (Let ^x~4 String) Void (Block (Call pair \typeArg Int x~4 1) #void)))
+    (Fn
+      (Let ^x~4 String)
+      Void
+      (Block (Call ignore (Call pair \typeArg Int x~4 1)) #void)))
   (Let ^m (Call make \typeArg Int 1))
   (Let ^n (Call <> P Int Int) m)
   (Let ^o (Call make 1))
@@ -7182,8 +7210,8 @@ let f(i: Int, s: String, o: Int?, x: Float64, b: Box<Int>, xs: List<Int>, ld: Li
   let ok5: Listed<Int> = pick(xs, ld);
   let e1: Boolean = new Two<AnyValue>(i, s);
   let e2: Boolean = pick<AnyValue>(i, s);
-  pet(new Dog(), i);
-  k(xs, s);
+  _ = pet(new Dog(), i);
+  _ = k(xs, s);
 }
 let rs: Two<AnyValue> = r;
 console.log("ran");
@@ -7285,8 +7313,8 @@ console.log("ran");
         (Let ^ok5 (Call <> Listed Int) (Call pick xs~2 ld))
         (Let ^e1 Boolean (Call new (Call <> Two AnyValue) i s))
         (Let ^e2 Boolean (Call pick \typeArg AnyValue i s))
-        (Call pet (Call new Dog) i)
-        (Call k xs~2 s)
+        (Call ignore (Call pet (Call new Dog) i))
+        (Call ignore (Call k xs~2 s))
         #void)))
   (Let ^rs (Call <> Two AnyValue) r)
   (Call (Call . console \log) "ran")
@@ -7341,17 +7369,17 @@ let two<T>(a: T, b: T): T { a }
 let three<T>(a: T, b: T, c: T): T { a }
 let fns<T>(a: Supplier<T>, b: Supplier<T>, c: Supplier<T>): T { a() }
 let f(anyv: AnyValue, ints: List<Int>, ld: Listed<Int>, ls: Listed<String>): Void {
-  three(anyv, 1, "s");
-  three(1, "s", anyv);
-  three(1, anyv, "s");
-  three(1, "s", 2.0);
-  two(1, "s");
+  _ = three(anyv, 1, "s");
+  _ = three(1, "s", anyv);
+  _ = three(1, anyv, "s");
+  _ = three(1, "s", 2.0);
+  _ = two(1, "s");
   let a = [1, "s", anyv];
   let b = [anyv, 1, "s"];
-  three(ints, ld, ls);
+  _ = three(ints, ld, ls);
   let c = [ints, ld, ls];
-  fns(fn { 1 }, fn { "s" }, fn { anyv });
-  fns(fn { 1 }, fn { "s" }, fn { 2.0 });
+  _ = fns(fn { 1 }, fn { "s" }, fn { anyv });
+  _ = fns(fn { 1 }, fn { "s" }, fn { 2.0 });
 }
 --- settled
 (Block
@@ -7383,17 +7411,21 @@ let f(anyv: AnyValue, ints: List<Int>, ld: Listed<Int>, ls: Listed<String>): Voi
       (Let ^ls (Call <> Listed String))
       Void
       (Block
-        (Call three anyv 1 "s")
-        (Call three 1 "s" anyv)
-        (Call three 1 anyv "s")
-        (Call three 1 "s" 2.0)
-        (Call two 1 "s")
+        (Call ignore (Call three anyv 1 "s"))
+        (Call ignore (Call three 1 "s" anyv))
+        (Call ignore (Call three 1 anyv "s"))
+        (Call ignore (Call three 1 "s" 2.0))
+        (Call ignore (Call two 1 "s"))
         (Let ^a~4 (Call list 1 "s" anyv))
         (Let ^b~4 (Call list anyv 1 "s"))
-        (Call three ints ld ls)
+        (Call ignore (Call three ints ld ls))
         (Let ^c~3 (Call list ints ld ls))
-        (Call fns (Fn (Block 1)) (Fn (Block "s")) (Fn (Block anyv)))
-        (Call fns (Fn (Block 1)) (Fn (Block "s")) (Fn (Block 2.0)))
+        (Call
+          ignore
+          (Call fns (Fn (Block 1)) (Fn (Block "s")) (Fn (Block anyv))))
+        (Call
+          ignore
+          (Call fns (Fn (Block 1)) (Fn (Block "s")) (Fn (Block 2.0))))
         #void))))
 error `three(1, "s", 2.0)`: T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly
 error `two(1, "s")`: T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly
@@ -7422,10 +7454,10 @@ let first<T>(xs: List<T>): T { xs[0] }
 let fd(): Dog { new Dog() }
 let fc(): Cat { new Cat() }
 let f(dogs: List<Dog>, cats: List<Cat>, s: String): Void {
-  fnj(fd, fc);
-  lst(dogs, cats);
-  bx(new Box(new Dog()), new Box(new Cat()));
-  k(dogs, new Cat());
+  _ = fnj(fd, fc);
+  _ = lst(dogs, cats);
+  _ = bx(new Box(new Dog()), new Box(new Cat()));
+  _ = k(dogs, new Cat());
   let ok1: Animal = lst([new Dog()], [new Cat()]);
   let ok2: Dog = fnj(fd, fd);
   let ls = first([1, s]);
@@ -7487,10 +7519,12 @@ let f(dogs: List<Dog>, cats: List<Cat>, s: String): Void {
       (Let ^s String)
       Void
       (Block
-        (Call fnj fd fc)
-        (Call lst dogs cats)
-        (Call bx (Call new Box (Call new Dog)) (Call new Box (Call new Cat)))
-        (Call k dogs (Call new Cat))
+        (Call ignore (Call fnj fd fc))
+        (Call ignore (Call lst dogs cats))
+        (Call
+          ignore
+          (Call bx (Call new Box (Call new Dog)) (Call new Box (Call new Cat))))
+        (Call ignore (Call k dogs (Call new Cat)))
         (Let
           ^ok1
           Animal
@@ -8095,14 +8129,14 @@ class Cat extends Animal {}
 let f<T, U extends T>(x: T, y: U): T { x }
 class Pr<T, U extends T>(public a: U) {}
 let g(): Void {
-  f<Int, String>(1, "s");
-  f<Dog, Cat>(new Dog(), new Cat());
-  f<Animal, Cat>(new Dog(), new Cat());
-  new Pr<Int, String>("s");
+  _ = f<Int, String>(1, "s");
+  _ = f<Dog, Cat>(new Dog(), new Cat());
+  _ = f<Animal, Cat>(new Dog(), new Cat());
+  _ = new Pr<Int, String>("s");
   let q: Pr<Int, String>? = null;
   let a: Animal = f(new Dog(), new Cat());
   let d: Dog = f(new Dog(), new Cat());
-  f(1, "s");
+  _ = f(1, "s");
   let p: Pr<Animal, Cat> = new Pr(new Cat());
 }
 --- settled
@@ -8119,14 +8153,18 @@ let g(): Void {
     (Fn
       Void
       (Block
-        (Call f \typeArg Int \typeArg String 1 "s")
-        (Call f \typeArg Dog \typeArg Cat (Call new Dog) (Call new Cat))
-        (Call f \typeArg Animal \typeArg Cat (Call new Dog) (Call new Cat))
-        (Call new (Call <> Pr Int String) "s")
+        (Call ignore (Call f \typeArg Int \typeArg String 1 "s"))
+        (Call
+          ignore
+          (Call f \typeArg Dog \typeArg Cat (Call new Dog) (Call new Cat)))
+        (Call
+          ignore
+          (Call f \typeArg Animal \typeArg Cat (Call new Dog) (Call new Cat)))
+        (Call ignore (Call new (Call <> Pr Int String) "s"))
         (Let ^q (Call ? (Call <> Pr Int String)) null)
         (Let ^a~2 Animal (Call f (Call new Dog) (Call new Cat)))
         (Let ^d Dog (Call f (Call new Dog) (Call new Cat)))
-        (Call f 1 "s")
+        (Call ignore (Call f 1 "s"))
         (Let ^p (Call <> Pr Animal Cat) (Call new Pr (Call new Cat)))
         #void))))
 error `f<Int, String>(1, "s")`: Type formal <U extends T> cannot bind to String which does not fit upper bounds [T]
@@ -8245,7 +8283,7 @@ let o(): Void { g(); return g(); }
 let p(b: Boolean): Void { if (b) { g() } else { g() } }
 let q(): String { "${g()}" }
 let r<T>(x: T): T { x }
-let s(): Void { r(g()); r<Void>(g()); }
+let s(): Void { _ = r(g()); r<Void>(g()); }
 let t(f: FromVoid, u: Void?): Void {}
 let w<T extends Void>(): Void {}
 let bail(): Never<Void> throws Bubble { bubble() }
@@ -8286,7 +8324,12 @@ let y(f: MayFail, z: EntryConsumer<Int, String>): Void { f() orelse void; }
   (Let ^r (Fn (TypeParam ^T) (Let ^x~2 T) T (Block x~2)))
   (Let
     ^s
-    (Fn Void (Block (Call r (Call g)) (Call r \typeArg Void (Call g)) #void)))
+    (Fn
+      Void
+      (Block
+        (Call ignore (Call r (Call g)))
+        (Call r \typeArg Void (Call g))
+        #void)))
   (Let ^t (Fn (Let ^f~2 FromVoid) (Let ^u (Call ? Void)) Void (Block)))
   (Let ^w~2 (Fn (TypeParam ^T~2 Void) Void (Block)))
   (Let ^bail (Fn (Call throws (Call <> Never Void) Bubble) (Block (Fail))))
@@ -8340,7 +8383,8 @@ Failed: Actual arguments do not match signature: (Int32, Int32) -> Int32 expecte
 // a block whose value is used, as a loop's body's or a Void function
 // literal's; a module's statements, but its last. Operators, `as` and
 // `is`, indexing, and `new` count as calls; only a declaration's author
-// can mark it. A `?.` call's lowered `null` is no dropped value.
+// can mark it. A `?.` call's lowered `null` is no dropped value. After
+// `p()`, which never returns, a value typing can't know isn't checked.
 let n(): Int { 1 }
 let b(): Boolean { true }
 let o(): Int? { null }
@@ -8359,6 +8403,7 @@ let f(c: C, h: Get, ls: ListBuilder<Int>, a: AnyValue): Void {
   n();
   b();
   o();
+  o()?.toString();
   v();
   p();
   r();
@@ -8375,7 +8420,6 @@ let f(c: C, h: Get, ls: ListBuilder<Int>, a: AnyValue): Void {
   for (var i = 0; i < 1; i += 1) { n(); }
   for (let e of ls.toList()) { n(); }
   act { n() };
-  o()?.toString();
   v()
 }
 n();
@@ -8431,6 +8475,12 @@ n()
         (Call n)
         (Call b)
         (Call o)
+        (Block
+          (Let ^subject#1 (Call o))
+          (If
+            (Call == subject#1 #null)
+            #null
+            (Call (Call . subject#1 \toString))))
         (Call v)
         (Call p)
         (Call r)
@@ -8459,12 +8509,6 @@ n()
               (Fn (Let ^e) (Block (Call n) #void)))
             (Break @`for (let e of ls.toList()) { n(); }`)))
         (Call act (Fn (Block (Call n))))
-        (Block
-          (Let ^subject#1 (Call o))
-          (If
-            (Call == subject#1 #null)
-            #null
-            (Call (Call . subject#1 \toString))))
         (Call v))))
   (Call n)
   (Let ^e~2 (Fn Void (Block (Call n))))
@@ -8513,20 +8557,20 @@ error `n()`#8: Cannot assign to Void from Int32
 error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `b()`#2: The result of b is unused; use it or write `_ = …`; b's author can mark it `@mayIgnoreResult`
 error `o()`#2: The result of o is unused; use it or write `_ = …`; o's author can mark it `@mayIgnoreResult`
+error `o()?.toString()`: The result of toString is unused; use it or write `_ = …`
 error `c.m()`#1: The result of m is unused; use it or write `_ = …`; m's author can mark it `@mayIgnoreResult`
-error `h()`: The result of h is unused; use it or write `_ = …`
-error `1 + 2`: The result of + is unused; use it or write `_ = …`
-error `c.m() == 3`: The result of == is unused; use it or write `_ = …`
-error `new C()`: The result of new is unused; use it or write `_ = …`
-error `a is C`: The result of is is unused; use it or write `_ = …`
-error `ls[0]`: The result of [] is unused; use it or write `_ = …`
+error `h()`: The result of h is unused; use it or write `_ = …`; Get's author can mark it `@mayIgnoreResult`
+error `1 + 2`: The result of `+` is unused; use it or write `_ = …`
+error `c.m() == 3`: The result of `==` is unused; use it or write `_ = …`
+error `new C()`: The result of `new` is unused; use it or write `_ = …`
+error `a is C`: The result of `is` is unused; use it or write `_ = …`
+error `ls[0]`: The result of `[]` is unused; use it or write `_ = …`
 error `n()`#3: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `n()`#4: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `n()`#5: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `n()`#6: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
-error `o()?.toString()`: The result of toString is unused; use it or write `_ = …`
 error `n()`#7: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
-error `a as C`: The result of as is unused; use it or write `_ = …`
+error `a as C`: The result of `as` is unused; use it or write `_ = …`
 
 === a dropped name, literal, or list literal has no effect
 // R8 (#698): a dropped value that isn't a call, as a name, a literal, a
@@ -8854,24 +8898,30 @@ let go(): Void {
         (Call run (Fn Int (Block (Call n))) (Fn Int (Block (Call n))))
         (Call run n n)
         #void))))
-error `p()`: The result of p is unused; use it or write `_ = …`
+error `p()`: The result of p is unused; use it or write `_ = …`; Plain's author can mark it `@mayIgnoreResult`
 
 === `_ = x` drops x's value, with no ignore of core's
 // R10 (#698): `_ = e` evaluates e and keeps nothing; a module may
-// declare its own `ignore`, since core has none.
+// declare its own `ignore`, since core has none. A string template's
+// or a `?.` call's parts run, but no optional argument left out
+// (t2302).
 let n(): Int { 1 }
+let o(): Int? { null }
 class C { public m(): Int { 3 } }
 let f(c: C): Void {
   _ = n();
   _ = c.m();
   _ = n() + 1;
   _ = c;
+  _ = "a${n()}";
+  _ = o()?.toString();
   let ignore(x: Int): Int { x }
   _ = ignore(2);
 }
 --- settled
 (Block
   (Let ^n (Fn Int (Block 1)))
+  (Let ^o (Fn (Call ? Int) (Block null)))
   (Class ^C (Method ^m (Fn Int (Block 3))))
   (Let
     ^f
@@ -8883,6 +8933,15 @@ let f(c: C): Void {
         (Call ignore (Call (Call . c \m)))
         (Call ignore (Call + (Call n) 1))
         (Call ignore c)
+        (Call ignore (Call cat "a" (Call n)))
+        (Call
+          ignore
+          (Block
+            (Let ^subject#1 (Call o))
+            (If
+              (Call == subject#1 #null)
+              #null
+              (Call (Call . subject#1 \toString)))))
         (Let ^ignore~2 (Fn (Let ^x Int) Int (Block x)))
         (Call ignore (Call ignore~2 2))
         #void))))
@@ -10352,6 +10411,91 @@ let f(c: C, ls: ListBuilder<Int>): Void {
           (Call (Call . ls \set) 0 t#3)
           t#3)
         #void))))
+
+=== lowered operators and string templates as statements: one error each, at the operator (R8)
+// R8 (#698): `&&`, `||`, `??`, `!`, and unary `-` are operators, so
+// calls, though settling lowers the first three to `if`s: the error is
+// at the operator's whole expression, not inside its lowering, and the
+// lowering's own values (`#false`, `#true`, `subject`) aren't dropped
+// values of the program's. A string template is a literal, as a list
+// literal is: it has no effect.
+let n(): Int { 1 }
+let b(): Boolean { true }
+let o(): Int? { null }
+let f(c: Boolean): Void {
+  b() && n() > 0;
+  b() || c;
+  o() ?? 7;
+  !b();
+  -n();
+  "a${n()}";
+  console.log("done");
+}
+--- settled
+(Block
+  (Let ^n (Fn Int (Block 1)))
+  (Let ^b (Fn Boolean (Block true)))
+  (Let ^o (Fn (Call ? Int) (Block null)))
+  (Let
+    ^f
+    (Fn
+      (Let ^c Boolean)
+      Void
+      (Block
+        (If (Call b) (Call > (Call n) 0) #false)
+        (If (Call b) #true c)
+        (Block
+          (Let ^subject#1 (Call o))
+          (If (Call == subject#1 #null) 7 subject#1))
+        (Call ! (Call b))
+        (Call - (Call n))
+        (Call cat "a" (Call n))
+        (Call (Call . console \log) "done")
+        #void))))
+error `b() && n() > 0`: The result of `&&` is unused; use it or write `_ = …`
+error `b() || c`: The result of `||` is unused; use it or write `_ = …`
+error `o() ?? 7`: The result of `??` is unused; use it or write `_ = …`
+error `!b()`: The result of `!` is unused; use it or write `_ = …`
+error `-n()`: The result of `-` is unused; use it or write `_ = …`
+error `"a${n()}"`: This has no effect
+
+=== a for header's parts and loop bodies drop their values (R1, R8)
+// R1 and R8 (#698): a `for` header's first and last parts aren't
+// statements, but their values are dropped, as a loop body's last is,
+// and a dropped `if`'s branches'.
+let first(): Int { 1 }
+let next(): Int { 2 }
+let n(): Int { 3 }
+let f(c: Boolean): Void {
+  for (first(); c; next()) { }
+  do { n() } while (c);
+  if (c) { n() }
+  console.log("end");
+}
+--- settled
+(Block
+  (Let ^first (Fn Int (Block 1)))
+  (Let ^next (Fn Int (Block 2)))
+  (Let ^n (Fn Int (Block 3)))
+  (Let
+    ^f
+    (Fn
+      (Let ^c Boolean)
+      Void
+      (Block
+        (Block
+          (Call first)
+          (Loop
+            (If c (Block) (Break @`for (first(); c; next()) { }`))
+            (Call next)))
+        (Loop (Block (Call n)) (If c (Block) (Break @`do { n() } while (c)`)))
+        (If c (Block (Call n)) (Block))
+        (Call (Call . console \log) "end")
+        #void))))
+error `first()`#2: The result of first is unused; use it or write `_ = …`; first's author can mark it `@mayIgnoreResult`
+error `next()`#2: The result of next is unused; use it or write `_ = …`; next's author can mark it `@mayIgnoreResult`
+error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error `n()`#3: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 
 === an unresolved call is no unused result: one error per site (R8)
 // R8 (#698): a call whose callee or member isn't found has no known

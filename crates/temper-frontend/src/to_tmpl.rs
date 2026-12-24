@@ -237,10 +237,11 @@ fn translate(
     // with the message reported where it is (notes/tmpl/nodes.md, "Level
     // 1: Errors stay values").
     // Type-only errors keep the value as written, which dynamically
-    // typed targets run.
+    // typed targets run, and a dropped value's error changes nothing.
     let errors = |type_only: bool| {
         (settled.diagnostics())
-            .filter(|d| d.level == Level::Error && d.message.type_only() == type_only)
+            .filter(|d| d.level == Level::Error && !d.message.runs_as_written())
+            .filter(|d| d.message.type_only() == type_only)
             .map(|d| ((d.span.start, d.span.end), d.message.text()))
             .collect()
     };
@@ -3913,13 +3914,23 @@ impl Translator<'_> {
     /// fallback is `void`, not a `0;` that does nothing.
     fn dropped_part(&mut self, value: NodeId, node: FNode) -> NodeId {
         let ran = temper_tmpl::analysis::discarded(self.b.program(), &mut self.pure_core, value);
-        if ran == [value] {
-            return self.fit_void(value);
+        if let [only] = ran[..] {
+            return self.fit_void(only);
         }
+        // Each statement where its value is, as a block value's own
+        // statements were (`do { _ = f(); g(); } orelse …`).
         let stmts: Vec<NodeId> = (ran.into_iter())
             .map(|v| {
                 let stmt = self.b.expr_statement(v);
-                self.made(stmt, node)
+                let nodes = &self.b.program().nodes;
+                let (span, flags) = (nodes.span(v), nodes.flags(v));
+                if span == Span::UNKNOWN {
+                    self.made(stmt, node)
+                } else {
+                    self.b
+                        .set_span(stmt, span, flags.contains(temper_tmpl::Flags::DERIVED));
+                    stmt
+                }
             })
             .collect();
         let void = self.b.void();

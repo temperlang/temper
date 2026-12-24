@@ -129,6 +129,8 @@ impl Settle {
                         [a, constant, b]
                     };
                     self.rewrite(call, NodeKind::If, 0, &parts);
+                    let op = if m == Macro::And { "&&" } else { "||" };
+                    self.lowered_operators.insert(call, op);
                     true
                 }
                 _ => false,
@@ -159,6 +161,7 @@ impl Settle {
                         call,
                     ));
                     self.rewrite(call, NodeKind::Block, 0, &statements);
+                    self.lowered_operators.insert(call, "??");
                     true
                 }
                 _ => false,
@@ -1533,6 +1536,25 @@ impl Settle {
                     self.lib.add_wrapped_docs(param, lowered);
                     return Some(lowered);
                 }
+                // `k = 3` where only a declaration's parameters take one
+                // untyped, as `constructor(k = 3)`: the grammar reports
+                // that arguments have no names (#698's R7), and it's still
+                // the parameter `k`, defaulting to 3.
+                if let (Some(Value::Builtin(SyntaxBuiltin::DesugarOperation)), [op, name, init]) =
+                    (self.lib.value(callee), &children[1..])
+                    && self
+                        .lib
+                        .name(*op)
+                        .is_some_and(|n| self.lib.names.get(n) == "=")
+                    && self.lib.tree.kind(*name) == NodeKind::RightName
+                {
+                    let span = self.lib.tree.span(*name);
+                    let left =
+                        self.lib
+                            .add_name(NodeKind::LeftName, self.lib.name(*name)?, span, *name);
+                    let span = self.lib.tree.span(param);
+                    return Some(self.make_let(left, None, Some(*init), 0, span, param));
+                }
                 let decorator = self.lib.name(callee).map(|n| self.lib.names.get(n));
                 match (decorator, &children[1..]) {
                     (Some("@"), [what, target]) => {
@@ -1877,12 +1899,15 @@ impl Settle {
         if (self.lib.name(decorator)).is_some_and(|n| self.lib.names.get(n) == "sealed") {
             self.sealed.insert(call);
         }
-        // `@keep`, which keeps a declaration that only host code uses, and
-        // `@keepTest`, only tests' host code; the `Let` or `Class` it
-        // becomes keeps this node's id. And a class's `@data` and `@imu`.
+        // `@keep`, which keeps a declaration that only host code uses,
+        // `@keepTest`, only tests' host code, and `@mayIgnoreResult`, a
+        // function whose callers may drop its result; the `Let` or
+        // `Class` it becomes keeps this node's id. And a class's `@data`
+        // and `@imu`.
         match (self.lib.name(decorator)).map(|n| self.lib.names.get(n)) {
             Some("keep") => _ = self.lib.kept.insert(call),
             Some("keepTest") => _ = self.lib.kept_for_tests.insert(call),
+            Some("mayIgnoreResult") => _ = self.lib.may_ignore_results.insert(call),
             Some("data") => _ = self.data_classes.insert(call, decorator),
             Some("imu") => _ = self.imu.insert(call),
             _ => {}

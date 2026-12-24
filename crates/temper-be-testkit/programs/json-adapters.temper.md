@@ -92,9 +92,9 @@ The log is what the interpreter gives.
       "{\"name\": \"Bo\", \"is-active\": false, \"score\": 2, \"big\": 7, \"nickname\": \"B\", \"points\": []}",
     ) orelse panic();
     console.log("${record.name} ${record.active} ${record.nickname ?? "none"} ${record.points.length}");
-    console.log(do { decode(Point.jsonAdapter(), "{\"x\": 1}"); "decoded" } orelse "no y");
+    console.log(do { _ = decode(Point.jsonAdapter(), "{\"x\": 1}"); "decoded" } orelse "no y");
     console.log(
-      do { decode(Message.jsonAdapter(), "{\"kind\": \"what\", \"text\": \"?\"}"); "decoded" }
+      do { _ = decode(Message.jsonAdapter(), "{\"kind\": \"what\", \"text\": \"?\"}"); "decoded" }
         orelse "no such kind"
     );
 

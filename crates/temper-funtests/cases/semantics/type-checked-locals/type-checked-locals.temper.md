@@ -87,8 +87,8 @@ Check calling with an invalid argument type.
 
     console.log("Checkpoint 4");
     let f(x: Int): (Int throws Bubble) { x }
-    do { f(0); yay() } orelse boo();
-    do { f("0"); meh() } orelse meh();
+    do { _ = f(0); yay() } orelse boo();
+    do { _ = f("0"); meh() } orelse meh();
 
 ```log
 Checkpoint 4
@@ -100,8 +100,8 @@ Check calling with an invalid argument type, given inference through a return st
 
     console.log("Checkpoint 5");
     let g(x: Int): (Int throws Bubble) { return x }
-    do { g(0); yay() } orelse boo();
-    do { g("0"); meh() } orelse meh();
+    do { _ = g(0); yay() } orelse boo();
+    do { _ = g("0"); meh() } orelse meh();
 
 ```log
 Checkpoint 5
@@ -113,8 +113,8 @@ Same as checkpoint 4, except return type isn't in parens.
 
     console.log("Checkpoint 6");
     let i(x: Int): Int throws Bubble { x }
-    do { i(0); yay() } orelse boo();
-    do { i("0"); meh() } orelse meh();
+    do { _ = i(0); yay() } orelse boo();
+    do { _ = i("0"); meh() } orelse meh();
 
 ```log
 Checkpoint 6

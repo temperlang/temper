@@ -43,11 +43,11 @@ Failed: Expected a Boolean, not Int
 
 === deep recursion stops
 let f(n: Int): Int { f(n + 1) }
-f(0);
+_ = f(0);
 --- settled
 (Block
   (Let ^f (Fn (Let ^n Int) Int (Block (Call f (Call + n 1)))))
-  (Call f 0)
+  (Call ignore (Call f 0))
   #void)
 Panicked: calls nested too deeply
 
@@ -283,7 +283,7 @@ let ls: List<Int> = [3, 1, 2];
 let words = "a b".split(" ");
 console.log("${ls[0]} ${ls.length} ${[].isEmpty} ${ls.slice(1, 9).join("+") { n => n.toString() }}");
 console.log("${ls.reduce { a, b => a + b }} ${ls.map { n => n * 2 }.filter { n => n > 2 }.length} ${words.get(1)}");
-ls[3];
+_ = ls[3];
 --- settled
 (Block
   (Let ^ls (Call <> List Int) (Call list 3 1 2))
@@ -319,7 +319,7 @@ ls[3];
         \length)
       " "
       (Call (Call . words \get) 1)))
-  (Call [] ls 3)
+  (Call ignore (Call [] ls 3))
   #void)
 log 3 3 true 1+2
 log 6 2 b
@@ -1886,11 +1886,11 @@ class Date {
   @connected
   public static let today(): Date;
 }
-Date.today();
+_ = Date.today();
 --- settled
 (Block
   (Class ^Date (Method static connected ^today (Signature Date)))
-  (Call (Call . Date \today))
+  (Call ignore (Call (Call . Date \today)))
   #void)
 Panicked: No connected implementation of Date.today
 
@@ -1929,7 +1929,7 @@ let counter(start: Int): Supplier<Int> {
   fn (): Int { n += 1; n }
 }
 let c = counter(5);
-c();
+_ = c();
 console.log("${c()} ${counter(0)()}");
 let adder(x: Int, y: Int = x * 2): Supplier<Int> { fn (): Int { x + y } }
 console.log("${adder(1)()} ${adder(1, 1)()}");
@@ -1973,7 +1973,7 @@ console.log("box ${makeBox(3)}");
       (Call <> Supplier Int)
       (Block (Var ^n start) (Fn Int (Block (Assign n (Call + n 1)) n)))))
   (Let ^c (Call counter 5))
-  (Call c)
+  (Call ignore (Call c))
   (Call (Call . console \log) (Call cat (Call c) " " (Call (Call counter 0))))
   (Let
     ^adder
@@ -2168,9 +2168,9 @@ log fails 1
 let f(body: Supplier<SafeGenerator<Empty>>): Void {
   let generator = body();
   console.log("f0");
-  generator.nextSafe();
+  _ = generator.nextSafe();
   console.log("f1");
-  generator.nextSafe();
+  _ = generator.nextSafe();
   console.log("f2 ${generator.done}");
 }
 f { (): GeneratorResult<Empty> extends GeneratorFn =>
@@ -2191,9 +2191,9 @@ f { (): GeneratorResult<Empty> extends GeneratorFn =>
       (Block
         (Let ^generator (Call body))
         (Call (Call . console \log) "f0")
-        (Call (Call . generator \nextSafe))
+        (Call ignore (Call (Call . generator \nextSafe)))
         (Call (Call . console \log) "f1")
-        (Call (Call . generator \nextSafe))
+        (Call ignore (Call (Call . generator \nextSafe)))
         (Call (Call . console \log) (Call cat "f2 " (Call . generator \done)))
         #void)))
   (Call
@@ -2390,7 +2390,7 @@ let g = make { (x: Int, y: Int): GeneratorResult<Boolean> throws Bubble extends 
       yield false;
     }
     console.log("after");
-    x / (y - 2);
+    _ = x / (y - 2);
   } orelse do {
     console.log("outer orelse");
   }
@@ -2442,7 +2442,7 @@ console.log("r2 ${r2 is ValueResult<Boolean>} done ${g.done}");
                   (Yield @`{ (x: Int, y: Int): Gene…lse");\n  }\n}` false)
                   #void))
               (Call (Call . console \log) "after")
-              (Call / x (Call - y 2))
+              (Call ignore (Call / x (Call - y 2)))
               #void)
             (Block (Call (Call . console \log) "outer orelse") #void))))))
   (Call (Call . console \log) "made")
@@ -2607,7 +2607,7 @@ let again = make { (n: Int, m: Int = n + 1): GeneratorResult<Int> extends Genera
   console.log("body");
   yield m;
 };
-again();
+_ = again();
 console.log("not reached");
 --- settled
 (Block
@@ -2641,7 +2641,7 @@ console.log("not reached");
           (Call (Call . console \log) "body")
           (Yield @`{ (n: Int, m: Int = n + …  yield m;\n}` m)
           #void))))
-  (Call again)
+  (Call ignore (Call again))
   (Call (Call . console \log) "not reached")
   #void)
 error `body`#3: Cannot assign to Supplier<SafeGenerator<Int32>> (apply(): SafeGenerator<Int32>) from Mapper<Int32, SafeGenerator<Int32>> (apply(item: Int32): SafeGenerator<Int32>)
@@ -2794,13 +2794,13 @@ Failed: Cannot bubble from a function without Bubble in its return type
 let f(): Int { yield 1; 2 }
 if (false) { yield 3 }
 console.log("start");
-f();
+_ = f();
 --- settled
 (Block
   (Let ^f (Fn Int (Block (Yield @`let f(): Int { yield 1; 2 }` 1) 2)))
   (Block)
   (Call (Call . console \log) "start")
-  (Call f)
+  (Call ignore (Call f))
   #void)
 error `yield 3`: yield outside generator function body
 log start
@@ -2813,7 +2813,7 @@ let g = make { (): GeneratorResult<Int> extends GeneratorFn =>
     yield x;
   }
 };
-g.nextSafe();
+_ = g.nextSafe();
 --- settled
 (Block
   (Let
@@ -2836,7 +2836,7 @@ g.nextSafe();
                 (Call . (Call list 1 2) \forEach)
                 (Fn (Let ^x) (Block (Error) #void)))
               (Break @`for (let x of [1, 2]) {\n    yield x;\n  }`)))))))
-  (Call (Call . g \nextSafe))
+  (Call ignore (Call (Call . g \nextSafe)))
   #void)
 error `yield x`: Not supported yet: yield in a for … of body
 Failed: Not supported yet: yield in a for … of body
@@ -3121,8 +3121,8 @@ let gen = make { (): GeneratorResult<Int> extends GeneratorFn =>
 };
 async { (): GeneratorResult<Empty> extends GeneratorFn =>
   console.log((await 1).toString()) orelse console.log("not a promise");
-  f(new PromiseBuilder<Int>().promise) orelse console.log("f failed");
-  gen.nextSafe();
+  do { _ = f(new PromiseBuilder<Int>().promise); } orelse console.log("f failed");
+  _ = gen.nextSafe();
   console.log("not here");
 }
 --- settled
@@ -3184,9 +3184,13 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
                 \toString)))
           (Call (Call . console \log) "not a promise"))
         (Orelse
-          (Call f (Call . (Call new (Call <> PromiseBuilder Int)) \promise))
+          (Block
+            (Call
+              ignore
+              (Call f (Call . (Call new (Call <> PromiseBuilder Int)) \promise)))
+            #void)
           (Call (Call . console \log) "f failed"))
-        (Call (Call . gen \nextSafe))
+        (Call ignore (Call (Call . gen \nextSafe)))
         (Call (Call . console \log) "not here")
         #void))))
 error `await new PromiseBuilder<Int>().promise`#1: await outside generator function body
@@ -3298,7 +3302,7 @@ let plain(): String {
 console.log("plain ${plain()}");
 let drive(steps: Int, body: Supplier<SafeGenerator<Empty>>): Void {
   let g = body();
-  for (var k = 0; k < steps; k += 1) { g.nextSafe(); }
+  for (var k = 0; k < steps; k += 1) { _ = g.nextSafe(); }
 }
 drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
   let fs = new ListBuilder<Supplier<Int>>();
@@ -3373,7 +3377,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
           (Loop
             (If
               (Call < k steps)
-              (Block (Call (Call . g \nextSafe)) #void)
+              (Block (Call ignore (Call (Call . g \nextSafe))) #void)
               (Break @`for (var k = 0; k < step…extSafe(); }`))
             (Assign k (Call + k 1)))))))
   (Call

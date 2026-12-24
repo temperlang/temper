@@ -248,15 +248,8 @@ pub(crate) fn drop_all() -> temper_core::Result<()> {
     let _ = noisy(-1);
     noisy(2)?;
     noisy(3)?;
-    if (|| {
-        noisy(-4)?;
-        Ok::<_, temper_core::Error>(())
-    })()
-    .is_err()
-    {
-        {
-            noisy(5)?;
-        };
+    if noisy(-4).is_err() {
+        noisy(5)?;
     }
     noisy(-2)?;
     println!("not reached");

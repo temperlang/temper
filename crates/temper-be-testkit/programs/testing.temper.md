@@ -21,7 +21,7 @@ gives tests none of it to read.
     }
 
     test("names: punctuation, 'quotes', and ünïcode") { t =>
-      twice(runs);
+      _ = twice(runs);
       let step: Step = twice;
       runs = stepped(step, runs);
     }

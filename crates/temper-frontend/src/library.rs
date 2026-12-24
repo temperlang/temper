@@ -251,6 +251,14 @@ pub enum Message {
     ExpectedValueOfType(String, String),
     /// A `Void` value stored or passed. Kotlin's `ExpectedNonVoid`.
     VoidAsValue,
+    /// A dropped call's result that isn't `Void` (RFC 698's
+    /// `unused-results`): what the call calls, as written, an operator
+    /// in backticks; and, if its author could mark it
+    /// `@mayIgnoreResult`, what to mark: the function, the method, or
+    /// the `@fun` interface called through.
+    UnusedResult(String, Option<String>),
+    /// A dropped name, literal, or member read, which does nothing.
+    NoEffect,
     /// Ours: `Void` named where a value's type goes, as `x: Void` or
     /// `List<Void>`, rather than as what a function returns.
     VoidTypeNotValue,
@@ -532,6 +540,14 @@ impl Message {
         )
     }
 
+    /// Whether it's an error about code that still means what it says,
+    /// a dropped value that may not be (RFC 698's `unused-results`), so
+    /// the interpreter and every backend run it as written, as if it
+    /// weren't reported.
+    pub fn runs_as_written(&self) -> bool {
+        matches!(self, Message::UnusedResult(..) | Message::NoEffect)
+    }
+
     pub fn text(&self) -> String {
         match self {
             Message::Syntax(m) => m.text(),
@@ -730,6 +746,16 @@ impl Message {
                 format!("Expected value of type {expected} not {got}")
             }
             Message::VoidAsValue => "Void expressions cannot be used as values".into(),
+            Message::UnusedResult(what, author) => {
+                let mut text = format!("The result of {what} is unused; use it or write `_ = …`");
+                if let Some(author) = author {
+                    text.push_str(&format!(
+                        "; {author}'s author can mark it `@mayIgnoreResult`"
+                    ));
+                }
+                text
+            }
+            Message::NoEffect => "This has no effect".into(),
             Message::VoidTypeNotValue => "Void is only what a function returns, \
                  as f(): Void; it is never a value's type"
                 .into(),
@@ -1043,6 +1069,10 @@ pub struct Library {
     pub kept: std::collections::HashSet<NodeId>,
     /// Declarations marked `@keepTest`, which tests' host code may use.
     pub kept_for_tests: std::collections::HashSet<NodeId>,
+    /// Functions and methods marked `@mayIgnoreResult`, by their `Let`,
+    /// whose callers may drop their results ([`crate::typing`]'s
+    /// `unused`).
+    pub may_ignore_results: std::collections::HashSet<NodeId>,
     /// Whether every top-level declaration is kept, as if marked
     /// `@keep`: the REPL's, since any later input may use one.
     pub keep_all: bool,

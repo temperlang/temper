@@ -629,6 +629,7 @@ console.log("${v}");
   #void)
 error `do { 1 } while (false)`: Void expressions cannot be used as values
 error `v`#2: Void expressions cannot be used as values
+error `1`#3: This has no effect
 log Done 1
 log Done 0
 log Done -1

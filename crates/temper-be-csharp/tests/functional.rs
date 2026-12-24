@@ -110,7 +110,7 @@ const DISPATCH: &str = "# Dispatch
 ";
 
 /// Values dropped where C# takes only some expressions as statements, as
-/// Wherewith's `if (…) { lexer.scan("\n"); }`, whose call tmpl wraps in
+/// Wherewith's `if (…) { _ = lexer.scan("\n"); }`, whose call tmpl wraps in
 /// an unchecked `NonNull`: a call alone, `_ = e;` for a getter or another
 /// value with effects, and nothing for a value without.
 const DROPPED: &str = "# Dropped
@@ -125,17 +125,17 @@ const DROPPED: &str = "# Dropped
       public get count(): Int { n += 10; n }
     }
     let go(lexer: Lexer, b: Boolean, d: Int): Int throws Bubble {
-      if (b) { lexer.scan(\"x\"); }
-      if (b) { lexer.count; }
-      if (b) { lexer.scan(\"y\") ?? \"z\"; }
-      if (b) { 7 / d; }
-      if (b) { d + 1; }
-      if (b) { lexer is L; }
-      lexer.scan(\"x\");
+      if (b) { _ = lexer.scan(\"x\"); }
+      if (b) { _ = lexer.count; }
+      if (b) { _ = lexer.scan(\"y\") ?? \"z\"; }
+      if (b) { _ = 7 / d; }
+      if (b) { _ = d + 1; }
+      if (b) { _ = lexer is L; }
+      _ = lexer.scan(\"x\");
       0
     }
     let l = new L();
-    go(l, true, 1) orelse panic();
+    _ = go(l, true, 1) orelse panic();
     console.log(l.n.toString());
     console.log((go(l, true, 0) orelse -1).toString());
     console.log(l.n.toString());
@@ -436,7 +436,7 @@ fn fun_aliases_only_unclashed() {
 #[test]
 fn fun_docs_read_as_signatures() {
     kit::with_stack(|| {
-        let text = "# Documented\n\n    export @fun interface IntOp(x: Int): Int;\n    export @fun interface Sink(text: String): Void;\n    export @fun interface Pick<T>(a: T, b: T): T;\n    export @fun interface Lister(code: String, base: Int): List<String>?;\n    export let all(f: IntOp, s: Sink, p: Pick<Int>, l: Lister): Void { s(\"${f(p(1, 2))}\"); l(\"\", 3); }\n    export let picked<T>(p: Pick<T>, x: T): T { p(x, x) }\n    export let twice(g: IntOp): IntOp { fn (x) { g(g(x)) } }\n    export class Holder(public op: IntOp) {}\n";
+        let text = "# Documented\n\n    export @fun interface IntOp(x: Int): Int;\n    export @fun interface Sink(text: String): Void;\n    export @fun interface Pick<T>(a: T, b: T): T;\n    export @fun interface Lister(code: String, base: Int): List<String>?;\n    export let all(f: IntOp, s: Sink, p: Pick<Int>, l: Lister): Void { s(\"${f(p(1, 2))}\"); _ = l(\"\", 3); }\n    export let picked<T>(p: Pick<T>, x: T): T { p(x, x) }\n    export let twice(g: IntOp): IntOp { fn (x) { g(g(x)) } }\n    export class Holder(public op: IntOp) {}\n";
         let case = Case::inline("documented", "documented.temper.md", text, Vec::new());
         let files = generate(&case);
         let docs: Vec<&str> = (files.iter())

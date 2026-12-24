@@ -649,8 +649,11 @@ pub fn calls_nothing(p: &Program, value: NodeId) -> bool {
 /// statement, `ExprStatement`: nothing where the value is pure
 /// (literals, locals, pure operators that can't fail, core's
 /// [`PURE_CORE`] members), and its operands, in order, where only
-/// they may do something, so `f(x) * 2;` is `f(x);`. Anything else
-/// runs whole: the value itself, one item. `pure` keeps what it found
+/// they may do something, so `f(x) * 2;` is `f(x);`, and a block value
+/// whose statements are each a value alone, and whose value does
+/// nothing, its statements', so `do { _ = f(); }` is `f();`.
+/// Anything else runs whole: the value itself, one item. `pure` keeps
+/// what it found
 /// of core's between calls.
 pub fn discarded(p: &Program, pure: &mut PureCore, id: NodeId) -> Vec<NodeId> {
     let mut out = Vec::new();
@@ -673,7 +676,9 @@ fn discard_into(p: &Program, id: NodeId, pure: &mut PureCore, out: &mut Vec<Node
         | Node::GetStatic { .. }
         | Node::This {}
         | Node::FunctionRef { .. }
-        | Node::FunctionLiteral { .. } => return,
+        | Node::FunctionLiteral { .. }
+        // An optional argument left out, which only a call holds.
+        | Node::Omitted {} => return,
         Node::Op {
             op,
             may_bubble: false,
@@ -699,6 +704,20 @@ fn discard_into(p: &Program, id: NodeId, pure: &mut PureCore, out: &mut Vec<Node
         | Node::ToFun { .. }
         | Node::FromFun { .. }
         | Node::ListLit { .. } => p.nodes.kids(id),
+        // Statements that are each a value alone, then a value that does
+        // nothing, as `do { _ = f(); }` makes: what each statement runs.
+        Node::BlockValue { stmts, value }
+            if (p.nodes.list(stmts).iter())
+                .all(|&s| matches!(p.nodes.get(s), Node::ExprStatement { .. }))
+                && discarded(p, pure, value).is_empty() =>
+        {
+            for &stmt in p.nodes.list(stmts) {
+                if let Node::ExprStatement { expr } = p.nodes.get(stmt) {
+                    discard_into(p, expr, pure, out);
+                }
+            }
+            return;
+        }
         _ => {
             out.push(id);
             return;
