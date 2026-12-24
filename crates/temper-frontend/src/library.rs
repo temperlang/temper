@@ -192,7 +192,7 @@ impl KindMessage {
                 "Can't show a value of type {t} in a string, as {t} may or may not be nullable; pass a Mapper<{t}, String> to show it"
             ),
             FormalEq(t) => format!(
-                "Can't compare {t} values with == until RFC 670 lets a bound such as MapKey<{t}> or Equatable<{t}> give them one; pass a Comparator<{t}> to compare them"
+                "Can't compare {t} values with == yet; pass a Comparator<{t}> to compare them"
             ),
             FormalShow(t) => format!(
                 "Can't show a value of type {t} in a string, as no bound of {t} has a toString(); pass a Mapper<{t}, String> to show it"

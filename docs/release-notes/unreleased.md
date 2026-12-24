@@ -96,9 +96,13 @@ never nested ([nullable type formals](../language/types.md#nullable-type-formals
   needs a cast to the type it stands for, as
   `/** @type {string | null} */ (null)`, else TypeScript binds `V` to
   `null`, as generated code casts it.
-- Bounds that mix kinds, and cyclic bounds, are errors. A formal with
-  several bounds now binds only types that fit each, and where nothing
-  binds it, it needs a type argument rather than binding `AnyValue`.
+- Bounds that mix kinds are errors, and so are bounds that lead back
+  to their own formal, as `<A extends A>` or
+  `<B extends C, C extends B>`, which main accepted silently. A formal
+  inside its own bound, as `<T extends Foo<T>>` or
+  `<K extends MapKey<K>>`, is fine. A formal with several bounds now
+  binds only types that fit each, and where nothing binds it, it needs
+  a type argument rather than binding `AnyValue`.
 - Core's `Mapper`, `Accumulator`, `Supplier`, and `EntryMapper`
   results, `Generator`'s and `Promise`'s type formals, and their
   relatives are agnostic, so they may give nullable types. std's

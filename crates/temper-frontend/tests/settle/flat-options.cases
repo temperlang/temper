@@ -1999,16 +1999,16 @@ console.log(ok(null));
       (Block (Call cat (Call == v null) " " (Call != null v)))))
   (Call (Call . console \log) (Call ok null))
   #void)
-error `a == b`#1: Can't compare U values with == until RFC 670 lets a bound such as MapKey<U> or Equatable<U> give them one; pass a Comparator<U> to compare them
-error `a != b`: Can't compare V values with == until RFC 670 lets a bound such as MapKey<V> or Equatable<V> give them one; pass a Comparator<V> to compare them
-error `a == b`#2: Can't compare K values with == until RFC 670 lets a bound such as MapKey<K> or Equatable<K> give them one; pass a Comparator<K> to compare them
-error `a == b`#3: Can't compare E values with == until RFC 670 lets a bound such as MapKey<E> or Equatable<E> give them one; pass a Comparator<E> to compare them
-error `a == b`#4: Can't compare Q values with == until RFC 670 lets a bound such as MapKey<Q> or Equatable<Q> give them one; pass a Comparator<Q> to compare them
-error `a == b`#5: Can't compare P values with == until RFC 670 lets a bound such as MapKey<P> or Equatable<P> give them one; pass a Comparator<P> to compare them
-error `a == b`#6: Can't compare B values with == until RFC 670 lets a bound such as MapKey<B> or Equatable<B> give them one; pass a Comparator<B> to compare them
-error `a == b`#7: Can't compare U values with == until RFC 670 lets a bound such as MapKey<U> or Equatable<U> give them one; pass a Comparator<U> to compare them
-error `a == b`#8: Can't compare W values with == until RFC 670 lets a bound such as MapKey<W> or Equatable<W> give them one; pass a Comparator<W> to compare them
-error `b == a`: Can't compare B values with == until RFC 670 lets a bound such as MapKey<B> or Equatable<B> give them one; pass a Comparator<B> to compare them
+error `a == b`#1: Can't compare U values with == yet; pass a Comparator<U> to compare them
+error `a != b`: Can't compare V values with == yet; pass a Comparator<V> to compare them
+error `a == b`#2: Can't compare K values with == yet; pass a Comparator<K> to compare them
+error `a == b`#3: Can't compare E values with == yet; pass a Comparator<E> to compare them
+error `a == b`#4: Can't compare Q values with == yet; pass a Comparator<Q> to compare them
+error `a == b`#5: Can't compare P values with == yet; pass a Comparator<P> to compare them
+error `a == b`#6: Can't compare B values with == yet; pass a Comparator<B> to compare them
+error `a == b`#7: Can't compare U values with == yet; pass a Comparator<U> to compare them
+error `a == b`#8: Can't compare W values with == yet; pass a Comparator<W> to compare them
+error `b == a`: Can't compare B values with == yet; pass a Comparator<B> to compare them
 log true false
 
 === a bounded formal's values show by a bound's toString()

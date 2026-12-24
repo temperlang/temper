@@ -2184,9 +2184,11 @@ by themselves, which of three kinds it is (RFC 684, flat options):
   may be null; write `V`, not `V?`.
 
 Mixing kinds, as `<W extends Foo & Bar?>`, is an error, as is a bound
-that leads back to its own formal; such a formal counts as agnostic. A
-nullable formal may have several bounds, all nullable, as
-`<V extends Named? & Sized?>`.
+that leads back to its own formal, as `<A extends A>` or
+`<B extends C, C extends B>`; such a formal counts as agnostic. A
+formal inside its own bound, as `<T extends Foo<T>>` or
+`<K extends MapKey<K>>`, is fine. A nullable formal may have several
+bounds, all nullable, as `<V extends Named? & Sized?>`.
 
 ```temper
 let firstNonNull<U extends AnyValue, T extends U?>(ls: List<T>): U {
