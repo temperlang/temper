@@ -12,6 +12,7 @@ use crate::qname::{is_external, library_of};
 use crate::schema::{Kind, Node, Payload, Slot};
 use crate::types::{TypeArgs, TypeData};
 use crate::{Lowering, Program};
+use std::ops::ControlFlow;
 
 /// Core's `Error`, the root of error types, if the program has it.
 pub fn root(p: &Program) -> Option<DeclId> {
@@ -396,14 +397,17 @@ pub fn conversion(p: &Program, id: NodeId) -> Option<(NodeId, bool, bool)> {
 /// its handler, and not what's in a function literal.
 pub fn errors_under(p: &Program, id: NodeId) -> Vec<(NodeId, TypeId)> {
     let mut found = Vec::new();
-    find(p, id, &mut found);
+    let _ = find(p, id, &mut |n, fail| {
+        found.push((n, fail));
+        ControlFlow::Continue(())
+    });
     found
 }
 
 /// Whether anything may fail under `id` and pass out of it
-/// ([`errors_under`]).
+/// ([`errors_under`]), found at the first.
 pub fn may_fail(p: &Program, id: NodeId) -> bool {
-    !errors_under(p, id).is_empty()
+    find(p, id, &mut |_, _| ControlFlow::Break(())).is_break()
 }
 
 /// The program with each `orelse` and `catch` whose body can't fail
@@ -522,19 +526,21 @@ fn find_panics(p: &Program, id: NodeId, owner: DeclId, found: &mut Vec<(NodeId, 
     }
 }
 
-fn find(p: &Program, id: NodeId, found: &mut Vec<(NodeId, TypeId)>) {
+/// Calls `found` with each node under `id` that may fail and pass out of
+/// it ([`errors_under`]), with what it may fail with, until it breaks.
+fn find(
+    p: &Program,
+    id: NodeId,
+    found: &mut impl FnMut(NodeId, TypeId) -> ControlFlow<()>,
+) -> ControlFlow<()> {
     if let Some(fail) = node_error(p, id) {
-        found.push((id, fail));
+        found(id, fail)?;
     }
     match p.nodes.get(id) {
         // Only the fallback passes errors on.
         Node::OrElse { fallback, .. } | Node::Catch { fallback, .. } => find(p, fallback, found),
-        Node::FunctionLiteral { .. } => {}
-        _ => {
-            for &kid in p.nodes.kids(id) {
-                find(p, kid, found);
-            }
-        }
+        Node::FunctionLiteral { .. } => ControlFlow::Continue(()),
+        _ => (p.nodes.kids(id).iter()).try_for_each(|&kid| find(p, kid, found)),
     }
 }
 
@@ -829,6 +835,11 @@ module t#0 {
         let under = errors_under(&p, module.items[5]);
         let failed: Vec<TypeId> = under.iter().map(|&(_, f)| f).collect();
         assert_eq!(failed, [ty(3)]);
+        // A node may fail just where something under it does.
+        for n in (0..p.nodes.len() as u32).map(NodeId) {
+            assert_eq!(may_fail(&p, n), !errors_under(&p, n).is_empty(), "{n:?}");
+        }
+        assert!(may_fail(&p, module.items[5]));
     }
 
     /// A handler of errors from below two roots catches each root's
