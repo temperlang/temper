@@ -28,6 +28,11 @@ public final class ModulesGlobal {
         return HelpersGlobal.applied(rule, n);
     }
 
+    public static String joined(int k) {
+        Fns.ObjIntObjFunction<String, String, String> join = (a, n, b) -> a + (n + k) + b;
+        return join.apply("(", 0, ")") + " " + HelpersGlobal.combined(join::apply, k);
+    }
+
     static {
         Console console = Core.getConsole(Logger.getLogger("modules"));
         int calls2 = HelpersGlobal.calls;
@@ -61,5 +66,6 @@ public final class ModulesGlobal {
         @Nullable String subject3 = both.second;
         String names = t4 + (subject3 == null ? "-" : subject3);
         console.log("spot " + moved.x + " " + moved.y + " " + names + " " + tag.with_(1));
+        console.log("joined " + joined(2));
     }
 }

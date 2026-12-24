@@ -5,8 +5,9 @@ classes: a static field whose value reads module state, so the module's
 initializer assigns it; statics of a class's own that its initializer
 gives, one reading another; an interface's static constant; a `Boolean`
 property's `isLoud()`; an interface's abstract setter that a class
-implements; and a default method inherited through two paths, which the
-class forwards to.
+implements; a default method inherited through two paths, which the
+class forwards to; and a class named as a module's synthesized
+functional interfaces' holder would be.
 
     let greeting = "hi";
 
@@ -37,8 +38,21 @@ class forwards to.
     let n: Named = p;
     console.log(n.greet(1));
 
+A class named `Fns`, as the class holding a module's synthesized
+functional interfaces would be, which then takes another name: a local
+function here needs one, as none of `java.util.function`'s fits it.
+
+    class Fns(public n: Int) {}
+
+    let spread(f: Fns, k: Int, g: Fns): Int {
+      let total(a: Fns, n: Int, b: Fns): Int { a.n * n + b.n }
+      total(f, k, g)
+    }
+    console.log(spread(new Fns(2), 3, new Fns(1)).toString());
+
 ```log
 hi Ann x2
 true 7 hi! 6 0
 hi Ann x1
+7
 ```

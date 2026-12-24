@@ -17,3 +17,9 @@ export let bump(): Int {
 }
 
 console.log(greet("helpers"));
+
+@fun export interface Combine(a: String, k: Int, b: String): String;
+export let combined(combine: Combine, k: Int): String {
+  let pad(a: String, n: Int, b: String): String { combine(a, n * 10, b) }
+  pad("<", k, ">")
+}

@@ -35,6 +35,22 @@ local function bump()
   return exports.calls
 end
 
+---@alias modules.helpers.Combine fun(a: string, k: integer, b: string): string
+
+---@param combine modules.helpers.Combine
+---@param k integer
+---@return string
+local function combined(combine, k)
+  ---@param a string
+  ---@param n integer
+  ---@param b string
+  ---@return string
+  local function pad(a, n, b)
+    return combine(a, temper.int32_mul(n, 10), b)
+  end
+  return pad("<", k, ">")
+end
+
 local base = 10
 exports.calls = 0
 temper.log(greet("helpers"))
@@ -45,4 +61,5 @@ exports.base = base
 exports.applied = applied
 exports.ruleOf = ruleOf
 exports.bump = bump
+exports.combined = combined
 return exports

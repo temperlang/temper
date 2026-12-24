@@ -1301,7 +1301,7 @@ const FIRST_USE: &[FirstUse] = &[
             ("modules::twice(2)", "hello, helpers from deep\n4"),
             (
                 "modules::sum(3)",
-                "hello, modules from deep\nsum 17\nshare 3 42\nown, state 1 engine 4 parts 5\ncalls 0\ncalls now 3\nruled 7\ntrue true true\nspot 1 5 t - c 4\n17",
+                "hello, modules from deep\nsum 17\nshare 3 42\nown, state 1 engine 4 parts 5\ncalls 0\ncalls now 3\nruled 7\ntrue true true\nspot 1 5 t - c 4\njoined (2) <22>\n17",
             ),
         ],
     },

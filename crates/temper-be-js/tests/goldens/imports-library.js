@@ -1,7 +1,7 @@
 import { listedGet } from "@temperlang/core";
 import { sum } from "modules";
 import { Ratio, ratioOf } from "modules/core";
-import { applied, base, ruleOf, twice } from "modules/helpers";
+import { applied, base, combined, ruleOf, twice } from "modules/helpers";
 import { Spot } from "modules/state";
 import { Builtins, Checked, lambda, native } from "renamed";
 
@@ -19,6 +19,23 @@ export function both(n) {
  */
 export function viaRule(rule) {
   return applied(rule, 1);
+}
+
+/**
+ * @param {number} k
+ * @returns {string}
+ */
+export function wrapped(k) {
+  /**
+   * @param {string} a
+   * @param {number} n
+   * @param {string} b
+   * @returns {string}
+   */
+  function wrap(a, n, b) {
+    return `${a}${n}${b}`;
+  }
+  return combined(wrap, k);
 }
 
 console.log(`both ${both(2)}`);
@@ -42,6 +59,7 @@ const added = ruleOf(2);
 /** @type {readonly import("modules/helpers").Rule[]} */
 const rules = Object.freeze([added, ruleOf(3)]);
 console.log(`ruleOf ${added(1)} ${applied(listedGet(/** @type {import("modules/helpers").Rule[]} */ (rules), 1), 1)}`);
+console.log(`wrapped ${wrapped(1)}`);
 const checked = new Checked(lambda(native));
 console.log(`renamed ${checked.delete_()} ${checked.local} ${checked.end}`);
 const b = new Builtins(4);

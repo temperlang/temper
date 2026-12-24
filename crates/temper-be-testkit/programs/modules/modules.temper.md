@@ -98,3 +98,21 @@ Host code copies them too (be-java's and be-js's `tests/host`).
 ```log
 spot 1 5 t - c 4
 ```
+
+`helpers`' `combined` takes a `Combine`, which a local function here is
+given as, and calls it from a local function of its own: where a
+backend has a local function's type of its module's own, as Java's
+synthesized interfaces, the other module needs none of it.
+
+    let { combined } = import("./helpers");
+
+    export let joined(k: Int): String {
+      let join(a: String, n: Int, b: String): String { "${a}${(n + k).toString()}${b}" }
+      "${join("(", 0, ")")} ${combined(join, k)}"
+    }
+
+    console.log("joined ${joined(2)}");
+
+```log
+joined (2) <22>
+```

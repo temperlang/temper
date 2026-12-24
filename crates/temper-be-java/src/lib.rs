@@ -299,9 +299,9 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
                 text: tree::test_class(&class),
             });
         }
-        // The functional interfaces it synthesized, as Kotlin's.
+        // The class holding the functional interfaces it synthesized.
         for (tests, dir) in [(false, &main_dir), (true, &test_dir)] {
-            for (path, text) in translator.synthesized(tests) {
+            if let Some((path, text)) = translator.synthesized(tests) {
                 sources.push(OutFile {
                     path: format!("{dir}/{path}"),
                     text,

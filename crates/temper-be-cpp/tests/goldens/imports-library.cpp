@@ -1,6 +1,7 @@
 // init.hpp
 #pragma once
 
+#include <temper-core/str.hpp>
 #include <cstdint>
 #include <modules/core.hpp>
 #include <modules/helpers.hpp>
@@ -17,18 +18,19 @@ void global_init_init();
 
 int32_t both(int32_t n);
 int32_t viaRule(modules::Rule const & rule);
+temper::core::Str wrapped(int32_t k);
 
 }  // namespace imports_library
 
 // init.cpp
 #include <imports-library/init.hpp>
 
-#include <temper-core/str.hpp>
 #include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/boolean.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -46,6 +48,12 @@ int32_t both(int32_t n) {
 int32_t viaRule(modules::Rule const & rule) {
   global_init_init();
   return modules::applied(rule, 1);
+}
+
+core::Str wrapped(int32_t k) {
+  global_init_init();
+  std::function<core::Str(core::Str, int32_t, core::Str)> wrap = [](core::Str a, int32_t n, core::Str b) -> core::Str { return a + std::to_string(n) + b; };
+  return modules::combined(wrap, k);
 }
 
 void global_init_init() {
@@ -70,6 +78,7 @@ void global_init_init() {
     std::shared_ptr<std::vector<modules::Rule>> rules = core::List::make<modules::Rule>(added, modules::ruleOf(3));
     int32_t int32 = added(1);
     core::Console::log(console, "ruleOf " + std::to_string(int32) + " " + std::to_string(modules::applied(core::List::get<modules::Rule>(rules, 1), 1)));
+    core::Console::log(console, "wrapped " + wrapped(1));
     std::shared_ptr<renamed::Checked> checked = renamed::Checked::make(renamed::lambda(renamed::temper_globals::native.value));
     int32_t value2 = checked->delete_();
     core::Console::log(console, "renamed " + std::to_string(value2) + " " + std::to_string(checked->get_local()) + " " + std::to_string(checked->end));

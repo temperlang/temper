@@ -36,6 +36,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 added(1),
                 modules::helpers::applied(temper_core::ListedTrait::get(&rules, 1), 1)
             );
+            println!("wrapped {}", wrapped(1));
             let checked = renamed::Checked::new(renamed::lambda(renamed::native()));
             println!(
                 "renamed {} {} {}",
@@ -73,4 +74,10 @@ pub fn both(n: i32) -> i32 {
 
 pub fn via_rule(rule: modules::helpers::Rule) -> i32 {
     modules::helpers::applied(rule.clone(), 1)
+}
+
+pub fn wrapped(k: i32) -> Arc<String> {
+    let wrap =
+        Arc::new(move |a: Arc<String>, n: i32, b: Arc<String>| Arc::new(format!("{a}{n}{b}")));
+    modules::helpers::combined(wrap.clone(), k)
 }

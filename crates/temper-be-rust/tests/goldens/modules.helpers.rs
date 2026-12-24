@@ -53,3 +53,16 @@ pub fn bump() -> i32 {
     });
     calls()
 }
+
+/// Parameters: `a`, `k`, `b`.
+pub type Combine = Arc<dyn Fn(Arc<String>, i32, Arc<String>) -> Arc<String> + Send + Sync>;
+
+pub fn combined(combine: Combine, k: i32) -> Arc<String> {
+    let pad = {
+        let combine = combine.clone();
+        Arc::new(move |a: Arc<String>, n: i32, b: Arc<String>| {
+            combine(a.clone(), n.wrapping_mul(10), b.clone())
+        })
+    };
+    pad(Arc::new("<".to_string()), k, Arc::new(">".to_string()))
+}

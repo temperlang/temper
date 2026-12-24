@@ -16,6 +16,8 @@ __all__ = (
     'rule_of',
     'calls',
     'bump',
+    'Combine',
+    'combined',
 )
 
 
@@ -43,6 +45,16 @@ def bump() -> int:
     global calls
     calls = _int_add(calls, 1)
     return calls
+
+
+Combine: _TypeAlias = _Callable[[str, int, str], str]
+'Parameters: `a`, `k`, `b`.'
+
+
+def combined(combine: Combine, k: int, /) -> str:
+    def pad(a: str, n: int, b: str, /) -> str:
+        return combine(a, _int_mul(n, 10), b)
+    return pad('<', k, '>')
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)

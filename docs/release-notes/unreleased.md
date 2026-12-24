@@ -943,16 +943,19 @@ and javac 21.0.8 or later
 ## Java: local functions of many parameters compile
 
 A local function whose signature none of `java.util.function`'s
-interfaces fits, as one of three parameters, gets an interface the
-library declares in its `function` package. That interface is now
-named for its parameters' and result's kinds, as the JDK names its
-own, and generic over the object ones, as `ObjObjObjFunction<T1, T2,
-T3, R>`, used as `ObjObjObjFunction<Box, Box, Box, Box>`. Before, it
-was named for and declared with the types themselves, as
-`BoxBoxBoxBox`, so javac rejected it where a type wasn't exported
-("Box is not public"), and a type parameter was not yet supported. A
-local function of an object and an `Int` or a `Float64` and no result
-is now the JDK's `ObjIntConsumer` or `ObjDoubleConsumer`.
+interfaces fits, as one of three parameters, gets an interface of its
+module's own. That interface is now named for its parameters' and
+result's kinds, as the JDK names its own, and generic over the object
+ones, as `ObjObjObjFunction<T1, T2, T3, R>`, used as
+`Fns.ObjObjObjFunction<Box, Box, Box, Box>`. It is no longer public,
+in the library's `function` package, but a member of one
+package-private class in the module's package, `Fns` (`Fns_` where
+that name is taken), since only the module uses it. Before, it was
+named for and declared with the types themselves, as `BoxBoxBoxBox`,
+so javac rejected it where a type wasn't exported ("Box is not
+public"), and a type parameter was not yet supported. A local
+function of an object and an `Int` or a `Float64` and no result is
+now the JDK's `ObjIntConsumer` or `ObjDoubleConsumer`.
 
 ## `temper` and its `TEMPER_*` settings
 

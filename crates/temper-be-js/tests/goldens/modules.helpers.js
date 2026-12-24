@@ -2,6 +2,10 @@
  * @typedef {import("./helpers.internal.js").Rule} Rule
  */
 
+/**
+ * @typedef {import("./helpers.internal.js").Combine} Combine
+ */
+
 export {
   twice,
   intDoubled,
@@ -10,4 +14,5 @@ export {
   ruleOf,
   calls,
   bump,
+  combined,
 } from "./helpers.internal.js";

@@ -34,6 +34,17 @@ and in a list, whose types backends write by its name there.
     let rules = [added, ruleOf(3)];
     console.log("ruleOf ${added(1).toString()} ${applied(rules[1], 1).toString()}");
 
+A local function given for another library's `@fun` interface: where
+a backend has a local function's type of its module's own, the other
+library needs none of it.
+
+    let { combined } = import("modules/helpers");
+    export let wrapped(k: Int): String {
+      let wrap(a: String, n: Int, b: String): String { "${a}${n.toString()}${b}" }
+      combined(wrap, k)
+    }
+    console.log("wrapped ${wrapped(1)}");
+
     let { lambda, native, Checked, Builtins } = import("renamed");
     let checked = new Checked(lambda(native));
     console.log(
@@ -63,10 +74,12 @@ calls now 3
 ruled 7
 true true true
 spot 1 5 t - c 4
+joined (2) <22>
 both 29
 ratio true true false
 viaRule 5
 ruleOf 3 4
+wrapped <10>
 renamed 6 5 3
 builtins 4 5 6 6 #4 40 41
 print 7

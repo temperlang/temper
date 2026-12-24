@@ -79,6 +79,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 }
             ));
             println!("spot {} {} {names} {}", moved.x(), moved.y(), tag.with(1));
+            println!("joined {}", joined(2));
             Ok(())
         })
         .clone()
@@ -115,4 +116,15 @@ pub fn sum(n: i32) -> i32 {
 pub fn ruled(n: i32) -> i32 {
     let rule = Arc::new(move |x: i32| x.wrapping_add(3));
     crate::helpers::applied(rule.clone(), n)
+}
+
+pub fn joined(k: i32) -> Arc<String> {
+    let join = Arc::new(move |a: Arc<String>, n: i32, b: Arc<String>| {
+        Arc::new(format!("{a}{}{b}", n.wrapping_add(k)))
+    });
+    Arc::new(format!(
+        "{} {}",
+        join(Arc::new("(".to_string()), 0, Arc::new(")".to_string())),
+        crate::helpers::combined(join.clone(), k)
+    ))
 }

@@ -1,5 +1,7 @@
 using Modules.Helpers.Deep;
+using System;
 using TemperLang.Core;
+using Combine = System.Func<string, int, string, string>;
 using Rule = System.Func<int, int>;
 
 namespace Modules.Helpers;
@@ -39,6 +41,13 @@ public static class HelpersGlobal
             Calls = Calls + 1;
         }
         return Calls;
+    }
+
+    /// <param name="combine"><c>string Combine(string a, int k, string b)</c></param>
+    public static string Combined(Combine combine, int k)
+    {
+        Func<string, int, string, string> pad = (string a, int n, string b) => combine(a, n * 10, b);
+        return pad("<", k, ">");
     }
 
     static HelpersGlobal()

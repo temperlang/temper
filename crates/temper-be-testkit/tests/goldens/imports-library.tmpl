@@ -18,6 +18,10 @@ uses modules 0.0.0 {
     let base: Int32;
     fn applied(rule: Rule, x: Int32): Int32;
     fn ruleOf(k: Int32): Rule;
+    fun interface Combine {
+      method apply~2(a: String, k: Int32, b: String): String;
+    }
+    fn combined(combine: Combine, k: Int32): String;
   }
   module state {
     class Spot {
@@ -91,9 +95,16 @@ module `imports-library` {
 
   let rules: List<Rule>;
 
+  export fn wrapped(k: Int32): String {
+    let wrap: fn (String, Int32, String): String = (fn ~fn(a: String, n~3: Int32, b: String): String {
+      return %String.cat(%String.cat(a, n~3.toString(omitted)), b);
+    }): fn (String, Int32, String): String;
+    return combined((toFun(wrap)): Combine, k);
+  }
+
   let checked: Checked;
 
-  let b: Builtins;
+  let b~2: Builtins;
 
   let far: Spot;
 
@@ -102,18 +113,19 @@ module `imports-library` {
     ~console.log(%String.cat("both ", both(2).toString(omitted)));
     init third = new constructor(1, 3);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("ratio ", third.eq(new constructor(3, 9)).toString~2()), " "), ((value { let ~left: Ratio? = ratioOf(2, 6); (if (isNull(~left)) false else ((nonNull(~left)): Ratio).eq(third)): Boolean }): Boolean).toString~2()), " "), ((value { let ~left~2: Ratio? = ratioOf(1, 0); (if (isNull(~left~2)) false else ((nonNull(~left~2)): Ratio).eq(third)): Boolean }): Boolean).toString~2()));
-    init ruledBy = viaRule((fn ~fn(x~2: Int32): Int32 {
+    init ruledBy = viaRule((fn ~fn~2(x~2: Int32): Int32 {
       return %Int32.mul(x~2, 5);
     }): Rule);
     ~console.log(%String.cat("viaRule ", ruledBy.toString(omitted)));
     init added = ruleOf(2);
     init rules = (list(added, ruleOf(3))): List<Rule>;
     ~console.log(%String.cat(%String.cat(%String.cat("ruleOf ", added(1).toString(omitted)), " "), applied(rules.get(1), 1).toString(omitted)));
+    ~console.log(%String.cat("wrapped ", wrapped(1)));
     init checked = new constructor~3(lambda(native));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("renamed ", checked.delete().toString(omitted)), " "), checked.local().toString(omitted)), " "), checked.end.toString(omitted)));
-    init b = new constructor~4(4);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("builtins ", b.hash.toString(omitted)), " "), b.get~2(1).toString(omitted)), " "), b.set(3).toString(omitted)), " "), b.map(5).toString(omitted)), " "), b.format()), " "), b.int().toString(omitted)), " "), b.later().toString(omitted)));
-    ~console.log(b.print());
+    init b~2 = new constructor~4(4);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("builtins ", b~2.hash.toString(omitted)), " "), b~2.get~2(1).toString(omitted)), " "), b~2.set(3).toString(omitted)), " "), b~2.map(5).toString(omitted)), " "), b~2.format()), " "), b~2.int().toString(omitted)), " "), b~2.later().toString(omitted)));
+    ~console.log(b~2.print());
     init far = (value { let spread: Spot = new constructor~2(3, 4); new constructor~2(9, copy(spread.y)) }): Spot;
     ~console.log(%String.cat(%String.cat(%String.cat("spot far ", far.x.toString(omitted)), " "), far.y.toString(omitted)));
   }

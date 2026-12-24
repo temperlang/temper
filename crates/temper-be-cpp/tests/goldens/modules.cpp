@@ -32,6 +32,7 @@ void global_init_deep() {}
 // helpers.hpp
 #pragma once
 
+#include <temper-core/str.hpp>
 #include <temper-core/module_init.hpp>
 #include <cstdint>
 #include <functional>
@@ -45,6 +46,7 @@ namespace modules {
 void global_init_helpers();
 
 using Rule = std::function<int32_t(int32_t x)>;
+using Combine = std::function<temper::core::Str(temper::core::Str a, int32_t k, temper::core::Str b)>;
 
 // Storage, which the library reads and its init sets; read values
 // through the accessors below.
@@ -63,13 +65,13 @@ int32_t intDoubled(int32_t x);
 int32_t applied(Rule const & rule, int32_t x);
 Rule ruleOf(int32_t k);
 int32_t bump();
+temper::core::Str combined(Combine const & combine, int32_t k);
 
 }  // namespace modules
 
 // helpers.cpp
 #include <modules/helpers.hpp>
 
-#include <temper-core/str.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
 #include <memory>
@@ -130,6 +132,12 @@ int32_t bump() {
   std::lock_guard<std::mutex> lock(moduleMutex);
   temper_globals::calls.value = core::Int::add(temper_globals::calls.value, 1);
   return temper_globals::calls.value;
+}
+
+core::Str combined(Combine const & combine, int32_t k) {
+  global_init_helpers();
+  std::function<core::Str(core::Str, int32_t, core::Str)> pad = [=](core::Str a, int32_t n, core::Str b) -> core::Str { return combine(a, core::Int::mul(n, 10), b); };
+  return pad(TEMPER_STR("<"), k, TEMPER_STR(">"));
 }
 
 void global_init_helpers() {
@@ -535,6 +543,7 @@ struct Engine2 : public std::enable_shared_from_this<Engine2> {
 
 int32_t sum(int32_t n);
 int32_t ruled(int32_t n);
+temper::core::Str joined(int32_t k);
 
 }  // namespace modules
 
@@ -546,6 +555,7 @@ int32_t ruled(int32_t n);
 #include <temper-core/boolean.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
+#include <functional>
 #include <string>
 
 namespace modules {
@@ -577,6 +587,13 @@ int32_t ruled(int32_t n) {
   global_init_init();
   Rule rule = [](int32_t x) -> int32_t { return core::Int::add(x, 3); };
   return modules::applied(rule, n);
+}
+
+core::Str joined(int32_t k) {
+  global_init_init();
+  std::function<core::Str(core::Str, int32_t, core::Str)> join = [=](core::Str a, int32_t n, core::Str b) -> core::Str { return a + std::to_string(core::Int::add(n, k)) + b; };
+  core::Str value = join(TEMPER_STR("("), 0, TEMPER_STR(")"));
+  return value + " " + modules::combined(join, k);
 }
 
 void global_init_init() {
@@ -619,6 +636,7 @@ void global_init_init() {
     core::NullableParam<core::Str> subject3 = both->second;
     core::Str names = (subject == nullptr ? TEMPER_STR("-") : subject.value) + " " + (subject2 == nullptr ? TEMPER_STR("-") : subject2.value) + " " + (subject3 == nullptr ? TEMPER_STR("-") : subject3.value);
     core::Console::log(console2, "spot " + std::to_string(moved->x) + " " + std::to_string(moved->y) + " " + names + " " + std::to_string(tag->with(1)));
+    core::Console::log(console2, "joined " + joined(2));
   });
 }
 

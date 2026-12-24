@@ -1,6 +1,14 @@
 import { type } from "@temperlang/core";
 import { Ratio, ratioOf, share } from "./core.js";
-import { applied, base, bump, calls, intDoubled, twice } from "./helpers.js";
+import {
+  applied,
+  base,
+  bump,
+  calls,
+  combined,
+  intDoubled,
+  twice,
+} from "./helpers.js";
 import { greet } from "./helpers/deep.js";
 import { describe } from "./machine.js";
 import { Both, Spot, Tag } from "./state.js";
@@ -26,6 +34,23 @@ export function ruled(n) {
     return (x + 3) | 0;
   }
   return applied(rule, n);
+}
+
+/**
+ * @param {number} k
+ * @returns {string}
+ */
+export function joined(k) {
+  /**
+   * @param {string} a
+   * @param {number} n
+   * @param {string} b
+   * @returns {string}
+   */
+  function join(a, n, b) {
+    return `${a}${(n + k) | 0}${b}`;
+  }
+  return `${join("(", 0, ")")} ${combined(join, k)}`;
 }
 
 class Engine extends type() {
@@ -95,3 +120,4 @@ let t$4;
 const both = t$4;
 const names = `${tag.name ?? "-"} ${both.first ?? "-"} ${both.second ?? "-"}`;
 console.log(`spot ${moved.x} ${moved.y} ${names} ${tag.with_(1)}`);
+console.log(`joined ${joined(2)}`);

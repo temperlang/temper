@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.logging.Logger;
-import sorting.function.DoubleDoubleToIntFunction;
 import temper.core.Core;
 import temper.core.Core.Console;
 
@@ -24,7 +23,7 @@ public final class SortingGlobal {
 
     static void mungeFloats(List<Double> floats) {
         List<Double> builder = new ArrayList<>(floats);
-        DoubleDoubleToIntFunction compareFloats = (a, b) -> (int) Math.signum(a - b);
+        Fns.DoubleDoubleToIntFunction compareFloats = (a, b) -> (int) Math.signum(a - b);
         Core.listSort(builder, compareFloats::applyAsInt);
         console.log(Core.listJoinDouble(Core.listSorted(floats, compareFloats::applyAsInt), ", ", a2 -> Core.float64ToString(a2)));
         console.log(Core.listJoinDouble(builder, ", ", a3 -> Core.float64ToString(a3)));

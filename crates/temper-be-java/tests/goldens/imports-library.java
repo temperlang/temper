@@ -26,6 +26,11 @@ public final class ImportsLibraryGlobal {
         return HelpersGlobal.applied(rule, 1);
     }
 
+    public static String wrapped(int k) {
+        Fns.ObjIntObjFunction<String, String, String> wrap = (a, n, b) -> a + n + b;
+        return HelpersGlobal.combined(wrap::apply, k);
+    }
+
     static {
         Console console = Core.getConsole(Logger.getLogger("imports_library"));
         console.log("both " + both(2));
@@ -40,6 +45,7 @@ public final class ImportsLibraryGlobal {
         Rule added = HelpersGlobal.ruleOf(2);
         List<Rule> rules = List.<Rule>of(added, HelpersGlobal.ruleOf(3));
         console.log("ruleOf " + added.apply(1) + " " + HelpersGlobal.applied(Core.listGet(rules, 1), 1));
+        console.log("wrapped " + wrapped(1));
         Checked checked = new Checked(RenamedGlobal.lambda(RenamedGlobal.native_));
         console.log("renamed " + checked.delete() + " " + checked.getLocal() + " " + checked.end);
         Builtins b = new Builtins(4);

@@ -6,6 +6,7 @@ local intDoubled = require("modules/helpers").intDoubled
 local base = require("modules/helpers").base
 local applied = require("modules/helpers").applied
 local bump = require("modules/helpers").bump
+local combined = require("modules/helpers").combined
 local Ratio = require("modules/core").Ratio
 local share = require("modules/core").share
 local ratioOf = require("modules/core").ratioOf
@@ -47,6 +48,19 @@ local function ruled(n)
   return applied(rule, n)
 end
 
+---@param k integer
+---@return string
+local function joined(k)
+  ---@param a string
+  ---@param n integer
+  ---@param b string
+  ---@return string
+  local function join(a, n, b)
+    return a .. temper.int32_add(n, k) .. b
+  end
+  return join("(", 0, ")") .. " " .. combined(join, k)
+end
+
 local calls2 = require("modules/helpers").calls
 base2 = 1
 temper.log(greet("modules"))
@@ -75,5 +89,6 @@ local subject2 = both.first
 local subject3 = both.second
 local names = (temper.is_null(subject) and "-" or (subject --[[@as string]])) .. " " .. (temper.is_null(subject2) and "-" or (subject2 --[[@as string]])) .. " " .. (temper.is_null(subject3) and "-" or (subject3 --[[@as string]]))
 temper.log("spot " .. moved.x .. " " .. moved.y .. " " .. names .. " " .. tag:with(1))
+temper.log("joined " .. joined(2))
 
-return { sum = sum, ruled = ruled }
+return { sum = sum, ruled = ruled, joined = joined }

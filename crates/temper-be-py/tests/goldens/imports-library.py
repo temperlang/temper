@@ -5,6 +5,7 @@ from modules.helpers import (
     Rule as _Rule,
     applied as _applied,
     base as _base,
+    combined as _combined,
     rule_of as _rule_of,
     twice as _twice,
 )
@@ -23,7 +24,7 @@ from temper_core import (
     list_get as _list_get,
 )
 
-__all__ = ('both', 'via_rule')
+__all__ = ('both', 'via_rule', 'wrapped')
 
 
 def both(n: int, /) -> int:
@@ -32,6 +33,12 @@ def both(n: int, /) -> int:
 
 def via_rule(rule: _Rule, /) -> int:
     return _applied(rule, 1)
+
+
+def wrapped(k: int, /) -> str:
+    def wrap(a: str, n: int, b: str, /) -> str:
+        return a + str(n) + b
+    return _combined(wrap, k)
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
@@ -43,6 +50,7 @@ _console.log(f'viaRule {_ruled_by}')
 _added: _Rule = _rule_of(2)
 _rules: _Sequence[_Rule] = (_added, _rule_of(3))
 _console.log(f'ruleOf {_added(1)} {_applied(_list_get(_rules, 1), 1)}')
+_console.log(f'wrapped {wrapped(1)}')
 _checked: _Checked = _Checked(_lambda_(_native))
 _console.log(f'renamed {_checked.delete()} {_checked.local} {_checked.end}')
 _b: _Builtins = _Builtins(4)

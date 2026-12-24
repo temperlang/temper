@@ -40,9 +40,35 @@ export function bump() {
 }
 
 /**
+ * @param {Combine} combine
+ * @param {number} k
+ * @returns {string}
+ */
+export function combined(combine, k) {
+  /**
+   * @param {string} a
+   * @param {number} n
+   * @param {string} b
+   * @returns {string}
+   */
+  function pad(a, n, b) {
+    return combine(a, Math.imul(n, 10), b);
+  }
+  return pad("<", k, ">");
+}
+
+/**
  * @callback Rule
  * @param {number} x
  * @returns {number}
+ */
+
+/**
+ * @callback Combine
+ * @param {string} a
+ * @param {number} k
+ * @param {string} b
+ * @returns {string}
  */
 
 export const base = 10;

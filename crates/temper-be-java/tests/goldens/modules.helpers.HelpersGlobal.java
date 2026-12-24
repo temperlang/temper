@@ -34,6 +34,11 @@ public final class HelpersGlobal {
         return calls;
     }
 
+    public static String combined(Combine combine, int k) {
+        Fns.ObjIntObjFunction<String, String, String> pad = (a, n, b) -> combine.apply(a, n * 10, b);
+        return pad.apply("<", k, ">");
+    }
+
     static {
         Console console = Core.getConsole(Logger.getLogger("modules.helpers"));
         base = 10;

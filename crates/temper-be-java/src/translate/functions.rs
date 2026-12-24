@@ -13,11 +13,14 @@
 //! fits it, by its parameters' and result's kinds (`int`, `double`,
 //! `boolean` as a result, or an object), as Kotlin's Java backend writes
 //! it, as `IntUnaryOperator` for `fn (Int): Int`, which core's helpers
-//! take; or where none fits, one of the module's own, synthesized in its
-//! package's `function` package, named for its kinds as the JDK names
-//! its own and generic over its object kinds, as
-//! `ObjIntToIntFunction<String>` for `fn (String, Int): Int`, so it never
-//! names a class its package can't see. A literal is
+//! take; or where none fits, one of the module's own, named for its
+//! kinds as the JDK names its own and generic over its object kinds, as
+//! `Fns.ObjIntToIntFunction<String>` for `fn (String, Int): Int`, so it
+//! never names a class its package can't see: a member of one
+//! package-private class in the module's package, `Fns`
+//! ([`holder_name`]), since only the module uses it, as only local
+//! functions have such types, and exported signatures have `@fun`
+//! interfaces or core's roles. A literal is
 //! a lambda, `x -> f(f(x))`, or with statements, a local of its
 //! interface's type declared before what uses it; a reference to a
 //! function is a method reference, `WorkGlobal::addOne`; and a call of a
@@ -590,8 +593,7 @@ impl Translator<'_> {
             }
             None => {
                 let (name, method) = self.synthetic_sam(&code);
-                let class = self.class_ref(&format!("{}.function.{name}", self.package));
-                (class, name, method)
+                (format!("{}.{name}", self.holder), name, method)
             }
         };
         let ty = match args.is_empty() {
@@ -606,14 +608,15 @@ impl Translator<'_> {
     }
 
     /// One of the module's own functional interfaces, for kinds that none
-    /// of `java.util.function`'s fits, in the `function` package beside
-    /// the module's: named as the JDK names its specializations, for its
-    /// parameters' kinds and its result's, as `ObjIntToIntFunction`, with
-    /// a type parameter for each object kind, by its parameter's place,
-    /// or `R` for the result's, so a class appears only in its type
-    /// arguments where it's used, and one interface serves every
-    /// signature of its kinds, the module's classes' or type parameters'
-    /// alike, as `ObjObjObjFunction<T1, T2, T3, R>`.
+    /// of `java.util.function`'s fits, a member of its holder class
+    /// ([`Self::synthesized`]): named as the JDK names its
+    /// specializations, for its parameters' kinds and its result's, as
+    /// `ObjIntToIntFunction`, with a type parameter for each object kind,
+    /// by its parameter's place, or `R` for the result's, so a class
+    /// appears only in its type arguments where it's used, and one
+    /// interface serves every signature of its kinds, the module's
+    /// classes' or type parameters' alike, as `ObjObjObjFunction<T1, T2,
+    /// T3, R>`.
     fn synthetic_sam(&mut self, code: &str) -> (String, &'static str) {
         let (params, result) = code.split_at(code.len() - 1);
         let mut name: String = (params.chars())
@@ -648,20 +651,17 @@ impl Translator<'_> {
             if result_ty == "R" {
                 formals.push("R".into());
             }
-            let formals: Vec<String> = (formals.iter())
-                .map(|t| format!("{t} extends @Nullable Object"))
-                .collect();
-            let (imports, formals) = match formals.is_empty() {
-                true => (String::new(), String::new()),
-                false => (
-                    "\nimport temper.core.Nullable;\n\n".to_string(),
-                    format!("<{}>", formals.join(", ")),
-                ),
+            let formals = match formals.is_empty() {
+                true => String::new(),
+                false => {
+                    let bounded: Vec<String> = (formals.iter())
+                        .map(|t| format!("{t} extends @Nullable Object"))
+                        .collect();
+                    format!("<{}>", bounded.join(", "))
+                }
             };
             let text = format!(
-                "package {}.function;\n{imports}public interface {name}{formals} {{\n    \
-                 {result_ty} {method}({});\n}}\n",
-                self.package,
+                "    interface {name}{formals} {{\n        {result_ty} {method}({});\n    }}\n",
                 ps.join(", "),
             );
             self.sams.push((name.clone(), text));
@@ -669,15 +669,33 @@ impl Translator<'_> {
         (name, method)
     }
 
-    /// The functional interfaces the module synthesized, as files: each
-    /// its path from the module's package's directory, and its text; those
-    /// of its library's parts, or with `tests`, those its test parts
-    /// added, which are test sources.
-    pub fn synthesized(&self, tests: bool) -> Vec<(String, String)> {
-        let (library, tests_only) = self.sams.split_at(self.library_sams.min(self.sams.len()));
-        (if tests { tests_only } else { library }.iter())
-            .map(|(name, text)| (format!("function/{name}.java"), text.clone()))
-            .collect()
+    /// The module's holder class of the functional interfaces it
+    /// synthesized, as a file, its path from the module's package's
+    /// directory and its text, if it has any: one class, package-private
+    /// and final, in the module's package, whose member interfaces,
+    /// implicitly static, are package-private too, as Java 8 has them,
+    /// `final class Fns { interface ObjObjObjFunction<…> { … } }`. It's
+    /// the library's, with all of them, if its library parts synthesized
+    /// any; else, with `tests`, its test sources', for its test parts'.
+    pub fn synthesized(&self, tests: bool) -> Option<(String, String)> {
+        let library = self.library_sams.min(self.sams.len()) > 0;
+        if self.sams.is_empty() || tests == library {
+            return None;
+        }
+        let mut sams: Vec<&(String, String)> = self.sams.iter().collect();
+        sams.sort();
+        let members: Vec<&str> = sams.iter().map(|(_, text)| text.as_str()).collect();
+        let imports = match members.iter().any(|m| m.contains("@Nullable")) {
+            true => "import temper.core.Nullable;\n\n",
+            false => "",
+        };
+        let holder = &self.holder;
+        let text = format!(
+            "package {};\n\n{imports}final class {holder} {{\n{}}}\n",
+            self.package,
+            members.join("\n"),
+        );
+        Some((format!("{holder}.java"), text))
     }
 
     /// A function literal: a lambda where its body is one `return` of an
@@ -922,4 +940,27 @@ fn has_statements(p: &temper_tmpl::Program, id: NodeId) -> bool {
         Node::FunctionLiteral { .. } => false,
         _ => p.nodes.kids(id).iter().any(|&k| has_statements(p, k)),
     }
+}
+
+/// The name of a module's holder class of its synthesized functional
+/// interfaces ([`Translator::synthesized`]): `Fns`, with `_` after it
+/// while any declaration's name is that, as a user's class `Fns` or
+/// another library's, or a host code file's (`Fns.java`), so it hides
+/// nothing and nothing hides it; the program's own names never change for
+/// it.
+pub(crate) fn holder_name(
+    p: &temper_tmpl::Program,
+    names: &temper_tmpl::naming::NameMap,
+) -> String {
+    let host = temper_tmpl::host::files(p, &[".java"]);
+    let stem = |path: &str| {
+        let name = path.rsplit('/').next().unwrap_or(path);
+        name.strip_suffix(".java").unwrap_or(name).to_string()
+    };
+    let taken: Vec<String> = host.iter().map(|f| stem(&f.path)).collect();
+    let mut name = "Fns".to_string();
+    while names.has_name(&name) || taken.contains(&name) {
+        name.push('_');
+    }
+    name
 }

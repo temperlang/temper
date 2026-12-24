@@ -837,6 +837,49 @@ fn test_parts_apart() {
     });
 }
 
+/// Every generated Java file is in one of its library's modules'
+/// packages, its main or test sources', beside the module's class
+/// (`NAMEGlobal`): the functional interfaces a module synthesizes are
+/// members of its package-private holder class there, never public
+/// interfaces of a package of their own; `goldens` has the holder's
+/// shape, and `runs` compiles the `modules` program, whose local
+/// functions are given to another module's function, with nothing of
+/// the holder's going outside its package.
+#[test]
+fn synthesized_interfaces_stay_home() {
+    kit::with_stack(|| {
+        let mut holders = 0;
+        for case in cases() {
+            let files = generate(&case);
+            let package_of = |path: &str| {
+                let (_, rest) = path
+                    .split_once("/src/main/java/")
+                    .or_else(|| path.split_once("/src/test/java/"))?;
+                Some(rest.rsplit_once('/').map_or("", |(dir, _)| dir).to_string())
+            };
+            let modules: Vec<String> = (files.iter())
+                .filter(|f| f.path.ends_with("Global.java"))
+                .filter_map(|f| package_of(&f.path))
+                .collect();
+            for file in files.iter().filter(|f| f.path.ends_with(".java")) {
+                let Some(package) = package_of(&file.path) else {
+                    continue;
+                };
+                assert!(
+                    modules.contains(&package),
+                    "{}: {} isn't in a module's package ({modules:?})",
+                    case.key,
+                    file.path
+                );
+                if file.text.contains("\nfinal class Fns") {
+                    holders += 1;
+                }
+            }
+        }
+        assert!(holders > 0, "no holder classes");
+    });
+}
+
 /// Host code that's needed but missing is `NotYet`, naming the file,
 /// where Kotlin's fails in `javac`: a connected function's module class
 /// and a connected class's own file.

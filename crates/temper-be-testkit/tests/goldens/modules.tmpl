@@ -67,6 +67,17 @@ module helpers in "helpers" {
     return calls;
   }
 
+  export fun interface Combine {
+    abstract method apply~2(a: String, k~2: Int32, b: String): String;
+  }
+
+  export fn combined(combine: Combine, k~3: Int32): String {
+    let pad: fn (String, Int32, String): String = (fn ~fn~2(a~2: String, n: Int32, b~2: String): String [combine] {
+      return combine(a~2, %Int32.mul(n, 10), b~2);
+    }): fn (String, Int32, String): String;
+    return pad("<", k~3, ">");
+  }
+
   init {
     init ~console = getConsole(omitted);
     init base = 10;
@@ -76,27 +87,27 @@ module helpers in "helpers" {
 }
 
 module core in "core" {
-  export fn share(n: Int32, d: Int32): Int32 {
-    return (orelse(%Int32.div(n, d)^, 0)): Int32;
+  export fn share(n~2: Int32, d: Int32): Int32 {
+    return (orelse(%Int32.div(n~2, d)^, 0)): Int32;
   }
 
   export class Ratio {
-    let n~2: Int32;
+    let n~3: Int32;
     let d~2: Int32;
-    constructor constructor(n~3: Int32, d~3: Int32): Ratio {
-      this.n~2 = n~3;
+    constructor constructor(n~4: Int32, d~3: Int32): Ratio {
+      this.n~3 = n~4;
       this.d~2 = d~3;
     }
     operator("==") method eq(other: Ratio): Boolean {
-      return %Int32.eq(%Int32.mul(this.n~2, other.d~2), %Int32.mul(other.n~2, this.d~2));
+      return %Int32.eq(%Int32.mul(this.n~3, other.d~2), %Int32.mul(other.n~3, this.d~2));
     }
   }
 
-  export fn ratioOf(n~4: Int32, d~4: Int32): Ratio? {
+  export fn ratioOf(n~5: Int32, d~4: Int32): Ratio? {
     if (%Int32.eq(d~4, 0)) {
       return (null): Ratio?;
     } else {
-      return (asNullable(new constructor(n~4, d~4))): Ratio?;
+      return (asNullable(new constructor(n~5, d~4))): Ratio?;
     }
   }
 
@@ -112,9 +123,9 @@ module state in "state" {
   }
 
   export class Engine {
-    let n~5: Int32;
-    constructor constructor~3(n~6: Int32): Engine {
-      this.n~5 = n~6;
+    let n~6: Int32;
+    constructor constructor~3(n~7: Int32): Engine {
+      this.n~6 = n~7;
     }
   }
 
@@ -144,8 +155,8 @@ module state in "state" {
       this.name = name~2;
       this.size = size~3;
     }
-    method with(n~7: Int32): Int32 {
-      return %Int32.add(this.size, n~7);
+    method with(n~8: Int32): Int32 {
+      return %Int32.add(this.size, n~8);
     }
   }
 
@@ -176,8 +187,8 @@ module machine in "machine" {
     let state~2: State = new constructor~2(firstId);
     let engine: Engine = new constructor~3(wheels());
     let least: Int32 = oneOrMore((upcast(Dot)): RegexNode, omitted).min;
-    let parts: Parts = new constructor~4(%Int32.add(engine.n~5, least));
-    return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat("state ", state~2.id.toString(omitted)), " engine "), engine.n~5.toString(omitted)), " parts "), parts.count.toString(omitted));
+    let parts: Parts = new constructor~4(%Int32.add(engine.n~6, least));
+    return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat("state ", state~2.id.toString(omitted)), " engine "), engine.n~6.toString(omitted)), " parts "), parts.count.toString(omitted));
   }
 
   init {}
@@ -197,15 +208,15 @@ module modules {
 
   let base~2: Int32;
 
-  export fn sum(n~8: Int32): Int32 {
-    return %Int32.add(%Int32.add(twice(n~8), base), base~2);
+  export fn sum(n~9: Int32): Int32 {
+    return %Int32.add(%Int32.add(twice(n~9), base), base~2);
   }
 
-  export fn ruled(n~9: Int32): Int32 {
-    let rule~2: Rule = (fn ~fn~2(x~8: Int32): Int32 {
+  export fn ruled(n~10: Int32): Int32 {
+    let rule~2: Rule = (fn ~fn~3(x~8: Int32): Int32 {
       return %Int32.add(x~8, 3);
     }): Rule;
-    return applied(rule~2, n~9);
+    return applied(rule~2, n~10);
   }
 
   let half: Ratio;
@@ -217,6 +228,13 @@ module modules {
   let both: Both<String?>;
 
   let names: String;
+
+  export fn joined(k~4: Int32): String {
+    let join: fn (String, Int32, String): String = (fn ~fn~4(a~3: String, n~11: Int32, b~3: String): String [k~4] {
+      return %String.cat(%String.cat(a~3, %Int32.add(n~11, k~4).toString(omitted)), b~3);
+    }): fn (String, Int32, String): String;
+    return %String.cat(%String.cat(join("(", 0, ")"), " "), combined((toFun(join)): Combine, k~4));
+  }
 
   init {
     init ~console~2 = getConsole(omitted);
@@ -238,12 +256,13 @@ module modules {
     init both = (value { let spread~3: Both<String?> = new constructor~7<String?>((null): String?, (asNullable("b")): String?); new constructor~7<String?>(copy(spread~3.first), (asNullable("c")): String?) }): Both<String?>;
     init names = %String.cat(%String.cat(%String.cat(%String.cat((value { let subject: String? = tag.name; (if (isNull(subject)) "-" else (nonNull(subject)): String): String }): String, " "), (value { let subject~2: String? = both.first; (if (isNull(subject~2)) "-" else (nonNull(subject~2)): String): String }): String), " "), (value { let subject~3: String? = both.second; (if (isNull(subject~3)) "-" else (nonNull(subject~3)): String): String }): String);
     ~console~2.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("spot ", moved.x~6.toString(omitted)), " "), moved.y.toString(omitted)), " "), names), " "), tag.with(1).toString(omitted)));
+    ~console~2.log(%String.cat("joined ", joined(2)));
   }
 }
 
 module client in "client" {
-  export fn sumTwice(n~10: Int32): Int32 {
-    return %Int32.mul(sum(n~10), 2);
+  export fn sumTwice(n~12: Int32): Int32 {
+    return %Int32.mul(sum(n~12), 2);
   }
 
   init {}

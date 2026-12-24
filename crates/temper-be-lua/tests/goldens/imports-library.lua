@@ -5,6 +5,7 @@ local twice = require("modules/helpers").twice
 local base = require("modules/helpers").base
 local applied = require("modules/helpers").applied
 local ruleOf = require("modules/helpers").ruleOf
+local combined = require("modules/helpers").combined
 local Checked = require("renamed").Checked
 local Builtins = require("renamed").Builtins
 local lambda = require("renamed").lambda
@@ -24,6 +25,19 @@ local function viaRule(rule)
   return applied(rule, 1)
 end
 
+---@param k integer
+---@return string
+local function wrapped(k)
+  ---@param a string
+  ---@param n integer
+  ---@param b string
+  ---@return string
+  local function wrap(a, n, b)
+    return a .. n .. b
+  end
+  return combined(wrap, k)
+end
+
 temper.log("both " .. both(2))
 local third = Ratio(1, 3)
 local string_ = "ratio " .. tostring(third:eq(Ratio(3, 9))) .. " "
@@ -35,6 +49,7 @@ temper.log("viaRule " .. ruledBy)
 local added = ruleOf(2)
 local rules = { added, ruleOf(3) }
 temper.log("ruleOf " .. added(1) .. " " .. applied(temper.list_get(rules, 1), 1))
+temper.log("wrapped " .. wrapped(1))
 local checked = Checked(lambda(native))
 temper.log("renamed " .. checked:delete() .. " " .. checked.local_ .. " " .. checked.end_)
 local b = Builtins(4)
@@ -44,4 +59,4 @@ local spread = Spot(3, 4)
 local far = Spot(9, spread.y)
 temper.log("spot far " .. far.x .. " " .. far.y)
 
-return { both = both, viaRule = viaRule }
+return { both = both, viaRule = viaRule, wrapped = wrapped }
