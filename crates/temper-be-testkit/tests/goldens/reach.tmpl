@@ -58,7 +58,10 @@ module reach {
 
   export fn shown(n~2: Int32): Int32 {
     shownCount = %Int32.add(shownCount, 1);
-    return %Int32.add(n~2, base);
+    let plus: fn (Int32, String, Int32): Int32 = (fn ~fn(a: Int32, s: String, b: Int32): Int32 {
+      return %Int32.add(a, b);
+    }): fn (Int32, String, Int32): Int32;
+    return plus(n~2, "", base);
   }
 
   fn unreachedFunction(): Int32 {
@@ -91,21 +94,21 @@ module reach {
     {
       let actual: Int32 = testCount;
       let expected: Int32 = 32;
-      test.assert(%Int32.eq(actual, expected), (fn ~fn(): String [actual, expected] {
+      test.assert(%Int32.eq(actual, expected), (fn ~fn~2(): String [actual, expected] {
         return %String.cat(%String.cat(%String.cat(%String.cat("expected testCount == (", expected.toString(omitted)), ") not ("), actual.toString(omitted)), ")");
       }): Supplier<String>);
     }
     {
       let actual~2: Int32 = checked;
       let expected~2: Int32 = 3;
-      test.assert(%Int32.eq(actual~2, expected~2), (fn ~fn~2(): String [actual~2, expected~2] {
+      test.assert(%Int32.eq(actual~2, expected~2), (fn ~fn~3(): String [actual~2, expected~2] {
         return %String.cat(%String.cat(%String.cat(%String.cat("expected checked == (", expected~2.toString(omitted)), ") not ("), actual~2.toString(omitted)), ")");
       }): Supplier<String>);
     }
     {
       let actual~3: Int32 = shownCount;
       let expected~3: Int32 = 2;
-      test.assert(%Int32.eq(actual~3, expected~3), (fn ~fn~3(): String [actual~3, expected~3] {
+      test.assert(%Int32.eq(actual~3, expected~3), (fn ~fn~4(): String [actual~3, expected~3] {
         return %String.cat(%String.cat(%String.cat(%String.cat("expected shownCount == (", expected~3.toString(omitted)), ") not ("), actual~3.toString(omitted)), ")");
       }): Supplier<String>);
     }
@@ -114,9 +117,15 @@ module reach {
     {
       let actual~4: Int32 = shownCount;
       let expected~4: Int32 = 1;
-      test.assert(%Int32.eq(actual~4, expected~4), (fn ~fn~4(): String [actual~4, expected~4] {
+      test.assert(%Int32.eq(actual~4, expected~4), (fn ~fn~5(): String [actual~4, expected~4] {
         return %String.cat(%String.cat(%String.cat(%String.cat("expected shownCount == (", expected~4.toString(omitted)), ") not ("), actual~4.toString(omitted)), ")");
       }): Supplier<String>);
     }
+    let same: fn (String, Int32, String): Boolean = (fn ~fn~6(a~2: String, k: Int32, b~2: String): Boolean {
+      return %String.eq(a~2, b~2);
+    }): fn (String, Int32, String): Boolean;
+    test.assert(same("t", 1, "t"), (fn ~fn~7(): String {
+      return "expected same(\"t\", 1, \"t\")";
+    }): Supplier<String>);
   }
 }

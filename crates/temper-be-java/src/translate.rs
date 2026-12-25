@@ -121,6 +121,10 @@ pub struct Translator<'a> {
     in_global: bool,
     /// The class or interface translated, or `NONE`.
     this_class: DeclId,
+    /// The function or member translated, or `NONE`: its type
+    /// parameters and its class's hide classes of their names
+    /// ([`Self::class_ref`]).
+    generic: DeclId,
     /// Static fields whose values their class's own initializer gives
     /// ([`Translator::plan_statics`]), with those values, by class.
     class_statics: HashMap<DeclId, Vec<(DeclId, NodeId)>>,
@@ -153,9 +157,6 @@ pub struct Translator<'a> {
     /// The functional interfaces the module synthesizes: each by its
     /// name, with its declaration's text ([`functions`]).
     sams: Vec<(String, String)>,
-    /// The name of the class that holds them, `Fns`, past any taken
-    /// ([`functions::holder_name`]).
-    holder: String,
     /// Lambdas' parameters that their interfaces give in another
     /// interface than their types' ([`Self::fun_slots`]).
     held: HashMap<DeclId, functions::Sam>,
@@ -190,6 +191,10 @@ pub struct Whole {
     late: HashSet<DeclId>,
     /// Locals that lambdas capture, which Java needs final.
     captured: HashSet<DeclId>,
+    /// The name of each module's class that holds its synthesized
+    /// functional interfaces, `Fns`, past any taken
+    /// ([`functions::holder_name`]).
+    holder: String,
 }
 
 impl Whole {
@@ -210,6 +215,7 @@ impl Whole {
                 .filter(|&d| p.decls.get(d).kind == DeclKind::Lambda)
                 .flat_map(|d| p.decls.captures(d).to_vec())
                 .collect(),
+            holder: functions::holder_name(p, names),
         }
     }
 }
@@ -265,6 +271,7 @@ impl<'a> Translator<'a> {
             init_statics: false,
             in_global: true,
             this_class: DeclId::NONE,
+            generic: DeclId::NONE,
             class_statics: HashMap::new(),
             member_nodes: HashMap::new(),
             made: TypeId::NONE,
@@ -284,7 +291,6 @@ impl<'a> Translator<'a> {
             taken: HashMap::new(),
             same: HashMap::new(),
             sams: Vec::new(),
-            holder: functions::holder_name(p, names),
             held: HashMap::new(),
             returns: None,
             type_arg_values: HashSet::new(),
@@ -574,23 +580,31 @@ impl<'a> Translator<'a> {
     /// A class or interface of the program's own or another library's
     /// (not core's), as the code writes it: in its module's package.
     fn class_name(&mut self, decl: DeclId) -> String {
+        let qualified = self.class_qname(decl);
+        self.class_ref(&qualified)
+    }
+
+    /// [`Self::class_name`] in full, its package before it.
+    fn class_qname(&self, decl: DeclId) -> String {
         let from = home(self.p, decl).unwrap_or(DeclId::NONE);
         let package = module_package(self.p, from);
-        let name = self.name(decl);
-        self.class_ref(&format!("{package}.{name}"))
+        format!("{package}.{}", self.name(decl))
     }
 
     /// A class by its qualified name, as the code writes it: by its
     /// simple name in its own package, else imported, unless that's the
-    /// class's own or another imported class's, when it's written in
+    /// class's own or another imported class's, or a type parameter's in
+    /// scope, which hides it there (JLS 6.4.1), when it's written in
     /// full.
     fn class_ref(&mut self, qualified: &str) -> String {
         let simple = qualified.rsplit('.').next().unwrap_or(qualified);
         let same_package = qualified.strip_suffix(simple) == Some(&format!("{}.", self.package));
-        if same_package {
+        let hidden = self.type_param_named(simple);
+        if same_package && !hidden {
             return simple.to_string();
         }
-        let clash = simple == self.class
+        let clash = hidden
+            || simple == self.class
             || (self.imports.iter())
                 .any(|i| i != qualified && i.rsplit('.').next() == Some(simple));
         if clash {
@@ -599,6 +613,17 @@ impl<'a> Translator<'a> {
             self.import(qualified);
             simple.to_string()
         }
+    }
+
+    /// Whether a type parameter in scope has this name: the function's
+    /// or member's being translated, or its class's, which static
+    /// members are in the scope of too.
+    fn type_param_named(&self, name: &str) -> bool {
+        let p = self.p;
+        ([self.this_class, self.generic].into_iter())
+            .filter(|d| !d.is_none())
+            .flat_map(|d| p.decls.type_params(d).iter())
+            .any(|&t| p.name(t) == name)
     }
 
     /// A module-level declaration, as the code reaches it: through the
@@ -654,6 +679,7 @@ impl<'a> Translator<'a> {
         outside: &HashSet<DeclId>,
     ) -> R<tree::Class> {
         let p = self.p;
+        self.generic = DeclId::NONE;
         let state = module_state(p, module);
         let mut written = HashSet::new();
         for item in module.roots() {
@@ -781,6 +807,7 @@ impl<'a> Translator<'a> {
             ));
         }
         if let Some(init) = init {
+            self.generic = DeclId::NONE;
             self.begin(init);
             self.unassigned = finals.into_iter().collect();
             for &s in &stmts {
@@ -827,6 +854,7 @@ impl<'a> Translator<'a> {
             Node::BodilessFunction { decl, params } => (decl, params, None),
             _ => return not_yet("a function that isn't one"),
         };
+        self.generic = decl;
         let mut ps = Vec::new();
         for &param in p.nodes.list(params) {
             if let Node::Param { decl } = p.nodes.get(param) {
@@ -1591,6 +1619,7 @@ impl<'a> Translator<'a> {
         }
         let statics = self.statics_class(module, &module.test_items, module.test_init, &outside)?;
         self.in_function = true;
+        self.generic = DeclId::NONE;
         let mut used = BTreeSet::new();
         let mut methods = Vec::new();
         for &test in &module.tests {

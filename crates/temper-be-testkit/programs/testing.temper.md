@@ -7,7 +7,9 @@ those are calls of `Test`'s methods, which wait for classes. Running the
 tests needs std's `testing` on each backend, so backends check only their
 form here, and that locals a test assigns may be assigned, and that a
 `@fun` interface a test names, which isn't exported, is only a type: Lua
-gives tests none of it to read.
+gives tests none of it to read. A test's local function may have a type
+a backend makes its own, as Java's synthesized interfaces, which only
+its tests then have.
 
     export let twice(n: Int): Int { n * 2 }
     var runs = 0;
@@ -29,7 +31,8 @@ gives tests none of it to read.
     test("locals a test assigns") {
       var n = 0;
       for (var i = 0; i < 3; i += 1) { n += twice(i); }
-      runs = n;
+      let spread(a: String, k: Int, b: String): String { "${a}${k.toString()}${b}" }
+      if (spread("(", 1, ")") == "(1)") { runs = n; }
     }
 
     console.log("init ${stepped(twice, 1).toString()}");

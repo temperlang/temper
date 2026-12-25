@@ -18,6 +18,8 @@ void global_init_init();
 
 struct Tally;
 template <class T>
+struct Trio;
+template <class T>
 struct Hub;
 
 using BlockBody = std::function<void()>;
@@ -31,6 +33,18 @@ struct Tally : public std::enable_shared_from_this<Tally> {
 };
 
 template <class T>
+struct Trio : public std::enable_shared_from_this<Trio<T>> {
+  T a;
+  T b;
+  T c;
+  static std::shared_ptr<Trio<T>> make(T a, T b, T c);
+  T last() const;
+  T get_a() const;
+  T get_b() const;
+  T get_c() const;
+};
+
+template <class T>
 struct Hub : public std::enable_shared_from_this<Hub<T>> {
   std::shared_ptr<std::vector<Handler<T>>> handlers;
   static std::shared_ptr<Hub<T>> make();
@@ -40,6 +54,36 @@ struct Hub : public std::enable_shared_from_this<Hub<T>> {
 
 void thresh(std::shared_ptr<std::vector<int32_t>> const & values, int32_t value);
 void thresh2(std::shared_ptr<std::vector<int32_t>> const & values, int32_t value);
+
+template <class T>
+std::shared_ptr<Trio<T>> Trio<T>::make(T a, T b, T c) {
+  std::shared_ptr<Trio<T>> self = std::make_shared<Trio<T>>();
+  self->a = a;
+  self->b = b;
+  self->c = c;
+  return self;
+}
+
+template <class T>
+T Trio<T>::last() const {
+  std::function<T(T, T, T)> pick = [](T, T, T z) -> T { return z; };
+  return pick(this->a, this->b, this->c);
+}
+
+template <class T>
+T Trio<T>::get_a() const {
+  return this->a;
+}
+
+template <class T>
+T Trio<T>::get_b() const {
+  return this->b;
+}
+
+template <class T>
+T Trio<T>::get_c() const {
+  return this->c;
+}
 
 template <class T>
 std::shared_ptr<Hub<T>> Hub<T>::make() {
@@ -69,9 +113,13 @@ void Hub<T>::actionPerformed(T item) const {
 // init.cpp
 #include <locals/init.hpp>
 
+#include <temper-core/nullable_param.hpp>
 #include <temper-core/str.hpp>
 #include <temper-core/module_init.hpp>
+#include <temper-core/boolean.hpp>
+#include <temper-core/float64.hpp>
 #include <temper-core/console.hpp>
+#include <temper-core/string.hpp>
 #include <string>
 
 namespace locals {
@@ -236,6 +284,24 @@ static T pickOf(T a, T b, T c, int32_t i) {
   return pick(a, b, c);
 }
 
+static core::Str kinds(int32_t n) {
+  std::shared_ptr<std::vector<core::Str>> out = core::ListBuilder::make<core::Str>();
+  std::function<core::Str(int64_t, bool, core::NullableParam<int32_t>)> describe = [](int64_t a, bool b, core::NullableParam<int32_t> c) -> core::Str { return std::to_string(a) + " " + core::Boolean::toString(b) + " " + std::to_string(c == nullptr ? -1 : c.value); };
+  auto fn2 = [](core::Str s, int32_t i, double d) -> double {
+    double float64 = core::Int::toFloat64(i) * d;
+    return float64 + core::Int::toFloat64(core::String::countBetween(s, core::String::begin(), core::String::end(s)));
+  };
+  std::function<double(core::Str, int32_t, double)> weigh = fn2;
+  std::function<bool(core::Str, core::Str, core::Str)> joinsTo = [](core::Str a2, core::Str b2, core::Str c2) -> bool { return a2 + b2 == c2; };
+  std::function<void(core::Str, int32_t, double)> note = [=](core::Str a3, int32_t b3, double c3) -> void { core::ListBuilder::add<core::Str>(out, a3 + std::to_string(b3) + ":" + core::Float64::toString(c3)); };
+  std::function<void(core::Str, int32_t)> noteTwo = [=](core::Str a4, int32_t k) -> void { core::ListBuilder::add<core::Str>(out, a4 + std::to_string(k)); };
+  note(TEMPER_STR("w"), n, weigh(TEMPER_STR("ab"), n, 0.5));
+  noteTwo(TEMPER_STR("k"), n);
+  core::Str string = describe(int64_t{1234567890123}, n > 1, nullptr);
+  bool boolean = joinsTo(TEMPER_STR("a"), TEMPER_STR("b"), TEMPER_STR("ab"));
+  return string + " " + core::Boolean::toString(boolean) + " " + core::List::join(out, TEMPER_STR(" "), [](core::Str x) -> core::Str { return x; });
+}
+
 static std::shared_ptr<std::vector<int32_t>> gatherHandlers(std::shared_ptr<Hub<int32_t>> const & hub) {
   std::shared_ptr<std::vector<int32_t>> items = core::ListBuilder::make<int32_t>();
   {
@@ -264,6 +330,8 @@ void global_init_init() {
     locals::mutualRecursion(core::List::make<int32_t>(1, 2, 3));
     core::Console::log(temper_globals::console.value, "sumTallies = " + std::to_string(sumTallies(1)));
     core::Console::log(temper_globals::console.value, "pickOf = " + locals::pickOf<core::Str>(TEMPER_STR("a"), TEMPER_STR("b"), TEMPER_STR("c"), 1));
+    core::Console::log(temper_globals::console.value, "kinds = " + kinds(2));
+    core::Console::log(temper_globals::console.value, "last = " + Trio<core::Str>::make(TEMPER_STR("x"), TEMPER_STR("y"), TEMPER_STR("z"))->last());
     std::shared_ptr<Hub<int32_t>> hub = Hub<int32_t>::make();
     std::shared_ptr<std::vector<int32_t>> items = locals::gatherHandlers(hub);
     hub->actionPerformed(1);

@@ -77,6 +77,14 @@ function Test_.test_test_parts()
       local expected = 1
       temper.test_assert(test, actual == expected, function() return "expected shownCount == (" .. expected .. ") not (" .. actual .. ")" end)
     end
+    ---@param a string
+    ---@param k integer
+    ---@param b string
+    ---@return boolean
+    local function same(a, k, b)
+      return a == b
+    end
+    temper.test_assert(test, same("t", 1, "t"), function() return 'expected same("t", 1, "t")' end)
   end)
 end
 

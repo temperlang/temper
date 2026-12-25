@@ -108,6 +108,26 @@
         <version>3.1.0</version>
         <executions>
           <execution>
+            <id>java_statics.Fns.FnsMain</id>
+            <goals>
+              <!-- Run in the Maven VM via `mvn compile exec:java@java_statics.Fns.FnsMain` -->
+              <goal>java</goal>
+              <!-- Run in a forked JVM via `mvn compile exec:exec@java_statics.Fns.FnsMain` -->
+              <goal>exec</goal>
+            </goals>
+            <configuration>
+              <!-- Used by exec:java -->
+              <mainClass>java_statics.Fns.FnsMain</mainClass>
+              <!-- Used by exec:exec -->
+              <executable>java</executable>
+              <arguments>
+                <argument>-classpath</argument>
+                <argument>${project.build.outputDirectory}</argument>
+                <argument>java_statics.Fns.FnsMain</argument>
+              </arguments>
+            </configuration>
+          </execution>
+          <execution>
             <id>java_statics.JavaStaticsMain</id>
             <goals>
               <!-- Run in the Maven VM via `mvn compile exec:java@java_statics.JavaStaticsMain` -->

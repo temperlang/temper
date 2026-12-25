@@ -9,6 +9,7 @@ public final class JavaStaticsMain {
         Core.initSimpleLogging();
         Core.beginTopLevel();
         try {
+            Class.forName("java_statics.Fns.FnsGlobal");
             Class.forName("java_statics.JavaStaticsGlobal");
         } finally {
             Core.endTopLevel();

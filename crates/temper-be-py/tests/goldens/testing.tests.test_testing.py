@@ -39,6 +39,9 @@ class TestTesting(TestCase):
             while i < 3:
                 n = int_add(n, twice(i))
                 i = int_add(i, 1)
-            _runs = n
+            def spread(a: str, k: int, b: str, /) -> str:
+                return a + str(k) + b
+            if spread('(', 1, ')') == '(1)':
+                _runs = n
         finally:
             test.soft_fail_to_hard()

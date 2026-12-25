@@ -110,14 +110,14 @@ fn cases() -> Vec<Case> {
     ]
     .concat();
     let mut cases = kit::cases_with("java", &kit::PROGRAMS, &tests);
+    let programs = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/programs");
     for name in OWN {
-        let file = format!("{name}.temper.md");
-        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/programs")
-            .join(&file);
-        let text = fs::read_to_string(path).unwrap();
+        // By its path, so it may import a module beside it, as
+        // `java-classes` imports `Fns`.
+        let path = programs.join(format!("{name}.temper.md"));
+        let text = fs::read_to_string(&path).unwrap();
         let expected = log_block(&text);
-        cases.push(Case::inline(name, &file, text, expected));
+        cases.push(Case::inline(name, &path.to_string_lossy(), text, expected));
     }
     cases
 }
@@ -840,15 +840,20 @@ fn test_parts_apart() {
 /// Every generated Java file is in one of its library's modules'
 /// packages, its main or test sources', beside the module's class
 /// (`NAMEGlobal`): the functional interfaces a module synthesizes are
-/// members of its package-private holder class there, never public
-/// interfaces of a package of their own; `goldens` has the holder's
-/// shape, and `runs` compiles the `modules` program, whose local
-/// functions are given to another module's function, with nothing of
-/// the holder's going outside its package.
+/// members of its holder class there, never public interfaces of a
+/// package of their own. The holder, `Fns` or past a name taken, as
+/// `java-classes`' class `Fns` and `java-statics`' module `Fns` take it, is
+/// package-private, `final class Fns_ {`, and no public or protected
+/// declaration names it, so nothing of it goes outside its package. It's
+/// in the test sources where only tests use it (`testing`), else in the
+/// main sources, with what only tests use too (`reach`). `goldens` has
+/// the holder's shape, and `runs` compiles the `modules` program, whose
+/// local functions are given to another module's function.
 #[test]
 fn synthesized_interfaces_stay_home() {
     kit::with_stack(|| {
         let mut holders = 0;
+        let mut renamed = 0;
         for case in cases() {
             let files = generate(&case);
             let package_of = |path: &str| {
@@ -861,6 +866,9 @@ fn synthesized_interfaces_stay_home() {
                 .filter(|f| f.path.ends_with("Global.java"))
                 .filter_map(|f| package_of(&f.path))
                 .collect();
+            // Each holder's package, name, file, and whether it's a test
+            // source's.
+            let mut found = Vec::new();
             for file in files.iter().filter(|f| f.path.ends_with(".java")) {
                 let Some(package) = package_of(&file.path) else {
                     continue;
@@ -871,12 +879,74 @@ fn synthesized_interfaces_stay_home() {
                     case.key,
                     file.path
                 );
-                if file.text.contains("\nfinal class Fns") {
-                    holders += 1;
+                let stem = (file.path.rsplit('/').next())
+                    .and_then(|n| n.strip_suffix(".java"))
+                    .unwrap_or_default();
+                if stem.trim_end_matches('_') == "Fns" && file.text.contains("\n    interface ") {
+                    let declared = format!("\nfinal class {stem} {{\n");
+                    assert!(file.text.contains(&declared), "{}: {}", case.key, file.path);
+                    assert!(
+                        !file.text.contains("public "),
+                        "{}: {}",
+                        case.key,
+                        file.path
+                    );
+                    assert!(
+                        !file.text.contains("protected "),
+                        "{}: {}",
+                        case.key,
+                        file.path
+                    );
+                    let tests = file.path.contains("/src/test/java/");
+                    found.push((package, stem.to_string(), file, tests));
                 }
             }
+            for (package, name, _, _) in &found {
+                let in_package = (files.iter()).filter(|f| {
+                    f.path.ends_with(".java") && package_of(&f.path).as_ref() == Some(package)
+                });
+                for file in in_package {
+                    for line in file.text.lines() {
+                        let declared = line.trim_start();
+                        let public =
+                            declared.starts_with("public ") || declared.starts_with("protected ");
+                        assert!(
+                            !public || !kit::mentions(line, name),
+                            "{}: {} names {name} publicly: {line}",
+                            case.key,
+                            file.path
+                        );
+                    }
+                }
+            }
+            let main = found.iter().filter(|h| !h.3).count();
+            let tests = found.iter().filter(|h| h.3).count();
+            match case.key.as_str() {
+                "testing" => assert!(main == 0 && tests == 1, "testing: {main} {tests}"),
+                "reach" => {
+                    assert!(main == 1 && tests == 0, "reach: {main} {tests}");
+                    let (_, _, file, _) = &found[0];
+                    assert!(
+                        file.text.contains("interface ObjIntObjPredicate"),
+                        "{}",
+                        file.text
+                    );
+                }
+                // Its module `Fns`'s package takes the name.
+                "java-statics" => assert!(
+                    found.len() == 1 && found[0].1 == "Fns_",
+                    "java-statics: {:?}",
+                    found.iter().map(|h| &h.1).collect::<Vec<_>>()
+                ),
+                _ => {}
+            }
+            holders += found.len();
+            renamed += found.iter().filter(|h| h.1 != "Fns").count();
         }
-        assert!(holders > 0, "no holder classes");
+        assert!(
+            holders > 0 && renamed > 0,
+            "{holders} holders, {renamed} renamed"
+        );
     });
 }
 

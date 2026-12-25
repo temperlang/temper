@@ -1,4 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using TemperLang.Std.Testing;
 using Step = System.Func<int, int>;
@@ -64,7 +66,11 @@ public class TestingTests
                     i = i + 1;
                 }
             }
-            runs = n;
+            Func<string, int, string, string> spread = (string a, int k, string b) => a + k.ToString(CultureInfo.InvariantCulture) + b;
+            if (spread("(", 1, ")") == "(1)")
+            {
+                runs = n;
+            }
         }
         finally
         {

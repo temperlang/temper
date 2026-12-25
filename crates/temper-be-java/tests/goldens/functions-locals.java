@@ -3,6 +3,7 @@ package locals;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntUnaryOperator;
+import java.util.function.ObjIntConsumer;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 import temper.core.Core;
@@ -178,6 +179,22 @@ public final class LocalsGlobal {
         return pick.apply(a, b, c);
     }
 
+    static String kinds(int n) {
+        List<String> out = new ArrayList<>();
+        Fns.ObjObjObjFunction<Long, Boolean, @Nullable Integer, String> describe = (a, b, c) -> Long.toString(a) + " " + b + " " + (c == null ? -1 : c);
+        Fns.ObjIntDoubleToDoubleFunction<String> weigh = (s, i, d) -> (double) i * d + (double) Core.stringCountBetween(s, 0, s.length());
+        Fns.ObjObjObjPredicate<String, String, String> joinsTo = (a2, b2, c2) -> (a2 + b2).equals(c2);
+        Fns.ObjIntDoubleConsumer<String> note = (a3, b3, c3) -> {
+            out.add(a3 + b3 + ":" + Core.float64ToString(c3));
+        };
+        ObjIntConsumer<String> noteTwo = (a4, k) -> {
+            out.add(a4 + k);
+        };
+        note.accept("w", n, weigh.applyAsDouble("ab", n, 0.5));
+        noteTwo.accept("k", n);
+        return describe.apply(1234567890123L, n > 1, null) + " " + joinsTo.test("a", "b", "ab") + " " + Core.listJoinObj(out, " ", x -> x);
+    }
+
     static List<Integer> gatherHandlers(Hub<Integer> hub) {
         List<Integer> items = new ArrayList<>();
         {
@@ -204,6 +221,8 @@ public final class LocalsGlobal {
         mutualRecursion(List.<Integer>of(1, 2, 3));
         console.log("sumTallies = " + sumTallies(1));
         console.log("pickOf = " + pickOf("a", "b", "c", 1));
+        console.log("kinds = " + kinds(2));
+        console.log("last = " + new Trio<String>("x", "y", "z").last());
         Hub<Integer> hub = new Hub<Integer>();
         List<Integer> items = gatherHandlers(hub);
         hub.actionPerformed(1);

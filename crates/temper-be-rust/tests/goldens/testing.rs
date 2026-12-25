@@ -84,7 +84,11 @@ mod tests {
                 i = i.wrapping_add(1);
             }
         }
-        *super::RUNS.write().unwrap() = Some(n);
+        let spread =
+            Arc::new(move |a: Arc<String>, k: i32, b: Arc<String>| Arc::new(format!("{a}{k}{b}")));
+        if spread(Arc::new("(".to_string()), 1, Arc::new(")".to_string())).as_str() == "(1)" {
+            *super::RUNS.write().unwrap() = Some(n);
+        }
         test.soft_fail_to_hard()
     }
 }

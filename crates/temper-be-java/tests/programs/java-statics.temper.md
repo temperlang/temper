@@ -31,7 +31,21 @@ module's initializer sets them; making `standard`'s `Policy` runs
     console.log("${describe()} ${Policy.strict.toString()}");
     console.log("${Policy.textOnly.names}|${Policy.limit.toString()}|${Policy.label}|${Policy.on.toString()}|${Policy.peek()}");
 
+A module named `Fns` beside this file, whose package,
+`java_statics.Fns`, has the name the class holding this module's
+synthesized functional interfaces would have, which then takes
+another: a local function here needs one.
+
+    let { fnsTwice } = import("./Fns");
+
+    let wrapped(n: Int): String {
+      let wrap(a: String, k: Int, b: String): String { "${a}${fnsTwice(k).toString()}${b}" }
+      wrap("<", n, ">")
+    }
+    console.log(wrapped(3));
+
 ```log
 [a b] false
 |3|policy|true|x
+<6>
 ```

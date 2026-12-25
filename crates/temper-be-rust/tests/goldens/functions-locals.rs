@@ -23,6 +23,16 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     1,
                 )
             );
+            println!("kinds = {}", kinds(2));
+            println!(
+                "last = {}",
+                Trio::new(
+                    Arc::new("x".to_string()),
+                    Arc::new("y".to_string()),
+                    Arc::new("z".to_string()),
+                )
+                .last()
+            );
             let hub: Hub<i32> = Hub::new();
             let _items: temper_core::ListBuilder<i32> = gather_handlers(hub.clone());
             hub.action_performed(1);
@@ -282,6 +292,77 @@ pub(crate) fn pick_of<T: Clone + Send + Sync + 'static>(a: T, b: T, c: T, i: i32
     });
     pick(a.clone(), b.clone(), c.clone())
 }
+
+pub(crate) fn kinds(n: i32) -> Arc<String> {
+    let out: temper_core::ListBuilder<Arc<String>> = temper_core::listed::new_builder();
+    let describe = Arc::new(move |a: i64, b: bool, c: Option<i32>| {
+        Arc::new(format!("{a} {b} {}", c.unwrap_or(-1)))
+    });
+    let weigh = Arc::new(move |s: Arc<String>, i: i32, d: f64| {
+        i as f64 * d + temper_core::string::count_between(&s, 0usize, s.len()) as f64
+    });
+    let joins_to = Arc::new(move |a: Arc<String>, b: Arc<String>, c: Arc<String>| {
+        format!("{a}{b}").as_str() == c.as_str()
+    });
+    let note = {
+        let out = out.clone();
+        Arc::new(move |a: Arc<String>, b: i32, c: f64| {
+            temper_core::listed::add(
+                &out,
+                Arc::new(format!("{a}{b}:{}", temper_core::float64::to_string(c))),
+                None,
+            );
+        })
+    };
+    let note_two = {
+        let out = out.clone();
+        Arc::new(move |a: Arc<String>, k: i32| {
+            temper_core::listed::add(&out, Arc::new(format!("{a}{k}")), None);
+        })
+    };
+    note(
+        Arc::new("w".to_string()),
+        n,
+        weigh(Arc::new("ab".to_string()), n, 0.5),
+    );
+    note_two(Arc::new("k".to_string()), n);
+    Arc::new(format!(
+        "{} {} {}",
+        describe(1234567890123, n > 1, None),
+        joins_to(
+            Arc::new("a".to_string()),
+            Arc::new("b".to_string()),
+            Arc::new("ab".to_string()),
+        ),
+        temper_core::listed::join(
+            &out,
+            Arc::new(" ".to_string()),
+            &(|x: Arc<String>| x.clone()),
+        )
+    ))
+}
+
+struct TrioStruct<T: Clone + Send + Sync + 'static> {
+    a: T,
+    b: T,
+    c: T,
+}
+
+#[derive(Clone)]
+pub(crate) struct Trio<T: Clone + Send + Sync + 'static>(Arc<TrioStruct<T>>);
+
+impl<T: Clone + Send + Sync + 'static> Trio<T> {
+    pub fn new(a: T, b: T, c: T) -> Trio<T> {
+        Trio(Arc::new(TrioStruct { a, b, c }))
+    }
+
+    pub fn last(&self) -> T {
+        let pick = Arc::new(move |_x: T, _y: T, z: T| z.clone());
+        pick(self.0.a.clone(), self.0.b.clone(), self.0.c.clone())
+    }
+}
+
+temper_core::impl_any_value_trait!(Trio<T>, []);
 
 /// Parameters: `item`.
 pub(crate) type Handler<T> = Arc<dyn Fn(T) + Send + Sync>;

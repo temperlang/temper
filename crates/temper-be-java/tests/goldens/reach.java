@@ -15,7 +15,8 @@ public final class ReachGlobal {
         synchronized (ReachGlobal.class) {
             shownCount = shownCount + 1;
         }
-        return n + base;
+        Fns.IntObjIntToIntFunction<String> plus = (a, s, b) -> a + b;
+        return plus.applyAsInt(n, "", base);
     }
 
     static void initStatics() {}

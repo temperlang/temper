@@ -65,5 +65,8 @@ class TestReach(TestCase):
             actual4 = _m_reach_reach._shown_count
             expected4 = 1
             test.assert_(actual4 == expected4, lambda: f'expected shownCount == ({expected4}) not ({actual4})')
+            def same(a: str, k: int, b: str, /) -> bool:
+                return a == b
+            test.assert_(same('t', 1, 't'), lambda: 'expected same("t", 1, "t")')
         finally:
             test.soft_fail_to_hard()

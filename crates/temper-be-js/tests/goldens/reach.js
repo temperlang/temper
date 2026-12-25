@@ -4,7 +4,16 @@
  */
 export function shown(n) {
   shownCount = (shownCount + 1) | 0;
-  return (n + base) | 0;
+  /**
+   * @param {number} a
+   * @param {string} s
+   * @param {number} b
+   * @returns {number}
+   */
+  function plus(a, s, b) {
+    return (a + b) | 0;
+  }
+  return plus(n, "", base);
 }
 
 export let shownCount = 0;

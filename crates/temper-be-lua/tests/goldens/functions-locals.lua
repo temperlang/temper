@@ -1,4 +1,5 @@
 local temper = require("temper-core")
+local int64_1234567890123 = temper.int64_constructor(287, 1912276171)
 
 ---@param x integer[]
 ---@return string
@@ -208,6 +209,80 @@ local function pickOf(a, b, c, i)
   return pick(a, b, c)
 end
 
+---@param n integer
+---@return string
+local function kinds(n)
+  local out = temper.listbuilder_constructor()
+  ---@param a integer
+  ---@param b boolean
+  ---@param c integer|temper.Null
+  ---@return string
+  local function describe(a, b, c)
+    return temper.int64_tostring(a) .. " " .. tostring(b) .. " " .. (temper.is_null(c) and -1 or (c --[[@as integer]]))
+  end
+  ---@param s string
+  ---@param i integer
+  ---@param d number
+  ---@return number
+  local function weigh(s, i, d)
+    return temper.int32_tofloat64(i) * d + temper.int32_tofloat64(temper.string_countbetween(s, 1, temper.string_end(s)))
+  end
+  ---@param a2 string
+  ---@param b2 string
+  ---@param c2 string
+  ---@return boolean
+  local function joinsTo(a2, b2, c2)
+    return a2 .. b2 == c2
+  end
+  ---@param a3 string
+  ---@param b3 integer
+  ---@param c3 number
+  local function note(a3, b3, c3)
+    temper.listbuilder_add(out, a3 .. b3 .. ":" .. temper.float64_tostring(c3))
+  end
+  ---@param a4 string
+  ---@param k integer
+  local function noteTwo(a4, k)
+    temper.listbuilder_add(out, a4 .. k)
+  end
+  note("w", n, weigh("ab", n, 0.5))
+  noteTwo("k", n)
+  return describe(int64_1234567890123, n > 1, temper.null) .. " " .. tostring(joinsTo("a", "b", "ab")) .. " " .. temper.listed_join(out, " ", function(x) return x end)
+end
+
+---@class locals.Trio
+---@field a any
+---@field b any
+---@field c any
+---@field last fun(self: locals.Trio): any
+
+---@class locals.Trio.type: temper.Type
+---@operator call: locals.Trio
+local Trio = temper.type("locals.Trio")
+
+---@param this locals.Trio
+---@param a any
+---@param b any
+---@param c any
+function Trio.constructor(this, a, b, c)
+  this.a = a
+  this.b = b
+  this.c = c
+end
+
+---@param this locals.Trio
+---@return any
+function Trio.methods.last(this)
+  ---@param x any
+  ---@param y any
+  ---@param z any
+  ---@return any
+  local function pick(x, y, z)
+    return z
+  end
+  return pick(this.a, this.b, this.c)
+end
+
 ---@alias locals.Handler<T> fun(item: T)
 
 ---@class locals.Hub
@@ -268,6 +343,8 @@ selfRecursionNested({ 1, 2, 3 })
 mutualRecursion({ 1, 2, 3 })
 temper.log("sumTallies = " .. sumTallies(1))
 temper.log("pickOf = " .. pickOf("a", "b", "c", 1))
+temper.log("kinds = " .. kinds(2))
+temper.log("last = " .. Trio("x", "y", "z"):last())
 local hub = Hub()
 local items = gatherHandlers(hub)
 hub:actionPerformed(1)

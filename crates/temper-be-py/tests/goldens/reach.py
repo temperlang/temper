@@ -6,7 +6,9 @@ __all__ = ('shown',)
 def shown(n: int, /) -> int:
     global _shown_count
     _shown_count = _int_add(_shown_count, 1)
-    return _int_add(n, _base)
+    def plus(a: int, s: str, b: int, /) -> int:
+        return _int_add(a, b)
+    return plus(n, '', _base)
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)

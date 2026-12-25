@@ -49,6 +49,8 @@ public final class ReachTest {
                 int expected = 1;
                 test.assert_(actual == expected, () -> "expected shownCount == (" + expected + ") not (" + actual + ")");
             }
+            Fns.ObjIntObjPredicate<String, String> same = (a, k, b) -> a.equals(b);
+            test.assert_(same.test("t", 1, "t"), () -> "expected same(\"t\", 1, \"t\")");
         } finally {
             test.softFailToHard();
         }

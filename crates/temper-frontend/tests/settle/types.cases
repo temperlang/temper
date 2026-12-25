@@ -4037,6 +4037,50 @@ error `k.isBig`#1: h needs a declared @fun interface type, since a function refe
 error `isPos`#6: i needs a declared @fun interface type, since a function reference has no type of its own
 Failed: f needs a declared @fun interface type, since a function reference has no type of its own
 
+=== an export's inferred type can't be a function type
+// An exported value, or an exported class's public property, whose type
+// is inferred as a function type, from a generic call of a function
+// reference, needs a declared @fun interface type too, since backends
+// may give function types names only their own module can see (f, gs,
+// x, y, s). Not where the error above already says so (h), nor a
+// module's own (k), nor a private property's (z), nor a function's
+// parameter or result, which are declared.
+let same<T>(x: T): T { x }
+let three(a: String, b: Int, c: String): Int { b }
+export let f = same(three);
+let k = same(three);
+export let gs = [k];
+export let h = three;
+export class C {
+  public x = same(three);
+  public y = k;
+  private z = same(three);
+  public static s = same(three);
+}
+class D { public x = same(three); }
+--- settled
+(Block
+  (Let ^same (Fn (TypeParam ^T) (Let ^x T) T (Block x)))
+  (Let ^three (Fn (Let ^a String) (Let ^b Int) (Let ^c String) Int (Block b)))
+  (Let ^f (Call same three))
+  (Let ^k (Call same three))
+  (Let ^gs (Call list k))
+  (Let ^h three)
+  (Class
+    ^C
+    (Let ^x~2 (Call same three))
+    (Let ^y k)
+    (Let private ^z (Call same three))
+    (Let static ^s (Call same three)))
+  (Class ^D (Let ^x~3 (Call same three))))
+error `f`#2: f needs a declared @fun interface type, since a function value has no type of its own
+error `gs`#2: gs needs a declared @fun interface type, since a function value has no type of its own
+error `three`#4: h needs a declared @fun interface type, since a function reference has no type of its own
+error `x`#4: x needs a declared @fun interface type, since a function value has no type of its own
+error `y`#2: y needs a declared @fun interface type, since a function value has no type of its own
+error `s`#6: s needs a declared @fun interface type, since a function value has no type of its own
+Failed: h needs a declared @fun interface type, since a function reference has no type of its own
+
 === function literals and references take the @fun interface each place wants
 // An argument, a typed `let` (above), a result or `return`, a
 // constructor's argument, a field's initializer, an object literal's

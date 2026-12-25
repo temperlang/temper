@@ -62,6 +62,11 @@ module testing~2 {
         i = %Int32.add(i, 1);
       }
     }
-    runs = n~4;
+    let spread: fn (String, Int32, String): String = (fn ~fn(a: String, k: Int32, b: String): String {
+      return %String.cat(%String.cat(a, k.toString(omitted)), b);
+    }): fn (String, Int32, String): String;
+    if (%String.eq(spread("(", 1, ")"), "(1)")) {
+      runs = n~4;
+    }
   }
 }

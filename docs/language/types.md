@@ -1774,6 +1774,9 @@ function type, as `fn (Int): Int`, is an error: name it with core's
 `@fun` interface or your own. A function literal or a function's name
 takes the interface its place wants, as `let f: Mapper<Int, Int> = fn
 (x) { x + 1 };`, and one where no interface is wanted is an error.
+An export, or an exported class's public property, needs a declared
+`@fun` interface type wherever its inferred type would hold a function
+value's, as `export let f = same(addOne);` makes it.
 
 ## *interface Function*
 

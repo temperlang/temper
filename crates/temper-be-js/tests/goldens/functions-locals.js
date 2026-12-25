@@ -1,8 +1,10 @@
 import {
+  float64ToString,
   listedFilter,
   listedGet,
   listedJoin,
   listedMap,
+  stringCountBetween,
   type,
 } from "@temperlang/core";
 
@@ -241,6 +243,60 @@ function pickOf(a, b, c, i) {
 }
 
 /**
+ * @param {number} n
+ * @returns {string}
+ */
+function kinds(n) {
+  /** @type {string[]} */
+  const out = [];
+  /**
+   * @param {bigint} a
+   * @param {boolean} b
+   * @param {number | null} c
+   * @returns {string}
+   */
+  function describe(a, b, c) {
+    return `${a.toString()} ${b} ${c == null ? -1 : c}`;
+  }
+  /**
+   * @param {string} s
+   * @param {number} i
+   * @param {number} d
+   * @returns {number}
+   */
+  function weigh(s, i, d) {
+    return i * d + stringCountBetween(s, 0, s.length);
+  }
+  /**
+   * @param {string} a2
+   * @param {string} b2
+   * @param {string} c2
+   * @returns {boolean}
+   */
+  function joinsTo(a2, b2, c2) {
+    return a2 + b2 === c2;
+  }
+  /**
+   * @param {string} a3
+   * @param {number} b3
+   * @param {number} c3
+   */
+  function note(a3, b3, c3) {
+    out.push(`${a3}${b3}:${float64ToString(c3)}`);
+  }
+  /**
+   * @param {string} a4
+   * @param {number} k
+   */
+  function noteTwo(a4, k) {
+    out.push(`${a4}${k}`);
+  }
+  note("w", n, weigh("ab", n, 0.5));
+  noteTwo("k", n);
+  return `${describe(1234567890123n, n > 1, null)} ${joinsTo("a", "b", "ab")} ${listedJoin(out, " ", (x) => x)}`;
+}
+
+/**
  * @param {Hub<number>} hub
  * @returns {number[]}
  */
@@ -279,6 +335,66 @@ class Tally extends type() {
   /** @returns {number} */
   get n() {
     return this.#n;
+  }
+}
+
+/** @template T */
+class Trio extends type() {
+  /** @type {T} */
+  #a;
+  /** @type {T} */
+  #b;
+  /** @type {T} */
+  #c;
+
+  /**
+   * @template T
+   * @param {{ a: T, b: T, c: T }} props
+   * @returns {Trio<T>}
+   */
+  static new(props) {
+    return new Trio(props.a, props.b, props.c);
+  }
+
+  /**
+   * @param {T} a
+   * @param {T} b
+   * @param {T} c
+   */
+  constructor(a, b, c) {
+    super();
+    this.#a = a;
+    this.#b = b;
+    this.#c = c;
+  }
+
+  /** @returns {T} */
+  get a() {
+    return this.#a;
+  }
+
+  /** @returns {T} */
+  get b() {
+    return this.#b;
+  }
+
+  /** @returns {T} */
+  get c() {
+    return this.#c;
+  }
+
+  /** @returns {T} */
+  last() {
+    /**
+     * @param {T} x
+     * @param {T} y
+     * @param {T} z
+     * @returns {T}
+     */
+    function pick(x, y, z) {
+      return z;
+    }
+    return pick(this.#a, this.#b, this.#c);
   }
 }
 
@@ -326,6 +442,8 @@ selfRecursionNested(Object.freeze([1, 2, 3]));
 mutualRecursion(Object.freeze([1, 2, 3]));
 console.log(`sumTallies = ${sumTallies(1)}`);
 console.log(`pickOf = ${pickOf("a", "b", "c", 1)}`);
+console.log(`kinds = ${kinds(2)}`);
+console.log(`last = ${new Trio("x", "y", "z").last()}`);
 /** @type {Hub<number>} */
 const hub = new Hub();
 /** @type {number[]} */

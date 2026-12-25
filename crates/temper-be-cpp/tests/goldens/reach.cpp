@@ -47,6 +47,7 @@ void testParts(std::shared_ptr<temper_std::Test> const & test);
 #include <temper-core/casting.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
+#include <functional>
 #include <mutex>
 #include <string>
 #include <utility>
@@ -92,9 +93,12 @@ static void store(T &variable, V &&value) {
 
 int32_t shown(int32_t n) {
   global_init_init();
-  std::lock_guard<std::mutex> lock(moduleMutex);
-  temper_globals::shownCount.value = core::Int::add(temper_globals::shownCount.value, 1);
-  return core::Int::add(n, temper_globals::base.value);
+  {
+    std::lock_guard<std::mutex> lock(moduleMutex);
+    temper_globals::shownCount.value = core::Int::add(temper_globals::shownCount.value, 1);
+  }
+  std::function<int32_t(int32_t, core::Str, int32_t)> plus = [](int32_t a, core::Str, int32_t b) -> int32_t { return core::Int::add(a, b); };
+  return plus(n, core::Str(), temper_globals::base.value);
 }
 
 #ifdef TEMPER_TESTS
@@ -175,6 +179,8 @@ void testParts(std::shared_ptr<temper_std::Test> const & test) {
     int32_t expected = 1;
     test->assert_(actual == expected, [=]() -> core::Str { return "expected shownCount == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
+  std::function<bool(core::Str, int32_t, core::Str)> same = [](core::Str a, int32_t, core::Str b) -> bool { return a == b; };
+  test->assert_(same(TEMPER_STR("t"), 1, TEMPER_STR("t")), []() -> core::Str { return TEMPER_STR("expected same(\"t\", 1, \"t\")"); });
 }
 
 }  // namespace reach

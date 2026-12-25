@@ -17,6 +17,13 @@
 //! is reported where it's written, or an inferred type's at the
 //! declaration's name. The error is type-only: the code still runs and
 //! is written as it is.
+//!
+//! An exported class's public property whose inferred type has a function
+//! type in it, as `public x = same(three)` gives it, needs a declared
+//! `@fun` interface type, as an exported value does
+//! ([`Settle::check_untyped_fun_literal`]): a backend may name a function
+//! type only where its module can see it, as Java's package-private
+//! `Fns` interfaces.
 
 use crate::core::{
     self, MEMBER_PRIVATE, MEMBER_STATIC, ROLE_CONSTRUCTOR, ROLE_GETTER, ROLE_MASK, ROLE_METHOD,
@@ -36,6 +43,7 @@ impl Settle {
     pub(super) fn check_exports(&mut self) {
         let first = self.round_files();
         let mut errors = Vec::new();
+        let mut fun_types = Vec::new();
         for m in 0..self.lib.modules.len() {
             let module = self.modules[m];
             let roots: Vec<NodeId> = (self.lib.modules[m].files.iter())
@@ -44,7 +52,7 @@ impl Settle {
                 .collect();
             for root in roots {
                 for &statement in self.lib.tree.children(root) {
-                    self.check_export(module, statement, &mut errors);
+                    self.check_export(module, statement, &mut errors, &mut fun_types);
                 }
             }
         }
@@ -54,10 +62,22 @@ impl Settle {
             let message = Message::ExportNeedsNonExported(name);
             self.lib.report(Level::Error, message, span);
         }
+        for (span, name) in fun_types {
+            let message = Message::UntypedFunLiteral(name, "value");
+            self.lib.report(Level::Error, message, span);
+        }
     }
 
-    /// Checks a top-level statement, if it's an export.
-    fn check_export(&self, module: ScopeId, node: NodeId, errors: &mut Vec<(Span, String)>) {
+    /// Checks a top-level statement, if it's an export: its hidden types
+    /// in `errors`, and its class's public properties of inferred
+    /// function types in `fun_types`, by their names.
+    fn check_export(
+        &self,
+        module: ScopeId,
+        node: NodeId,
+        errors: &mut Vec<(Span, String)>,
+        fun_types: &mut Vec<(Span, String)>,
+    ) {
         let tree = &self.lib.tree;
         let kind = tree.kind(node);
         if !matches!(kind, NodeKind::Let | NodeKind::Class) {
@@ -71,7 +91,7 @@ impl Settle {
             return;
         }
         if kind == NodeKind::Class {
-            self.check_exported_class(module, node, errors);
+            self.check_exported_class(module, node, errors, fun_types);
             return;
         }
         let (_, ty, init) = core::let_parts(tree, node);
@@ -128,6 +148,7 @@ impl Settle {
         module: ScopeId,
         class: NodeId,
         errors: &mut Vec<(Span, String)>,
+        fun_types: &mut Vec<(Span, String)>,
     ) {
         let tree = &self.lib.tree;
         let bounds: Vec<NodeId> = (core::type_params(tree, class).iter())
@@ -156,12 +177,7 @@ impl Settle {
             match role(self, m) {
                 0 | ROLE_PARAM => match ty {
                     Some(ty) => self.check_type_expr(module, ty, errors),
-                    None => {
-                        if let Some(&t) = self.typing.decls.get(&m) {
-                            let span = self.lib.tree.span(self.lib.tree.children(m)[0]);
-                            self.check_inferred(module, t, span, errors, 0);
-                        }
-                    }
+                    None => self.check_inferred_member(module, m, errors, fun_types),
                 },
                 ROLE_GETTER => {
                     if let Some(out) = init.and_then(|f| core::fn_parts(&self.lib.tree, f).1) {
@@ -200,12 +216,7 @@ impl Settle {
                 // A static field.
                 (0, true, _) => match core::let_parts(&self.lib.tree, m).1 {
                     Some(ty) => self.check_type_expr(module, ty, errors),
-                    None => {
-                        if let Some(&t) = self.typing.decls.get(&m) {
-                            let span = self.lib.tree.span(self.lib.tree.children(m)[0]);
-                            self.check_inferred(module, t, span, errors, 0);
-                        }
-                    }
+                    None => self.check_inferred_member(module, m, errors, fun_types),
                 },
                 _ => {}
             }
@@ -222,6 +233,44 @@ impl Settle {
                     self.check_type_expr(module, ty, errors);
                 }
             }
+        }
+    }
+
+    /// A public property's inferred type: its hidden types, and whether
+    /// it has a function type in it.
+    fn check_inferred_member(
+        &self,
+        module: ScopeId,
+        m: NodeId,
+        errors: &mut Vec<(Span, String)>,
+        fun_types: &mut Vec<(Span, String)>,
+    ) {
+        let Some(&t) = self.typing.decls.get(&m) else {
+            return;
+        };
+        let name = self.lib.tree.children(m)[0];
+        let span = self.lib.tree.span(name);
+        self.check_inferred(module, t, span, errors, 0);
+        if self.has_fn_type(t, 0) {
+            let text = self.lib.source_text(span).to_string();
+            fun_types.push((span, text));
+        }
+    }
+
+    /// Whether a type has a function type in it, which a declaration's
+    /// type seen outside its module can't, as no backend need name one
+    /// there.
+    pub(super) fn has_fn_type(&self, t: crate::types::TypeId, depth: u32) -> bool {
+        if depth > 16 {
+            return false;
+        }
+        match self.typing.types.get(t) {
+            TypeData::Fn { .. } => true,
+            TypeData::Applied { base, args } => {
+                (std::iter::once(base).chain(args)).any(|&x| self.has_fn_type(x, depth + 1))
+            }
+            &TypeData::Nullable(x) => self.has_fn_type(x, depth + 1),
+            _ => false,
         }
     }
 

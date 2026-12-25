@@ -47,7 +47,10 @@ public final class TestingTest {
                     i = i + 1;
                 }
             }
-            runs = n;
+            Fns.ObjIntObjFunction<String, String, String> spread = (a, k, b) -> a + k + b;
+            if (spread.apply("(", 1, ")").equals("(1)")) {
+                runs = n;
+            }
         } finally {
             test.softFailToHard();
         }

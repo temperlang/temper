@@ -78,6 +78,16 @@ it("test parts", function () {
       const expected = 1;
       test.assert(actual === expected, () => `expected shownCount == (${expected}) not (${actual})`);
     }
+    /**
+     * @param {string} a
+     * @param {number} k
+     * @param {string} b
+     * @returns {boolean}
+     */
+    function same(a, k, b) {
+      return a === b;
+    }
+    test.assert(same("t", 1, "t"), () => 'expected same("t", 1, "t")');
   } finally {
     test.softFailToHard();
   }

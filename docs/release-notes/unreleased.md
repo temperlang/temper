@@ -40,7 +40,7 @@
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
 - [C#: a bounded type parameter's `T?` is `T?`](#c-a-bounded-type-parameters-t-is-t)
 - [Java: nullness that null checkers read](#java-nullness-that-null-checkers-read)
-- [Java: local functions of many parameters compile](#java-local-functions-of-many-parameters-compile)
+- [Java: local functions that no JDK interface fits compile](#java-local-functions-that-no-jdk-interface-fits-compile)
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
 - [Fixes on Windows](#fixes-on-windows)
 - [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
@@ -940,22 +940,32 @@ has `temper test -b java` check a library's too, given NullAway's jars
 and javac 21.0.8 or later
 ([contributing](../contributing/README.md#java-nullness)).
 
-## Java: local functions of many parameters compile
+## Java: local functions that no JDK interface fits compile
 
 A local function whose signature none of `java.util.function`'s
-interfaces fits, as one of three parameters, gets an interface of its
-module's own. That interface is now named for its parameters' and
+interfaces fits, as one of three parameters, compiles now even where
+its types are a class that isn't exported or a type parameter. It gets
+an interface of its module's own, named for its parameters' and
 result's kinds, as the JDK names its own, and generic over the object
 ones, as `ObjObjObjFunction<T1, T2, T3, R>`, used as
 `Fns.ObjObjObjFunction<Box, Box, Box, Box>`. It is no longer public,
 in the library's `function` package, but a member of one
-package-private class in the module's package, `Fns` (`Fns_` where
-that name is taken), since only the module uses it. Before, it was
-named for and declared with the types themselves, as `BoxBoxBoxBox`,
-so javac rejected it where a type wasn't exported ("Box is not
-public"), and a type parameter was not yet supported. A local
-function of an object and an `Int` or a `Float64` and no result is
-now the JDK's `ObjIntConsumer` or `ObjDoubleConsumer`.
+package-private class in the module's package, `Fns` (`Fns_` where a
+declaration, host file, or module's package part has that name, and
+written with its package where a type parameter hides it), since only
+the module uses it. Before, it was named for and declared with the
+types themselves, as `BoxBoxBoxBox`, so javac rejected it where a type
+wasn't exported ("Box is not public"), and a type parameter was not
+yet supported. A local function of an object and an `Int` or a
+`Float64` and no result is now the JDK's `ObjIntConsumer` or
+`ObjDoubleConsumer`. A `@fun` interface named as one of these, as
+`ObjIntObjToIntFunction`, is now told apart from it, so a value of one
+is adapted to the other, and a class a type parameter of its name
+hides is written with its package there. An export, or an exported
+class's public property, whose inferred type would have a function
+type in it, as `export let f = same(addOne)` gives it, is an error,
+as `export let f = addOne` already was: it needs a declared `@fun`
+interface type.
 
 ## `temper` and its `TEMPER_*` settings
 

@@ -7,26 +7,28 @@
 //! `DoubleUnaryOperator` for `Mapper<Float64, Float64>` and `IntPredicate`
 //! for `Predicate<Int>` ([`ROLES`]), though inside another type and
 //! nullable, always the generic one ([`Translator::boxed_role`]), which
-//! values going between the two are adapted to. A function type, which
-//! only core's internals, conversions, and local functions have, is the
-//! functional interface of `java.util.function` whose method's signature
-//! fits it, by its parameters' and result's kinds (`int`, `double`,
-//! `boolean` as a result, or an object), as Kotlin's Java backend writes
-//! it, as `IntUnaryOperator` for `fn (Int): Int`, which core's helpers
-//! take; or where none fits, one of the module's own, named for its
-//! kinds as the JDK names its own and generic over its object kinds, as
-//! `Fns.ObjIntToIntFunction<String>` for `fn (String, Int): Int`, so it
-//! never names a class its package can't see: a member of one
-//! package-private class in the module's package, `Fns`
-//! ([`holder_name`]), since only the module uses it, as only local
-//! functions have such types, and exported signatures have `@fun`
-//! interfaces or core's roles. A literal is
-//! a lambda, `x -> f(f(x))`, or with statements, a local of its
-//! interface's type declared before what uses it; a reference to a
+//! values going between the two are adapted to.
+//!
+//! A function type, which only core's internals, conversions, and local
+//! functions have, is the functional interface of `java.util.function`
+//! whose method's signature fits it by its parameters' and result's kinds
+//! (`int`, `double`, `boolean` as a result, or an object), as Kotlin's
+//! Java backend writes it: `IntUnaryOperator` for `fn (Int): Int`, which
+//! core's helpers take. Where none fits, it's one of the module's own,
+//! named for its kinds as the JDK names its own and generic over its
+//! object kinds: `Fns.ObjIntToIntFunction<String>` for `fn (String,
+//! Int): Int`. Those are members of one package-private class in the
+//! module's package, `Fns` ([`holder_name`]), so they never name a class
+//! their package can't see. Only the module uses them, since exports'
+//! types are declared, as `@fun` interfaces or core's roles.
+//!
+//! A literal is a lambda, `x -> f(f(x))`, or with statements, a local of
+//! its interface's type declared before what uses it; a reference to a
 //! function is a method reference, `WorkGlobal::addOne`; and a call of a
 //! value calls its interface's method. A function value where another
-//! interface is wanted is adapted by a method reference to its own
-//! method (`f::apply`), as Kotlin's.
+//! interface is wanted, told apart by qualified name, as a `@fun`
+//! interface named as a synthesized one is, is adapted by a method
+//! reference to its own method (`f::apply`), as Kotlin's.
 //!
 //! A local that a lambda captures and that's assigned is a cell, since
 //! Java's lambdas capture only effectively final locals: an instance of
@@ -196,8 +198,8 @@ const ROLES: &[Role] = &[
     ),
 ];
 
-/// A functional interface: its type as written, its simple name, and its
-/// method.
+/// A functional interface: its type as written, its qualified name,
+/// which tells it from another of its simple name, and its method.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Sam {
     pub ty: String,
@@ -264,7 +266,7 @@ impl Translator<'_> {
         };
         Ok(Sam {
             ty,
-            class: class.rsplit('.').next().unwrap_or(class).to_string(),
+            class: qualified,
             method,
         })
     }
@@ -542,7 +544,8 @@ impl Translator<'_> {
             if !temper_tmpl::qname::is_external(p, decl)
                 || temper_tmpl::qname::library_of(p, decl) != "core"
             {
-                let name = self.class_name(decl);
+                let qualified = self.class_qname(decl);
+                let name = self.class_ref(&qualified);
                 let mut texts = Vec::new();
                 for t in args {
                     texts.push(self.type_arg(t)?);
@@ -553,7 +556,7 @@ impl Translator<'_> {
                 };
                 return Ok(Sam {
                     ty,
-                    class: p.name(decl).to_string(),
+                    class: qualified,
                     method: "apply",
                 });
             }
@@ -586,14 +589,18 @@ impl Translator<'_> {
             }
         }
         let (class, name, method) = match STANDARD.iter().find(|(_, c, _)| *c == code) {
-            Some(&("Runnable", _, method)) => ("Runnable".to_string(), "Runnable".into(), method),
+            Some(&("Runnable", _, method)) => {
+                ("Runnable".to_string(), "java.lang.Runnable".into(), method)
+            }
             Some(&(name, _, method)) => {
-                let class = self.class_ref(&format!("java.util.function.{name}"));
-                (class, name.to_string(), method)
+                let qualified = format!("java.util.function.{name}");
+                (self.class_ref(&qualified), qualified, method)
             }
             None => {
                 let (name, method) = self.synthetic_sam(&code);
-                (format!("{}.{name}", self.holder), name, method)
+                let holder = format!("{}.{}", self.package, self.whole.holder);
+                let class = format!("{}.{name}", self.class_ref(&holder));
+                (class, format!("{holder}.{name}"), method)
             }
         };
         let ty = match args.is_empty() {
@@ -689,7 +696,7 @@ impl Translator<'_> {
             true => "import temper.core.Nullable;\n\n",
             false => "",
         };
-        let holder = &self.holder;
+        let holder = &self.whole.holder;
         let text = format!(
             "package {};\n\n{imports}final class {holder} {{\n{}}}\n",
             self.package,
@@ -942,12 +949,14 @@ fn has_statements(p: &temper_tmpl::Program, id: NodeId) -> bool {
     }
 }
 
-/// The name of a module's holder class of its synthesized functional
-/// interfaces ([`Translator::synthesized`]): `Fns`, with `_` after it
-/// while any declaration's name is that, as a user's class `Fns` or
-/// another library's, or a host code file's (`Fns.java`), so it hides
-/// nothing and nothing hides it; the program's own names never change for
-/// it.
+/// The name of every module's holder class of its synthesized
+/// functional interfaces ([`Translator::synthesized`]): `Fns`, with `_`
+/// after it while any declaration's name is that, as a user's class
+/// `Fns` or another library's, or a host code file's (`Fns.java`), or a
+/// part of a module's package, as a child module `Fns`'s is, which a
+/// class of its name would clash with; so it hides nothing and nothing
+/// hides it but a type parameter, which [`Translator::class_ref`] writes
+/// it in full past. The program's own names never change for it.
 pub(crate) fn holder_name(
     p: &temper_tmpl::Program,
     names: &temper_tmpl::naming::NameMap,
@@ -957,7 +966,11 @@ pub(crate) fn holder_name(
         let name = path.rsplit('/').next().unwrap_or(path);
         name.strip_suffix(".java").unwrap_or(name).to_string()
     };
-    let taken: Vec<String> = host.iter().map(|f| stem(&f.path)).collect();
+    let mut taken: Vec<String> = host.iter().map(|f| stem(&f.path)).collect();
+    for module in &p.modules {
+        let package = super::module_package(p, module.decl);
+        taken.extend(package.split('.').map(str::to_string));
+    }
     let mut name = "Fns".to_string();
     while names.has_name(&name) || taken.contains(&name) {
         name.push('_');

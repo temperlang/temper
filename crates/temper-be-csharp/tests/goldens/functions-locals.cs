@@ -178,6 +178,25 @@ public static class LocalsGlobal
         return pick(a, b, c);
     }
 
+    internal static string Kinds(int n)
+    {
+        IList<string> @out = new List<string>();
+        Func<long, bool, int?, string> describe = (long a, bool b, int? c) => string.Create(CultureInfo.InvariantCulture, $"{a} {(b ? "true" : "false")} {(c == null ? -1 : c.Value)}");
+        Func<string, int, double, double> weigh = (string s, int i, double d) => (double)i * d + (double)StringUtil.CountBetween(s, 0, s.Length);
+        Func<string, string, string, bool> joinsTo = (string a2, string b2, string c2) => a2 + b2 == c2;
+        void note(string a3, int b3, double c3)
+        {
+            @out.Add(a3 + b3.ToString(CultureInfo.InvariantCulture) + ":" + FormatFloat64(c3));
+        }
+        void noteTwo(string a4, int k)
+        {
+            @out.Add(a4 + k.ToString(CultureInfo.InvariantCulture));
+        }
+        note("w", n, weigh("ab", n, 0.5));
+        noteTwo("k", n);
+        return describe(1234567890123L, n > 1, null) + " " + (joinsTo("a", "b", "ab") ? "true" : "false") + " " + Listed.Join(@out, " ", (string x) => x);
+    }
+
     internal static IList<int> GatherHandlers(Hub<int> hub)
     {
         IList<int> items = new List<int>();
@@ -191,6 +210,24 @@ public static class LocalsGlobal
             }
         }
         return items;
+    }
+
+    internal static string FormatFloat64(double d)
+    {
+        if (double.IsInfinity(d))
+        {
+            return d < 0 ? "-Infinity" : "Infinity";
+        }
+        if (double.IsNaN(d))
+        {
+            return "NaN";
+        }
+        string s = d.ToString(global::System.Globalization.CultureInfo.InvariantCulture);
+        int e = s.IndexOf('E', global::System.StringComparison.Ordinal);
+        string main = e == -1 ? s : s[..e];
+        string frac = main.Contains('.', global::System.StringComparison.Ordinal) ? "" : ".0";
+        string exp = e == -1 ? "" : string.Concat("e", global::System.MemoryExtensions.AsSpan(s, e + 1));
+        return main + frac + exp;
     }
 
     static LocalsGlobal()
@@ -207,6 +244,8 @@ public static class LocalsGlobal
         MutualRecursion(Listed.CreateReadOnlyList<int>(1, 2, 3));
         console.Log("sumTallies = " + SumTallies(1).ToString(CultureInfo.InvariantCulture));
         console.Log("pickOf = " + PickOf("a", "b", "c", 1));
+        console.Log("kinds = " + Kinds(2));
+        console.Log("last = " + new Trio<string>("x", "y", "z").Last());
         Hub<int> hub = new Hub<int>();
         IList<int> items = GatherHandlers(hub);
         hub.ActionPerformed(1);

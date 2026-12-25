@@ -928,7 +928,7 @@ fn result_of(t: &Translator<'_>, f: NodeId) -> TypeId {
 }
 
 /// A function value for a helper whose parameter's interface is `want`'s
-/// (its simple name), or where `None`, the one that fits the value's
+/// (its qualified name), or where `None`, the one that fits the value's
 /// signature by its kinds, as Kotlin's helpers take ([`Translator::shape_sam`]):
 /// adapted where they differ, as `f::applyAsInt` or `order::compare`,
 /// unless it's a lambda or method reference, which Java types by where it
@@ -1010,7 +1010,7 @@ fn list_sorted(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> 
     let (ls, f) = list_and_fn(args, "sorted")?;
     let int = kind_of(t, item_of(t, ls)) == "Int";
     let list = t.expr(ls)?;
-    let f = fn_arg(t, f, (!int).then_some("ToIntBiFunction"))?;
+    let f = fn_arg(t, f, (!int).then_some("java.util.function.ToIntBiFunction"))?;
     let name = if int { "listSortedInt" } else { "listSorted" };
     Ok(core_call(t, name.into(), vec![list, f]))
 }
@@ -1020,7 +1020,7 @@ fn list_sort(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let (ls, f) = list_and_fn(args, "sort")?;
     let int = kind_of(t, item_of(t, ls)) == "Int";
     let list = t.expr(ls)?;
-    let f = fn_arg(t, f, (!int).then_some("ToIntBiFunction"))?;
+    let f = fn_arg(t, f, (!int).then_some("java.util.function.ToIntBiFunction"))?;
     let name = if int { "listSortInt" } else { "listSort" };
     Ok(core_call(t, name.into(), vec![list, f]))
 }
@@ -1032,8 +1032,8 @@ fn listed_reduce(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet
     let (ls, f) = list_and_fn(args, "reduce")?;
     let item = kind_of(t, item_of(t, ls));
     let want = match item {
-        "Obj" => Some("BinaryOperator"),
-        "Bool" => Some("BooleanBiPredicate"),
+        "Obj" => Some("java.util.function.BinaryOperator"),
+        "Bool" => Some("temper.core.Core.BooleanBiPredicate"),
         _ => None,
     };
     let list = t.expr(ls)?;
@@ -1082,11 +1082,11 @@ fn reduce_from(
             what: "`reduceFrom` to another object type than the items'".into(),
         });
     }
-    let reducer = format!("{item}To{to}Reducer");
+    let reducer = format!("temper.core.Core.{item}To{to}Reducer");
     let want = match (item, item == to) {
         (_, false) => Some(reducer.as_str()),
-        ("Obj", true) => Some("BinaryOperator"),
-        ("Bool", true) => Some("BooleanBiPredicate"),
+        ("Obj", true) => Some("java.util.function.BinaryOperator"),
+        ("Bool", true) => Some("temper.core.Core.BooleanBiPredicate"),
         _ => None,
     };
     let mut list = t.expr(*ls)?;
@@ -1107,7 +1107,7 @@ fn reduce_from(
 fn mapped_for_each(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let (m, f) = list_and_fn(args, "forEach")?;
     let map = t.expr(m)?;
-    let f = fn_arg(t, f, Some("BiConsumer"))?;
+    let f = fn_arg(t, f, Some("java.util.function.BiConsumer"))?;
     Ok(core_call(t, "mappedForEach".into(), vec![map, f]))
 }
 
@@ -1115,7 +1115,7 @@ fn mapped_for_each(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotY
 fn mapped_to_list_with(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let (m, f) = list_and_fn(args, "toListWith")?;
     let map = t.expr(m)?;
-    let f = fn_arg(t, f, Some("BiFunction"))?;
+    let f = fn_arg(t, f, Some("java.util.function.BiFunction"))?;
     Ok(core_call(t, "mappedToListWith".into(), vec![map, f]))
 }
 

@@ -33,7 +33,16 @@ function Test_.test_locals_a_test_assigns()
         i = temper.int32_add(i, 1)
       end
     end
-    runs = n
+    ---@param a string
+    ---@param k integer
+    ---@param b string
+    ---@return string
+    local function spread(a, k, b)
+      return a .. k .. b
+    end
+    if spread("(", 1, ")") == "(1)" then
+      runs = n
+    end
   end)
 end
 

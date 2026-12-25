@@ -364,7 +364,11 @@ value going between the two forms: an item read from such a list, given
 where an `IntUnaryOperator` is wanted (`Core.listGet(ops, 0)::apply`), or
 put into one (`plus::applyAsInt`), and a generic function's result,
 `Mapper<T, T>`, at `Int` (`Global.<Integer>sameOf()::apply`). Calling
-one calls its own method, `Core.listGet(ops, 0).apply(1)`.
+one calls its own method, `Core.listGet(ops, 0).apply(1)`. A local
+function whose signature no JDK interface fits has an interface of its
+module's own, package-private, as `Fns.ObjIntObjFunction<String,
+String, String>` for `(a: String, n: Int, b: String): String`, which
+host code never sees, as exports' types are always declared.
 
 Still to write up: how nullable types translate, primitive and boxed types,
 overloads for optional arguments, picking a Java package and Maven

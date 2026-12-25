@@ -1,7 +1,4 @@
-use std::sync::{OnceLock, RwLock};
-
-#[cfg(test)]
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock, RwLock};
 
 pub(crate) fn init() -> temper_core::Result<()> {
     static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
@@ -49,7 +46,8 @@ pub fn shown(n: i32) -> i32 {
         *shown_count = Some((*shown_count)?.wrapping_add(1));
         Some(())
     });
-    n.wrapping_add(base())
+    let plus = Arc::new(move |a: i32, _s: Arc<String>, b: i32| a.wrapping_add(b));
+    plus(n, Arc::new(String::new()), base())
 }
 
 #[cfg(test)]
@@ -215,6 +213,11 @@ mod tests {
                 }),
             );
         }
+        let same = Arc::new(move |a: Arc<String>, _k: i32, b: Arc<String>| a == b);
+        test.assert(
+            same(Arc::new("t".to_string()), 1, Arc::new("t".to_string())),
+            Arc::new(move || Arc::new("expected same(\"t\", 1, \"t\")".to_string())),
+        );
         test.soft_fail_to_hard()
     }
 }

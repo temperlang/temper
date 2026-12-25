@@ -1,0 +1,4 @@
+// A module `java-statics` imports, whose package, `java_statics.Fns`,
+// has the name of the class that would hold that module's synthesized
+// functional interfaces, which then takes another.
+export let fnsTwice(n: Int): Int { n * 2 }

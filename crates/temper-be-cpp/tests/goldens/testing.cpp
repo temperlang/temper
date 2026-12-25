@@ -32,6 +32,7 @@ void localsATestAssigns(std::shared_ptr<temper_std::Test> const &);
 // init.cpp
 #include <testing/init.hpp>
 
+#include <temper-core/str.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
@@ -117,8 +118,11 @@ void localsATestAssigns(std::shared_ptr<temper_std::Test> const &) {
       i = core::Int::add(i, 1);
     }
   }
-  std::lock_guard<std::mutex> lock(moduleMutex);
-  temper_globals::runs.value = n;
+  std::function<core::Str(core::Str, int32_t, core::Str)> spread = [](core::Str a, int32_t k, core::Str b) -> core::Str { return a + std::to_string(k) + b; };
+  if (spread(TEMPER_STR("("), 1, TEMPER_STR(")")) == TEMPER_STR("(1)")) {
+    std::lock_guard<std::mutex> lock(moduleMutex);
+    temper_globals::runs.value = n;
+  }
 }
 
 }  // namespace testing

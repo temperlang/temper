@@ -1,4 +1,5 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using TemperLang.Std.Testing;
@@ -59,6 +60,8 @@ public class ReachTests
                 int expected = 1;
                 test.Assert(actual == expected, () => string.Create(CultureInfo.InvariantCulture, $"expected shownCount == ({expected}) not ({actual})"));
             }
+            Func<string, int, string, bool> same = (string a, int k, string b) => a == b;
+            test.Assert(same("t", 1, "t"), () => "expected same(\"t\", 1, \"t\")");
         }
         finally
         {

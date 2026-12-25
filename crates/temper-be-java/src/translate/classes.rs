@@ -567,6 +567,7 @@ impl Translator<'_> {
         }
         self.in_global = true;
         self.this_class = DeclId::NONE;
+        self.generic = DeclId::NONE;
         Ok(out)
     }
 
@@ -602,6 +603,7 @@ impl Translator<'_> {
             .map(|&(_, node)| node)
             .collect();
         for &(m, node) in &own {
+            self.generic = m;
             // A std member this backend connects (`Test.bail()`,
             // `Regex.compiledFind()`) isn't declared, as Kotlin's.
             if temper_tmpl::qname::connected_member_node(p, node, crate::connected::connects_std) {
@@ -804,6 +806,7 @@ impl Translator<'_> {
                 _ => {}
             }
         }
+        self.generic = DeclId::NONE;
         for (field, value) in self.class_statics.get(&decl).cloned().unwrap_or_default() {
             let d = p.decls.get(field);
             let private = d.facts.contains(Facts::PRIVATE) || d.facts.contains(Facts::PROTECTED);

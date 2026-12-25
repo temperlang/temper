@@ -36,7 +36,18 @@ it("locals a test assigns", function () {
         i = (i + 1) | 0;
       }
     }
-    runs = n;
+    /**
+     * @param {string} a
+     * @param {number} k
+     * @param {string} b
+     * @returns {string}
+     */
+    function spread(a, k, b) {
+      return `${a}${k}${b}`;
+    }
+    if (spread("(", 1, ")") === "(1)") {
+      runs = n;
+    }
   } finally {
     test.softFailToHard();
   }

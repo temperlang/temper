@@ -453,25 +453,40 @@ impl Settle {
     /// interface. An untyped `let` of a literal declares a function, as
     /// `let f(…) { … }` does (F6 `literals-in-lets`;
     /// [`core::declared_fn`]). Not an import's binding, `let { f } =
-    /// import(…)`, whose value is the name it binds.
+    /// import(…)`, whose value is the name it binds. Also an export whose
+    /// inferred type has a function type in it, as `export let f =
+    /// same(three)` makes it ([`Settle::has_fn_type`]).
     pub(super) fn check_untyped_fun_literal(&mut self, decl: NodeId, init: NodeId) {
         let tree = &self.lib.tree;
-        let what = if tree.kind(init) == NodeKind::Fn {
+        let name_node = tree.children(decl)[0];
+        let (what, at) = if tree.kind(init) == NodeKind::Fn {
             if core::declared_fn(tree, decl).is_some() || !self.is_literal_syntax(init) {
                 return;
             }
-            "literal"
+            ("literal", init)
+        } else if tree.span(init) == tree.span(name_node) {
+            return;
+        } else if self.is_fn_reference(init, true).unwrap_or(false) {
+            ("reference", init)
+        } else if self.exports_fn_type(decl, name_node) {
+            ("value", name_node)
         } else {
-            let imported = tree.span(init) == tree.span(tree.children(decl)[0]);
-            if imported || !self.is_fn_reference(init, true).unwrap_or(false) {
-                return;
-            }
-            "reference"
+            return;
         };
         let name = self.member_text(decl).to_string();
-        let span = self.lib.tree.span(init);
+        let span = self.lib.tree.span(at);
         let message = Message::UntypedFunLiteral(name, what);
         self.lib.report(Level::Error, message, span);
+    }
+
+    /// Whether a top-level declaration is exported and its inferred type
+    /// has a function type in it.
+    fn exports_fn_type(&self, decl: NodeId, name: NodeId) -> bool {
+        let exported = (self.scopes.resolved(name)).is_some_and(|b| {
+            let symbol = self.scopes.symbol(b);
+            symbol.exported && symbol.kind == SymbolKind::TopLevel
+        });
+        exported && (self.typing.decls.get(&decl)).is_some_and(|&t| self.has_fn_type(t, 0))
     }
 
     /// Reports a generic function literal, `fn<T>(…) { … }`, anywhere

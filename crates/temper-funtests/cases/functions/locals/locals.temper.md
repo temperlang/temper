@@ -199,6 +199,45 @@ sumTallies = 6
 pickOf = b
 ```
 
+Their parameters and results may be of any type: a backend's function
+types may take only some as they are, others boxed, as Java's
+synthesized interfaces take `Int64`, `Boolean`, and `Int?` as their
+type arguments, and have other names for results of `Boolean`,
+`Float64`, and `Void`.
+
+    let kinds(n: Int): String {
+      let out = new ListBuilder<String>();
+      let describe(a: Int64, b: Boolean, c: Int?): String {
+        "${a.toString()} ${b.toString()} ${(c ?? -1).toString()}"
+      }
+      let weigh(s: String, i: Int, d: Float64): Float64 {
+        i.toFloat64() * d + s.countBetween(String.begin, s.end).toFloat64()
+      }
+      let joinsTo(a: String, b: String, c: String): Boolean { "${a}${b}" == c }
+      let note(a: String, b: Int, c: Float64): Void { out.add("${a}${b.toString()}:${c.toString()}"); }
+      let noteTwo(a: String, k: Int): Void { out.add("${a}${k.toString()}"); }
+      note("w", n, weigh("ab", n, 0.5));
+      noteTwo("k", n);
+      "${describe(1234567890123i64, n > 1, null)} ${joinsTo("a", "b", "ab")} ${out.join(" ") { x => x }}"
+    }
+    console.log("kinds = ${kinds(2)}");
+
+A local function in a generic class's method may take the class's type
+parameter.
+
+    class Trio<T>(public a: T, public b: T, public c: T) {
+      public last(): T {
+        let pick(x: T, y: T, z: T): T { z }
+        pick(a, b, c)
+      }
+    }
+    console.log("last = ${new Trio<String>("x", "y", "z").last()}");
+
+```log
+kinds = 1234567890123 true -1 true w2:3.0 k2
+last = z
+```
+
 ### Capture scope in a loop
 
 Capture scope can also get tricky across languages. Here we gather up some

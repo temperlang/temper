@@ -11,12 +11,15 @@ and a test sets. What nothing reaches: a function, a class, an
 interface, and a module `let`. Each backend keeps what only tests reach
 where only its tests are, and writes nothing of what nothing reaches;
 the test passes only if the test-only values are set before it runs,
-and if it sees and sets the library's own. The log is what the
-interpreter gives.
+and if it sees and sets the library's own. Local functions of the
+library's and the test's, of types a backend may make its own, as
+Java's synthesized interfaces, which the library then has all of. The
+log is what the interpreter gives.
 
     export let shown(n: Int): Int {
       shownCount += 1;
-      n + base
+      let plus(a: Int, s: String, b: Int): Int { a + b }
+      plus(n, "", base)
     }
     let base = 1;
     var shownCount = 0;
@@ -50,6 +53,8 @@ interpreter gives.
       shownCount = 0;
       shown(0);
       assert(shownCount == 1);
+      let same(a: String, k: Int, b: String): Boolean { a == b }
+      assert(same("t", 1, "t"));
     }
 
 ```log

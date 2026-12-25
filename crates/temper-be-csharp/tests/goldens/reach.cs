@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using TemperLang.Core;
 
@@ -16,7 +17,8 @@ public static class ReachGlobal
         {
             shownCount = shownCount + 1;
         }
-        return n + @base;
+        Func<int, string, int, int> plus = (int a, string s, int b) => a + b;
+        return plus(n, "", @base);
     }
 
     static ReachGlobal()

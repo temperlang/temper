@@ -21,6 +21,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   }
   class Int32 {
     connected method toString(radix?: Int32): String;
+    connected method toFloat64(): Float64;
   }
   fun interface Mapper<T~5, R> {
     method apply~2(item: T~5): R;
@@ -31,6 +32,22 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   }
   fun interface Predicate<T~7> {
     method apply~3(item: T~7): Boolean;
+  }
+  class Int64 {
+    connected method toString~2(radix?: Int32): String;
+  }
+  class Boolean {
+    connected method toString~3(): String;
+  }
+  class String {
+    connected method countBetween(begin: StringIndex, end: StringIndex): Int32;
+    connected static let begin: StringIndex;
+    connected get end(): StringIndex;
+  }
+  class StringIndex extends StringIndexOption {}
+  interface StringIndexOption {}
+  class Float64 {
+    connected method toString~4(): String;
   }
   connected fn getConsole(name?: String): Console;
 }
@@ -165,24 +182,95 @@ module locals {
     ~console.log(%String.cat("mutualRecursion = ", show((upcast(out~11)): Listed<Int32>)));
   }
 
-  fun interface Handler<T~9> {
-    abstract method apply~5(item: T~9): Void;
+  class Tally {
+    let n~5: Int32;
+    constructor constructor~2(n~6: Int32): Tally {
+      this.n~5 = n~6;
+    }
   }
 
-  class Hub<T~10> {
-    private let handlers: ListBuilder<Handler<T~10>>;
-    constructor constructor~2(): Hub<T~10> {
-      this.handlers = new constructor<Handler<T~10>>();
+  fn sumTallies(n~7: Int32): Int32 {
+    let add~2: fn (Tally, Tally, Tally): Tally = (fn ~fn~15(a~3: Tally, b~5: Tally, c~2: Tally): Tally {
+      return new constructor~2(%Int32.add(%Int32.add(a~3.n~5, b~5.n~5), c~2.n~5));
+    }): fn (Tally, Tally, Tally): Tally;
+    let scale: fn (Tally, Int32, Tally): Tally = (fn ~fn~16(a~4: Tally, k: Int32, b~6: Tally): Tally {
+      return new constructor~2(%Int32.mul(%Int32.add(a~4.n~5, b~6.n~5), k));
+    }): fn (Tally, Int32, Tally): Tally;
+    return add~2(new constructor~2(n~7), scale(new constructor~2(n~7), 2, new constructor~2(n~7)), new constructor~2(n~7)).n~5;
+  }
+
+  fn pickOf<T~9>(a~5: T~9, b~7: T~9, c~3: T~9, i~6: Int32): T~9 {
+    let pick: fn (T~9, T~9, T~9): T~9 = (fn ~fn~17(x~9: T~9, y: T~9, z: T~9): T~9 [i~6] {
+      if (%Int32.eq(i~6, 0)) {
+        return x~9;
+      } else if (%Int32.eq(i~6, 1)) {
+        return y;
+      } else {
+        return z;
+      }
+    }): fn (T~9, T~9, T~9): T~9;
+    return pick(a~5, b~7, c~3);
+  }
+
+  fn kinds(n~8: Int32): String {
+    let out~12: ListBuilder<String> = new constructor<String>();
+    let describe: fn (Int64, Boolean, Int32?): String = (fn ~fn~18(a~6: Int64, b~8: Boolean, c~4: Int32?): String {
+      return %String.cat(%String.cat(%String.cat(%String.cat(a~6.toString~2(omitted), " "), b~8.toString~3()), " "), ((if (isNull(c~4)) %Int32.neg(1) else (nonNull(c~4)): Int32): Int32).toString(omitted));
+    }): fn (Int64, Boolean, Int32?): String;
+    let weigh: fn (String, Int32, Float64): Float64 = (fn ~fn~19(s~2: String, i~7: Int32, d: Float64): Float64 {
+      return %Float64.add(%Float64.mul(i~7.toFloat64(), d), s~2.countBetween(begin, s~2.end()).toFloat64());
+    }): fn (String, Int32, Float64): Float64;
+    let joinsTo: fn (String, String, String): Boolean = (fn ~fn~20(a~7: String, b~9: String, c~5: String): Boolean {
+      return %String.eq(%String.cat(a~7, b~9), c~5);
+    }): fn (String, String, String): Boolean;
+    let note: fn (String, Int32, Float64): Void = (fn ~fn~21(a~8: String, b~10: Int32, c~6: Float64): Void [out~12] {
+      out~12.add(%String.cat(%String.cat(%String.cat(a~8, b~10.toString(omitted)), ":"), c~6.toString~4()), omitted);
+    }): fn (String, Int32, Float64): Void;
+    let noteTwo: fn (String, Int32): Void = (fn ~fn~22(a~9: String, k~2: Int32): Void [out~12] {
+      out~12.add(%String.cat(a~9, k~2.toString(omitted)), omitted);
+    }): fn (String, Int32): Void;
+    note("w", n~8, weigh("ab", n~8, 0.5));
+    noteTwo("k", n~8);
+    return %String.cat(%String.cat(%String.cat(%String.cat(describe(1234567890123i64, %Int32.gt(n~8, 1), (null): Int32?), " "), joinsTo("a", "b", "ab").toString~3()), " "), out~12.join(" ", (fn ~fn~23(x~10: String): String {
+      return x~10;
+    }): Mapper<String, String>));
+  }
+
+  class Trio<T~10> {
+    let a~10: T~10;
+    let b~11: T~10;
+    let c~7: T~10;
+    constructor constructor~3(a~11: T~10, b~12: T~10, c~8: T~10): Trio<T~10> {
+      this.a~10 = a~11;
+      this.b~11 = b~12;
+      this.c~7 = c~8;
     }
-    method onAction(handler: Handler<T~10>): Void {
+    method last(): T~10 {
+      let pick~2: fn (T~10, T~10, T~10): T~10 = (fn ~fn~24(x~11: T~10, y~2: T~10, z~2: T~10): T~10 {
+        return z~2;
+      }): fn (T~10, T~10, T~10): T~10;
+      return pick~2(this.a~10, this.b~11, this.c~7);
+    }
+  }
+
+  fun interface Handler<T~11> {
+    abstract method apply~5(item: T~11): Void;
+  }
+
+  class Hub<T~12> {
+    private let handlers: ListBuilder<Handler<T~12>>;
+    constructor constructor~4(): Hub<T~12> {
+      this.handlers = new constructor<Handler<T~12>>();
+    }
+    method onAction(handler: Handler<T~12>): Void {
       this.handlers.add(handler, omitted);
     }
-    method actionPerformed(item~2: T~10): Void {
+    method actionPerformed(item~2: T~12): Void {
       {
-        var i~6: Int32 = 0;
-        ~loop~2: while (%Int32.lt(i~6, this.handlers.length())) {
-          this.handlers.get(i~6)(item~2);
-          i~6 = %Int32.add(i~6, 1);
+        var i~8: Int32 = 0;
+        ~loop~2: while (%Int32.lt(i~8, this.handlers.length())) {
+          this.handlers.get(i~8)(item~2);
+          i~8 = %Int32.add(i~8, 1);
         }
       }
     }
@@ -193,13 +281,13 @@ module locals {
   fn gatherHandlers(hub~2: Hub<Int32>): ListBuilder<Int32> {
     let items: ListBuilder<Int32> = new constructor<Int32>();
     {
-      var i~7: Int32 = 0;
-      ~loop~3: while (%Int32.lt(i~7, 3)) {
-        let i~8: Int32 = i~7;
-        hub~2.onAction((fn ~fn~15(item~3: Int32): Void [items, i~8] {
-          items.add(%Int32.add(item~3, i~8), omitted);
+      var i~9: Int32 = 0;
+      ~loop~3: while (%Int32.lt(i~9, 3)) {
+        let i~10: Int32 = i~9;
+        hub~2.onAction((fn ~fn~25(item~3: Int32): Void [items, i~10] {
+          items.add(%Int32.add(item~3, i~10), omitted);
         }): Handler<Int32>);
-        i~7 = %Int32.add(i~7, 1);
+        i~9 = %Int32.add(i~9, 1);
       }
     }
     return items;
@@ -218,7 +306,11 @@ module locals {
     selfRecursion((list(1, 2, 3)): List<Int32>);
     selfRecursionNested((list(1, 2, 3)): List<Int32>);
     mutualRecursion((list(1, 2, 3)): List<Int32>);
-    init hub = new constructor~2<Int32>();
+    ~console.log(%String.cat("sumTallies = ", sumTallies(1).toString(omitted)));
+    ~console.log(%String.cat("pickOf = ", pickOf<String>("a", "b", "c", 1)));
+    ~console.log(%String.cat("kinds = ", kinds(2)));
+    ~console.log(%String.cat("last = ", new constructor~3<String>("x", "y", "z").last()));
+    init hub = new constructor~4<Int32>();
     init items~2 = gatherHandlers(hub);
     hub.actionPerformed(1);
   }

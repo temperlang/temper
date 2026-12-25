@@ -9,7 +9,14 @@ local base
 ---@return integer
 local function shown(n)
   shownCount = temper.int32_add(shownCount, 1)
-  return temper.int32_add(n, base)
+  ---@param a integer
+  ---@param s string
+  ---@param b integer
+  ---@return integer
+  local function plus(a, s, b)
+    return temper.int32_add(a, b)
+  end
+  return plus(n, "", base)
 end
 
 shownCount = 0
