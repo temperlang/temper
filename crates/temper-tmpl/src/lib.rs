@@ -94,11 +94,19 @@ pub struct Library {
     pub version: String,
 }
 
-/// A version, or Kotlin's default, `0.0.1`, for `0.0.0` or none, which
-/// mean a library sets none.
+pub use temper_semver::UNVERSIONED;
+
+/// Whether a library's version says it gives none: [`UNVERSIONED`], as
+/// the frontend gives a library whose config sets none, or blank.
+pub fn is_unversioned(version: &str) -> bool {
+    matches!(version, UNVERSIONED | "")
+}
+
+/// A version, or [`UNVERSIONED`] for a blank one, for the package files
+/// that always name one. A config's `0.0.0` stays `0.0.0`.
 pub fn version_or_default(version: &str) -> &str {
     match version {
-        "0.0.0" | "" => "0.0.1",
+        "" => UNVERSIONED,
         v => v,
     }
 }
@@ -394,9 +402,8 @@ impl Program {
         })
     }
 
-    /// The library's version, or Kotlin's default, `0.0.1`, where it sets
-    /// none (`0.0.0`, as the frontend gives it), for the package files
-    /// that always name one.
+    /// The library's version, or [`UNVERSIONED`] where it's blank, for
+    /// the package files that always name one.
     pub fn version_or_default(&self) -> &str {
         version_or_default(&self.library.version)
     }

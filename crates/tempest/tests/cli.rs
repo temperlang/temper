@@ -850,7 +850,7 @@ fn build_writes_each_backend_to_a_directory() {
         ),
         (
             "lua",
-            &["init.lua", "fibonacci-dev-1.rockspec"],
+            &["init.lua", "fibonacci-0.0.0.pre.0.unversioned-1.rockspec"],
             "init.lua",
             "local function fib(i)\n",
         ),
@@ -965,7 +965,10 @@ fn build_writes_temper_out() {
         let pyproject = fs::read_to_string(out_dir.join("py/other/pyproject.toml")).unwrap();
         assert!(pyproject.contains("version = \"1.2.0\"\n"), "{pyproject}");
         let pyproject = fs::read_to_string(out_dir.join("py/a/pyproject.toml")).unwrap();
-        assert!(pyproject.contains("version = \"0.0.1\"\n"), "{pyproject}");
+        assert!(
+            pyproject.contains("version = \"0.0.0.dev0\"\n"),
+            "{pyproject}"
+        );
         let pyproject = fs::read_to_string(out_dir.join("py/user/pyproject.toml")).unwrap();
         assert!(pyproject.contains("\"other==1.2.0\""), "{pyproject}");
         let user = fs::read_to_string(out_dir.join("py/user/user/user.py")).unwrap();

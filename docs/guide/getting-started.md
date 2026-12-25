@@ -220,8 +220,9 @@ add the following to `repositories`:
 And the following to `dependencies`:
 
 ```groovy
-    // Default Maven IDs come from the Temper library name.
-    implementation 'hello:hello:0.0.1'
+    // Default Maven IDs come from the Temper library name, and a library
+    // whose config gives no version is 0.0.0-SNAPSHOT to Maven.
+    implementation 'hello:hello:0.0.0-SNAPSHOT'
 ```
 
 Also, run `mvn install` inside `hello/temper.out/java/temper-core`, and then

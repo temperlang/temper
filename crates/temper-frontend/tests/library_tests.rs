@@ -428,7 +428,10 @@ fn library_names() {
     );
     assert_eq!(config.get("version"), Some("1.2.0"));
     assert_eq!(config.version_or_default(), "1.2.0");
-    assert_eq!(Config::read(CONFIG, "").version_or_default(), "0.0.1");
+    assert_eq!(
+        Config::read(CONFIG, "").version_or_default(),
+        "0.0.0-unversioned"
+    );
 }
 
 /// A library imports another by its name, as `import("other-lib/sub")`,

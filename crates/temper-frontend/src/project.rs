@@ -155,9 +155,10 @@ impl Config {
             .map(|(_, v)| v.as_str())
     }
 
-    /// The library's version, or Kotlin's default, `0.0.1`.
+    /// The library's version, or [`temper_semver::UNVERSIONED`] where it
+    /// gives none.
     pub fn version_or_default(&self) -> &str {
-        self.get("version").unwrap_or("0.0.1")
+        self.get("version").unwrap_or(temper_semver::UNVERSIONED)
     }
 }
 

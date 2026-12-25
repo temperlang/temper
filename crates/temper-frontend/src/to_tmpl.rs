@@ -249,7 +249,7 @@ fn translate(
         errors: errors(false),
         type_errors: errors(true),
         as_written: None,
-        b: Builder::new(library, "0.0.0"),
+        b: Builder::new(library, temper_semver::UNVERSIONED),
         decls: HashMap::new(),
         functions: HashSet::new(),
         bodiless: HashSet::new(),
@@ -1121,7 +1121,7 @@ impl Translator<'_> {
                 let version = if library == "std" {
                     std_version()
                 } else {
-                    "0.0.0".to_string()
+                    temper_semver::UNVERSIONED.to_string()
                 };
                 let u = self.b.uses(library, &version);
                 self.libraries.insert(library.to_string(), u);

@@ -1,5 +1,6 @@
 {
     "name": "object-literals",
+    "version": "0.0.0-unversioned",
     "type": "module",
     "exports": {
         "./extra-class": "./extra-class.js",

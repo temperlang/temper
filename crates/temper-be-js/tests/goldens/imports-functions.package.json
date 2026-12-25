@@ -1,5 +1,6 @@
 {
     "name": "functions",
+    "version": "0.0.0-unversioned",
     "type": "module",
     "exports": {
         "./exporter": "./exporter.js",

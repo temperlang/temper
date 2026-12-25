@@ -183,14 +183,11 @@ pub const BACKEND: temper_tmpl::Backend = temper_tmpl::Backend {
     tools: None,
 };
 
-/// The rockspec's version: the library's, in LuaRocks' spelling, or
-/// `dev` for one that doesn't set it (the frontend gives it `0.0.0`),
-/// with rockspec revision 1, as Kotlin's.
+/// The rockspec's version: the library's, in LuaRocks' spelling, with
+/// rockspec revision 1, as Kotlin's. One that doesn't set it is
+/// [`temper_tmpl::UNVERSIONED`], `0.0.0.pre.0.unversioned-1`.
 pub fn rock_version(p: &Program) -> String {
-    let version = match p.library.version.as_str() {
-        "0.0.0" | "" => "dev".to_string(),
-        v => temper_tmpl::spell_version(v, Spelling::LuaRocks),
-    };
+    let version = temper_tmpl::spell_version(p.version_or_default(), Spelling::LuaRocks);
     format!("{version}-1")
 }
 
@@ -202,7 +199,7 @@ pub fn rock_version(p: &Program) -> String {
 /// fibonacci/tests/init-test.lua       the root module's tests, for LuaUnit
 /// fibonacci/tests/helpers-deep-test.lua  another's
 /// fibonacci/_support.lua              host code's other files, copied
-/// fibonacci/fibonacci-dev-1.rockspec  depending on temper-core 0.6.0
+/// fibonacci/fibonacci-0.0.0.pre.0.unversioned-1.rockspec  depending on temper-core 0.6.0
 /// ```
 ///
 /// A tests file has what only its module's tests reach, before them, and
@@ -304,7 +301,7 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
         (p.dependencies().iter())
             .filter(|(name, _)| tests_only.iter().any(|t| t == name) == tests)
             .map(|(name, version)| match *version {
-                "0.0.0" | "" => format!("    {},\n", quoted(name)),
+                v if temper_tmpl::is_unversioned(v) => format!("    {},\n", quoted(name)),
                 v => {
                     let v = temper_tmpl::spell_version(v, Spelling::LuaRocks);
                     format!("    {},\n", quoted(&format!("{name} == {v}")))

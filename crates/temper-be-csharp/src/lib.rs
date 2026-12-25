@@ -436,14 +436,12 @@ fn test_project(p: &Program, root: &str, variant: &Variant) -> String {
     )
 }
 
-/// A `<Version>` line, as Kotlin writes one only for a library that sets
-/// its version; the frontend gives `0.0.0` to one that doesn't.
+/// A `<Version>` line, for every library, so a package never takes
+/// NuGet's default, `1.0.0`: one whose config sets no version has
+/// [`temper_tmpl::UNVERSIONED`], as the frontend gives it.
 fn version_line(version: &str) -> String {
-    if version == "0.0.0" {
-        String::new()
-    } else {
-        format!("    <Version>{}</Version>\n", msbuild_text(version))
-    }
+    let version = temper_tmpl::version_or_default(version);
+    format!("    <Version>{}</Version>\n", msbuild_text(version))
 }
 
 /// The config's metadata, as Kotlin's `CsProj` writes it, a property a

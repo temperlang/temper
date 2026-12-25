@@ -12,7 +12,7 @@ use temper_tmpl::{Profile, Program, text, validate};
 /// A library, `app`, that uses `util`, with a version, and `plain`,
 /// without one, calling a function of each, and the runtime, logging one
 /// line.
-const APP: &str = "tmpl 1 model 1 library app 0.0.0
+const APP: &str = "tmpl 1 model 1 library app 0.0.0-unversioned
 
 uses `temper-core`#1 0.1.0 {
   interface Console#2 {
@@ -27,7 +27,7 @@ uses `util`#5 1.2.0 {
   }
 }
 
-uses `plain`#6 0.0.0 {
+uses `plain`#6 0.0.0-unversioned {
   module ``#10 {
     fn p#11(): Void;
   }
@@ -57,7 +57,7 @@ module util#0 {
 }
 ";
 
-const PLAIN: &str = "tmpl 1 model 1 library plain 0.0.0
+const PLAIN: &str = "tmpl 1 model 1 library plain 0.0.0-unversioned
 
 module plain#0 {
   export fn p#1(): Void {
@@ -87,7 +87,7 @@ fn program() -> Program {
     assert!(problems.is_empty(), "{problems:#?}");
     assert_eq!(
         program.dependencies(),
-        [("plain", "0.0.0"), ("util", "1.2.0")]
+        [("plain", "0.0.0-unversioned"), ("util", "1.2.0")]
     );
     program
 }
@@ -133,7 +133,7 @@ fn rust() {
         text.ends_with(&format!(
             "[dependencies]\n\
              temper-core = {{ path = \"../temper-core\", version = \"={}\" }}\n\
-             plain = {{ path = \"../plain\", version = \"0.0.1\" }}\n\
+             plain = {{ path = \"../plain\", version = \"0.0.0-unversioned\" }}\n\
              util = {{ path = \"../util\", version = \"1.2.0\" }}\n",
             current()
         )),
@@ -177,7 +177,7 @@ fn java() {
         text.contains(
             "    <dependency>\n      <groupId>util</groupId>\n      <artifactId>util</artifactId>\n      \
              <version>1.2.0</version>\n      <type>jar</type>\n      <scope>compile</scope>\n    </dependency>\n"
-        ) && text.contains("<artifactId>plain</artifactId>\n      <version>0.0.1</version>"),
+        ) && text.contains("<artifactId>plain</artifactId>\n      <version>0.0.0-SNAPSHOT</version>"),
         "{text}"
     );
 }
@@ -213,7 +213,7 @@ fn lua() {
             .into_iter()
             .map(|f| (f.path, f.text))
             .collect();
-    let text = file(&files, "app/app-dev-1.rockspec");
+    let text = file(&files, "app/app-0.0.0.pre.0.unversioned-1.rockspec");
     assert!(
         text.contains(&format!(
             "    'temper-core == {}',\n    'plain',\n    'util == 1.2.0',\n}}\n",

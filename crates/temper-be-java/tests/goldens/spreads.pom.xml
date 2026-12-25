@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>spreads</groupId>
   <artifactId>spreads</artifactId>
-  <version>0.0.1</version>
+  <version>0.0.0-SNAPSHOT</version>
   <name>spreads</name>
   <description>spreads</description>
   <properties>

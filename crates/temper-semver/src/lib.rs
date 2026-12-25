@@ -20,6 +20,12 @@ use std::fmt;
 use std::hash::Hash;
 use std::str::FromStr;
 
+/// The version of a library whose config gives none: a pre-release of
+/// `0.0.0`, so before every version a library gives itself, and valid
+/// in every ecosystem's spelling. Bundles and package files both use it,
+/// so a translation and its bundle agree on what it is.
+pub const UNVERSIONED: &str = "0.0.0-unversioned";
+
 /// A semantic version: three numbers, and lists of pre-release and build
 /// identifiers, each empty if there are none. Any values the fields can
 /// hold make a version: identifiers are only made by checking them

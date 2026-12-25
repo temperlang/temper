@@ -654,10 +654,11 @@ target_link_libraries({library}-main PRIVATE {library})
 
 /// A library's version for CMake, where it sets one: its numbers, as
 /// `project(VERSION)` takes them, and the whole version (a dev build's
-/// `0.7.0-alpha.0.123` is `0.7.0` and that); `None` for none (`0.0.0`)
-/// or one whose numbers CMake can't take.
+/// `0.7.0-alpha.0.123` is `0.7.0` and that, as an unversioned library's
+/// `0.0.0-unversioned` is `0.0.0` and that); `None` for a blank one or
+/// one whose numbers CMake can't take.
 fn cmake_version(version: &str) -> Option<(String, String)> {
-    if matches!(version, "0.0.0" | "") {
+    if version.is_empty() {
         return None;
     }
     let full = temper_tmpl::spell_version(version, Spelling::SemVer);
