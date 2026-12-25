@@ -54,6 +54,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             if drop_div(6, 0).is_err() {
                 println!("divide by 0 bubbled");
             }
+            drop_in_blocks();
             branch(0, 2);
             branch(2, 0);
             Ok(())
@@ -271,6 +272,29 @@ pub(crate) fn drop_div(x: i32, y: i32) -> temper_core::Result<()> {
     let _ = temper_core::int_rem(x, y)?;
     println!("divided by {y}");
     Ok(())
+}
+
+pub(crate) fn drop_in_blocks() {
+    if (|| {
+        noisy(6)?;
+        println!("a");
+        noisy(-6)?;
+        println!("b");
+        Ok::<_, temper_core::Error>(())
+    })()
+    .is_err()
+    {
+        println!("block bubbled");
+    }
+    if (|| {
+        noisy(7)?;
+        println!("doubled");
+        Ok::<_, temper_core::Error>(())
+    })()
+    .is_err()
+    {
+        println!("not doubled");
+    }
 }
 
 pub(crate) fn branch(a: i32, b: i32) {

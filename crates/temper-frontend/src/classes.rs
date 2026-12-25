@@ -172,7 +172,12 @@ impl Settle {
                     return true;
                 };
                 let (parts, data) = Self::let_layout(apply, None, Some(f), ROLE_METHOD);
-                children.push(self.lib.add(NodeKind::Let, span, data, &parts, call));
+                let apply = self.lib.add(NodeKind::Let, span, data, &parts, call);
+                // `@mayIgnoreResult` on the short form marks its `apply`.
+                if let Some(at) = self.lib.may_ignore_results.remove(&call) {
+                    self.lib.may_ignore_results.insert(apply, at);
+                }
+                children.push(apply);
             }
         }
         let imu = self.imu.remove(&call);
@@ -560,9 +565,7 @@ impl Settle {
                             .flatten();
                         let json_name = self.json_name_of(*decorator);
                         let lowered = self.lower_member(*target, flags | more, header);
-                        if let (Some(m), Some("mayIgnoreResult")) = (lowered, text.as_deref()) {
-                            self.lib.may_ignore_results.insert(m);
-                        }
+                        self.note_may_ignore_result(node, *decorator, lowered);
                         if let (Some(m), Some(name)) = (lowered, overload) {
                             self.overloads.entry(m).or_default().push(name);
                         }

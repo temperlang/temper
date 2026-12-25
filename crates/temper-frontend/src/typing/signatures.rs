@@ -522,7 +522,7 @@ impl Settle {
             Message::NoReferenceIdentity(ty, op, instead),
             span,
         );
-        self.reported.insert(call);
+        self.unused_check_skips.insert(call);
     }
 
     /// Whether a callee is `console.log`.

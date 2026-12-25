@@ -214,6 +214,11 @@ module bubble {
 
   let m~2: Map<String, Int32>;
 
+  fn dropInBlocks(): Void {
+    (orelse((value { noisy(6)^; ~console.log("a"); noisy(%Int32.neg(6))^; ~console.log("b"); void }): Void, ~console.log("block bubbled"))): Void;
+    (orelse((value { noisy(7)^; ~console.log("doubled"); void }): Void, ~console.log("not doubled"))): Void;
+  }
+
   fn branch(a: Int32, b~4: Int32): Void {
     let c: String = (if (%Int32.eq(a, 0)) (if (%Int32.eq(b~4, 0)) "00" else (if (%Int32.eq(b~4, 1)) "01" else (if (%Int32.eq(b~4, 2)) "02" else "0x"): String): String): String else (if (%Int32.eq(a, 1)) "1x" else (if (%Int32.eq(a, 2)) "2x" else (if (%Int32.eq(a, 3)) "3x" else "xx"): String): String): String): String;
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("branch(", a.toString(omitted)), ", "), b~4.toString(omitted)), ") -> "), c));
@@ -237,6 +242,7 @@ module bubble {
     (orelse(dropGet(m~2, "b")^, ~console.log("get b bubbled"))): Void;
     (orelse(dropDiv(6, 3)^, ~console.log("divide by 3 bubbled"))): Void;
     (orelse(dropDiv(6, 0)^, ~console.log("divide by 0 bubbled"))): Void;
+    dropInBlocks();
     branch(0, 2);
     branch(2, 0);
   }

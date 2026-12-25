@@ -15,7 +15,7 @@ use crate::core::{
 };
 use crate::library::{Level, Message};
 use crate::scope::{Lookup, ScopeId, ScopeKind, SymbolKind};
-use crate::settle::Settle;
+use crate::settle::{LoweredCall, Settle};
 use temper_syntax::ast::{Builtin as SyntaxBuiltin, Value};
 use temper_syntax::names::NameId;
 use temper_syntax::tree::{NodeId, NodeKind, Span};
@@ -130,7 +130,7 @@ impl Settle {
                     };
                     self.rewrite(call, NodeKind::If, 0, &parts);
                     let op = if m == Macro::And { "&&" } else { "||" };
-                    self.lowered_operators.insert(call, op);
+                    self.lowered_calls.insert(call, LoweredCall::Operator(op));
                     true
                 }
                 _ => false,
@@ -161,7 +161,7 @@ impl Settle {
                         call,
                     ));
                     self.rewrite(call, NodeKind::Block, 0, &statements);
-                    self.lowered_operators.insert(call, "??");
+                    self.lowered_calls.insert(call, LoweredCall::Operator("??"));
                     true
                 }
                 _ => false,
@@ -405,6 +405,9 @@ impl Settle {
             self.lib.add(NodeKind::Call, end, 0, &[to_string], call)
         };
         self.rewrite(call, NodeKind::Block, 0, &[decl, body, result]);
+        if let Some(tag) = tag {
+            self.lowered_calls.insert(call, LoweredCall::Tag(tag));
+        }
     }
 
     /// `t.name`.
@@ -1899,15 +1902,14 @@ impl Settle {
         if (self.lib.name(decorator)).is_some_and(|n| self.lib.names.get(n) == "sealed") {
             self.sealed.insert(call);
         }
-        // `@keep`, which keeps a declaration that only host code uses,
-        // `@keepTest`, only tests' host code, and `@mayIgnoreResult`, a
-        // function whose callers may drop its result; the `Let` or
-        // `Class` it becomes keeps this node's id. And a class's `@data`
-        // and `@imu`.
+        // `@keep`, which keeps a declaration that only host code uses, and
+        // `@keepTest`, only tests' host code; the `Let` or `Class` it
+        // becomes keeps this node's id, as `@mayIgnoreResult`'s does. And
+        // a class's `@data` and `@imu`.
+        self.note_may_ignore_result(call, decorator, Some(call));
         match (self.lib.name(decorator)).map(|n| self.lib.names.get(n)) {
             Some("keep") => _ = self.lib.kept.insert(call),
             Some("keepTest") => _ = self.lib.kept_for_tests.insert(call),
-            Some("mayIgnoreResult") => _ = self.lib.may_ignore_results.insert(call),
             Some("data") => _ = self.data_classes.insert(call, decorator),
             Some("imu") => _ = self.imu.insert(call),
             _ => {}

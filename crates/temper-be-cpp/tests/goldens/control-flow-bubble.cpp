@@ -270,6 +270,23 @@ static void dropDiv(int32_t x, int32_t y) {
   core::Console::log(temper_globals::console.value, "divided by " + std::to_string(y));
 }
 
+static void dropInBlocks() {
+  try {
+    noisy(6);
+    core::Console::log(temper_globals::console.value, TEMPER_STR("a"));
+    noisy(-6);
+    core::Console::log(temper_globals::console.value, TEMPER_STR("b"));
+  } catch (core::TemperBubble const &) {
+    core::Console::log(temper_globals::console.value, TEMPER_STR("block bubbled"));
+  }
+  try {
+    noisy(7);
+    core::Console::log(temper_globals::console.value, TEMPER_STR("doubled"));
+  } catch (core::TemperBubble const &) {
+    core::Console::log(temper_globals::console.value, TEMPER_STR("not doubled"));
+  }
+}
+
 static void branch(int32_t a, int32_t b) {
   core::Str c = a == 0 ? (b == 0 ? TEMPER_STR("00") : b == 1 ? TEMPER_STR("01") : b == 2 ? TEMPER_STR("02") : TEMPER_STR("0x")) : a == 1 ? TEMPER_STR("1x") : a == 2 ? TEMPER_STR("2x") : a == 3 ? TEMPER_STR("3x") : TEMPER_STR("xx");
   core::Console::log(temper_globals::console.value, "branch(" + std::to_string(a) + ", " + std::to_string(b) + ") -> " + c);
@@ -357,6 +374,7 @@ void global_init_init() {
     } catch (core::TemperBubble const &) {
       core::Console::log(temper_globals::console.value, TEMPER_STR("divide by 0 bubbled"));
     }
+    dropInBlocks();
     branch(0, 2);
     branch(2, 0);
   });

@@ -159,6 +159,10 @@ pub struct Typing {
     /// Calls `x.name(…)` made calls of an instance extension, `f(x, …)`,
     /// whose type arguments may be a method's ([`instance_extensions`]).
     pub(crate) extension_calls: HashSet<NodeId>,
+    /// The names that an instance extension's call or an overload's
+    /// call was written with, as `twice` for `twiceInt`, by the name
+    /// that replaced it, for messages ([`unused`]).
+    pub(crate) written_names: HashMap<NodeId, NameId>,
     /// What each call of a generic function, method, or class's
     /// constructor binds its type parameters to, by the call: the callee's
     /// own, or for a constructor, its class's, one nothing solves bound

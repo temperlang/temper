@@ -275,6 +275,23 @@ local function dropDiv(x, y)
   temper.log("divided by " .. y)
 end
 
+local function dropInBlocks()
+  if not temper.pcall(function()
+    noisy(6)
+    temper.log("a")
+    noisy(-6)
+    temper.log("b")
+  end) then
+    temper.log("block bubbled")
+  end
+  if not temper.pcall(function()
+    noisy(7)
+    temper.log("doubled")
+  end) then
+    temper.log("not doubled")
+  end
+end
+
 ---@param a integer
 ---@param b integer
 local function branch(a, b)
@@ -363,6 +380,7 @@ if not temper.pcall(function()
 end) then
   temper.log("divide by 0 bubbled")
 end
+dropInBlocks()
 branch(0, 2)
 branch(2, 0)
 

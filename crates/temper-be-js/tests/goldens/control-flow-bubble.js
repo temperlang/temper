@@ -322,6 +322,23 @@ function dropDiv(x, y) {
   console.log(`divided by ${y}`);
 }
 
+function dropInBlocks() {
+  try {
+    noisy(6);
+    console.log("a");
+    noisy(-6);
+    console.log("b");
+  } catch {
+    console.log("block bubbled");
+  }
+  try {
+    noisy(7);
+    console.log("doubled");
+  } catch {
+    console.log("not doubled");
+  }
+}
+
 /**
  * @param {number} a
  * @param {number} b
@@ -410,5 +427,6 @@ try {
 } catch {
   console.log("divide by 0 bubbled");
 }
+dropInBlocks();
 branch(0, 2);
 branch(2, 0);

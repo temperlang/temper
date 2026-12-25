@@ -107,6 +107,7 @@ impl Settle {
         };
         let span = self.lib.tree.span(key);
         let new_key = self.lib.add_value(Value::Symbol(method_name), span, key);
+        self.typing.written_names.insert(new_key, name);
         self.set_children(callee, &[dot, object, new_key]);
         // Anything typed through the old name is typed again, and list
         // literals, as the parameter they go to wants.

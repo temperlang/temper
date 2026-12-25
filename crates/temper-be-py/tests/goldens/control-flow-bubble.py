@@ -209,6 +209,21 @@ def _drop_div(x: int, y: int, /) -> None:
     _console.log(f'divided by {y}')
 
 
+def _drop_in_blocks() -> None:
+    try:
+        _noisy(6)
+        _console.log('a')
+        _noisy(-6)
+        _console.log('b')
+    except Exception:
+        _console.log('block bubbled')
+    try:
+        _noisy(7)
+        _console.log('doubled')
+    except Exception:
+        _console.log('not doubled')
+
+
 def _branch(a: int, b: int, /) -> None:
     c = ('00' if b == 0 else '01' if b == 1 else '02' if b == 2 else '0x') if a == 0 else '1x' if a == 1 else '2x' if a == 2 else '3x' if a == 3 else 'xx'
     _console.log(f'branch({a}, {b}) -> {c}')
@@ -276,5 +291,6 @@ try:
     _drop_div(6, 0)
 except Exception:
     _console.log('divide by 0 bubbled')
+_drop_in_blocks()
 _branch(0, 2)
 _branch(2, 0)

@@ -218,6 +218,29 @@ divided by 3
 divide by 0 bubbled
 ```
 
+Inside a block that `orelse` guards, each `_ = …` runs in order, up to
+the first that bubbles, and `_ = noisy(7) * 2` still runs its call.
+
+    let dropInBlocks(): Void {
+      do {
+        _ = noisy(6);
+        console.log("a");
+        _ = noisy(-6);
+        console.log("b");
+      } orelse console.log("block bubbled");
+      do { _ = noisy(7) * 2; console.log("doubled"); } orelse console.log("not doubled");
+    }
+    dropInBlocks();
+
+```log
+noisy 6
+a
+noisy -6
+block bubbled
+noisy 7
+doubled
+```
+
 ## Match miscellany
 
 This code doesn't have anything to do with bubbling, but it failed in Lua, and

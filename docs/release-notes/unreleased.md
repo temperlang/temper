@@ -156,14 +156,17 @@ never returns, so a `Boolean` or `T?` that says whether something
 worked isn't lost. Operators count as calls (`a == b;` is "The result
 of `==` is unused"), and a dropped name, literal, or property read is
 "This has no effect". A branch of an `if` or `when` statement, both
-sides of an `orelse` statement, a loop's body, and a function literal's
-body where `Void` is wanted drop their last values too, so
+sides of an `orelse` statement, a loop's body, a generator's body, and
+a function literal's body where `Void` is wanted drop their last values
+too, so
 `f() orelse log()` for a non-`Void` `f` needs `do { _ = f(); } orelse
 log()`. Functions and methods marked `@mayIgnoreResult`, and overrides
 of them, may be called for their effect alone; core's
 `ListBuilder.removeLast`, `ListBuilder.splice`, and
 `MapBuilder.remove`, and std's `Queue.removeFirst`, are
-([`@mayIgnoreResult`](../language/builtins.md#mayignoreresult-decorator)).
+([`@mayIgnoreResult`](../language/builtins.md#mayignoreresult-decorator)),
+and so are a short-form `@fun` interface's calls where it's marked; the
+mark anywhere else is an error.
 
 `_ = x;` evaluates `x` and drops its value; core's `ignore` is gone, so
 write `_ = f();` for `ignore(f());`. A module may declare its own

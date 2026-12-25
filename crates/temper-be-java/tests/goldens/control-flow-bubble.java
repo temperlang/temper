@@ -242,6 +242,23 @@ public final class BubbleGlobal {
         console.log("divided by " + y);
     }
 
+    static void dropInBlocks() {
+        try {
+            noisy(6);
+            console.log("a");
+            noisy(-6);
+            console.log("b");
+        } catch (RuntimeException ignored) {
+            console.log("block bubbled");
+        }
+        try {
+            noisy(7);
+            console.log("doubled");
+        } catch (RuntimeException ignored2) {
+            console.log("not doubled");
+        }
+    }
+
     static void branch(int a, int b) {
         String c = a == 0 ? (b == 0 ? "00" : b == 1 ? "01" : b == 2 ? "02" : "0x") : a == 1 ? "1x" : a == 2 ? "2x" : a == 3 ? "3x" : "xx";
         console.log("branch(" + a + ", " + b + ") -> " + c);
@@ -328,6 +345,7 @@ public final class BubbleGlobal {
         } catch (RuntimeException ignored11) {
             console.log("divide by 0 bubbled");
         }
+        dropInBlocks();
         branch(0, 2);
         branch(2, 0);
     }

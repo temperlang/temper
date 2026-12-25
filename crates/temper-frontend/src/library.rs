@@ -259,6 +259,11 @@ pub enum Message {
     UnusedResult(String, Option<String>),
     /// A dropped name, literal, or member read, which does nothing.
     NoEffect,
+    /// `@mayIgnoreResult` on what isn't a function or method whose
+    /// result isn't `Void`.
+    MayIgnoreResultMisplaced,
+    /// `@mayIgnoreResult()`, or with arguments.
+    MayIgnoreResultCalled,
     /// Ours: `Void` named where a value's type goes, as `x: Void` or
     /// `List<Void>`, rather than as what a function returns.
     VoidTypeNotValue,
@@ -541,11 +546,18 @@ impl Message {
     }
 
     /// Whether it's an error about code that still means what it says,
-    /// a dropped value that may not be (RFC 698's `unused-results`), so
+    /// a dropped value that may not be (RFC 698's `unused-results`) or a
+    /// misplaced `@mayIgnoreResult`, so
     /// the interpreter and every backend run it as written, as if it
     /// weren't reported.
     pub fn runs_as_written(&self) -> bool {
-        matches!(self, Message::UnusedResult(..) | Message::NoEffect)
+        matches!(
+            self,
+            Message::UnusedResult(..)
+                | Message::NoEffect
+                | Message::MayIgnoreResultMisplaced
+                | Message::MayIgnoreResultCalled
+        )
     }
 
     pub fn text(&self) -> String {
@@ -756,6 +768,10 @@ impl Message {
                 text
             }
             Message::NoEffect => "This has no effect".into(),
+            Message::MayIgnoreResultMisplaced => "`@mayIgnoreResult` marks only a function or \
+                 method whose result isn't Void"
+                .into(),
+            Message::MayIgnoreResultCalled => "Write `@mayIgnoreResult` without parentheses".into(),
             Message::VoidTypeNotValue => "Void is only what a function returns, \
                  as f(): Void; it is never a value's type"
                 .into(),
@@ -1071,8 +1087,8 @@ pub struct Library {
     pub kept_for_tests: std::collections::HashSet<NodeId>,
     /// Functions and methods marked `@mayIgnoreResult`, by their `Let`,
     /// whose callers may drop their results ([`crate::typing`]'s
-    /// `unused`).
-    pub may_ignore_results: std::collections::HashSet<NodeId>,
+    /// `unused`), with where the mark is.
+    pub may_ignore_results: std::collections::HashMap<NodeId, Span>,
     /// Whether every top-level declaration is kept, as if marked
     /// `@keep`: the REPL's, since any later input may use one.
     pub keep_all: bool,

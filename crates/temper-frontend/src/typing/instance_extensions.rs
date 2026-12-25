@@ -163,6 +163,7 @@ impl Settle {
             .lib
             .add_name(NodeKind::RightName, symbol_name, span, key);
         self.scopes.resolve(new_callee, chosen);
+        self.typing.written_names.insert(new_callee, name);
         // Type arguments first, `f<T>(x, …)` as written `f(\typeArg T, x,
         // …)`, and then which of the extension's they bind is the
         // solver's ([`Settle::solve_call`]).

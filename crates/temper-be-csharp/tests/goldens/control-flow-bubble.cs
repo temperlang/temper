@@ -320,6 +320,30 @@ public static class BubbleGlobal
         console.Log("divided by " + y.ToString(CultureInfo.InvariantCulture));
     }
 
+    internal static void DropInBlocks()
+    {
+        try
+        {
+            Noisy(6);
+            console.Log("a");
+            Noisy(-6);
+            console.Log("b");
+        }
+        catch
+        {
+            console.Log("block bubbled");
+        }
+        try
+        {
+            Noisy(7);
+            console.Log("doubled");
+        }
+        catch
+        {
+            console.Log("not doubled");
+        }
+    }
+
     internal static void Branch(int a, int b)
     {
         string c = a == 0 ? (b == 0 ? "00" : b == 1 ? "01" : b == 2 ? "02" : "0x") : a == 1 ? "1x" : a == 2 ? "2x" : a == 3 ? "3x" : "xx";
@@ -437,6 +461,7 @@ public static class BubbleGlobal
         {
             console.Log("divide by 0 bubbled");
         }
+        DropInBlocks();
         Branch(0, 2);
         Branch(2, 0);
     }

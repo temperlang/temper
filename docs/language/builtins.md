@@ -244,9 +244,10 @@ unless it's written `_ = …` or what it calls is marked
 `T?` saying whether something worked isn't lost silently: "The result
 of f is unused; use it or write `_ = …`". A call that never returns, as
 [`panic()`](#panic), needs nothing. Operators, `as` and `is`, indexing,
-`new`, and object literals count as calls, `&&`, `||`, and `??` too; a
-dropped name, literal, list literal, string template, or property read
-does nothing, so it's an error too: "This has no effect".
+`new`, and object literals count as calls, and so do `&&`, `||`, `??`,
+and a tagged string, whose tag runs; a dropped name (`this` too),
+literal, list literal, string template, or property read does nothing,
+so it's an error too: "This has no effect".
 
 ```temper
 let builder = new ListBuilder<Int>();
@@ -260,8 +261,9 @@ builder.removeLast();     // @mayIgnoreResult: fine
 A value is dropped where it's a block's statement but the last, or the
 last of a block whose own value is dropped: an `if` or `when` statement's
 branch, either side of an `orelse` statement, a loop's body, or the body
-of a function literal where `Void` is wanted (a declared `Void`
-function's last expression is already an error unless it's `Void`).
+of a function literal where `Void` is wanted or of a generator, whose
+call makes the generator (a declared `Void` function's last expression
+is already an error unless it's `Void`).
 Anything else uses it: initializers, arguments, operands, assigned and
 returned values, conditions, and a file's last top-level expression, the
 REPL's value. The error changes nothing the code does: it runs as written.
@@ -2914,8 +2916,11 @@ c.count == 2
 The declaration a call resolves to decides. An override of a marked
 method is marked too, and can't drop the mark, but one may add it;
 overriding several methods, one marked is enough. A `@fun` interface's
-`apply` may carry it, and calls through the interface's values are
-checked against it. Core marks `ListBuilder`'s `removeLast` and
+`apply` may carry it, or for the short form, the interface itself
+(`@mayIgnoreResult @fun interface Step(): Int;`), and calls through the
+interface's values are checked against it. Anywhere else, as on a
+class, a getter, a constructor, a `Void` function, or a `let` that
+isn't a function, it's an error, and so is `@mayIgnoreResult()`. Core marks `ListBuilder`'s `removeLast` and
 `splice`, and `MapBuilder.remove`; std marks `Queue.removeFirst`.
 
 ### `@noProperty` decorator

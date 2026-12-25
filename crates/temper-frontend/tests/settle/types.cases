@@ -8900,6 +8900,322 @@ let go(): Void {
         #void))))
 error `p()`: The result of p is unused; use it or write `_ = …`; Plain's author can mark it `@mayIgnoreResult`
 
+=== a generator's or async block's body drops its last value (R1, R8)
+// R1 and R8 (#698): a generator's body, an async block's included,
+// drops its last value, as a Void function's does: what it makes is
+// the generator, not the body's value. A dropped `await` isn't
+// checked yet (t2319).
+let n(): Int { 1 }
+let f(body: Supplier<SafeGenerator<Empty>>): Void {
+  _ = body().nextSafe();
+}
+let g(p: Promise<Int>): Void {
+  f { (): GeneratorResult<Empty> extends GeneratorFn =>
+    n();
+    yield;
+    n()
+  };
+  f { (): GeneratorResult<Empty> extends GeneratorFn =>
+    yield;
+    5
+  };
+  async { (): GeneratorResult<Empty> extends GeneratorFn =>
+    n();
+    await p;
+  }
+}
+--- settled
+(Block
+  (Let ^n (Fn Int (Block 1)))
+  (Let
+    ^f
+    (Fn
+      (Let ^body (Call <> Supplier (Call <> SafeGenerator Empty)))
+      Void
+      (Block (Call ignore (Call (Call . (Call body) \nextSafe))) #void)))
+  (Let
+    ^g
+    (Fn
+      (Let ^p (Call <> Promise Int))
+      Void
+      (Block
+        (Call
+          f
+          (Fn
+            (Call <> GeneratorResult Empty)
+            GeneratorFn
+            (Block
+              (Call n)
+              (Yield @`{ (): GeneratorResult<Em…\n    n()\n  }` #null)
+              (Call n))))
+        (Call
+          f
+          (Fn
+            (Call <> GeneratorResult Empty)
+            GeneratorFn
+            (Block (Yield @`{ (): GeneratorResult<Em…d;\n    5\n  }` #null) 5)))
+        (Call
+          async
+          (Fn
+            (Call <> GeneratorResult Empty)
+            GeneratorFn
+            (Block
+              (Call n)
+              (Await @`{ (): GeneratorResult<Em…await p;\n  }` p)
+              #void)))))))
+error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error `n()`#3: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error `5`: This has no effect
+error `n()`#4: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+
+=== a Void body's statements are checked through labeled blocks, constructors, and setters (R8)
+// R8 (#698): a labeled block's statements are a block's, so a Void
+// function's drops each; its last keeps the error a Void function's
+// last value has. A constructor's and a setter's bodies are Void
+// functions' bodies.
+let n(): Int { 1 }
+let f(c: Boolean): Void {
+  lbl: do {
+    n();
+    if (c) { break lbl; }
+    n()
+  }
+}
+class C {
+  public var k: Int;
+  public constructor(x: Int) { n(); k = x; }
+  public set kk(v: Int): Void { n(); k = v; n() }
+}
+--- settled
+(Block
+  (Let ^n (Fn Int (Block 1)))
+  (Let
+    ^f
+    (Fn
+      (Let ^c Boolean)
+      Void
+      (Block
+        (Block
+          (Block
+            (Call n)
+            (If
+              c
+              (Block
+                (Break @`lbl: do {\n    n();\n    i…\n    n()\n  }`)
+                #void)
+              (Block))
+            (Call n))))))
+  (Class
+    ^C
+    (Var ^k Int)
+    (Constructor
+      ^constructor
+      (Fn (Let ^x Int) (Block (Call n) (Assign k x) #void)))
+    (Set ^kk (Fn (Let ^v Int) Void (Block (Call n) (Assign k v) (Call n))))))
+error `n()`#3: Cannot assign to Void from Int32
+error `n()`#6: Cannot assign to Void from Int32
+error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error `n()`#4: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error `n()`#5: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+
+=== unused results name what was written: extensions, overloads, getters, apply, this (R8, R9)
+// R8 and R9 (#698): a marked static method or instance extension may
+// be dropped; an unmarked one's error names it as written, `twice`, not
+// the function it calls, `twiceInt`, and so for an overload, `put`. A
+// getter's read is a member read, with no effect, and so is `this`. A
+// fun interface's `apply` called by name is the interface's to mark,
+// and a core fun interface, as Supplier, has no author to ask.
+@extension("thrice") @mayIgnoreResult let thriceInt(i: Int): Int { i * 3 }
+@extension("twice") let twiceInt(i: Int): Int { i * 2 }
+@fun interface Plain(): Int;
+class C(public var k: Int) {
+  @mayIgnoreResult public static mk(): C { new C(2) }
+  public get dbl(): Int { k * 2 }
+  @overload("put") public putInt(i: Int): Int { i }
+  @overload("put") public putStr(s: String): Int { 1 }
+  public m(): Void { this; }
+}
+let f(c: C, p: Plain, s: Supplier<Int>): Void {
+  C.mk();
+  1.thrice();
+  1.twice();
+  c.put("s");
+  c.dbl;
+  p.apply();
+  p();
+  s();
+}
+--- settled
+(Block
+  (Let ^thriceInt (Fn (Let ^i Int) Int (Block (Call * i 3))))
+  (Let ^twiceInt (Fn (Let ^i~2 Int) Int (Block (Call * i~2 2))))
+  (Interface ^Plain (Method ^apply (Signature Int)))
+  (Class
+    ^C
+    (Param var ^k Int)
+    (Method static ^mk (Fn C (Block (Call new C 2))))
+    (Get ^dbl (Fn Int (Block (Call * k 2))))
+    (Method ^putInt (Fn (Let ^i~3 Int) Int (Block i~3)))
+    (Method ^putStr (Fn (Let ^s String) Int (Block 1)))
+    (Method ^m (Fn Void (Block this#1 #void))))
+  (Let
+    ^f
+    (Fn
+      (Let ^c C)
+      (Let ^p Plain)
+      (Let ^s~2 (Call <> Supplier Int))
+      Void
+      (Block
+        (Call (Call . C \mk))
+        (Call thriceInt 1)
+        (Call twiceInt 1)
+        (Call (Call . c \putStr) "s")
+        (Call . c \dbl)
+        (Call (Call . p \apply))
+        (Call p)
+        (Call s~2)
+        #void))))
+error `this`#2: This has no effect
+error `1.twice()`: The result of twice is unused; use it or write `_ = …`; twice's author can mark it `@mayIgnoreResult`
+error `c.put("s")`: The result of put is unused; use it or write `_ = …`; put's author can mark it `@mayIgnoreResult`
+error `c.dbl`: This has no effect
+error `p.apply()`: The result of apply is unused; use it or write `_ = …`; Plain's author can mark it `@mayIgnoreResult`
+error `p()`: The result of p is unused; use it or write `_ = …`; Plain's author can mark it `@mayIgnoreResult`
+error `s()`: The result of s is unused; use it or write `_ = …`
+
+=== lowered operators in a dropped if's branches and a for header: one error each (R8)
+// R8 (#698): `&&`, `||`, and `??` are one error each at the operator
+// wherever they're dropped, in a dropped `if`'s branches and a `for`
+// header's parts too.
+let b(): Boolean { true }
+let o(): Int? { null }
+let f(c: Boolean): Void {
+  if (c) { b() && b() } else { o() ?? 1 }
+  for (b() || c; c; o() ?? 2) { break; }
+}
+--- settled
+(Block
+  (Let ^b (Fn Boolean (Block true)))
+  (Let ^o (Fn (Call ? Int) (Block null)))
+  (Let
+    ^f
+    (Fn
+      (Let ^c Boolean)
+      Void
+      (Block
+        (If
+          c
+          (Block (If (Call b) (Call b) #false))
+          (Block
+            (Block
+              (Let ^subject#1 (Call o))
+              (If (Call == subject#1 #null) 1 subject#1))))
+        (Block
+          (If (Call b) #true c)
+          (Loop
+            (If
+              c
+              (Block (Break @`for (b() || c; c; o() ?? 2) { break; }`) #void)
+              (Break @`for (b() || c; c; o() ?? 2) { break; }`))
+            (Block
+              (Let ^subject#2 (Call o))
+              (If (Call == subject#2 #null) 2 subject#2))))))))
+error `b() && b()`: The result of `&&` is unused; use it or write `_ = …`
+error `o() ?? 1`: The result of `??` is unused; use it or write `_ = …`
+error `b() || c`: The result of `||` is unused; use it or write `_ = …`
+error `o() ?? 2`: The result of `??` is unused; use it or write `_ = …`
+
+=== @mayIgnoreResult marks a short-form fun interface's apply, and only functions with results (R9)
+// R9 (#698): on a short-form `@fun` interface, the mark is its
+// `apply`'s. Anywhere else but a function or method whose result isn't
+// Void, as a `let` value, a class, a getter, a constructor, or a Void
+// function, it's an error, and so is `@mayIgnoreResult()`, which marks
+// all the same.
+@mayIgnoreResult @fun interface Plain(): Int;
+@mayIgnoreResult let x = 1;
+@mayIgnoreResult class D {}
+@mayIgnoreResult let v(): Void {}
+@mayIgnoreResult() let r(): Int { 1 }
+@mayIgnoreResult @fun interface Step { apply(): Int; }
+class C {
+  @mayIgnoreResult public constructor() {}
+  @mayIgnoreResult public get g(): Int { 1 }
+}
+let f(p: Plain): Void {
+  p();
+  r();
+  console.log(x.toString());
+}
+--- settled
+(Block
+  (Interface ^Plain (Method ^apply (Signature Int)))
+  (Let ^x 1)
+  (Class ^D)
+  (Let ^v (Fn Void (Block)))
+  (Let ^r (Fn Int (Block 1)))
+  (Interface ^Step (Method ^apply~2 (Signature Int)))
+  (Class ^C (Constructor ^constructor (Fn (Block))) (Get ^g (Fn Int (Block 1))))
+  (Let
+    ^f
+    (Fn
+      (Let ^p Plain)
+      Void
+      (Block
+        (Call p)
+        (Call r)
+        (Call (Call . console \log) (Call (Call . x \toString)))
+        #void))))
+error `@mayIgnoreResult()`#2: Write `@mayIgnoreResult` without parentheses
+error `@mayIgnoreResult`#3: `@mayIgnoreResult` marks only a function or method whose result isn't Void
+error `@mayIgnoreResult`#4: `@mayIgnoreResult` marks only a function or method whose result isn't Void
+error `@mayIgnoreResult`#5: `@mayIgnoreResult` marks only a function or method whose result isn't Void
+error `@mayIgnoreResult`#7: `@mayIgnoreResult` marks only a function or method whose result isn't Void
+error `@mayIgnoreResult`#8: `@mayIgnoreResult` marks only a function or method whose result isn't Void
+error `@mayIgnoreResult`#9: `@mayIgnoreResult` marks only a function or method whose result isn't Void
+
+=== a dropped tagged string is its tag's unused result (R8)
+// R8 (#698): a tagged string runs its tag, so a dropped one is the
+// tag's unused result, named as written, not a value with no effect;
+// its lowering's own parts aren't checked.
+class Tag {
+  private b: StringBuilder = new StringBuilder();
+  public appendSafe(s: String): Void { b.append(s); }
+  public append(s: String): Void { b.append(s); }
+  public get accumulated(): String { b.toString() }
+}
+let tag = Tag;
+let f(s: String): Void {
+  tag"a${s}b";
+}
+--- settled
+(Block
+  (Class
+    ^Tag
+    (Let private ^b StringBuilder (Call new StringBuilder))
+    (Method
+      ^appendSafe
+      (Fn (Let ^s String) Void (Block (Call (Call . b \append) s) #void)))
+    (Method
+      ^append
+      (Fn (Let ^s~2 String) Void (Block (Call (Call . b \append) s~2) #void)))
+    (Get ^accumulated (Fn String (Block (Call (Call . b \toString))))))
+  (Let ^tag Tag)
+  (Let
+    ^f
+    (Fn
+      (Let ^s~3 String)
+      Void
+      (Block
+        (Block
+          (Let ^accumulator#1 (Call new tag))
+          (Block
+            (Call (Call . accumulator#1 \appendSafe) "a")
+            (Call (Call . accumulator#1 \append) s~3)
+            (Call (Call . accumulator#1 \appendSafe) "b"))
+          (Call . accumulator#1 \accumulated))
+        #void))))
+error `tag"a${s}b"`: The result of tag is unused; use it or write `_ = …`
+
 === `_ = x` drops x's value, with no ignore of core's
 // R10 (#698): `_ = e` evaluates e and keeps nothing; a module may
 // declare its own `ignore`, since core has none. A string template's
