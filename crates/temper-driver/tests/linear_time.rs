@@ -82,6 +82,16 @@ fn make(what: &str, n: usize) -> Vec<(String, String)> {
 
 /// Builds a library from its files for every backend.
 fn build(files: &[(String, String)]) {
+    let settled = settled(files);
+    let program = checked(&settled, "a").unwrap();
+    for backend in Registry::built_in().all() {
+        let _ = interface(&program, backend);
+        translate(&program, backend, None).unwrap();
+    }
+}
+
+/// A library settled from its files, without errors.
+fn settled(files: &[(String, String)]) -> temper_frontend::settle::Settled {
     let mut library = Library::new();
     for (path, text) in files {
         let kind = match path.ends_with(".md") {
@@ -97,11 +107,7 @@ fn build(files: &[(String, String)]) {
         .take(3)
         .collect();
     assert!(errors.is_empty(), "{errors:?}");
-    let program = checked(&settled, "a").unwrap();
-    for backend in Registry::built_in().all() {
-        let _ = interface(&program, backend);
-        translate(&program, backend, None).unwrap();
-    }
+    settled
 }
 
 #[test]
@@ -122,6 +128,12 @@ fn building_time_grows_linearly() {
         ("a long string template", 250),
         ("many modules", 40),
     ];
+    assert_linear(shapes.to_vec(), build);
+}
+
+/// Times `work` on each shape at two sizes, as the module's doc says,
+/// and fails listing every shape that grew faster than linearly.
+fn assert_linear(shapes: Vec<(&'static str, usize)>, work: fn(&[(String, String)])) {
     let (step, bound) = (4, 8.0);
     // Room for the settle loop's recursion over long statement lists in
     // debug builds, as temper-frontend's to_tmpl tests give it.
@@ -134,7 +146,7 @@ fn building_time_grows_linearly() {
                 let large = make(what, step * n);
                 let time = |files: &[(String, String)]| {
                     let start = std::time::Instant::now();
-                    build(files);
+                    work(files);
                     start.elapsed().as_secs_f64()
                 };
                 let (mut once, mut more) = (f64::INFINITY, f64::INFINITY);
@@ -160,4 +172,15 @@ fn building_time_grows_linearly() {
         .join()
         .unwrap();
     assert!(slow.is_empty(), "grew faster than linearly: {slow:#?}");
+}
+
+/// Settling alone, at sizes where work done for each top-level name
+/// that looks at every other one shows, which translating every backend
+/// would bury at the sizes above.
+#[test]
+fn settling_time_grows_linearly() {
+    // Once quadratic: checking a top-level name for an earlier one of
+    // the same name scanned all the module's names.
+    let shapes = vec![("distinct top-level names", 8000)];
+    assert_linear(shapes, |files| drop(settled(files)));
 }
