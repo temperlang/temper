@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>pure_virtual</groupId>
   <artifactId>pure-virtual</artifactId>
-  <version>0.0.1</version>
+  <version>0.0.0-SNAPSHOT</version>
   <name>pure-virtual</name>
   <description>pure-virtual</description>
   <properties>

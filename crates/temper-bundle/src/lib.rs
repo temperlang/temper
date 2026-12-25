@@ -63,14 +63,10 @@ use std::fmt::Write as _;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use temper_file_names::{Rules, collisions, path_problem};
-pub use temper_semver::SemVer;
+pub use temper_semver::{SemVer, UNVERSIONED};
 
 /// The bundle format's version, `bundle.json`'s `format`.
 pub const FORMAT: u32 = 1;
-/// The version of a library whose config gives none: a pre-release of
-/// `0.0.0`, so before every version a library gives itself.
-pub const UNVERSIONED: &str = "0.0.0-unversioned";
-
 /// [`UNVERSIONED`], as a version.
 pub fn unversioned() -> SemVer {
     UNVERSIONED

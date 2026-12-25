@@ -1,19 +1,19 @@
-package = 'json-syntax-tree'
-version = 'dev-1'
+package = 'functions'
+version = '0.0.0.pre.0.unversioned-1'
 rockspec_format = '3.0'
 description = {
 }
 build = {
     type = 'builtin',
     modules = {
-        ['json-syntax-tree'] = 'init.lua',
+        ['functions'] = 'init.lua',
+        ['functions.exporter'] = 'exporter.lua',
     },
 }
 dependencies = {
     'lua >= 5.1',
     'temper-core == 0.0.0.alpha.0.0',
-    'std == 0.0.0.alpha.0.0',
 }
 source = {
-    url = 'file://json-syntax-tree.zip',
+    url = 'file://functions.zip',
 }

@@ -1,12 +1,12 @@
-package = 'json-adapters'
-version = 'dev-1'
+package = 'queue'
+version = '0.0.0.pre.0.unversioned-1'
 rockspec_format = '3.0'
 description = {
 }
 build = {
     type = 'builtin',
     modules = {
-        ['json-adapters'] = 'init.lua',
+        ['queue'] = 'init.lua',
     },
 }
 dependencies = {
@@ -15,5 +15,5 @@ dependencies = {
     'std == 0.0.0.alpha.0.0',
 }
 source = {
-    url = 'file://json-adapters.zip',
+    url = 'file://queue.zip',
 }

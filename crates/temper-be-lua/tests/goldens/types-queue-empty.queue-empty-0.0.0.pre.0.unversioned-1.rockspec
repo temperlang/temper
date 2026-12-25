@@ -1,12 +1,12 @@
-package = 'myers-diff'
-version = 'dev-1'
+package = 'queue-empty'
+version = '0.0.0.pre.0.unversioned-1'
 rockspec_format = '3.0'
 description = {
 }
 build = {
     type = 'builtin',
     modules = {
-        ['myers-diff'] = 'init.lua',
+        ['queue-empty'] = 'init.lua',
     },
 }
 dependencies = {
@@ -15,5 +15,5 @@ dependencies = {
     'std == 0.0.0.alpha.0.0',
 }
 source = {
-    url = 'file://myers-diff.zip',
+    url = 'file://queue-empty.zip',
 }

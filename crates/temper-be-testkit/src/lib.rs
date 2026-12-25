@@ -1131,7 +1131,7 @@ pub fn huge_on() -> bool {
 /// by path); Python's is pinned by std's `std.pyproject.toml`.
 pub const VERSION_PINNED: [&str; 4] = [
     "modules.Cargo.toml",
-    "modules.modules-dev-1.rockspec",
+    "modules.modules-0.0.0.pre.0.unversioned-1.rockspec",
     "modules.package.json",
     "modules.pom.xml",
 ];

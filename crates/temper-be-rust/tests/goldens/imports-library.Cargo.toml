@@ -1,10 +1,10 @@
 [package]
 name = "imports-library"
-version = "0.0.1"
+version = "0.0.0-unversioned"
 edition = "2021"
 rust-version = "1.71.1"
 
 [dependencies]
 temper-core = { path = "../temper-core", version = "=0.0.0-alpha.0.0" }
-modules = { path = "../modules", version = "0.0.1" }
-renamed = { path = "../renamed", version = "0.0.1" }
+modules = { path = "../modules", version = "0.0.0-unversioned" }
+renamed = { path = "../renamed", version = "0.0.0-unversioned" }

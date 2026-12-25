@@ -1,12 +1,12 @@
-package = 'date'
-version = 'dev-1'
+package = 'bit-vector-negative-false'
+version = '0.0.0.pre.0.unversioned-1'
 rockspec_format = '3.0'
 description = {
 }
 build = {
     type = 'builtin',
     modules = {
-        ['date'] = 'init.lua',
+        ['bit-vector-negative-false'] = 'init.lua',
     },
 }
 dependencies = {
@@ -15,5 +15,5 @@ dependencies = {
     'std == 0.0.0.alpha.0.0',
 }
 source = {
-    url = 'file://date.zip',
+    url = 'file://bit-vector-negative-false.zip',
 }

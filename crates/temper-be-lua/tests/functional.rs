@@ -500,7 +500,7 @@ fn shape_variant() -> temper_be_lua::Variant {
 fn rockspec(library: &str) -> String {
     format!(
         "package = '{library}'
-version = 'dev-1'
+version = '0.0.0.pre.0.unversioned-1'
 rockspec_format = '3.0'
 description = {{
 }}
@@ -530,9 +530,15 @@ fn goldens() {
             let files = generate(&case);
             let library = &case.library;
             let paths: Vec<&str> = files.iter().map(|f| f.path.as_str()).collect();
-            let spec = format!("{library}/{library}-dev-1.rockspec");
+            // Named for the version: most cases' libraries give none, so
+            // `0.0.0.pre.0.unversioned-1`; hand-written tmpl's may.
+            let last = paths.last().copied().unwrap_or("");
             assert_eq!(paths[0], format!("{library}/init.lua"), "{}", case.key);
-            assert_eq!(paths.last(), Some(&spec.as_str()), "{}", case.key);
+            assert!(
+                last.starts_with(&format!("{library}/{library}-")) && last.ends_with("-1.rockspec"),
+                "{}: {last}",
+                case.key
+            );
             if case.key == "locals" {
                 // Too long to keep; `runs` runs it.
                 continue;
@@ -540,7 +546,7 @@ fn goldens() {
             goldens.check(&format!("{}.lua", case.key), &files[0].text);
             // Other modules, tests, and a rockspec with dependencies.
             for f in &files[1..] {
-                if f.path == spec && f.text == rockspec(library) {
+                if f.path == last && f.text == rockspec(library) {
                     continue;
                 }
                 let rest = &f.path[library.len() + 1..];

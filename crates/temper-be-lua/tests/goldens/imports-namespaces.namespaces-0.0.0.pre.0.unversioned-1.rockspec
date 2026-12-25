@@ -1,13 +1,13 @@
-package = 'core-shadows'
-version = 'dev-1'
+package = 'namespaces'
+version = '0.0.0.pre.0.unversioned-1'
 rockspec_format = '3.0'
 description = {
 }
 build = {
     type = 'builtin',
     modules = {
-        ['core-shadows'] = 'init.lua',
-        ['core-shadows.mine'] = 'mine.lua',
+        ['namespaces'] = 'init.lua',
+        ['namespaces.shapes'] = 'shapes.lua',
     },
 }
 dependencies = {
@@ -15,5 +15,5 @@ dependencies = {
     'temper-core == 0.0.0.alpha.0.0',
 }
 source = {
-    url = 'file://core-shadows.zip',
+    url = 'file://namespaces.zip',
 }

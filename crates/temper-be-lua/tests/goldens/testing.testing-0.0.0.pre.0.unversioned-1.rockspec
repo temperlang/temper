@@ -1,20 +1,21 @@
-package = 'imports-library'
-version = 'dev-1'
+package = 'testing'
+version = '0.0.0.pre.0.unversioned-1'
 rockspec_format = '3.0'
 description = {
 }
 build = {
     type = 'builtin',
     modules = {
-        ['imports-library'] = 'init.lua',
+        ['testing'] = 'init.lua',
     },
 }
 dependencies = {
     'lua >= 5.1',
     'temper-core == 0.0.0.alpha.0.0',
-    'modules',
-    'renamed',
+}
+test_dependencies = {
+    'std == 0.0.0.alpha.0.0',
 }
 source = {
-    url = 'file://imports-library.zip',
+    url = 'file://testing.zip',
 }

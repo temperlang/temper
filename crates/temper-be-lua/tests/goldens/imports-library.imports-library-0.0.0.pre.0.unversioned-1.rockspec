@@ -1,19 +1,20 @@
-package = 'zero-advance'
-version = 'dev-1'
+package = 'imports-library'
+version = '0.0.0.pre.0.unversioned-1'
 rockspec_format = '3.0'
 description = {
 }
 build = {
     type = 'builtin',
     modules = {
-        ['zero-advance'] = 'init.lua',
+        ['imports-library'] = 'init.lua',
     },
 }
 dependencies = {
     'lua >= 5.1',
     'temper-core == 0.0.0.alpha.0.0',
-    'std == 0.0.0.alpha.0.0',
+    'modules',
+    'renamed',
 }
 source = {
-    url = 'file://zero-advance.zip',
+    url = 'file://imports-library.zip',
 }

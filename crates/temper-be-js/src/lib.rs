@@ -373,7 +373,7 @@ fn generate(p: &Program, variant: &Variant, maps: Option<&str>) -> Result<Vec<Ou
     );
     for (name, version) in p.dependencies() {
         let version = match version {
-            "0.0.0" => "*".to_string(),
+            v if temper_tmpl::is_unversioned(v) => "*".to_string(),
             v => temper_tmpl::spell_version(v, Spelling::SemVer),
         };
         let quoted = temper_tmpl::json_string;
@@ -492,15 +492,13 @@ fn package_metadata(p: &Program) -> String {
     let meta = p.metadata();
     let quoted = temper_tmpl::json_string;
     let mut out = String::new();
-    if !matches!(p.library.version.as_str(), "0.0.0" | "") {
-        out.push_str(&format!(
-            "    \"version\": {},\n",
-            quoted(&temper_tmpl::spell_version(
-                &p.library.version,
-                Spelling::SemVer
-            ))
-        ));
-    }
+    out.push_str(&format!(
+        "    \"version\": {},\n",
+        quoted(&temper_tmpl::spell_version(
+            p.version_or_default(),
+            Spelling::SemVer
+        ))
+    ));
     for (field, key) in [
         ("author", "authors"),
         ("description", "description"),

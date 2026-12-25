@@ -1,13 +1,13 @@
-package = 'namespaces'
-version = 'dev-1'
+package = 'work'
+version = '0.0.0.pre.0.unversioned-1'
 rockspec_format = '3.0'
 description = {
 }
 build = {
     type = 'builtin',
     modules = {
-        ['namespaces'] = 'init.lua',
-        ['namespaces.shapes'] = 'shapes.lua',
+        ['work'] = 'init.lua',
+        ['work._support'] = '_support.lua',
     },
 }
 dependencies = {
@@ -15,5 +15,5 @@ dependencies = {
     'temper-core == 0.0.0.alpha.0.0',
 }
 source = {
-    url = 'file://namespaces.zip',
+    url = 'file://work.zip',
 }

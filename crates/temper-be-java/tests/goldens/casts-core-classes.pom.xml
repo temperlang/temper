@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>core_classes</groupId>
   <artifactId>core-classes</artifactId>
-  <version>0.0.1</version>
+  <version>0.0.0-SNAPSHOT</version>
   <name>core-classes</name>
   <description>core-classes</description>
   <properties>

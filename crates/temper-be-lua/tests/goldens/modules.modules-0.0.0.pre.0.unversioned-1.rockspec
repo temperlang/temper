@@ -1,5 +1,5 @@
 package = 'modules'
-version = 'dev-1'
+version = '0.0.0.pre.0.unversioned-1'
 rockspec_format = '3.0'
 description = {
 }
