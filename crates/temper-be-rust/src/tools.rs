@@ -15,7 +15,7 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use temper_tmpl::files::write_if_changed;
-use temper_tmpl::tools::{output, program, step, tool, tool_output};
+use temper_tmpl::tools::{output, program, step, tool, tool_failed};
 use temper_tmpl::{TestResults, Tested, Tools};
 
 pub const TOOLS: Tools = Tools {
@@ -213,7 +213,7 @@ fn results(run: &Output) -> TestResults {
         }
     }
     if results.is_empty() {
-        return Err(format!("no test results\n{}", tool_output(run)));
+        return Err(tool_failed("no test results", run));
     }
     Ok(results)
 }

@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use temper_tmpl::tools::{
-    files_with, junit_file, limit_memory, output, program, slashed_path, tool,
+    files_with, junit_file, limit_memory, output, program, slashed_path, tool, tool_output,
 };
 use temper_tmpl::{TestResults, Tested, Tools};
 
@@ -75,18 +75,13 @@ fn test(dir: &Path, library: &Tested, _: &[Tested]) -> TestResults {
     // one that timed out, is a failure by its name, as Python's unittest
     // reports a module that won't import, so the others' results still
     // count.
-    for (file, why) in errors {
-        let Some(why) = why.strip_prefix("no test results\n") else {
-            results.push((file, Some(why)));
-            continue;
-        };
-        let first = why.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
-        results.push((file, Some(format!("no test results: {first}\n{why}"))));
-    }
+    results.extend(errors.into_iter().map(|(file, why)| (file, Some(why))));
     Ok(results)
 }
 
-/// One tests file's results.
+/// One tests file's results; or, where Lua wrote none, how it ended and
+/// what it first printed, in the first line, which is all some reports
+/// show, then the end of all it printed.
 fn test_file(dir: &Path, test: &Path) -> TestResults {
     let results = dir.join("test-results.xml");
     let _ = std::fs::remove_file(&results);
@@ -107,6 +102,14 @@ fn test_file(dir: &Path, test: &Path) -> TestResults {
             _ => n,
         };
         n.to_string()
+    })
+    .map_err(|_| {
+        let printed = tool_output(&run);
+        let first = (printed.lines().map(str::trim)).find(|l| !l.is_empty() && *l != "[...]");
+        match first {
+            Some(first) => format!("no test results ({}): {first}\n{printed}", run.status),
+            None => format!("no test results ({})", run.status),
+        }
     })
 }
 

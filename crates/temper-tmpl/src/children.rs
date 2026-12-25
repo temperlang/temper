@@ -139,7 +139,6 @@ pub fn output(command: &mut Command, what: &str) -> Result<Output, String> {
         // With the end of what it printed, if anything.
         Some(limit) => {
             let printed = crate::tools::tool_output(&output);
-            let printed = printed.trim_end();
             match printed.is_empty() {
                 true => Err(timed_out(limit)),
                 false => Err(format!("{}\n{printed}", timed_out(limit))),

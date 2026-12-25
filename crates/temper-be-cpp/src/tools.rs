@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use temper_tmpl::files::write_if_changed;
 use temper_tmpl::tools::{
-    junit_file, limit_memory, output, program, reuse_or_clear, tool, tool_identity, tool_output,
+    junit_file, limit_memory, output, program, reuse_or_clear, tool, tool_failed, tool_identity,
     write_stamp,
 };
 use temper_tmpl::{TestResults, Tested, Tools};
@@ -199,7 +199,7 @@ fn build(dir: &Path, library: &str, target: &str) -> Result<PathBuf, String> {
                 "cmake",
             )?;
             if !configure.status.success() {
-                return Err(format!("cmake failed\n{}", tool_output(&configure)));
+                return Err(tool_failed("cmake failed", &configure));
             }
             write_stamp(
                 &here.join("build").join(STAMP),
@@ -216,7 +216,7 @@ fn build(dir: &Path, library: &str, target: &str) -> Result<PathBuf, String> {
         "cmake --build",
     )?;
     if !made.status.success() {
-        return Err(format!("the build failed\n{}", tool_output(&made)));
+        return Err(tool_failed("the build failed", &made));
     }
     Ok(programs.join(format!("{target}{}", std::env::consts::EXE_SUFFIX)))
 }
