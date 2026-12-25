@@ -20,6 +20,7 @@ architecture and its trade-offs, checked against the code.
   - [Fully explicit](#fully-explicit)
   - [Columns in an arena, kinds from one schema](#columns-in-an-arena-kinds-from-one-schema)
   - [A text form that reads back exactly](#a-text-form-that-reads-back-exactly)
+  - [Goldens without ids](#goldens-without-ids)
   - [A validator with coded rules](#a-validator-with-coded-rules)
   - [Core as declarations; only operators built in](#core-as-declarations-only-operators-built-in)
   - [Errors stay values](#errors-stay-values)
@@ -29,6 +30,7 @@ architecture and its trade-offs, checked against the code.
   - [What a backend is to tools](#what-a-backend-is-to-tools)
 - [From the frontend: `to_tmpl`](#from-the-frontend-to_tmpl)
 - [The shared lowerings](#the-shared-lowerings)
+- [Spreads](#spreads)
 - [The main types and functions](#the-main-types-and-functions)
 - [Tests](#tests)
 - [Known weaknesses and plans](#known-weaknesses-and-plans)
@@ -162,6 +164,36 @@ and the format needs versioning once anything stores it
 ([notes/tmpl/formats.md](../../../notes/tmpl/formats.md)).
 
 **Kotlin Temper** prints TmpL for debugging, but doesn't read it back.
+
+### Goldens without ids
+
+**Chosen:** goldens use [`view`](../../../crates/temper-tmpl/src/text/write.rs),
+canonical text without ids: each declaration goes by its name, the
+first of a name, in the order the text defines them, bare, and later
+ones followed by `~2`, `~3`, …. Compiler-made names count
+apart (`~loop`, `~loop~2`). A built-in type's name counts as taken, so
+a class named `Int32` is `Int32~2`; core's class that stands for the
+built-in goes bare. `~` can't be in a bare name, and a
+backquoted name keeps its quotes, so no real name looks numbered. A
+spans section, where a view has one, lists declarations in the same
+order. With ids out of goldens, the testkit checks that a program
+translates to the same canonical text, ids included, each time.
+Canonical text, with ids, stays the format that reads back: the core
+fixture, hand-written tests, and `run-temper --tmpl`.
+
+**Alternatives:** ids in goldens, which renumber whenever anything
+earlier changes; making the reader take names too, which needs scopes
+and a second way to number declarations, for text no one reads back;
+numbering same-named declarations per scope, fewer suffixes but
+another rule for the reader of a golden to apply.
+
+**Pros:** an edit changes the golden lines it touches, and a few
+suffixes of the names it adds or removes: moving one interface between
+two testkit programs changed 1,114 lines with ids and 44 in the view.
+
+**Cons:** a golden doesn't read back, and common names (`~fn`, `apply`,
+`T`) take suffixes that shift when one of them comes or goes earlier
+in the file.
 
 ### A validator with coded rules
 
@@ -395,12 +427,75 @@ feed them and the backends: [`imports`](../../../crates/temper-tmpl/src/analysis
 [`module_state`](../../../crates/temper-tmpl/src/analysis.rs) (which
 module `var`s functions write, for Python's `global` and the locks in
 C++ and Rust), [`function_groups`](../../../crates/temper-tmpl/src/analysis.rs),
-and [`Effects`](../../../crates/temper-tmpl/src/analysis.rs) (what an
-operand's evaluation may show, for targets with an unspecified order).
+[`Effects`](../../../crates/temper-tmpl/src/analysis.rs) (what an
+operand's evaluation may show, for targets with an unspecified order),
+and [`copyable_classes`](../../../crates/temper-tmpl/src/analysis.rs)
+(the classes a spread may copy with a target's own copy form;
+[below](#spreads)).
 
 To see a lowering's effect, compare
 [`control-flow-async.tmpl`](../../../crates/temper-frontend/tests/to_tmpl/control-flow-async.tmpl)
 with its [state-machine form](../../../crates/temper-frontend/tests/to_tmpl/control-flow-async.state-machine.tmpl).
+
+## Spreads
+
+A spread, `{ ...old, a: e }`
+([typing, object spread](03-typing.md#object-spread)), arrives as the
+frontend lowers it: `value { let spread#1 = old; new C(copy(spread#1.a), e) }`,
+or `new C(copy(old.a), e)` where `old` is a name nothing can reassign
+and something is copied.
+Each argument that copies `old`'s property as it is, or made nullable,
+is a `GetField` marked `SPREAD_COPY` (`copy(x.f)` in text); copies held
+in temporaries, where given values come out of order, aren't marked; a
+marked copy held in a temporary is allowed, and backends ignore it.
+Rule **C4**: a copy reads a field from a local, module-level name, or
+`this`, and as a `New`'s argument the field named as its parameter, of
+the class constructed, one `New`'s copies all from one of those, of
+that class, which nothing assigns between the copies' reads and the
+`New`: not a module `var`, which a call could assign, nor a local that
+an argument of the `New` assigns, function literals in it included. A
+local `var` no argument assigns is fine, as a `let` whose value may
+jump (`return`, `break`), lowered to a `var` assigned in each branch,
+is.
+
+So a target with its own copy form (Rust's `..old`, C#'s `with`,
+Python's `dataclasses.replace`) may pass only the other arguments, where
+[`copyable_classes`](../../../crates/temper-tmpl/src/analysis.rs) says
+the class allows it (2026-11-26): a `data` class (`Facts::DATA`, from
+`@data`, whose rules the frontend checks: its constructor only stores
+its parameters, all public fields, with no accessors, and defaults that
+a copy never runs; [typing, `@data` classes](03-typing.md#data-classes);
+rule **C5** checks the tmpl, as C++ and Rust copy on its word) with no
+`var` field and a field for each parameter, as a copy form reads the
+fields after the given values run, which then can't change them.
+[`spread_copy_of`](../../../crates/temper-tmpl/src/analysis.rs) gives
+the local, module-level name, or `this` a spread's copy reads, and
+[`spread_fields`](../../../crates/temper-tmpl/src/analysis.rs) the
+fields its arguments set, for writing one. Spreads need `@data`, so a
+class's own copy form is only an optimization; the meaning stays the
+constructor call. In text, a class's `data` mark comes after `fun`.
+
+**Rust** resugars (2026-11-26): a spread of such a class of the module
+is a struct update, `Theme(Arc::new(ThemeStruct { size: 20,
+..(*spread.0).clone() }))`, whose struct alone derives `Clone`; given
+values run in order, then the base, `old`, or the temporary holding
+it. A `data` class's fields are typed as its parameters, so given
+values go in as they are, a nullable one too (`note: Some(…)`). In
+another module, where the struct is private, or where a given value's
+type isn't its field's (a generic class's `T`, given an `Int`), it
+calls the constructor.
+
+**C++** copies (2026-11-26): such a spread is `std::make_shared<C>(*spread)`
+and an assignment of each given value, in order, into the local a `let`
+declares, else a temporary: `std::shared_ptr<Theme> loud =
+std::make_shared<Theme>(*spread); loud->size = 20;`. The struct's
+implicit copy constructor copies the fields, and `make_shared` gives the
+copy its own `enable_shared_from_this`. An assignment's copy is a
+temporary, as a given value may read the variable assigned; where no
+statement may go first, it calls `make`.
+
+Other backends still call the constructor: their generated classes
+don't have the shape their copy forms take.
 
 ## The main types and functions
 
@@ -451,13 +546,14 @@ and the files for classes (`to_tmpl_classes.rs`), function values
 | Test | What it pins | Where |
 |---|---|---|
 | Text cases | Hand-written tmpl: what the reader, writer, and validator make of it, with each problem's rule code | [`text.rs`](../../../crates/temper-tmpl/tests/text.rs), `tests/text/*.cases` |
+| View | Goldens' text without ids: shadowing, same names in other scopes, members and locals, compiler-made and quoted names, core references, determinism | [`view.rs`](../../../crates/temper-tmpl/tests/view.rs) |
 | Round trip | A property test: random valid programs validate, write, read back equal, and write the same again (seed and rounds by environment) | [`round_trip.rs`](../../../crates/temper-tmpl/tests/round_trip.rs) |
 | Model | The tables, spans, and the validator on programs text can't express | [`model.rs`](../../../crates/temper-tmpl/tests/model.rs) |
 | Core fixture | `core.tmpl` matches core's `lib/core/`: names, kinds, parameters, results, bubbling, connected marks | [`core_fixture.rs`](../../../crates/temper-tmpl/tests/core_fixture.rs) |
 | Lowerings | Coroutines' state machines, switches, spill, each result validated | [`coroutines.rs`](../../../crates/temper-tmpl/tests/coroutines.rs), [`switches.rs`](../../../crates/temper-tmpl/tests/switches.rs), [`spill.rs`](../../../crates/temper-tmpl/tests/spill.rs) |
 | Naming, qnames, host | Kotlin's cases, sharing, prefixes, escapes, suffixes only on clashes; Kotlin's qname examples; Kotlin's connected choice | [`naming.rs`](../../../crates/temper-tmpl/tests/naming.rs), [`qname.rs`](../../../crates/temper-tmpl/tests/qname.rs), [`host.rs`](../../../crates/temper-tmpl/tests/host.rs) |
 | Analyses | Which operands' order shows, and temporaries' names | [`analysis.rs`](../../../crates/temper-tmpl/tests/analysis.rs) |
-| `to_tmpl` goldens | Covered functional tests translate, validate, round-trip with spans, and match goldens in `tests/to_tmpl/`; the state-machine goldens too | [`subset_a_goldens`](../../../crates/temper-frontend/tests/to_tmpl.rs) |
+| `to_tmpl` goldens | Covered functional tests translate, validate, round-trip with spans, and match goldens in `tests/to_tmpl/` (viewed without ids); the state-machine goldens too | [`subset_a_goldens`](../../../crates/temper-frontend/tests/to_tmpl.rs) |
 | Every functional test | No functional test panics `to_tmpl` or gives invalid tmpl; the rest say what isn't covered | [`every_functional_test_translates_or_says_why`](../../../crates/temper-frontend/tests/to_tmpl.rs) |
 | Shared programs | Each translates to valid tmpl, as its golden shows | [`programs_translate_to_tmpl`](../../../crates/temper-be-testkit/tests/programs.rs) |
 

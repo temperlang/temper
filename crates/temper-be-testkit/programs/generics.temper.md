@@ -19,7 +19,7 @@ binding a type parameter. The log is what the interpreter gives.
     export class Box<T>(public value: T) extends Holder<T> {
       public get held(): T { value }
       public pairWith(other: Int): Pair<T, Int> { new Pair(value, other) }
-      public applied<TOut>(f: fn (T): TOut): TOut { f(value) }
+      public applied<TOut>(f: Mapper<T, TOut>): TOut { f(value) }
     }
 
     export class Named(public name: String) {}
@@ -50,8 +50,8 @@ binding a type parameter. The log is what the interpreter gives.
     let opt<T>(x: T?): T? { x }
     // A trailing block after type arguments, all or leading ones, takes
     // its parameters' types from them, placed before `scale`.
-    let scaled<T>(x: T, f: fn (T): Int, scale: Int = 1): Int { f(x) * scale }
-    let joined<A, B>(a: A, b: B, f: fn (A, B): String): String { f(a, b) }
+    let scaled<T>(x: T, f: Mapper<T, Int>, scale: Int = 1): Int { f(x) * scale }
+    let joined<A, B>(a: A, b: B, f: EntryMapper<A, B, String>): String { f(a, b) }
 
     // A private function that an exported generic one calls, which C++
     // declares in the header that defines the generic one.

@@ -68,6 +68,11 @@ pub enum Function {
     Ge,
     Eq,
     Ne,
+    /// `a === b`, reference identity. No type supports it yet, so typing
+    /// reports each use, suggesting `==`; types may opt into it later.
+    Same,
+    /// `a !== b`, as [`Function::Same`], negated.
+    NotSame,
     Not,
     BitAnd,
     BitOr,
@@ -146,12 +151,17 @@ pub enum Constant {
 
 /// Type names, resolved but not checked yet.
 pub const TYPES: &[&str] = &[
+    "Accumulator",
     "AnyValue",
     "Boolean",
     "Bubble",
+    "Comparator",
     "Console",
+    "Consumer",
     "DoneResult",
     "Empty",
+    "EntryConsumer",
+    "EntryMapper",
     "Equatable",
     "Float64",
     "Generator",
@@ -167,9 +177,11 @@ pub const TYPES: &[&str] = &[
     "MapBuilder",
     "MapKey",
     "Mapped",
+    "Mapper",
     "Never",
     "NoStringIndex",
     "Pair",
+    "Predicate",
     "Promise",
     "PromiseBuilder",
     "SafeGenerator",
@@ -177,6 +189,7 @@ pub const TYPES: &[&str] = &[
     "StringBuilder",
     "StringIndex",
     "StringIndexOption",
+    "Supplier",
     "Type",
     "ValueResult",
     "Void",
@@ -223,6 +236,8 @@ pub const BUILTINS: &[(&str, Builtin)] = {
         (">=", F(Function::Ge)),
         ("==", F(Function::Eq)),
         ("!=", F(Function::Ne)),
+        ("===", F(Function::Same)),
+        ("!==", F(Function::NotSame)),
         ("!", F(Function::Not)),
         ("&", F(Function::BitAnd)),
         ("|", F(Function::BitOr)),

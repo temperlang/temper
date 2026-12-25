@@ -34,7 +34,7 @@ lua = ["temper-driver/lua"]
 # input, completion, highlighting).
 # History is kept in memory only; temper reads and writes its file
 # itself, through one checked descriptor (src/repl/history.rs).
-rustyline = { version = "17.0.2", default-features = false, features = ["custom-bindings"] }
+rustyline = { version = "19.0.0", default-features = false, features = ["custom-bindings"] }
 temper-analysis = { path = "../temper-analysis" }
 temper-driver = { path = "../temper-driver", default-features = false }
 temper-frontend = { path = "../temper-frontend", default-features = false }
@@ -54,5 +54,9 @@ libc = "0.2.191"
 # Reads `cargo metadata`, to keep `temper licenses` current
 # (tests/licenses.rs); already in the workspace, for temper-lsp.
 serde_json = "1"
+# Reads the bundles `temper bundle` writes (tests/cli.rs), as it writes
+# them (temper-bundle).
+flate2 = "1.1.11"
+tar = { version = "0.4.47", default-features = false }
 temper-be-testkit = { path = "../temper-be-testkit" }
 temper-funtests = { path = "../temper-funtests" }

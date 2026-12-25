@@ -36,6 +36,7 @@ use crate::core::{self, ROLE_MASK, ROLE_TYPE_PARAM};
 use crate::library::{Level, Message};
 use crate::scope::{ScopeId, SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle};
+use crate::timings::Timer;
 use crate::types::{
     ANY_VALUE, BOOLEAN, FLOAT64, INT32, INT64, NEVER, NULL, Param, STRING, TypeData, TypeId, Types,
     UNKNOWN, VOID,
@@ -47,7 +48,7 @@ use temper_syntax::tree::{NodeId, NodeKind, Span};
 
 /// Builtin types whose members core's table has in full, and whose values
 /// are never functions.
-const FULL_TYPES: [&str; 10] = [
+const FULL_TYPES: [&str; 12] = [
     "Boolean",
     "Float64",
     "Int",
@@ -55,8 +56,10 @@ const FULL_TYPES: [&str; 10] = [
     "Int64",
     "List",
     "ListBuilder",
+    "Listed",
     "Map",
     "MapBuilder",
+    "Mapped",
     "String",
 ];
 
@@ -73,6 +76,7 @@ mod generic_calls;
 mod initializers;
 mod instance_extensions;
 mod members;
+pub(crate) use members::builtin_fun_sig;
 mod object_literals;
 mod overloads;
 mod overrides;
@@ -85,7 +89,7 @@ mod targets;
 pub(crate) use bubbles::{fold_float, fold_int};
 pub use core_members::{
     BuiltinMember, CoreShape, builtin_members, core_declaration, core_member_declarations,
-    core_shape,
+    core_shape, is_core_fun_interface, is_core_fun_name,
 };
 pub use exprs::{FileCoverage, coverage};
 pub use resolve::Resolved;
@@ -134,6 +138,10 @@ pub struct Typing {
     /// Temporaries that hold object literals' values, by their `let`s,
     /// with their uses, whose places want what the values' places do.
     literal_temporaries: HashMap<NodeId, NodeId>,
+    /// A spread's reads of its value's properties, `spread#1.a`, which
+    /// copy them ([`Settle::place_spread`]); tmpl marks those passed
+    /// as they are ([`temper_tmpl::Flags::SPREAD_COPY`]).
+    pub(crate) spread_copies: HashSet<NodeId>,
     /// The type parameter of a list literal's signature, `listT` in `<listT
     /// extends AnyValue>(listT, listT) -> List<listT>`, once one needs it.
     list_formal: Option<SymbolId>,
@@ -475,15 +483,30 @@ impl Settle {
                 (Some(a), Some(b)) => {
                     let a = self.expr_type(a, forced)?;
                     let b = self.expr_type(b, forced)?;
+                    let joined = self.typing.types.join(a, b);
+                    // Where a conversion wants a function, branches with
+                    // no common type, as a `Pred` and a literal in
+                    // `Check(p ?? fn (x) { … })`, are that function, if
+                    // both fit it.
+                    let wanted = match joined {
+                        UNKNOWN => self.wanted_type(node, forced)?,
+                        _ => None,
+                    };
                     let types = &mut self.typing.types;
-                    let joined = types.join(a, b);
                     let known = types.is_known(a) && types.is_known(b);
-                    match joined {
-                        UNKNOWN if known && (types.is_void_like(a) || types.is_void_like(b)) => {
-                            types.nullable(ANY_VALUE)
-                        }
-                        UNKNOWN if known => types.join_or_any(a, b),
-                        t => t,
+                    let void_like = types.is_void_like(a) || types.is_void_like(b);
+                    let fits = wanted.is_some_and(|w| {
+                        matches!(types.get(w), TypeData::Fn { .. })
+                            && types.is_known(w)
+                            && known
+                            && types.is_subtype(a, w) != Some(false)
+                            && types.is_subtype(b, w) != Some(false)
+                    });
+                    match (joined, wanted) {
+                        (UNKNOWN, Some(w)) if fits => w,
+                        (UNKNOWN, _) if known && void_like => types.nullable(ANY_VALUE),
+                        (UNKNOWN, _) if known => types.join_or_any(a, b),
+                        (t, _) => t,
                     }
                 }
                 _ => UNKNOWN,
@@ -525,6 +548,17 @@ impl Settle {
             self.typing.set_expr(node, t);
         }
         Ok(t)
+    }
+
+    /// A function reference's own type, before its place targets it
+    /// ([`Settle::target_fun`]), as a generic call it's passed to binds
+    /// by.
+    pub(super) fn reference_type(&mut self, node: NodeId, forced: bool) -> Result<TypeId, Fact> {
+        match self.lib.tree.kind(node) {
+            NodeKind::RightName => self.name_type(node, forced),
+            NodeKind::Call => self.call_type(node, forced),
+            _ => self.expr_type(node, forced),
+        }
     }
 
     /// [`never_returns`] here.
@@ -669,6 +703,10 @@ impl Settle {
             self.typing.type_args.insert(node, solved.actuals);
             return Ok(t);
         }
+        // A conversion to core's `@fun` interface, as `Mapper(f)`.
+        if let Some(t) = self.builtin_conversion_type(node, forced)? {
+            return Ok(t);
+        }
         match self.scopes.resolved_builtin(callee) {
             Some(Builtin::Function(f)) => return self.builtin_call_type(node, f, args, forced),
             Some(_) => return Ok(UNKNOWN),
@@ -693,7 +731,7 @@ impl Settle {
     ) -> Result<TypeId, Fact> {
         use Function::*;
         Ok(match f {
-            Lt | Le | Gt | Ge | Eq | Ne | Not | Is => BOOLEAN,
+            Lt | Le | Gt | Ge | Eq | Ne | Same | NotSame | Not | Is => BOOLEAN,
             Cmp => INT32,
             Cat => STRING,
             Panic => NEVER,
@@ -932,11 +970,16 @@ impl Settle {
 
     /// The type a type alias names, as `TestCase` in `export let TestCase
     /// = Pair<TestName, TestFun>` ([`Settle::alias_init`]). Not one that
-    /// names itself, even through others.
+    /// names itself, even through others: `symbol` is where a chain of
+    /// aliases ends ([`crate::scope::Scopes::type_symbol`]), so an alias
+    /// of a name here is in a cycle.
     fn alias_type(&mut self, symbol: SymbolId) -> TypeId {
         let Some(init) = self.alias_init(symbol) else {
             return UNKNOWN;
         };
+        if self.lib.tree.kind(init) == NodeKind::RightName {
+            return UNKNOWN;
+        }
         let decl = self.scopes.symbol(symbol).decl.unwrap();
         if self.typing.aliases.contains(&decl) {
             return UNKNOWN;
@@ -1098,9 +1141,12 @@ impl Settle {
     /// Reports type errors in each file, once declarations' types are
     /// known.
     pub(crate) fn check_types(&mut self) {
+        let timer = Timer::start();
         for root in self.round_roots() {
             self.check(root);
         }
+        timer.stop("check");
+        let timer = Timer::start();
         self.check_fields_first();
         self.check_definite_assignment();
         self.check_exports();
@@ -1116,7 +1162,10 @@ impl Settle {
                 self.check_members_exist(root, scope, &mut Vec::new());
             }
         }
+        timer.stop("later checks");
+        let timer = Timer::start();
         self.type_all_exprs();
+        timer.stop("record types");
     }
 
     /// Types and checks nodes a pass made once typing was done, those
@@ -1215,10 +1264,12 @@ impl Settle {
         }
         match self.lib.tree.kind(node) {
             NodeKind::Call => {
+                self.check_fun_member(node);
                 self.check_nullable_member(node);
                 self.check_member_access(node, classes);
                 self.check_private_new(node, classes);
                 self.check_member_exists(node, scope);
+                self.check_template_parts(node, scope);
             }
             NodeKind::RightName => self.check_bare_static(node),
             _ => {}
@@ -1304,12 +1355,12 @@ impl Settle {
                 TypeData::Applied { base, .. } => *base,
                 _ => t,
             };
-            if let TypeData::Builtin(i) = *self.typing.types.get(base) {
-                if FULL_TYPES.contains(&crate::builtins::TYPES[i as usize]) {
-                    let message = Message::IncompatibleUsage(name, owner_text);
-                    self.lib.report(Level::Error, message, span);
-                    return;
-                }
+            if let TypeData::Builtin(i) = *self.typing.types.get(base)
+                && FULL_TYPES.contains(&crate::builtins::TYPES[i as usize])
+            {
+                let message = Message::IncompatibleUsage(name, owner_text);
+                self.lib.report(Level::Error, message, span);
+                return;
             }
         }
         if self.lib.tree.data(member) & core::MEMBER_PRIVATE == 0 || classes.contains(&owner) {
@@ -1462,6 +1513,7 @@ impl Settle {
             (NodeKind::RightName, ..) => {
                 self.check_bare_never(node);
                 self.check_void_type(node);
+                self.check_reference(node);
             }
             (NodeKind::Let, ..) => {
                 if let Some(ty) = core::let_parts(&self.lib.tree, node).1 {
@@ -1525,19 +1577,21 @@ impl Settle {
                     }
                 }
                 self.check_literal_result(node);
+                self.check_fun_wanted(node, false);
                 if self.may_not_bubble(node) {
                     self.check_bubbles(node);
                 }
             }
             (NodeKind::Call, ..) => {
                 self.check_call(node);
+                self.check_reference(node);
+                self.check_bare_fn_type(node);
                 self.check_type_args(node);
-                if let [callee, subject, target] = *self.lib.tree.children(node) {
-                    if let Some(Builtin::Function(Function::Is | Function::As)) =
+                if let [callee, subject, target] = *self.lib.tree.children(node)
+                    && let Some(Builtin::Function(Function::Is | Function::As)) =
                         self.scopes.resolved_builtin(callee)
-                    {
-                        self.check_bare_generics(target, Some(subject));
-                    }
+                {
+                    self.check_bare_generics(target, Some(subject));
                 }
                 self.record_trailing_block(node);
                 let args = self
@@ -1560,6 +1614,7 @@ impl Settle {
                 self.check_overrides(node);
                 self.check_fun_interface(node);
                 self.check_connected_class(node);
+                self.check_data_defaults(node);
             }
             (NodeKind::If, Some(condition), _) => {
                 let mut t = self.known_type(condition);
@@ -1724,7 +1779,8 @@ impl Settle {
         if s == NULL {
             return self.report_null_here(result, t);
         }
-        let message = Message::ExpectedSubType(self.show(t), self.show(s));
+        let (to, from) = self.show_mismatch(t, s);
+        let message = Message::ExpectedSubType(to, from);
         let span = self.lib.tree.span(result);
         self.lib.report(Level::Error, message, span);
     }
@@ -1751,7 +1807,8 @@ impl Settle {
         if s == NULL {
             return self.report_null_here(value, t);
         }
-        let message = Message::ExpectedSubType(self.show(t), self.show(s));
+        let (to, from) = self.show_mismatch(t, s);
+        let message = Message::ExpectedSubType(to, from);
         let span = self.lib.tree.span(value);
         self.lib.report(Level::Error, message, span);
     }
@@ -1815,11 +1872,14 @@ impl Settle {
         let params = match self.scopes.resolved_builtin(callee) {
             Some(Builtin::Function(Function::New)) => match self.new_class(args) {
                 Some(class) => self.constructor_type(class),
-                None => {
-                    self.check_builtin_new(node);
-                    self.check_generic_call(node);
-                    return;
-                }
+                None => match self.builtin_conversion_params(node, false) {
+                    Ok(Some(params)) => params,
+                    _ => {
+                        self.check_builtin_new(node);
+                        self.check_generic_call(node);
+                        return;
+                    }
+                },
             },
             Some(Builtin::Function(f @ (Function::Is | Function::As))) => {
                 return self.check_rtti(node, f, args);
@@ -1833,6 +1893,9 @@ impl Settle {
                     // for `k: Int`: "No member get in Int32".
                     _ => return self.check_no_get(node, args[0]),
                 }
+            }
+            Some(Builtin::Function(f @ (Function::Same | Function::NotSame))) => {
+                return self.check_reference_identity(node, f, args);
             }
             Some(Builtin::Function(f)) => return self.check_builtin_call(node, f, args),
             Some(_) => return,
@@ -1851,14 +1914,14 @@ impl Settle {
                 // A function that may be null, as `act(i)` for `act: (fn
                 // (Int): Void)?`, as Kotlin Temper reports it; the
                 // arguments are checked against what it is when not null.
-                if let TypeData::Nullable(inner) = *self.typing.types.get(callee_type) {
-                    if let Some(f) = self.typing.types.as_fn(inner) {
-                        let (to, from) = (self.show(inner), self.show(callee_type));
-                        let span = self.lib.tree.span(callee);
-                        self.lib
-                            .report(Level::Error, Message::ExpectedSubType(to, from), span);
-                        callee_type = f;
-                    }
+                if let TypeData::Nullable(inner) = *self.typing.types.get(callee_type)
+                    && let Some(f) = self.typing.types.as_fn(inner)
+                {
+                    let (to, from) = (self.show(inner), self.show(callee_type));
+                    let span = self.lib.tree.span(callee);
+                    self.lib
+                        .report(Level::Error, Message::ExpectedSubType(to, from), span);
+                    callee_type = f;
                 }
                 match self.typing.types.get(callee_type) {
                     TypeData::Fn { params, .. } => params.clone(),
@@ -1984,11 +2047,11 @@ impl Settle {
     /// where it runs (tmpl's `Error`), not code that can't be translated.
     /// Only where typing knows every member: of a class's value, of a
     /// builtin type whose members core's table has in full ([`FULL_TYPES`]),
-    /// or of an `AnyValue`, which has none;
-    /// not of an interface's value, as Kotlin lets `this.toString()` be
-    /// in one, nor of a nullable value or a type parameter's (Kotlin's
-    /// messages there are odd; kotlin-differences.md), nor a static
-    /// member, as `C.key`, nor a destructuring's, nor a call where an
+    /// or of a type parameter's bounded by one, whose members are its
+    /// bound's, or of an `AnyValue`, which has none; not of an interface's
+    /// value, as Kotlin lets `this.toString()` be in one, nor of a nullable
+    /// value (Kotlin's message there is odd; kotlin-differences.md), nor a
+    /// static member, as `C.key`, nor a destructuring's, nor a call where an
     /// `@extension("key")` is visible, declared or imported, that typing
     /// left a method call after reporting why ([`instance_extensions`]),
     /// nor where an error is reported already, as for a method inherited
@@ -2000,6 +2063,23 @@ impl Settle {
         let Some(name) = self.lib.symbol(key) else {
             return;
         };
+        let tree = &self.lib.tree;
+        let callee = (self.typing.parent(node))
+            .is_some_and(|p| tree.kind(p) == NodeKind::Call && tree.children(p)[0] == node);
+        self.check_member_exists_of(object, name, callee, node, scope);
+    }
+
+    /// [`Settle::check_member_exists`] for `object.name`, called if
+    /// `callee`, written at `node`: a member read or call, or a string
+    /// template's part, which shows by its `toString()`.
+    fn check_member_exists_of(
+        &mut self,
+        object: NodeId,
+        name: NameId,
+        callee: bool,
+        node: NodeId,
+        scope: ScopeId,
+    ) {
         let names_type = self.lib.tree.kind(object) == NodeKind::RightName
             && (self.builtin_type_named(object).is_some()
                 || (self.scopes.resolved(object)).is_some_and(|b| self.type_decl(b).is_some()));
@@ -2032,15 +2112,25 @@ impl Settle {
         let overlaps = |d: &crate::library::Diagnostic| {
             d.level == Level::Error && d.span.start < span.end && span.start < d.span.end
         };
+        if self.lib.diagnostics.iter().any(overlaps) {
+            return;
+        }
+        // A map's walks are a `Map`'s alone (core's `Map`): a builder's,
+        // or a `Mapped`'s that may be one, are its `toList()`'s or
+        // `toMap()`'s.
+        let text = self.lib.names.get(name);
+        let builder = matches!(
+            self.typing.types.builtin_name(base),
+            Some("MapBuilder" | "Mapped")
+        );
+        if builder && (core_members::core_class("Map").members.iter()).any(|m| m.name == text) {
+            let message = Message::MapWalkOfBuilder(text.to_string(), self.show(t));
+            self.lib.report(Level::Error, message, span);
+            return;
+        }
         // A method call an extension might be, which typing left as it
         // is after reporting why.
-        let tree = &self.lib.tree;
-        let callee = (self.typing.parent(node))
-            .is_some_and(|p| tree.kind(p) == NodeKind::Call && tree.children(p)[0] == node);
-        if !known
-            || self.lib.diagnostics.iter().any(overlaps)
-            || (callee && self.extension_visible(scope, name, node))
-        {
+        if !known || (callee && self.extension_visible(scope, name, node)) {
             return;
         }
         // A setter-only property assigned, as `c.p = 5` for `set p(v: Int)`.
@@ -2051,19 +2141,53 @@ impl Settle {
         if assigned && self.has_setter(t, name) {
             return;
         }
-        let name = self.lib.names.get(name).to_string();
+        let text = self.lib.names.get(name).to_string();
         for callee in [false, true] {
-            match self.dot_member_node(object, key, callee, false) {
+            match self.dot_member_named(object, name, callee, false) {
                 Ok(None) => {}
                 _ => return,
             }
-            match self.core_member_named(object, &name, callee, false) {
+            match self.core_member_named(object, &text, callee, false) {
                 Ok(None) => {}
                 _ => return,
             }
         }
-        let message = Message::NoMember(name, self.show(t));
+        let message = Message::NoMember(text, self.show(t));
         self.lib.report(Level::Error, message, span);
+    }
+
+    /// A string template's parts, `cat(a, b)`, each shown by its
+    /// `toString()`, as `b.toString()` is checked: a `@fun` value's,
+    /// nullable or not, is an error, as it has no members but `apply`
+    /// (F2 `only-apply`); else one it lacks is, except for a nullable
+    /// value's, shown as `null` where it's null, as
+    /// [`Settle::check_member_exists`] skips. Not a `String`'s, shown
+    /// as it is.
+    fn check_template_parts(&mut self, node: NodeId, scope: ScopeId) {
+        let Some((callee, parts)) = (self.lib.tree.children(node).split_first())
+            .map(|(&callee, parts)| (callee, parts.to_vec()))
+        else {
+            return;
+        };
+        if self.scopes.resolved_builtin(callee) != Some(Builtin::Function(Function::Cat)) {
+            return;
+        }
+        // An `assert(a == b)`'s own message, which falls back to its
+        // plain one instead ([`Settle::settle_assert_messages`]).
+        if self.assert_messages.iter().any(|&(text, _)| text == node) {
+            return;
+        }
+        let to_string = self.lib.names.intern("toString");
+        for part in parts {
+            let t = self.known_type(part);
+            if t == STRING || t == UNKNOWN {
+                continue;
+            }
+            if self.check_fun_member_of(part, to_string, true, self.lib.tree.span(part)) {
+                continue;
+            }
+            self.check_member_exists_of(part, to_string, true, part, scope);
+        }
     }
 
     /// Whether an assignment's value is used, as an initializer's, an
@@ -2410,9 +2534,9 @@ impl Settle {
                 for leaf in leaves {
                     self.check_value(t, leaf, Site::Init);
                 }
-            } else if !self.leaves_fit(&leaves, t) {
+            } else if !self.leaves_fit(&leaves, t) && !self.check_branch_adapters(t, value) {
                 let joined = self.unjoined_type(&leaves);
-                let (to, from) = (self.show(t), self.show(joined));
+                let (to, from) = self.show_mismatch(t, joined);
                 let span = self.lib.tree.span(value);
                 self.lib
                     .report(Level::Error, Message::ExpectedSubType(to, from), span);
@@ -2438,7 +2562,14 @@ impl Settle {
         if !self.is_mismatch(s, t) {
             return;
         }
-        if solves_wanted && self.check_generic_wanted(value, t) {
+        // A spread's value is a block whose result is the `new`.
+        let mut results = Vec::new();
+        self.results(value, &mut results);
+        let call = match results[..] {
+            [call] => call,
+            _ => value,
+        };
+        if solves_wanted && self.check_generic_wanted(call, t) {
             return;
         }
         // Kotlin Temper lets a nullable value be an `AnyValue`, and folds
@@ -2458,7 +2589,13 @@ impl Settle {
             Site::Assign(n) | Site::Return(n) => self.lib.tree.span(n),
             _ => value_span,
         };
-        if self.check_fun_adapter(s, t, value, span) {
+        let branches = matches!(
+            self.lib.tree.kind(value),
+            NodeKind::Block | NodeKind::If | NodeKind::Orelse
+        );
+        if (branches && self.check_branch_adapters(t, value))
+            || self.check_fun_adapter(s, t, value, span)
+        {
             return;
         }
         // A `Never<Void>` is shown as the `Void` it stands for, as Kotlin
@@ -2468,7 +2605,7 @@ impl Settle {
         } else {
             s
         };
-        let (to, from) = (self.show(t), self.show(s));
+        let (to, from) = self.show_mismatch(t, s);
         let (message, span) = match site {
             Site::Init | Site::Result => (Message::CannotAssign(to, from), value_span),
             Site::Assign(n) | Site::Return(n) => {
@@ -2477,6 +2614,28 @@ impl Settle {
             Site::Arg | Site::Field => (Message::ExpectedSubType(to, from), value_span),
         };
         self.lib.report(Level::Error, message, span);
+    }
+
+    /// Reports each branch of `value`, through blocks, `if`s, and
+    /// `orelse`s, that's a `@fun` interface's value where another's, `t`,
+    /// is wanted, as `p` in `use(p ?? fn …)`, as it would be alone, with
+    /// its conversion; returns whether it did.
+    fn check_branch_adapters(&mut self, t: TypeId, value: NodeId) -> bool {
+        let children = self.lib.tree.children(value).to_vec();
+        let branches = match (self.lib.tree.kind(value), &children[..]) {
+            (NodeKind::Block, [.., last]) => vec![*last],
+            (NodeKind::If, [_, a, b]) | (NodeKind::Orelse, [a, b]) => vec![*a, *b],
+            _ => {
+                let s = self.known_type(value);
+                let span = self.lib.tree.span(value);
+                return self.is_mismatch(s, t) && self.check_fun_adapter(s, t, value, span);
+            }
+        };
+        let mut reported = false;
+        for branch in branches {
+            reported |= self.check_branch_adapters(t, branch);
+        }
+        reported
     }
 
     /// Reports null where a `t` is wanted, which null isn't, or a name
@@ -2498,6 +2657,12 @@ impl Settle {
     /// `p()` and `false` in `p() orelse false` for `p(): Int64`, which
     /// make it an `AnyValue` where no type is wanted.
     fn unjoined_leaves(&mut self, value: NodeId) -> Option<Vec<NodeId>> {
+        // A block's value is its last statement's, as `p ?? q`'s, which
+        // is a block around an `if`.
+        let mut value = value;
+        while self.lib.tree.kind(value) == NodeKind::Block {
+            value = *self.lib.tree.children(value).last()?;
+        }
         if !matches!(self.lib.tree.kind(value), NodeKind::If | NodeKind::Orelse) {
             return None;
         }
@@ -2697,13 +2862,108 @@ impl Settle {
         self.decl_type(decl, false).unwrap_or(UNKNOWN)
     }
 
-    /// A type as messages show it.
+    /// A type as messages show it, a function type in words
+    /// ([`Types::display_in_words`]), as Temper has no syntax for one.
     fn show(&self, t: TypeId) -> String {
         let class_name = |b| {
             let name = self.scopes.symbol(b).name;
             self.lib.names.get(name).to_string()
         };
-        self.typing.types.display(t, &class_name)
+        self.typing.types.display_in_words(t, &class_name)
+    }
+
+    /// A callee's signature as messages list it, as Kotlin Temper's do:
+    /// `(Int32, String) -> Boolean`.
+    fn show_signature(&self, t: TypeId) -> String {
+        let TypeData::Fn {
+            params,
+            ret,
+            throws,
+        } = self.typing.types.get(t)
+        else {
+            return self.show(t);
+        };
+        let params: Vec<String> = params.iter().map(|p| self.show_listed(p.ty)).collect();
+        let ret = crate::types::show_result(self.show(*ret), *throws);
+        format!("({}) -> {ret}", params.join(", "))
+    }
+
+    /// A type as messages list it among others, as a signature's
+    /// parameters or `expected [Supplier<Dog>, () -> Cat]`: as
+    /// [`Settle::show`] does, but a function type as a signature, as the
+    /// message shows its callee's, not in words beside names.
+    fn show_listed(&self, t: TypeId) -> String {
+        let types = &self.typing.types;
+        match *types.get(t) {
+            TypeData::Fn { .. } => self.show_signature(t),
+            TypeData::Nullable(f) if matches!(types.get(f), TypeData::Fn { .. }) => {
+                format!("({})?", self.show_signature(f))
+            }
+            _ => self.show(t),
+        }
+    }
+
+    /// The type wanted, `t`, and the one given, `s`, as a mismatch shows
+    /// them: where both are functions or `@fun` interfaces, each `@fun`
+    /// interface with its `apply`'s shape, as `Predicate<Int32>
+    /// (apply(item: Int32): Boolean)`, so they can be compared.
+    fn show_mismatch(&mut self, t: TypeId, s: TypeId) -> (String, String) {
+        let functional = |x: TypeId| self.typing.types.is_functional(self.non_null(x));
+        if !(functional(t) && functional(s)) {
+            return (self.show(t), self.show(s));
+        }
+        (self.show_fun(t), self.show_fun(s))
+    }
+
+    /// A type, with its `apply`'s shape if it's a `@fun` interface's,
+    /// maybe nullable ([`Settle::show_mismatch`]).
+    fn show_fun(&mut self, t: TypeId) -> String {
+        let shown = self.show(t);
+        let inner = self.non_null(t);
+        let Some(sig) = self.typing.types.fun_sig(inner) else {
+            return shown;
+        };
+        let TypeData::Fn {
+            params,
+            ret,
+            throws,
+        } = self.typing.types.get(sig).clone()
+        else {
+            return shown;
+        };
+        let names = self.fun_param_names(inner);
+        let params: Vec<String> = (params.iter().enumerate())
+            .map(|(i, p)| {
+                let name = names.get(i).map_or("_", String::as_str);
+                format!("{name}: {}", self.show(p.ty))
+            })
+            .collect();
+        let ret = crate::types::show_result(self.show(ret), throws);
+        format!("{shown} (apply({}): {ret})", params.join(", "))
+    }
+
+    /// The names of a `@fun` interface's `apply`'s parameters, by its
+    /// type, a library's or core's.
+    fn fun_param_names(&self, t: TypeId) -> Vec<String> {
+        let types = &self.typing.types;
+        let symbol = match *types.get(types.base(t)) {
+            TypeData::Builtin(i) => return members::builtin_fun_param_names(i),
+            TypeData::Class(symbol) => symbol,
+            _ => return Vec::new(),
+        };
+        let tree = &self.lib.tree;
+        let Some(class) = self.scopes.symbol(symbol).decl else {
+            return Vec::new();
+        };
+        let apply = (core::class_parts(tree, class).2.iter())
+            .find(|&&m| tree.kind(m) == NodeKind::Let && self.member_text(m) == "apply");
+        let f = apply.and_then(|&m| core::let_parts(tree, m).2);
+        let Some(f) = f.filter(|&f| tree.kind(f) == NodeKind::Fn) else {
+            return Vec::new();
+        };
+        (core::fn_parts(tree, f).0.iter())
+            .map(|&p| self.member_text(p).to_string())
+            .collect()
     }
 }
 

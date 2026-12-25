@@ -38,17 +38,43 @@ pub const TOOLS: Tools = Tools {
 /// tests project, and `build.log`, what building it printed.
 const BUILD: &str = ".build";
 
-/// A `dotnet` command, quiet about telemetry and its logo, in `dir`,
-/// using no build servers: MSBuild's nodes, the MSBuild server, and the
-/// compiler server (`VBCSCompiler`, whose `UseSharedCompilation`
-/// MSBuild reads from the environment) live only as long as it does.
-/// They're shared by every build on the machine, so `dotnet build-server
-/// shutdown` after a run, as Kotlin does, also stops other builds' nodes,
-/// failing them (MSB4166: "Child node exited prematurely"), as when
-/// tests or users run `temper` at once; and `temper` kills its command's
-/// process group when it times out or is stopped, which would kill a
-/// compiler server that another run's build uses. Each run's compiles
-/// start the compiler afresh, and runs shut servers down anyway.
+/// Makes a `dotnet` command that runs in `dir`. It doesn't print
+/// telemetry notices or its logo, and it uses no build servers.
+///
+/// Normally `dotnet` starts helper processes that keep running after the
+/// build: MSBuild's worker nodes, the MSBuild server, and the compiler
+/// server (`VBCSCompiler`). We turn all three off, so they exit when the
+/// command does. MSBuild reads the compiler server's setting,
+/// `UseSharedCompilation`, from the environment.
+///
+/// Keeping them would cause two problems, because every build on the
+/// machine shares them:
+/// - Stopping them after a run (`dotnet build-server shutdown`) also
+///   stops other builds' nodes. Those builds then fail with MSB4166
+///   ("Child node exited prematurely"). This happens whenever tests or
+///   users run `temper` more than once at the same time.
+/// - When `temper` times out or is stopped, it kills its command's whole
+///   process group. That could kill a compiler server that another run's
+///   build is using.
+///
+/// The cost is small. Each run starts the compiler from scratch, but
+/// runs used to shut the servers down at the end anyway.
+///
+/// This removes the `Platform` environment variable before running MSBuild.
+///
+/// Visual Studio's developer prompts set `Platform` (to `x64`, for
+/// example). MSBuild treats environment variables as properties, so it
+/// would try to build for that platform. The projects in `Tests.sln`
+/// only have `Any CPU`, so the build would fail.
+///
+/// We remove every spelling (`Platform`, `PLATFORM`, ...). On systems
+/// where variable names are case-sensitive, MSBuild still treats them
+/// all as the same property.
+///
+/// Passing `-p:Platform=...` instead doesn't work, for two reasons:
+/// - No single value fits both: a solution calls the platform `Any CPU`,
+///   and a project calls it `AnyCPU`.
+/// - .NET 6's `dotnet run` reads the environment variable anyway.
 fn dotnet(dir: &Path) -> Command {
     let mut command = Command::new(tool("DOTNET", "dotnet"));
     command
@@ -58,6 +84,11 @@ fn dotnet(dir: &Path) -> Command {
         .env("DOTNET_CLI_USE_MSBUILD_SERVER", "0")
         .env("UseSharedCompilation", "false")
         .current_dir(dir);
+    for (name, _) in std::env::vars_os() {
+        if name.eq_ignore_ascii_case("Platform") {
+            command.env_remove(name);
+        }
+    }
     command
 }
 

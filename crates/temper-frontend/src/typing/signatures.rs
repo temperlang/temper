@@ -53,25 +53,32 @@ const fn bubbly(params: &'static [TypeId], ret: TypeId) -> Sig {
     }
 }
 
+// docs: if-change(docs/language/builtins.md#op-add, #op-sub, #op-mul)
 const ARITH: &[Sig] = &[
     sig(&[INT32, INT32], INT32),
     sig(&[INT64, INT64], INT64),
     sig(&[FLOAT64, FLOAT64], FLOAT64),
 ];
+// docs: next-if-change(docs/language/builtins.md#op-add, #op-sub)
 const NEGATE: &[Sig] = &[
     sig(&[INT32], INT32),
     sig(&[INT64], INT64),
     sig(&[FLOAT64], FLOAT64),
 ];
+// docs: next-if-change(docs/language/builtins.md#op-div, #op-rem)
 const DIVIDE: &[Sig] = &[
     bubbly(&[INT32, INT32], INT32),
     bubbly(&[INT64, INT64], INT64),
     bubbly(&[FLOAT64, FLOAT64], FLOAT64),
 ];
+// docs: next-if-change(docs/language/builtins.md#op-bitand, #op-bitor, #op-bitxor)
 // `&` has a third variant, for intersection types, which no value fits.
 const BITS: &[Sig] = &[sig(&[INT32, INT32], INT32), sig(&[INT64, INT64], INT64)];
+// docs: next-if-change(docs/language/builtins.md#op-bitnot)
 const BIT_NOT: &[Sig] = &[sig(&[INT32], INT32), sig(&[INT64], INT64)];
+// docs: next-if-change(docs/language/builtins.md#op-shl, #op-shr, #op-ushr)
 const SHIFT: &[Sig] = &[sig(&[INT32, INT32], INT32), sig(&[INT64, INT32], INT64)];
+// docs: next-if-change(docs/language/builtins.md#op-cmp)
 const COMPARE: &[Sig] = &[
     sig(&[INT32, INT32], INT32),
     sig(&[INT64, INT64], INT32),
@@ -79,6 +86,7 @@ const COMPARE: &[Sig] = &[
     sig(&[STRING, STRING], INT32),
     sig(&[BOOLEAN, BOOLEAN], INT32),
 ];
+// docs: next-if-change(docs/language/builtins.md#op-eq)
 const EQUAL: &[Sig] = &[
     sig(&[INT32, INT32], BOOLEAN),
     sig(&[INT64, INT64], BOOLEAN),
@@ -86,8 +94,11 @@ const EQUAL: &[Sig] = &[
     sig(&[STRING, STRING], BOOLEAN),
     sig(&[BOOLEAN, BOOLEAN], BOOLEAN),
 ];
+// docs: next-if-change(docs/language/builtins.md#op-not)
 const NOT: &[Sig] = &[sig(&[BOOLEAN], BOOLEAN)];
+// docs: next-if-change(docs/language/builtins.md#op-pow)
 const POW: &[Sig] = &[sig(&[FLOAT64, FLOAT64], FLOAT64)];
+// docs: end
 /// `Console.log`'s, without `this`.
 const LOG: Sig = sig(&[STRING], VOID);
 
@@ -316,7 +327,7 @@ impl Settle {
         if !unfit {
             return true;
         }
-        let expected = format!("{}, {}", self.show(sig.owner), self.show(sig.param));
+        let expected = format!("{}, {}", self.show(sig.owner), self.show_listed(sig.param));
         // Kotlin's solver gives `null` the type wanted, made nullable.
         let that = match self.known_type(args[1]) {
             NULL => self.typing.types.nullable(sig.param),
@@ -325,10 +336,42 @@ impl Settle {
         let message = Message::SignatureMismatch(
             format!("({expected}) -> {}", self.show(sig.ret)),
             format!("[{expected}]"),
-            format!("[{}, {}]", self.show(sig.this), self.show(that)),
+            format!("[{}, {}]", self.show(sig.this), self.show_listed(that)),
         );
         self.lib
             .report(Level::Error, message, self.lib.tree.span(args[1]));
+        true
+    }
+
+    /// Reports an operator with a `@fun` interface's value as an operand,
+    /// other than a null check, as `p == q`: hosts' functions have none
+    /// to share (F2 `only-apply`). Returns whether it did.
+    fn check_fun_operator(&mut self, f: Function, args: &[NodeId]) -> bool {
+        use Function::*;
+        if !matches!(f, Eq | Ne | Cmp | Lt | Le | Gt | Ge) {
+            return false;
+        }
+        let op = Builtin::Function(f).name();
+        let types: Vec<TypeId> = args.iter().map(|&a| self.known_type(a)).collect();
+        if types.contains(&NULL) {
+            return false;
+        }
+        let fun = types
+            .into_iter()
+            .map(|t| self.non_null(t))
+            .collect::<Vec<_>>();
+        let Some(t) = fun
+            .into_iter()
+            .find(|&t| self.typing.types.is_fun_interface(t))
+        else {
+            return false;
+        };
+        let message = Message::FunOperator(self.show(t), op.into());
+        let span = Span {
+            start: self.lib.tree.span(args[0]).start,
+            end: self.lib.tree.span(*args.last().unwrap()).end,
+        };
+        self.lib.report(Level::Error, message, span);
         true
     }
 
@@ -343,7 +386,7 @@ impl Settle {
 
     /// Checks a call of a builtin function against its signatures.
     pub(super) fn check_builtin_call(&mut self, call: NodeId, f: Function, args: &[NodeId]) {
-        if self.check_operator_method(f, args) {
+        if self.check_fun_operator(f, args) || self.check_operator_method(f, args) {
             return;
         }
         let variants = variants(f, args.len());
@@ -370,7 +413,7 @@ impl Settle {
         let got = (types.iter().zip(sig.params))
             .map(|(&t, &param)| match t {
                 NULL => format!("{}?", self.show(param)),
-                _ => self.show(t),
+                _ => self.show_listed(t),
             })
             .collect::<Vec<_>>();
         let message = match self.missing_operator(f, args) {
@@ -455,6 +498,32 @@ impl Settle {
         }
     }
 
+    /// Reports `a === b` or `a !== b`. They're for reference identity,
+    /// which no type supports yet, so the message suggests `==` or `!=`,
+    /// which is likely what was meant. Once types can opt into reference
+    /// identity, this is where an operand's type would be checked for it.
+    pub(super) fn check_reference_identity(&mut self, call: NodeId, f: Function, args: &[NodeId]) {
+        let (op, instead) = match f {
+            Function::NotSame => ("!==", "!="),
+            _ => ("===", "=="),
+        };
+        // The first operand's type, or the second's for `null === x`.
+        let mut ty = None;
+        for &arg in args {
+            let t = self.known_type(arg);
+            if t != UNKNOWN && t != NULL {
+                ty = Some(self.show(t));
+                break;
+            }
+        }
+        let span = self.lib.tree.span(call);
+        self.lib.report(
+            Level::Error,
+            Message::NoReferenceIdentity(ty, op, instead),
+            span,
+        );
+    }
+
     /// Whether a callee is `console.log`.
     pub(super) fn is_console_log(&self, callee: NodeId) -> bool {
         let tree = &self.lib.tree;
@@ -501,7 +570,7 @@ impl Settle {
     }
 
     fn show_list(&self, types: &[TypeId]) -> String {
-        let shown: Vec<String> = types.iter().map(|&t| self.show(t)).collect();
+        let shown: Vec<String> = types.iter().map(|&t| self.show_listed(t)).collect();
         shown.join(", ")
     }
 

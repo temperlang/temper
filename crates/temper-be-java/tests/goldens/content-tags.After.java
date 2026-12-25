@@ -1,6 +1,7 @@
 package content_tags;
 
 import java.util.List;
+import temper.core.Nullable;
 
 public final class After {
     public final List<Effect> effects;
@@ -20,7 +21,7 @@ public final class After {
     }
 
     public static final class Builder {
-        List<Effect> effects;
+        @Nullable List<Effect> effects;
 
         public Builder effects(List<Effect> effects) {
             this.effects = effects;

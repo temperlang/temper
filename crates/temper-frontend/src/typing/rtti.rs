@@ -211,6 +211,7 @@ impl Settle {
             .collect()
     }
 
+    // docs: if-change(docs/language/builtins.md#fn-as)
     /// Whether `subject as target` may bubble: when it's allowed and
     /// checks something, a downcast or that the subject isn't null, and
     /// Kotlin Temper can't fold it. Not where either type isn't fully
@@ -248,6 +249,7 @@ impl Settle {
             && !self.introduces_args(s_judged, t)
             && !self.connected_apart(s_judged, t)
     }
+    // docs: end
 
     /// Whether `t` is a `@connected` type, core's or a user's, that a
     /// downcast from `s` can't check for, as Kotlin Temper's

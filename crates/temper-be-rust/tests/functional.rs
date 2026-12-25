@@ -116,14 +116,18 @@ const UNUSED_KEYS: [&str; 2] = ["functions-connected", "functions-connected-no-c
 /// `functions`' generator has; and `json-adapters`' nested calls, whose `?`
 /// call rustfmt doesn't overflow there, and a `let` of a chain whose
 /// first line is just 100 wide, which rustfmt breaks inside the call;
-/// and `callback-changes`' nested calls ending in a `vec!` too.
-const LAYOUT_GAPS: [&str; 7] = [
+/// and `spreads`' comparison of a block's method call, `{ … }.area() >
+/// 20`, which rustfmt breaks before the `>`, and a broken chain's `.0`,
+/// which it puts on a line of its own; and `callback-changes`' nested
+/// calls ending in a `vec!` too.
+const LAYOUT_GAPS: [&str; 8] = [
     "functions",
     "regex-match",
     "regex-zero-advance",
     "control-flow-async",
     "control-flow-async-waiters",
     "json-adapters",
+    "spreads",
     "callback-changes",
 ];
 
@@ -763,6 +767,7 @@ fn runs_and_lints() {
                         "await 2",
                         "in a turn: true",
                         "for [0, 1, 2]",
+                        "passing 2",
                         "failed step",
                         "then done true",
                         "fibonacci 0,1,1,2,3,5,8,13",

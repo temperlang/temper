@@ -44,9 +44,11 @@ int main() {
 
     awaited();
 
-    // A range-for steps a generator.
+    // A range-for steps a generator. Its callback's type, a library's fun
+    // interface, is an alias of its `std::function`, which a lambda fits.
     std::vector<int32_t> seen;
-    for (auto const& step : async_turns::ticks(3, [&seen](int32_t i) { seen.push_back(i); })) {
+    async_turns::Tick each = [&seen](int32_t i) { seen.push_back(i); };
+    for (auto const& step : async_turns::ticks(3, each)) {
         static_cast<void>(step);
     }
     std::string list;
@@ -54,6 +56,11 @@ int main() {
         list += (list.empty() ? "" : ",") + std::to_string(i);
     }
     std::printf("range-for %s\n", list.c_str());
+
+    // A core role name is its `std::function`.
+    auto items = std::make_shared<std::vector<int32_t>>(std::vector<int32_t>{1, 2, 3});
+    auto passed = async_turns::passing(items, [](int32_t i) { return i > 1; });
+    std::printf("passing %zu\n", passed->size());
 
     // A generator stepped again after a failed step is done.
     auto g = async_turns::ticks(3, [](int32_t i) {

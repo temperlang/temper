@@ -13,6 +13,48 @@ function StringBuilderOwner.constructor(this, builder)
   this.builder = builder
 end
 
+---@param b temper.StringBuilder
+---@param s string
+---@return string
+local function spaced(b, s)
+  temper.stringbuilder_append(b, " ")
+  return s
+end
+
+---@class build.Joiner
+---@field parts temper.StringBuilder
+---@field count integer
+---@field separated fun(self: build.Joiner, s: string): string
+---@field add fun(self: build.Joiner, s: string)
+
+---@class build.Joiner.type: temper.Type
+---@operator call: build.Joiner
+local Joiner = temper.type("build.Joiner")
+
+---@param this build.Joiner
+---@param parts temper.StringBuilder
+function Joiner.constructor(this, parts)
+  this.parts = parts
+  this.count = 0
+end
+
+---@param this build.Joiner
+---@param s string
+---@return string
+function Joiner.methods.separated(this, s)
+  if this.count > 0 then
+    temper.stringbuilder_append(this.parts, ", ")
+  end
+  this.count = temper.int32_add(this.count, 1)
+  return s
+end
+
+---@param this build.Joiner
+---@param s string
+function Joiner.methods.add(this, s)
+  temper.stringbuilder_append(this.parts, this:separated(s))
+end
+
 local builder = temper.stringbuilder_constructor()
 temper.stringbuilder_append(builder, "Hi ")
 temper.stringbuilder_appendcodepoint(builder, 127759)
@@ -61,5 +103,16 @@ temper.log("Digits after escapes: " .. tostring(temper.stringbuilder_tostring(bu
 local owner = StringBuilderOwner(temper.stringbuilder_constructor())
 temper.stringbuilder_append(owner.builder, "Hi from inside.")
 temper.log(temper.stringbuilder_tostring(owner.builder))
+temper.stringbuilder_clear(builder)
+temper.stringbuilder_append(builder, "a")
+temper.stringbuilder_append(builder, spaced(builder, "b"))
+local cd = "cd"
+temper.stringbuilder_appendbetween(builder, spaced(builder, cd), 1, temper.string_end(cd))
+temper.log("[" .. temper.stringbuilder_tostring(builder) .. "]")
+local joiner = Joiner(temper.stringbuilder_constructor())
+joiner:add("x")
+joiner:add("y")
+joiner:add("z")
+temper.log("[" .. temper.stringbuilder_tostring(joiner.parts) .. "]")
 
 return {}

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using TemperLang.Core;
 
 namespace Generics;
@@ -39,12 +38,14 @@ public static class GenericsGlobal
         return x;
     }
 
+    /// <param name="f"><c>int Mapper&lt;T, int&gt;(T item)</c></param>
     internal static int Scaled<T>(T x, Func<T, int> f, int? scale = null)
     {
         int scale2 = scale ?? 1;
         return f(x) * scale2;
     }
 
+    /// <param name="f"><c>string EntryMapper&lt;A, B, string&gt;(A key, B value)</c></param>
     internal static string Joined<A, B>(A a, B b, Func<A, B, string> f)
     {
         return f(a, b);
@@ -218,7 +219,7 @@ public static class GenericsGlobal
         string three = Joined(3, "s", (int a, string b) => a.ToString(CultureInfo.InvariantCulture) + b);
         string four = box.Applied((string s) => s + "!");
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{one} {two} {three} {four}"));
-        IReadOnlyList<string> shown = Listed.ToReadOnlyList(Enumerable.Select(ns, (int x) => "<" + x.ToString(CultureInfo.InvariantCulture) + ">"));
+        IReadOnlyList<string> shown = Listed.Map(ns, (int x) => "<" + x.ToString(CultureInfo.InvariantCulture) + ">");
         string firstShown = Listed.Get(shown, 0);
         string five = box.Applied((string s) => s + "?");
         console.Log(firstShown + " " + Listed.Join(shown, ",", (string s) => s) + " " + five + " " + Scenes(Listed.CreateReadOnlyList<IScene>(new Stage())).ToString(CultureInfo.InvariantCulture));

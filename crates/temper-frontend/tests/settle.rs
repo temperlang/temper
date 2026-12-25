@@ -78,15 +78,14 @@ fn cases_settle_as_expected() {
 }
 
 /// The diagnostics and run of a source with std loaded, as `@json` needs
-/// `std/json`: not the settled trees, which would show all of std's,
-/// numbered as std's declarations are.
+/// `std/json`: not the settled trees, which would show all of std's.
 fn settled_with_std(input: &str, kind: SourceKind) -> String {
     let mut library = Library::new();
     library.add_file("test.temper", input, kind);
     load_imports(&Sources::standard(), &mut library);
     let settled = settle(library);
     let mut text = String::new();
-    temper_frontend::print::write_diagnostics(&settled, &mut text);
+    temper_frontend::print::write_quoted_diagnostics(&settled, &mut text);
     let run = run(&settled, Some(1_000_000));
     for line in run.output {
         text.push_str(&format!("log {line}\n"));
@@ -235,6 +234,34 @@ fn core_connects_only_builtins() {
     });
 }
 
+/// An imported function passed where a `@fun` interface is wanted, as
+/// `filter`'s `Predicate<Int>`, is a reference like a local one (F5
+/// `target-typed-values`), so it takes that interface; held untyped,
+/// it's an import's binding.
+#[test]
+fn imported_function_passed_to_filter() {
+    with_stack(|| {
+        let mut library = Library::new();
+        let main = "let { isPos } = import(\"./lib/\");\n\
+                    let kept = [1, -2, 3].filter(isPos);\n\
+                    let p: Predicate<Int> = isPos;\n\
+                    console.log(\"${kept.length} ${p(-1)}\");";
+        library.add_file("app/main.temper", main, SourceKind::Standalone);
+        let lib = "export let isPos(x: Int): Boolean { x > 0 }";
+        library.add_file("app/lib/lib.temper", lib, SourceKind::Standalone);
+        let settled = settle(library);
+        let messages: Vec<String> = (settled.library.diagnostics.iter())
+            .map(|d| d.message.text())
+            .collect();
+        assert_eq!(messages, Vec::<String>::new());
+        let run = run(&settled, Some(1_000_000));
+        assert_eq!(
+            (run.output, run.failure),
+            (vec!["2 false".to_string()], None)
+        );
+    });
+}
+
 /// Imports between modules, which the cases' single files can't show.
 #[test]
 fn imports_across_modules() {
@@ -348,8 +375,9 @@ fn imported_extensions_called_where_imported() {
         );
         let mut text = String::new();
         write_settled(&settled, 80, &mut text);
-        assert!(text.contains("(Call stringIsPal:"), "{text}");
-        assert!(text.contains("(Call pal:"), "{text}");
+        // Main's import is a second `stringIsPal`, after lib's export.
+        assert!(text.contains("(Call stringIsPal~2 "), "{text}");
+        assert!(text.contains("(Call pal "), "{text}");
         let run = run(&settled, Some(1_000_000));
         assert!(run.output.contains(&"true".to_string()), "{:?}", run.output);
     });
@@ -378,7 +406,7 @@ fn bodiless_generic_functions_across_modules() {
             let std = format!("@connected\nexport let firstOf<T>(xs: List<T>): T{body}");
             let lib = format!(
                 "export interface Animal {{}}\nexport class Dog extends Animal {{}}\n\
-                 @connected\nexport let mapAll<T, O>(xs: List<T>, transform: fn (T): O): List<O>{body}\n\
+                 @connected\nexport let mapAll<T, O>(xs: List<T>, transform: Mapper<T, O>): List<O>{body}\n\
                  @connected\nexport let pick<T extends Animal>(x: T): T{body}"
             );
             let std = [("gen/gen.temper", std.as_str())];
@@ -459,6 +487,158 @@ fn std_imports_and_spread() {
     });
 }
 
+/// The errors a library settles with, each with the source text it
+/// points at.
+fn errors_at(library: Library) -> Vec<(String, String)> {
+    let settled = settle(library);
+    let library = &settled.library;
+    (library.diagnostics.iter())
+        .filter(|d| d.level == Level::Error)
+        .map(|d| (d.message.text(), library.source_text(d.span).to_string()))
+        .collect()
+}
+
+/// A module's top level is one scope, but not ordered like a block:
+/// declarations are reordered, and merged across the module's files, so
+/// unlike a block's `let x = f(x)`, there's no rule a reader could follow
+/// for which `x` a use means. So a second declaration of a name there is
+/// an error. (In a block or function body, a redeclaration is fine, and
+/// visible after its initializer: `names.cases`. In the REPL, each input
+/// may mask an earlier one's: `repl/basics.cases`.)
+#[test]
+fn top_level_names_declared_twice_are_errors() {
+    with_stack(|| {
+        let mut library = Library::new();
+        let main = "let x = 1;\nlet f(): Int { x }\nlet x = 2;\nconsole.log(f().toString());";
+        library.add_file("main.temper", main, SourceKind::Standalone);
+        let errors = errors_at(library);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(errors[0].1, "x", "{errors:?}");
+    });
+}
+
+/// [`top_level_names_declared_twice_are_errors`], across a directory
+/// module's files, `.temper` and `.temper.md`, as when a test file
+/// declares a helper with the name of one in the code it tests.
+#[test]
+fn top_level_names_declared_twice_across_files_are_errors() {
+    with_stack(|| {
+        let mut library = Library::new();
+        let code = "export let greeting = \"hi\";\nexport let greet(): String { greeting }";
+        library.add_file("app/lib/greet.temper", code, SourceKind::Standalone);
+        let doc = "# Greeting\n\nA friendlier greeting.\n\n    let greeting = \"hello\";\n";
+        library.add_file("app/lib/friendly.temper.md", doc, SourceKind::Markdown);
+        let errors = errors_at(library);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(errors[0].1, "greeting", "{errors:?}");
+    });
+}
+
+/// [`top_level_names_declared_twice_are_errors`], where one of the two
+/// is an import: an imported name is declared in the module's scope too.
+#[test]
+fn top_level_names_that_redeclare_imports_are_errors() {
+    with_stack(|| {
+        let mut library = Library::new();
+        let main = "let { twice } = import(\"./lib\");\nlet twice(x: Int): Int { x + x }\n\
+                    console.log(twice(2).toString());";
+        library.add_file("app/main.temper", main, SourceKind::Standalone);
+        let lib = "export let twice(x: Int): Int { x * 2 }";
+        library.add_file("app/lib/lib.temper", lib, SourceKind::Standalone);
+        let errors = errors_at(library);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(errors[0].1, "twice", "{errors:?}");
+    });
+}
+
+/// Two files of a module may each import the same export under the same
+/// name, each saying what it needs: both mean the same thing. Importing
+/// two different exports under one name is still an error.
+#[test]
+fn files_may_import_the_same_export() {
+    with_stack(|| {
+        let mut library = Library::new();
+        let lib =
+            "export let twice(x: Int): Int { x * 2 }\nexport let thrice(x: Int): Int { x * 3 }";
+        library.add_file("app/lib/lib.temper", lib, SourceKind::Standalone);
+        let a = "let { twice } = import(\"../lib\");\nexport let a = twice(1);";
+        library.add_file("app/main/a.temper", a, SourceKind::Standalone);
+        let b = "let { twice } = import(\"../lib\");\nexport let b = twice(2);\n\
+                 console.log(\"${a} ${b}\");";
+        library.add_file("app/main/b.temper", b, SourceKind::Standalone);
+        let settled = settle(library);
+        let errors: Vec<String> = (settled.library.diagnostics.iter())
+            .filter(|d| d.level == Level::Error)
+            .map(|d| d.message.text())
+            .collect();
+        assert_eq!(errors, Vec::<String>::new());
+        let run = run(&settled, Some(1_000_000));
+        assert_eq!((run.output, run.failure), (vec!["2 4".to_string()], None));
+
+        let mut library = Library::new();
+        library.add_file("app/lib/lib.temper", lib, SourceKind::Standalone);
+        let a = "let { twice as f } = import(\"../lib\");";
+        library.add_file("app/main/a.temper", a, SourceKind::Standalone);
+        let b = "let { thrice as f } = import(\"../lib\");";
+        library.add_file("app/main/b.temper", b, SourceKind::Standalone);
+        let errors = errors_at(library);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(errors[0].1, "f", "{errors:?}");
+    });
+}
+
+/// A module namespace, `let a = import("../a")`, is a top-level name
+/// too: another namespace of another module, or a top-level declaration,
+/// of the same name is an error, either way round. Two files naming the
+/// same module under the same name mean the same thing.
+#[test]
+fn namespaces_conflict_with_other_top_levels() {
+    with_stack(|| {
+        let errors = |files: &[(&str, &str)]| {
+            let mut library = Library::new();
+            library.add_file(
+                "app/a/a.temper",
+                "export let x = 1;",
+                SourceKind::Standalone,
+            );
+            library.add_file(
+                "app/b/b.temper",
+                "export let y = 2;",
+                SourceKind::Standalone,
+            );
+            for (path, text) in files {
+                library.add_file(path, text, SourceKind::Standalone);
+            }
+            errors_at(library)
+        };
+        let two_modules = errors(&[
+            ("app/main/one.temper", "let ns = import(\"../a\");"),
+            ("app/main/two.temper", "let ns = import(\"../b\");"),
+        ]);
+        assert_eq!(two_modules.len(), 1, "{two_modules:?}");
+        assert_eq!(two_modules[0].1, "ns", "{two_modules:?}");
+        for main in [
+            "let ns = 1;\nlet ns = import(\"../a\");",
+            "let ns = import(\"../a\");\nlet ns = 1;",
+        ] {
+            let found = errors(&[("app/main/main.temper", main)]);
+            assert_eq!(found.len(), 1, "{main}: {found:?}");
+            assert_eq!(found[0].1, "ns", "{main}: {found:?}");
+        }
+        let same_module = errors(&[
+            (
+                "app/main/one.temper",
+                "let ns = import(\"../a\");\nexport let p = ns.x;",
+            ),
+            (
+                "app/main/two.temper",
+                "let ns = import(\"../a\");\nexport let q = ns.x;",
+            ),
+        ]);
+        assert_eq!(same_module, Vec::<(String, String)>::new());
+    });
+}
+
 /// `test` and `assert`, over a small stand-in for std's `testing`, and
 /// running the tests after the program.
 #[test]
@@ -471,10 +651,11 @@ fn tests_and_asserts() {
         library.add_file("main.temper", main, SourceKind::Standalone);
         assert_eq!(library.missing_imports(), ["-std-/testing"]);
         let testing = "export class Test {\n\
-                         public assert(ok: Boolean, message: fn (): String): Void { if (!ok) { messages.add(message()) } }\n\
+                         public assert(ok: Boolean, message: Supplier<String>): Void { if (!ok) { messages.add(message()) } }\n\
                          public messages: ListBuilder<String> = new ListBuilder<String>();\n}\n\
-                       export let runTestCases(cases: List<Pair<String, fn (Test): Void>>): String {\n\
-                         cases.map { (c): String => let t = new Test(); let f = c.value; f(t); \"${c.key}: ${t.messages.join(\", \") { it => it }}\" }\n\
+                       @fun export interface TestFun(test: Test): Void throws Bubble;\n\
+                       export let runTestCases(cases: List<Pair<String, TestFun>>): String {\n\
+                         cases.map { (c): String => let t = new Test(); let f = c.value; f(t) orelse void; \"${c.key}: ${t.messages.join(\", \") { it => it }}\" }\n\
                            .join(\"\\n\") { it => it }\n}";
         library.add_file(
             "-std-/testing/testing.temper",
@@ -548,9 +729,8 @@ fn regex_literals() {
 
 /// A function literal, and a reference to a declared function or method,
 /// takes the `@fun` interface its place wants as its type, where it fits,
-/// as tmpl will need; a value of a bare function type, or with no
-/// interface wanted, keeps its function type (notes/typing.md, "Fun
-/// interfaces").
+/// as tmpl will need; a declared function keeps its function type
+/// (notes/typing.md, "Fun interfaces").
 #[test]
 fn fun_values_take_their_interface() {
     with_stack(|| {
@@ -562,10 +742,7 @@ fn fun_values_take_their_interface() {
                     let p: Pred = isPos;\n\
                     let q: Pred? = fn (x) { x > 1 };\n\
                     let r = keep(isPos) && keep { x => x > 2 };\n\
-                    let s: Pred = new K().big;\n\
-                    let f: fn (Int): Boolean = isPos;\n\
-                    let g: Pred = f;\n\
-                    let h: fn (String): Boolean = fn (x) { x == \"\" };";
+                    let s: Pred = new K().big;";
         library.add_file("main.temper", main, SourceKind::Standalone);
         let settled = settle(library);
         let messages: Vec<String> = (settled.library.diagnostics.iter())
@@ -580,7 +757,7 @@ fn fun_values_take_their_interface() {
             let kind = lib.tree.kind(node);
             let is_fn_value = kind == NodeKind::Fn
                 || (kind == NodeKind::RightName
-                    && matches!(lib.source_text(lib.tree.span(node)), "isPos" | "big" | "f"));
+                    && matches!(lib.source_text(lib.tree.span(node)), "isPos" | "big"));
             if let Some(t) = typing.expr(node).filter(|_| is_fn_value) {
                 let text = lib.source_text(lib.tree.span(node));
                 let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -595,12 +772,9 @@ fn fun_values_take_their_interface() {
                 "@fun interface Pred(x: Int): Boolean: fn (Int32): Boolean",
                 "big(x: Int): Boolean { x > 9 }: fn (Int32): Boolean",
                 "big: Pred",
-                "f: fn (Int32): Boolean",
-                "fn (x) { x == \"\" }: fn (String): Boolean",
                 "fn (x) { x > 1 }: Pred",
                 "isPos: Pred",
                 "isPos: Pred",
-                "isPos: fn (Int32): Boolean",
                 "let isPos(x: Int): Boolean { x > 0 }: fn (Int32): Boolean",
                 "let keep(p: Pred): Boolean { p(1) }: fn (Pred): Boolean",
                 "pick(): Pred { big }: fn: Pred",
@@ -631,7 +805,7 @@ fn calls_resolve_to_what_they_call() {
                     class Dog(public name: String) extends Named {}\n\
                     @auto(\"==\") class P(public x: Int) {}\n\
                     let same<T>(a: T, b: T): Boolean { a == b }\n\
-                    let apply(f: fn (Int): Int): Int { f(1) }\n\
+                    let apply(f: Mapper<Int, Int>): Int { f(1) }\n\
                     let a = new Loose(1);\n\
                     let s: String? = \"s\";\n\
                     let ls = [1, 2];\n\
@@ -970,22 +1144,22 @@ fn bracket_recovery_stays_local() {
         (
             "let f(xs: List<Int): Int { 1 }\n",
             (1, 1),
-            "Expected `>` to close `<`",
+            "`<` isn't closed: add `>`",
         ),
         (
             "let f(a: Int, b: Int): Boolean { a<b }\n",
             (1, 1),
-            "Expected `>` to close `<`, or did you mean `a < b`?",
+            "`<` isn't closed: add `>`, or write `a < b` with spaces for less-than",
         ),
         (
             "let f(a: Int, b: Int): Int { if (a<b) { 1 } else { 2 } }\n",
             (1, 1),
-            "Expected `>` to close `<`, or did you mean `a < b`?",
+            "`<` isn't closed: add `>`, or write `a < b` with spaces for less-than",
         ),
         (
             "let a = 1; let b = 2;\nlet x = a<b;\nlet y = a > b;\n",
             (2, 2),
-            "Expected `>` to close `<`, or did you mean `a < b`?",
+            "`<` isn't closed: add `>`, or write `a < b` with spaces for less-than",
         ),
     ];
     for &(broken, (first, last), expected) in cases {
@@ -1326,10 +1500,10 @@ fn content_tags_out_of_steps() {
         let (_, settled) = toy_settled(hook, &[]);
         let mut tree = String::new();
         write_settled(&settled, 100, &mut tree);
-        let slow = &tree[tree.find("^slow:").unwrap()..];
+        let slow = &tree[tree.find("^slow").unwrap()..];
         let slow = &slow[..slow.find("\n  (Let").unwrap_or(slow.len())];
         assert!(slow.contains("accumulator#"), "slow folded:\n{slow}");
-        let greet = &tree[tree.find("^greet:").unwrap()..];
+        let greet = &tree[tree.find("^greet").unwrap()..];
         let greet = &greet[..greet.find("\n  (Let").unwrap_or(greet.len())];
         assert!(greet.contains("collector#"), "greet didn't fold:\n{greet}");
     });
@@ -1350,10 +1524,10 @@ fn content_tags_renew_after_failure() {
         let (_, settled) = toy_settled(hook, &[]);
         let mut tree = String::new();
         write_settled(&settled, 100, &mut tree);
-        let bad = &tree[tree.find("^bad:").unwrap()..];
+        let bad = &tree[tree.find("^bad").unwrap()..];
         let bad = &bad[..bad.find("\n  (Let").unwrap_or(bad.len())];
         assert!(bad.contains("accumulator#"), "bad folded:\n{bad}");
-        let greet = &tree[tree.find("^greet:").unwrap()..];
+        let greet = &tree[tree.find("^greet").unwrap()..];
         let greet = &greet[..greet.find("\n  (Let").unwrap_or(greet.len())];
         assert!(greet.contains("collector#"), "greet didn't fold:\n{greet}");
     });

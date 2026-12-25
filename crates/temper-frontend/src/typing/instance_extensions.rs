@@ -100,10 +100,10 @@ impl Settle {
             arg_types.push(self.expr_type(arg, forced)?);
         }
         let member = self.member_call_type(object, name, forced)?;
-        if let Some(member) = member {
-            if self.fits(member, &arg_types[1..]) {
-                return Ok(false);
-            }
+        if let Some(member) = member
+            && self.fits(member, &arg_types[1..])
+        {
+            return Ok(false);
         }
         let mut fitting: Vec<(SymbolId, Vec<Param>)> = Vec::new();
         let mut sigs = Vec::with_capacity(candidates.len());
@@ -114,10 +114,10 @@ impl Settle {
             };
             let t = self.typing.types.as_fn(t).unwrap_or(t);
             sigs.push(t);
-            if self.fits(t, &arg_types) {
-                if let TypeData::Fn { params, .. } = self.typing.types.get(t) {
-                    fitting.push((symbol, params.clone()));
-                }
+            if self.fits(t, &arg_types)
+                && let TypeData::Fn { params, .. } = self.typing.types.get(t)
+            {
+                fitting.push((symbol, params.clone()));
             }
         }
         let n = arg_types.len();
@@ -147,8 +147,9 @@ impl Settle {
             None => {
                 let known = arg_types.iter().all(|&t| self.typing.types.is_known(t));
                 if report && !forced && known {
-                    let inputs: Vec<String> = arg_types.iter().map(|&t| self.show(t)).collect();
-                    let among: Vec<String> = sigs.iter().map(|&t| self.show(t)).collect();
+                    let inputs: Vec<String> =
+                        arg_types.iter().map(|&t| self.show_listed(t)).collect();
+                    let among: Vec<String> = sigs.iter().map(|&t| self.show_signature(t)).collect();
                     let message = Message::NoCalleeMatches(inputs.join(", "), among.join(", "));
                     let span = self.lib.tree.span(call);
                     self.lib.report(Level::Error, message, span);

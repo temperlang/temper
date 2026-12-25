@@ -271,6 +271,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(new_map),
     ),
     (
+        "core.type Map.forEach()",
+        Connection::Ufcs("temper_core::MappedTrait::for_each"),
+    ),
+    (
         "core.type MapBuilder.clear()",
         Connection::Ufcs("temper_core::MapBuilder::clear"),
     ),
@@ -285,10 +289,6 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type MapBuilder.set()",
         Connection::Ufcs("temper_core::MapBuilder::set"),
-    ),
-    (
-        "core.type Mapped.forEach()",
-        Connection::Ufcs("temper_core::MappedTrait::for_each"),
     ),
     (
         "core.type Mapped.get length()",

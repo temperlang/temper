@@ -17,17 +17,18 @@
 //!
 //! An object literal, `{ a: 1, b }`, is a constructor call with named
 //! arguments, `new void(\a 1, \b b)`, lowered by
-//! [`Settle::object_literal`], once its class is known.
+//! [`Settle::object_literal`], once its class is known. One with a spread,
+//! `{ ...old, a: 1 }`, is `new void(\... old, \a 1)`, which typing lowers.
 
 use crate::builtins::{Builtin, Function, Macro};
 use crate::core::{
-    CLASS_AUTO_EQ, CLASS_CONNECTED, CLASS_CONNECTED_LIST, CLASS_FUN, CLASS_INTERFACE, CLASS_SEALED,
-    FN_NO_BODY, FN_OUT_TYPE, LET_INIT, LET_VAR, MEMBER_CONNECTED, MEMBER_NO_PROPERTY,
+    CLASS_AUTO_EQ, CLASS_CONNECTED, CLASS_CONNECTED_LIST, CLASS_DATA, CLASS_FUN, CLASS_INTERFACE,
+    CLASS_SEALED, FN_NO_BODY, FN_OUT_TYPE, LET_INIT, LET_VAR, MEMBER_CONNECTED, MEMBER_NO_PROPERTY,
     MEMBER_OPERATOR_CMP, MEMBER_OPERATOR_EQ, MEMBER_PRIVATE, MEMBER_PROTECTED, MEMBER_PUBLIC,
     MEMBER_STATIC, ROLE_CONSTRUCTOR, ROLE_GETTER, ROLE_MASK, ROLE_METHOD, ROLE_PARAM, ROLE_SETTER,
     TYPE_PARAMS_SHIFT, class_parts, fn_parts, let_parts, member_fn, type_params,
 };
-use crate::library::{FunRule, Level, Message};
+use crate::library::{DataRule, FunRule, Level, Message};
 use crate::scope::{ScopeId, ScopeKind, SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle};
 use temper_syntax::ast::{Builtin as SyntaxBuiltin, Value};
@@ -108,17 +109,30 @@ impl Settle {
                     params.clear();
                 }
                 let first_member = children.len();
+                // A `@data` class's properties are public by default, as
+                // interface members are.
+                let data = self.data_classes.contains_key(&call);
+                let visibility = MEMBER_PUBLIC | MEMBER_PROTECTED | MEMBER_PRIVATE;
                 for param in params {
-                    children.extend(self.lower_member(param, 0, true));
+                    let Some(m) = self.lower_member(param, 0, true) else {
+                        continue;
+                    };
+                    let unmarked = self.lib.tree.data(m) & visibility == 0;
+                    let m = if data && unmarked {
+                        self.add_flags(m, MEMBER_PUBLIC)
+                    } else {
+                        m
+                    };
+                    children.push(m);
                 }
                 let statements = self.lib.tree.children(block).to_vec();
                 for statement in statements {
                     let lowered = self.lower_member(statement, 0, false);
                     // A member's docs, by the `Let` it becomes.
-                    if let Some(m) = lowered.filter(|&m| m != statement) {
-                        if let Some(rems) = self.lib.doc_comments.remove(&statement) {
-                            self.lib.doc_comments.insert(m, rems);
-                        }
+                    if let Some(m) = lowered.filter(|&m| m != statement)
+                        && let Some(rems) = self.lib.doc_comments.remove(&statement)
+                    {
+                        self.lib.doc_comments.insert(m, rems);
                     }
                     if let Some(m) = lowered.filter(|&m| self.is_static_accessor(m)) {
                         // Nothing reads `C.p` with a static `get p`, in
@@ -161,6 +175,11 @@ impl Settle {
                 children.push(self.lib.add(NodeKind::Let, span, data, &parts, call));
             }
         }
+        let imu = self.imu.remove(&call);
+        let data = self.data_classes.remove(&call).is_some() && {
+            let members = children[1 + type_params.len() + supers.len()..].to_vec();
+            self.check_data(call, *name, &members, interface, imu)
+        };
         let auto_eq = self.auto_eq.remove(&call);
         if let (Some(decorator), Some(_), true) = (auto_eq, block, type_params.is_empty()) {
             let members = children[1 + supers.len()..].to_vec();
@@ -168,7 +187,15 @@ impl Settle {
                 children.push(eq);
             }
         }
-        let is_fun = self.fun_interfaces.remove(&call) && interface;
+        let is_fun = self.fun_interfaces.remove(&call);
+        if is_fun && !interface {
+            // A function type is a `@fun interface`, not a class.
+            let class = (self.lib.name(*name)).map_or("", |n| self.lib.names.get(n));
+            let message = Message::FunInterfaceRule(class.to_string(), FunRule::NotInterface);
+            self.lib
+                .report(Level::Error, message, self.lib.tree.span(*name));
+        }
+        let is_fun = is_fun && interface;
         let sealed = self.sealed.remove(&call) && interface;
         let json = self.json_decorated.remove(&call);
         let in_std = self.lib.in_std(self.lib.tree.span(call).start);
@@ -209,7 +236,8 @@ impl Settle {
             | if is_fun { CLASS_FUN } else { 0 }
             | if connected { CLASS_CONNECTED } else { 0 }
             | if lists { CLASS_CONNECTED_LIST } else { 0 }
-            | if sealed { CLASS_SEALED } else { 0 };
+            | if sealed { CLASS_SEALED } else { 0 }
+            | if data { CLASS_DATA } else { 0 };
         self.rewrite(call, NodeKind::Class, data, &children);
         true
     }
@@ -919,6 +947,72 @@ impl Settle {
         self.lib.report(Level::Error, message, span);
     }
 
+    /// Whether a class marked `@data` keeps to its rules, reporting each
+    /// one broken (docs/internals/detail/03-typing.md, "`@data` classes"):
+    /// it's a class, not `@connected`; each constructor parameter is a
+    /// property, public, and no `var` if the class is `@imu`; and it
+    /// declares no other instance property (a field, getter, or setter)
+    /// and no constructor. Methods and statics are fine. Its defaults need
+    /// types, so typing checks them ([`Settle::check_data_defaults`]).
+    fn check_data(
+        &mut self,
+        call: NodeId,
+        name: NodeId,
+        members: &[NodeId],
+        interface: bool,
+        imu: bool,
+    ) -> bool {
+        let class = self.lib.names.get(self.lib.name(name).unwrap()).to_string();
+        let mut broken = Vec::new();
+        if interface {
+            broken.push((DataRule::Interface, name));
+        } else if self.connected.contains(&call) {
+            broken.push((DataRule::Connected, name));
+        }
+        for &m in members.iter().filter(|_| !interface) {
+            let tree = &self.lib.tree;
+            let data = tree.data(m);
+            let member = self.member_text(m).to_string();
+            let rule = match data & ROLE_MASK {
+                ROLE_METHOD => continue,
+                ROLE_PARAM if data & MEMBER_NO_PROPERTY != 0 => DataRule::NotProperty(member),
+                ROLE_PARAM if data & (MEMBER_PRIVATE | MEMBER_PROTECTED) != 0 => {
+                    DataRule::NotPublic(member)
+                }
+                ROLE_PARAM if imu && data & LET_VAR != 0 => DataRule::ImuVar(member),
+                ROLE_PARAM => continue,
+                // The class's, not its objects', so no copy touches them.
+                _ if data & MEMBER_STATIC != 0 => continue,
+                ROLE_GETTER => DataRule::Member(format!("getter {member}")),
+                ROLE_SETTER => DataRule::Member(format!("setter {member}")),
+                ROLE_CONSTRUCTOR => DataRule::Member("a constructor".into()),
+                _ => DataRule::Member(format!("property {member}")),
+            };
+            broken.push((rule, tree.children(m)[0]));
+        }
+        let ok = broken.is_empty();
+        for (rule, at) in broken {
+            let span = self.lib.tree.span(at);
+            let message = Message::DataRule(class.clone(), rule);
+            self.lib.report(Level::Error, message, span);
+        }
+        ok
+    }
+
+    /// Reports each `@data` left on what isn't a class or interface, as a
+    /// `let` or a function, once expansion settles.
+    pub(crate) fn report_data_not_classes(&mut self) {
+        // `@imu` on what isn't a class matters no more either.
+        self.imu.clear();
+        let mut spans: Vec<_> = (self.data_classes.drain())
+            .map(|(_, decorator)| self.lib.tree.span(decorator))
+            .collect();
+        spans.sort_by_key(|span| span.start);
+        for span in spans {
+            self.lib.report(Level::Error, Message::DataNotClass, span);
+        }
+    }
+
     /// A member's or class's name.
     pub(crate) fn member_text(&self, decl: NodeId) -> &str {
         let name = self.lib.tree.children(decl)[0];
@@ -980,10 +1074,10 @@ impl Settle {
             };
             self.resolve_name(name, outer, forced)?;
             let decl = self.scopes.resolved(name).and_then(|b| self.type_decl(b));
-            if let Some(decl) = decl.filter(|_| !forced) {
-                if !self.is_published(Fact::ClassScope(decl)) {
-                    return Err(Fact::ClassScope(decl));
-                }
+            if let Some(decl) = decl.filter(|_| !forced)
+                && !self.is_published(Fact::ClassScope(decl))
+            {
+                return Err(Fact::ClassScope(decl));
             }
         }
         if let Some(eq) = self.inherited_auto_eq(class) {
@@ -1106,6 +1200,18 @@ impl Settle {
                 if !is_interface(decl) {
                     let text = self.member_text(decl).to_string();
                     problems.push((Message::CannotExtendConcrete(text), tree.span(sup)));
+                } else if tree.data(decl) & CLASS_FUN != 0 && tree.data(class) & CLASS_FUN == 0 {
+                    // Hosts' function types have no subtypes; a `@fun`
+                    // interface's own supertypes are checked with its
+                    // rules (`Settle::check_fun_interface`).
+                    let kind = if is_interface(class) {
+                        "Interface"
+                    } else {
+                        "Class"
+                    };
+                    let (sub, fun) = (self.member_text(class), self.member_text(decl));
+                    let message = Message::FunSupertype(kind, sub.to_string(), fun.to_string());
+                    problems.push((message, tree.span(sup)));
                 }
                 // A sealed interface is extended only in its own module,
                 // as Kotlin's `checkSealedExtension` checks.
@@ -1421,8 +1527,9 @@ impl Settle {
     /// ([`Settle::place_literal`]); otherwise its class waits for the type
     /// its place wants, once typing knows that
     /// ([`Settle::decide_object_literal`]), while its values settle as
-    /// any others do. Returns whether the call became something else, a
-    /// block or an error.
+    /// any others do. A spread's class waits for typing too, which lowers
+    /// it ([`Settle::place_spread`]). Returns whether the call became
+    /// something else, a block or an error.
     pub(crate) fn object_literal(
         &mut self,
         call: NodeId,
@@ -1437,10 +1544,17 @@ impl Settle {
         if !is_void && !children[2..].iter().any(|&c| self.lib.symbol(c).is_some()) {
             return Ok(false);
         }
-        if self.literal_props(call).is_none() {
+        let Some(props) = self.literal_props(call) else {
             self.error(call, Message::MalformedSpecial("new".into()));
             return Ok(true);
+        };
+        if props.iter().skip(1).any(|&(name, _)| self.is_spread(name)) {
+            self.error(call, Message::SpreadNotFirst);
+            return Ok(true);
         }
+        // A spread's class comes from its value's type, so it waits for
+        // typing too ([`Settle::decide_spread`]).
+        let spread = props.first().is_some_and(|&(name, _)| self.is_spread(name));
         let mut puns = false;
         for i in (3..children.len()).step_by(2) {
             let value = children[i];
@@ -1458,7 +1572,7 @@ impl Settle {
         if puns {
             self.set_children(call, &children);
         }
-        if is_void {
+        if is_void || spread {
             self.object_literals.insert(call, scope);
             return Ok(false);
         }
@@ -1480,6 +1594,14 @@ impl Settle {
             self.place_literal(call, target, class),
             Placed::InPlace
         ))
+    }
+
+    /// Whether an object literal's property name is a spread's, `\...`.
+    /// By text: the parser's interned id for it (`sym.surprise_me`) stays
+    /// in the parser, and comparing three bytes costs no more than
+    /// looking the name up.
+    pub(crate) fn is_spread(&self, name: NameId) -> bool {
+        self.lib.names.get(name) == "..."
     }
 
     /// An object literal's names and values, as `new C(\a 1, \b 2)` gives
@@ -1604,7 +1726,9 @@ impl Settle {
     }
 
     /// `new I()` can't make an instance of an interface: its name becomes
-    /// an error.
+    /// an error. For a `@fun` interface's, `new Check(p)`, the error
+    /// suggests the call of its name that converts a function value to it,
+    /// `Check(p)` ([`Settle::fun_conversion_call`]), which it still does.
     pub(crate) fn check_new(
         &mut self,
         call: NodeId,
@@ -1639,13 +1763,112 @@ impl Settle {
                 return Ok(());
             }
         }
-        self.resolve_name(target, scope, forced)?;
-        let decl = self.scopes.resolved(target).and_then(|b| self.type_decl(b));
-        if let Some(decl) = decl.filter(|&d| self.lib.tree.data(d) & CLASS_INTERFACE != 0) {
-            let name = self.member_text(decl).to_string();
-            self.error(target, Message::CannotInstantiateAbstractType(name));
+        self.resolve_name(class, scope, forced)?;
+        // Core's `@fun` interfaces, as `Mapper`, are builtin types.
+        if let Some(name) = self.builtin_fun_interface(class) {
+            let message = self.fun_new_message(call, name.to_string());
+            self.error(target, message);
+            return Ok(());
         }
+        let decl = self.scopes.resolved(class).and_then(|b| self.type_decl(b));
+        let Some(decl) = decl.filter(|&d| self.lib.tree.data(d) & CLASS_INTERFACE != 0) else {
+            return Ok(());
+        };
+        let name = self.member_text(decl).to_string();
+        let message = match self.lib.tree.data(decl) & CLASS_FUN != 0 {
+            true => self.fun_new_message(call, name),
+            false => Message::CannotInstantiateAbstractType(name),
+        };
+        self.error(target, message);
         Ok(())
+    }
+
+    /// The error for `new Check(p)`, a `@fun` interface `name`'s, which
+    /// suggests its conversion, `Check(p)`.
+    fn fun_new_message(&self, call: NodeId, name: String) -> Message {
+        let tree = &self.lib.tree;
+        let text = |n: NodeId| self.lib.source_text(tree.span(n));
+        let args: Vec<&str> = tree.children(call)[2..].iter().map(|&a| text(a)).collect();
+        let conversion = format!("{}({})", text(tree.children(call)[1]), args.join(", "));
+        Message::FunNew(name, conversion)
+    }
+
+    /// The name of core's `@fun` interface that `name`, a resolved name,
+    /// names, as `Mapper`, if it names one
+    /// ([`crate::typing::is_core_fun_interface`]).
+    pub(crate) fn builtin_fun_interface(&self, name: NodeId) -> Option<&'static str> {
+        let i = self.scopes.type_builtin(&self.lib.tree, name)?;
+        let name = crate::builtins::TYPES[i as usize];
+        crate::typing::is_core_fun_interface(i).then_some(name)
+    }
+
+    /// `Check(p)`, a call of a `@fun` interface's name, maybe given type
+    /// arguments, as `Mapper<Int, Boolean>(f)`, a namespace's, or core's,
+    /// as `Predicate(p)`, converts `p` to it: the call becomes `new
+    /// Check(p)`, which typing, the
+    /// interpreter, and tmpl take as that conversion, as Go converts with
+    /// `T(x)` and Kotlin a lambda with `Check { … }`. `new` written out is
+    /// an error ([`Settle::check_new`]). Whether it was one.
+    pub(crate) fn fun_conversion_call(
+        &mut self,
+        call: NodeId,
+        scope: ScopeId,
+        forced: bool,
+    ) -> Result<bool, Fact> {
+        let callee = self.lib.tree.children(call)[0];
+        self.namespace_member(callee, scope, forced)?;
+        let tree = &self.lib.tree;
+        let head = match *tree.children(callee) {
+            _ if tree.kind(callee) == NodeKind::RightName => callee,
+            [angle, head, ..]
+                if tree.kind(callee) == NodeKind::Call
+                    && self.lib.value(angle) == Some(&Value::Builtin(SyntaxBuiltin::Angle)) =>
+            {
+                self.namespace_member(head, scope, forced)?;
+                head
+            }
+            _ => return Ok(false),
+        };
+        if self.lib.tree.kind(head) != NodeKind::RightName || self.is_temporary(head) {
+            return Ok(false);
+        }
+        self.resolve_name(head, scope, forced)?;
+        let decl = self.scopes.resolved(head).and_then(|b| self.type_decl(b));
+        let fun = CLASS_INTERFACE | CLASS_FUN;
+        let declared = decl.is_some_and(|d| self.lib.tree.data(d) & fun == fun);
+        if !declared && self.builtin_fun_interface(head).is_none() {
+            return Ok(false);
+        }
+        let start = self.lib.tree.span(call).start;
+        let new = self.scopes.hidden(Builtin::Function(Function::New));
+        let new = self.builtin_name(new, Span { start, end: start }, call);
+        // `Mapper<A, B>(f)` is parsed as a call with type arguments, which
+        // `new` takes on its type, `new Mapper<A, B>(f)`.
+        let (mut types, mut args) = (Vec::new(), Vec::new());
+        let mut rest = self.lib.tree.children(call)[1..].iter().copied();
+        while let Some(arg) = rest.next() {
+            match self.lib.symbol(arg) {
+                Some(key) if self.lib.names.get(key) == "typeArg" => types.extend(rest.next()),
+                _ => args.push(arg),
+            }
+        }
+        let target = match types.is_empty() {
+            true => callee,
+            false => {
+                let span = Span {
+                    start: self.lib.tree.span(callee).start,
+                    end: self.lib.tree.span(*types.last().unwrap()).end,
+                };
+                let angle = Value::Builtin(SyntaxBuiltin::Angle);
+                let angle = self.lib.add_value(angle, Span { start, end: start }, call);
+                let children: Vec<NodeId> = [angle, callee].into_iter().chain(types).collect();
+                self.lib.add(NodeKind::Call, span, 0, &children, call)
+            }
+        };
+        let children: Vec<NodeId> = [new, target].into_iter().chain(args).collect();
+        let data = self.lib.tree.data(call);
+        self.rewrite(call, NodeKind::Call, data, &children);
+        Ok(true)
     }
 
     /// The classes visible from `scope` whose constructors take every

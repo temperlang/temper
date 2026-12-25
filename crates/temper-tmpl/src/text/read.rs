@@ -791,6 +791,7 @@ impl Reader {
             ("protected", Facts::PROTECTED),
             ("auto", Facts::AUTO),
             ("fun", Facts::FUN),
+            ("data", Facts::DATA),
         ] {
             if self.eat_word(word) {
                 marks.member = marks.member | fact;
@@ -882,16 +883,15 @@ impl Reader {
                 if let Tok::Decl {
                     id, made: false, ..
                 } = *self.peek()
+                    && self.defined.get(id as usize) != Some(&true)
                 {
-                    if self.defined.get(id as usize) != Some(&true) {
-                        let owner = library.unwrap_or(DeclId::NONE);
-                        let decl = self.define(DeclKind::Module, owner, TypeId::NONE)?;
-                        if self.scanned.len() <= id as usize {
-                            self.scanned.resize(id as usize + 1, false);
-                        }
-                        self.scanned[id as usize] = true;
-                        module = Some((decl, depth));
+                    let owner = library.unwrap_or(DeclId::NONE);
+                    let decl = self.define(DeclKind::Module, owner, TypeId::NONE)?;
+                    if self.scanned.len() <= id as usize {
+                        self.scanned.resize(id as usize + 1, false);
                     }
+                    self.scanned[id as usize] = true;
+                    module = Some((decl, depth));
                 }
                 continue;
             }
@@ -1870,6 +1870,17 @@ impl Reader {
                         let value = self.expr()?;
                         self.expect(")")?;
                         return Ok(self.b.is_null(value));
+                    }
+                    "copy" => {
+                        self.next();
+                        self.expect("(")?;
+                        let read = self.expr()?;
+                        if self.b.program().nodes.kind(read) != Kind::GetField {
+                            return self.error("a spread's copy is a field read, as `copy(x.f)`");
+                        }
+                        self.expect(")")?;
+                        self.b.spread_copy(read);
+                        return Ok(read);
                     }
                     "eqNullable" => {
                         self.next();

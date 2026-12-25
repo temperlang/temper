@@ -2,7 +2,9 @@
 //! cases, and
 //! names shared, prefixed, escaped, and suffixed only on real conflicts.
 
-use temper_tmpl::naming::{Case, Interface, NamingRules, assign, pascal_case, snake_case};
+use temper_tmpl::naming::{
+    Case, Interface, NamingRules, assign, assign_checked, pascal_case, snake_case,
+};
 use temper_tmpl::{DeclId, DeclKind, text};
 
 #[test]
@@ -461,4 +463,33 @@ module t#0 {
     let name = |d: u32| names.get(DeclId(d));
     assert_eq!((name(2), name(1)), ("_foo_bar", "_foo_bar2"));
     assert_eq!((name(4), name(3)), ("_baz_qux", "_baz_qux2"));
+}
+
+/// Two exports wanting one name are a clash, which `assign_checked`
+/// reports as a backend not covering it yet: renaming an export.
+#[test]
+fn export_clashes_are_renamings() {
+    let p = text::read(
+        "tmpl 1 model 1 library t 0.0.0
+
+module t#0 {
+  export fn fooBar#1(): Int32 {
+    return 1;
+  }
+
+  export fn foo_bar#2(): Int32 {
+    return 2;
+  }
+
+  init {
+  }
+}
+",
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let why = assign_checked(&p, &RULES).unwrap_err();
+    assert_eq!(
+        why,
+        "renaming an export: `foo_bar` can't be named `foo_bar`, which another declaration has"
+    );
 }

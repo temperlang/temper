@@ -33,6 +33,7 @@ public class Box<T> : IHolder<T>
         return new KeyValuePair<T, int>(this.value, other);
     }
 
+    /// <param name="f"><c>TOut Mapper&lt;T, TOut&gt;(T item)</c></param>
     public TOut Applied<TOut>(Func<T, TOut> f)
     {
         return f(this.value);

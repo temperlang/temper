@@ -48,7 +48,7 @@ final class Tally {
             return this;
         }
 
-        List<Tally> children;
+        @Nullable List<Tally> children;
 
         public Builder children(List<Tally> children) {
             this.children = children;

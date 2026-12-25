@@ -27,7 +27,8 @@ use crate::corelib::code;
 
 /// The builtin types whose members are read: first the final ones, which
 /// no other type extends, then the generic ones, then the rest whose
-/// members are used.
+/// members are used. Core's `@fun` interfaces' `apply`s are read as
+/// wanted too ([`core_class`]).
 const READ_TYPES: [&str; 24] = [
     "Boolean",
     "Int32",
@@ -122,7 +123,9 @@ pub(super) struct CoreClass {
 }
 
 /// A builtin type's declaration, by its name in [`TYPES`], read the first
-/// time it's wanted; empty for a type whose members aren't read.
+/// time it's wanted: one of [`READ_TYPES`], or one of core's `@fun`
+/// interfaces ([`is_core_fun_name`]); empty for a type whose members
+/// aren't read.
 pub(super) fn core_class(type_name: &str) -> &'static CoreClass {
     static CLASSES: [OnceLock<CoreClass>; READ_TYPES.len()] =
         [const { OnceLock::new() }; READ_TYPES.len()];
@@ -134,17 +137,24 @@ pub(super) fn core_class(type_name: &str) -> &'static CoreClass {
     };
     match READ_TYPES.iter().position(|&t| t == type_name) {
         Some(i) => CLASSES[i].get_or_init(|| read_class(type_name)),
+        None if is_core_fun_name(type_name) => other_class(type_name).unwrap_or(&EMPTY),
         None => &EMPTY,
     }
 }
 
 /// Where core declares an exported name at the start of a line's code,
 /// as `export class Name`, `export sealed interface Name<…>`, or `export
-/// let name(…)`: the line's offset in core, the line, and the name's
-/// offset.
+/// let name(…)`, maybe after decorations without arguments, as `@fun
+/// export interface Name<…>(…): R;`: the line's offset in core, the
+/// line, and the name's offset.
 fn declaration(name: &str, lets: bool) -> Option<(usize, &'static str, usize)> {
     let declared = |line: &'static str| {
-        let rest = line.trim_start().strip_prefix("export ")?;
+        let mut rest = line.trim_start();
+        while let Some(decorated) = rest.strip_prefix('@') {
+            let word = decorated.find(' ')?;
+            rest = decorated[word..].trim_start();
+        }
+        let rest = rest.strip_prefix("export ")?;
         let rest = rest.strip_prefix("sealed ").unwrap_or(rest);
         let rest = (rest.strip_prefix("class "))
             .or_else(|| rest.strip_prefix("interface "))
@@ -179,12 +189,14 @@ fn closing_brace(start: usize, line: &str) -> usize {
 
 /// Reads one type's declaration, from the line `export class Name` or
 /// `export sealed interface Name<…>` to the `}` that ends a line on its
-/// own, or that line alone if it ends with `{}`, parsed alone.
+/// own, or that line alone if it ends with `{}` or `;`, as an interface's
+/// short form, `@fun export interface Name<…>(params): R;`, which
+/// declares its `apply`, parsed alone.
 fn read_class(name: &str) -> CoreClass {
     let Some((start, line, _)) = declaration(name, false) else {
         return CoreClass::default();
     };
-    let end = match line.trim_end().ends_with("{}") {
+    let end = match line.trim_end().ends_with("{}") || line.trim_end().ends_with(';') {
         true => start + line.len(),
         false => closing_brace(start, line),
     };
@@ -200,6 +212,11 @@ fn read_class(name: &str) -> CoreClass {
     if let Some(body) = reader.class_body(ast.root()) {
         for &m in ast.tree().children(body) {
             reader.member(m, false, &mut members);
+        }
+    } else if let Some((name, header)) = reader.short_interface(ast.root()) {
+        reader.method(name, header, 0, false, &mut members);
+        if let Some(apply) = members.last_mut() {
+            apply.name = "apply".into();
         }
     }
     members.extend(read_extensions(name));
@@ -333,6 +350,28 @@ pub struct CoreShape {
     /// check for it, unless `@mayDowncastTo` says otherwise
     /// (`typing/rtti.rs`).
     pub connected: bool,
+    /// Marked `@fun`: a role name, as `Mapper`, standing for its
+    /// `apply`'s signature (`lib/core/functions.temper.md`).
+    pub fun: bool,
+}
+
+/// Whether a builtin type, by its index in [`TYPES`], is one of core's
+/// `@fun` interfaces, as `Mapper`: whether core's declaration of it is
+/// marked `@fun`, so core alone says which are. Read once.
+pub fn is_core_fun_interface(index: u8) -> bool {
+    static FUNS: OnceLock<Vec<bool>> = OnceLock::new();
+    let funs = FUNS.get_or_init(|| {
+        (TYPES.iter())
+            .map(|&name| core_shape(name).is_some_and(|s| s.fun && s.name == name))
+            .collect()
+    });
+    funs.get(index as usize).copied().unwrap_or(false)
+}
+
+/// Whether a builtin type's name is one of core's `@fun` interfaces'
+/// ([`is_core_fun_interface`]).
+pub fn is_core_fun_name(name: &str) -> bool {
+    (TYPES.iter().position(|&t| t == name)).is_some_and(|i| is_core_fun_interface(i as u8))
 }
 
 /// The shape of a type core declares, by name, following an alias, as
@@ -463,6 +502,7 @@ fn read_shapes() -> Vec<(&'static str, Declared)> {
             public_constructor,
             may_downcast,
             connected: has("connected"),
+            fun: has("fun"),
         };
         out.push((name, Declared::Type(shape)));
     }
@@ -529,7 +569,10 @@ pub fn builtin_members(type_name: &str, args: &[String]) -> Vec<BuiltinMember> {
     let mut out: Vec<BuiltinMember> = Vec::new();
     let mut name = Some(type_name);
     while let Some(ty) = name {
-        let (class, declared_in) = match READ_TYPES.iter().find(|&&t| t == ty) {
+        let read = READ_TYPES
+            .iter()
+            .chain(TYPES.iter().filter(|t| is_core_fun_name(t)));
+        let (class, declared_in) = match read.clone().find(|&&t| t == ty) {
             Some(&t) => (core_class(t), t),
             // A type core declares outside the builtins, as `Console`.
             None if !TYPES.contains(&ty) => match (other_class(ty), declaration(ty, false)) {
@@ -681,6 +724,26 @@ impl<'a> Reader<'a> {
         }
     }
 
+    /// An interface's short form, `interface \word ^Name \typeArg T …
+    /// params… \outType R`, maybe in a block or under decorations: its
+    /// name and its header's parts after it, which declare its `apply`.
+    fn short_interface(&self, node: NodeId) -> Option<(NodeId, &'a [NodeId])> {
+        let tree = self.ast.tree();
+        match (tree.kind(node), self.call_parts(node)) {
+            (NodeKind::Block, _) => {
+                (tree.children(node).iter()).find_map(|&c| self.short_interface(c))
+            }
+            (_, Some((Some("@"), [_, target]))) => self.short_interface(*target),
+            (_, Some((Some("interface"), [word, name, header @ ..])))
+                if self.symbol(*word) == Some("word")
+                    && !(header.last()).is_some_and(|&f| tree.kind(f) == NodeKind::Fun) =>
+            {
+                Some((*name, header))
+            }
+            _ => None,
+        }
+    }
+
     /// A type parameter's name: `T`, a decorated `T`, or `K extends MapKey<K>`
     /// (`(Block \typeArg K \super …)`).
     fn type_param_name(&self, node: NodeId) -> Option<&'a str> {
@@ -730,11 +793,11 @@ impl<'a> Reader<'a> {
                     let before = out.len();
                     self.member(*target, is_static, out);
                     // `@operator("==")`.
-                    if let Some((Some("operator"), [op])) = self.call_parts(*decorator) {
-                        if let Some(Value::String(op)) = self.ast.value(*op) {
-                            for m in &mut out[before..] {
-                                m.operator = Some(op.to_string());
-                            }
+                    if let Some((Some("operator"), [op])) = self.call_parts(*decorator)
+                        && let Some(Value::String(op)) = self.ast.value(*op)
+                    {
+                        for m in &mut out[before..] {
+                            m.operator = Some(op.to_string());
                         }
                     }
                 }
@@ -1155,8 +1218,55 @@ mod tests {
         for (i, ty) in READ_TYPES.into_iter().enumerate() {
             let class = core_class(ty);
             assert_eq!(class.members.is_empty(), empty.contains(&ty), "{ty}");
-            assert_eq!(class.type_params > 0, (5..19).contains(&i), "{ty}");
+            let generic = (5..19).contains(&i);
+            assert_eq!(class.type_params > 0, generic, "{ty}");
         }
+    }
+
+    /// Core's `@fun` interfaces are the builtin types its declarations
+    /// mark `@fun`, the role names of F3 `core-role-names`, each generic
+    /// with an `apply`, read from the short form, `@fun export interface
+    /// Mapper<T, R extends AnyValue>(item: T): R;`, with its parameters'
+    /// names and its type parameters' bounds.
+    #[test]
+    fn fun_interfaces_are_cores_marked_fun() {
+        let funs: Vec<&str> = TYPES
+            .iter()
+            .copied()
+            .filter(|t| is_core_fun_name(t))
+            .collect();
+        assert_eq!(
+            funs,
+            [
+                "Accumulator",
+                "Comparator",
+                "Consumer",
+                "EntryConsumer",
+                "EntryMapper",
+                "Mapper",
+                "Predicate",
+                "Supplier"
+            ]
+        );
+        for ty in funs {
+            let class = core_class(ty);
+            assert!(class.type_params > 0, "{ty}");
+            let apply = class.members.iter().find(|m| m.name == "apply");
+            assert!(
+                apply.is_some_and(|m| !m.param_names.contains(&"_".into())),
+                "{ty}"
+            );
+        }
+        let mapper = core_class("Mapper");
+        assert_eq!(mapper.type_param_names, ["T", "R"]);
+        assert_eq!(
+            mapper.type_param_bounds,
+            [CoreType::Unknown, builtin("AnyValue")]
+        );
+        assert_eq!(mapper.members[0].param_names, ["item"]);
+        let names = |ty: &str| core_class(ty).members[0].param_names.clone();
+        assert_eq!(names("Comparator"), ["left", "right"]);
+        assert_eq!(names("Supplier"), Vec::<String>::new());
     }
 
     #[test]
@@ -1200,6 +1310,10 @@ mod tests {
         );
         // A method's own type parameter, which may shadow the type's.
         let o = CoreType::Own(0);
+        let applied = |name: &str, args: Vec<CoreType>| {
+            let i = TYPES.iter().position(|&n| n == name).unwrap() as u8;
+            CoreType::Applied(i, args)
+        };
         let list = |x: &CoreType| match builtin("List") {
             CoreType::Builtin(b) => CoreType::Applied(b, vec![x.clone()]),
             _ => panic!("List"),
@@ -1208,7 +1322,7 @@ mod tests {
             find("Listed", "map").kind,
             CoreMemberKind::Method {
                 type_params: vec!["O".to_string()],
-                params: vec![(CoreType::Fn(vec![t.clone()], Box::new(o.clone())), false)],
+                params: vec![(applied("Mapper", vec![t.clone(), o.clone()]), false)],
                 ret: list(&o),
                 throws: false,
             }
@@ -1220,22 +1334,22 @@ mod tests {
             params,
             ret,
             ..
-        } = &find("Mapped", "toListWith").kind
+        } = &find("Map", "toListWith").kind
         else {
             panic!("a method");
         };
         assert_eq!((&type_params[..], ret), (&["T".to_string()][..], &list(&o)));
-        // `fn (K, V): T`, `K` and `V` the type's, as `Mapped<K, V>` gives
-        // them to `mappedToListWith<K extends MapKey<K>, V, T>`.
-        let kv = vec![t.clone(), CoreType::Param(1)];
-        assert_eq!(params[..], [(CoreType::Fn(kv, Box::new(o.clone())), false)]);
+        // `EntryMapper<K, V, T>`, `K` and `V` the type's, as `Map<K, V>`
+        // gives them to `mappedToListWith<K extends MapKey<K>, V, T>`.
+        let kvt = vec![t.clone(), CoreType::Param(1), o.clone()];
+        assert_eq!(params[..], [(applied("EntryMapper", kvt), false)]);
         let CoreMemberKind::Method { params, .. } = &find("Listed", "reduceFromIndex").kind else {
             panic!("a method");
         };
         assert_eq!(params[1], (int.clone(), false));
         // Every generic method is an extension: an interface's may be
         // overridden, so it can't be generic.
-        for ty in ["Listed", "Mapped"] {
+        for ty in ["Listed", "Mapped", "Map"] {
             for m in &core_class(ty).members {
                 if let CoreMemberKind::Method { type_params, .. } = &m.kind {
                     let generic = !type_params.is_empty();

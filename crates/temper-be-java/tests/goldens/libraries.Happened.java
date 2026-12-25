@@ -1,6 +1,8 @@
 package libraries;
 
-public final class Happened<T> implements Effect<T> {
+import temper.core.Nullable;
+
+public final class Happened<T extends @Nullable Object> implements Effect<T> {
     public final T event;
 
     public Happened(T event) {
