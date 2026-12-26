@@ -2701,17 +2701,19 @@ function temper.instance_of(thing, ...)
     return false
 end
 
--- Services (Temper RFC 674): implementations of interfaces, by the
--- interfaces' qnames.
+-- Services (Temper RFC 674): providers of interfaces' implementations,
+-- by the interfaces' qnames.
 local services = {}
 
-function temper.provide_service(qname, implementation)
-    services[qname] = implementation
+function temper.provide_service(qname, provider)
+    services[qname] = provider
 end
 
--- The implementation provided for the interface, bubbling if none is.
+-- What the interface's provider makes, bubbling if there's no provider
+-- or it makes something else.
 function temper.link_service(qname, type)
-    local implementation = services[qname]
+    local provider = services[qname]
+    local implementation = provider and provider()
     if implementation == nil or not is_of(implementation, type) then
         return temper.bubble("no service provides " .. qname)
     end

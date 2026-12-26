@@ -113,9 +113,9 @@ later, from the run queue.
     @connected
     export let async;
 
-`provideService` makes an implementation of an interface what later
-imports of the interface link to: after `provideService(I, impl)`,
-`import(I)` gives `impl`.
+`provideService` sets the provider of an interface, a `Supplier`, which
+later imports of the interface call: after
+`provideService(I) { new C() }`, each `import(I)` gives a new `C`.
 
     @connected
     export let provideService;

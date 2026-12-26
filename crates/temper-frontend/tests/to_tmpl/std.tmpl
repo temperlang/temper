@@ -2075,11 +2075,11 @@ module random in "random" {
   let twoToTheMinus53: Float64;
 
   export interface Random {
-    abstract get nextInt64(): Int64;
-    get nextFloat64(): Float64 {
+    abstract method nextInt64(): Int64;
+    method nextFloat64(): Float64 {
       return %Float64.mul(%Int64.ushr(this.nextInt64(), 11).toFloat64Unsafe(), twoToTheMinus53);
     }
-    get nextSignedFloat64(): Float64 {
+    method nextSignedFloat64(): Float64 {
       return %Float64.mul(%Int64.shr(this.nextInt64(), 10).toFloat64Unsafe(), twoToTheMinus53);
     }
   }
@@ -2088,13 +2088,15 @@ module random in "random" {
 
   class SystemStrongRandom extends Random {
     constructor constructor~50(): SystemStrongRandom {}
-    get nextInt64~2(): Int64 {
+    method nextInt64~2(): Int64 {
       return systemStrongRandomInt64();
     }
   }
 
   init {
     init twoToTheMinus53 = 1.1102230246251565e-16;
-    provideService(Random, (upcast(new constructor~50())): Random);
+    provideService(Random, (fn ~fn~8(): Random {
+      return (upcast(new constructor~50())): Random;
+    }): Supplier<Random>);
   }
 }

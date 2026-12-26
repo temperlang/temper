@@ -962,7 +962,7 @@ impl Interp<'_> {
                 }
             }
             Val::Builtin(f @ (Function::LinkService | Function::ProvideService)) => {
-                self.service(f, args)
+                self.service(s, f, args)
             }
             Val::Builtin(f) => self.builtin(f, args),
             Val::Method(ref method) => match &method.0 {
@@ -1695,19 +1695,23 @@ impl Interp<'_> {
     /// `linkService(I)`, the service provided for the interface `I`, failing
     /// if none is, or `provideService(I, impl)`, which provides `impl`
     /// (RFC 674).
-    fn service(&mut self, f: Function, args: Vec<Val>) -> R {
+    fn service(&mut self, s: &Settled, f: Function, args: Vec<Val>) -> R {
         let mut args = args.into_iter();
         let interface = match args.next() {
             Some(Val::Class(ref interface)) => interface.node,
             _ => return Err(fail("Expected an interface")),
         };
         match (f, args.next()) {
-            (Function::ProvideService, Some(implementation)) => {
-                self.services.insert(interface, implementation);
+            (Function::ProvideService, Some(provider)) => {
+                self.services.insert(interface, provider);
                 Ok(Val::Void)
             }
-            (Function::ProvideService, None) => Err(fail("Expected an implementation")),
-            _ => (self.services.get(&interface).cloned()).ok_or(Abrupt::Fail(None)),
+            (Function::ProvideService, None) => Err(fail("Expected a provider")),
+            // Linking calls the provider, and gives what it makes.
+            _ => match self.services.get(&interface).cloned() {
+                Some(provider) => self.apply(s, provider, Vec::new()),
+                None => Err(Abrupt::Fail(None)),
+            },
         }
     }
 

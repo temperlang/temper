@@ -1,24 +1,41 @@
 # Services (Temper RFC 674), with std loaded: `import(I)` of an
-# interface links to the implementation provided for it; std/random
-# provides `Random`'s. Input, then diagnostics and what running it logs.
+# interface calls the provider set for it, and gives what that makes;
+# std/random provides `Random`'s. Input, then diagnostics and what
+# running it logs.
 === import of an interface links to std's default implementation
 let { Random } = import("std/random");
 let random = import(Random);
-let f = random.nextFloat64;
+let f = random.nextFloat64();
 console.log("${f >= 0.0 && f < 1.0}");
 --- settled
 log true
 
-=== a provided implementation replaces the default for later links
+=== a provider replaces the default for later links
 let { Random } = import("std/random");
 class Fixed extends Random {
-  public get nextInt64(): Int64 { 42i64 }
+  public nextInt64(): Int64 { 42i64 }
 }
-provideService(Random, new Fixed());
+provideService(Random) { new Fixed() }
 let random = import(Random);
-console.log("${random.nextInt64}");
+console.log("${random.nextInt64()}");
 --- settled
 log 42
+
+=== each import calls the provider
+let { Random } = import("std/random");
+class Counted(public n: Int64) extends Random {
+  public nextInt64(): Int64 { n }
+}
+var made = 0i64;
+provideService(Random) {
+  made += 1i64;
+  new Counted(made)
+}
+let first = import(Random);
+let second = import(Random);
+console.log("${first.nextInt64()} ${second.nextInt64()} ${made}");
+--- settled
+log 1 2 2
 
 === an interface nothing provides fails to link
 interface Greeter {
@@ -36,15 +53,15 @@ interface Box<T> {
 }
 let a = import(Plain);
 let b = import(Box<String>);
-provideService(Plain, new Plain());
+provideService(Plain) { new Plain() }
 --- settled
 error `Plain`#2: Plain can't be imported as a service: only an interface without type parameters can
 error `Box<String>`: Box<String> can't be imported as a service: only an interface without type parameters can
 error `Plain`#3: Plain can't be imported as a service: only an interface without type parameters can
 Failed: Plain can't be imported as a service: only an interface without type parameters can
 
-=== what's provided must implement the interface
+=== what's provided must make the interface
 let { Random } = import("std/random");
-provideService(Random, "not random");
+provideService(Random) { "not random" }
 --- settled
 error `"not random"`: Expected subtype of Random, but got String

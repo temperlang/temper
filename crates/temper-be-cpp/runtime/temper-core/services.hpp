@@ -1,7 +1,9 @@
 #pragma once
-// Services (Temper RFC 674): `import(I)` of an interface links to the
-// implementation the environment provides for `I`, keyed by `I`'s qname.
+// Services (Temper RFC 674): `import(I)` of an interface calls the
+// provider the environment has for `I`, keyed by `I`'s qname, and gives
+// what it makes.
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -16,8 +18,10 @@ namespace temper {
 
         namespace Services {
             namespace detail {
-                inline std::map<std::string, std::shared_ptr<AnyValueBase>>& registry() {
-                    static std::map<std::string, std::shared_ptr<AnyValueBase>> services;
+                using Provider = std::function<std::shared_ptr<AnyValueBase>()>;
+
+                inline std::map<std::string, Provider>& registry() {
+                    static std::map<std::string, Provider> services;
                     return services;
                 }
 
@@ -27,25 +31,29 @@ namespace temper {
                 }
             }
 
-            /// Makes `implementation` what later `link`s of the qname give.
+            /// Makes `provider` what later `link`s of the qname call.
             template<class T>
-            void provide(const std::string& qname, std::shared_ptr<T> implementation) {
+            void provide(const std::string& qname, std::function<std::shared_ptr<T>()> provider) {
                 std::lock_guard<std::mutex> lock(detail::mutex());
-                detail::registry()[qname] = std::shared_ptr<AnyValueBase>(std::move(implementation));
+                detail::registry()[qname] = [provider = std::move(provider)]() {
+                    return std::shared_ptr<AnyValueBase>(provider());
+                };
             }
 
-            /// The implementation provided for the interface `T`, by its
-            /// qname, bubbling if none is or it isn't a `T`.
+            /// What the provider for the interface `T` makes, by `T`'s
+            /// qname, bubbling if there's no provider or it makes nothing.
+            /// The provider runs outside the lock, so it may link too.
             template<class T>
             std::shared_ptr<T> link(const std::string& qname) {
-                std::shared_ptr<AnyValueBase> found;
+                detail::Provider provider;
                 {
                     std::lock_guard<std::mutex> lock(detail::mutex());
                     auto it = detail::registry().find(qname);
                     if (it != detail::registry().end()) {
-                        found = it->second;
+                        provider = it->second;
                     }
                 }
+                std::shared_ptr<AnyValueBase> found = provider ? provider() : nullptr;
                 if (found == nullptr) {
                     throw TemperBubble("no service provides " + qname);
                 }

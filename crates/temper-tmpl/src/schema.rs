@@ -502,13 +502,14 @@ schema! {
     As(Expr, Written) { may_bubble: bool = flag, value: NodeId = one Expr }
     /// Whether a value is an instance of a class or interface.
     Is(Expr, Fixed(TypeId::BOOLEAN)) { ty: TypeId = a, value: NodeId = one Expr }
-    /// `import(I)` of an interface: the service the environment provides
-    /// for `I`, its type, an interface without type parameters. Backends
-    /// key services by `I`'s qname, as `std/random.type Random`. It
-    /// bubbles if nothing provides `I` (RFC 674).
+    /// `import(I)` of an interface: calls the provider the environment has
+    /// for `I`, and gives what it makes. `I`, its type, is an interface
+    /// without type parameters. Backends key providers by `I`'s qname, as
+    /// `std/random.type Random`. It bubbles if nothing provides `I`
+    /// (Temper RFC 674).
     LinkService(Expr, Written) { may_bubble: bool = flag }
-    /// `provideService(I, impl)`: makes `impl`, an `I`, what later
-    /// `LinkService`s of `I` give.
+    /// `provideService(I, provider)`: makes `provider`, a `Supplier<I>`,
+    /// what later `LinkService`s of `I` call, each giving what it makes.
     ProvideService(Expr, Fixed(TypeId::VOID)) { interface: TypeId = a, value: NodeId = one Expr }
     /// Whether two values of class or interface types are the same object,
     /// where the source compares them with `==` and no `@operator("==")`

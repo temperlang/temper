@@ -1,24 +1,25 @@
 /**
- * Services (Temper RFC 674): `import(I)` of an interface links to the
- * implementation the environment provides for `I`, keyed by `I`'s qname.
+ * Services (Temper RFC 674): `import(I)` of an interface calls the
+ * provider the environment has for `I`, keyed by `I`'s qname, and gives
+ * what it makes.
  */
 
-/** @type {Map<string, unknown>} */
+/** @type {Map<string, () => unknown>} */
 const services = new Map();
 
 /**
- * Makes `implementation` what later `linkService(qname)`s give.
+ * Makes `provider` what later `linkService(qname)`s call.
  *
  * @param {string} qname the interface's, as `std/random.type Random`
- * @param {unknown} implementation
+ * @param {() => unknown} provider
  */
-export function provideService(qname, implementation) {
-  services.set(qname, implementation);
+export function provideService(qname, provider) {
+  services.set(qname, provider);
 }
 
 /**
- * The implementation provided for the interface with the qname, failing if
- * none is or it isn't one.
+ * What the provider for the interface with the qname makes, failing if
+ * there's no provider or it makes something else.
  *
  * @template T
  * @param {string} qname
@@ -26,7 +27,8 @@ export function provideService(qname, implementation) {
  * @return {T}
  */
 export function linkService(qname, type) {
-  const implementation = services.get(qname);
+  const provider = services.get(qname);
+  const implementation = provider?.();
   if (!(implementation instanceof type)) {
     throw Error(`no service provides ${qname}`);
   }

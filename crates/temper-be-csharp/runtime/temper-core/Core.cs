@@ -100,22 +100,23 @@ namespace TemperLang.Core
 
         public static T Bubble<T>() => throw new Exception();
 
-        // Services (Temper RFC 674): implementations, by interfaces' qnames.
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, object> services =
-            new System.Collections.Concurrent.ConcurrentDictionary<string, object>();
+        // Services (Temper RFC 674): providers of implementations, by
+        // interfaces' qnames.
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Func<object>> services =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, Func<object>>();
 
-        public static void ProvideService(string qname, object implementation)
+        public static void ProvideService(string qname, Func<object> provider)
         {
-            services[qname] = implementation;
+            services[qname] = provider;
         }
 
         /// <summary>
-        /// The implementation provided for an interface, by its qname,
-        /// bubbling if none is.
+        /// What an interface's provider makes, by the interface's qname,
+        /// bubbling if there's no provider or it makes something else.
         /// </summary>
         public static T LinkService<T>(string qname)
         {
-            if (services.TryGetValue(qname, out object implementation) && implementation is T t)
+            if (services.TryGetValue(qname, out Func<object> provider) && provider() is T t)
             {
                 return t;
             }

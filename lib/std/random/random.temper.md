@@ -2,8 +2,8 @@
 
 *Random* is a source of random numbers.
 
-Get one by importing the interface, which finds the implementation the
-environment provides:
+Get one by importing the interface, which calls the provider the
+environment has for it, and gives what that makes:
 
 ```temper inert
 let { Random } = import("std/random");
@@ -17,25 +17,26 @@ from the host's operating system, suitable for secrets.
 
 *nextInt64* is the source of randomness that the other members build on:
 64 random bits, any `Int64` being equally likely.  It's the one member an
-implementation must provide.
+implementation must provide.  Each call gives new bits, so these are
+methods, not properties.
 
-      public get nextInt64(): Int64;
+      public nextInt64(): Int64;
 
 *nextFloat64* is a `Float64` in [0.0, 1.0), from the top 53 bits of a
 *nextInt64*: an integer in [0, 2<sup>53</sup>) scaled by
 2<sup>-53</sup>, so every value it can return is equally likely and
 exactly representable.
 
-      public get nextFloat64(): Float64 {
-        (nextInt64 >>> 11).toFloat64Unsafe() * twoToTheMinus53
+      public nextFloat64(): Float64 {
+        (nextInt64() >>> 11).toFloat64Unsafe() * twoToTheMinus53
       }
 
 *nextSignedFloat64* is a `Float64` in [-1.0, 1.0), from the top 54 bits
 of a *nextInt64*, taken as signed: an integer in [-2<sup>53</sup>,
 2<sup>53</sup>) scaled by 2<sup>-53</sup>.
 
-      public get nextSignedFloat64(): Float64 {
-        (nextInt64 >> 10).toFloat64Unsafe() * twoToTheMinus53
+      public nextSignedFloat64(): Float64 {
+        (nextInt64() >> 10).toFloat64Unsafe() * twoToTheMinus53
       }
     }
 
@@ -50,10 +51,12 @@ environment provides another.  It isn't exported: get it by importing
 *Random*.
 
     class SystemStrongRandom extends Random {
-      public get nextInt64(): Int64 { systemStrongRandomInt64() }
+      public nextInt64(): Int64 { systemStrongRandomInt64() }
     }
 
-    provideService(Random, new SystemStrongRandom());
+The default provider makes one for each import.
+
+    provideService(Random) { new SystemStrongRandom() }
 
 *systemStrongRandomInt64* is each backend's own: 64 bits from the host's
 strong source of randomness, such as the operating system's.

@@ -1493,24 +1493,26 @@ class NetResponse:
         return self._body
 
 
-# Services (Temper RFC 674): implementations of interfaces, by the
-# interfaces' qnames.
-_services: dict[str, Any] = {}
+# Services (Temper RFC 674): providers of interfaces' implementations, by
+# the interfaces' qnames.
+_services: dict[str, Callable[[], Any]] = {}
 
 
-def provide_service(qname: str, implementation: Any) -> None:
-    """Makes `implementation` what later `link_service(qname, …)`s give."""
-    _services[qname] = implementation
+def provide_service(qname: str, provider: Callable[[], Any]) -> None:
+    """Makes `provider` what later `link_service(qname, …)`s call."""
+    _services[qname] = provider
 
 
 def link_service(qname: str, interface: Any) -> Any:
     """
-    The implementation provided for the interface, bubbling if none is.
+    What the interface's provider makes, bubbling if there's no provider
+    or it makes something else.
 
     `interface` isn't typed `type[T]`, as mypy won't pass an abstract class
     there (`type-abstract`); the translation types what this gives.
     """
-    implementation = _services.get(qname)
+    provider = _services.get(qname)
+    implementation = provider() if provider is not None else None
     if not isinstance(implementation, interface):
         bubble()
     return implementation

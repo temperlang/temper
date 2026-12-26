@@ -855,14 +855,14 @@ impl Builder {
         self.expr(Kind::Is, TypeId::BOOLEAN, (ty.0, 0), &[value])
     }
 
-    /// The service provided for the interface `ty`, bubbling if none is
-    /// (RFC 674).
+    /// What the provider of the interface `ty` makes, bubbling if there's
+    /// none (Temper RFC 674).
     pub fn link_service(&mut self, ty: TypeId) -> NodeId {
         self.raw(Kind::LinkService, ty, (0, 0), Flags::MAY_BUBBLE, &[])
     }
 
-    /// Provides `value` as the service for the interface `interface` (RFC
-    /// 674).
+    /// Makes `value`, a `Supplier<I>`, the provider of the interface
+    /// `interface` (Temper RFC 674).
     pub fn provide_service(&mut self, interface: TypeId, value: NodeId) -> NodeId {
         self.expr(
             Kind::ProvideService,

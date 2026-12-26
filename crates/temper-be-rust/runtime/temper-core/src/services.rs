@@ -1,30 +1,39 @@
-//! Services (Temper RFC 674): `import(I)` of an interface links to the
-//! implementation the environment provides for `I`, keyed by `I`'s qname.
+//! Services (Temper RFC 674): `import(I)` of an interface calls the
+//! provider the environment has for `I`, keyed by `I`'s qname, and gives
+//! what it makes.
 
 use crate::{AnyValue, AsAnyValue, Error, Result};
 use std::collections::HashMap;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
-fn services() -> &'static Mutex<HashMap<String, AnyValue>> {
-    static SERVICES: OnceLock<Mutex<HashMap<String, AnyValue>>> = OnceLock::new();
+type Provider = Arc<dyn Fn() -> AnyValue + Send + Sync>;
+
+fn services() -> &'static Mutex<HashMap<String, Provider>> {
+    static SERVICES: OnceLock<Mutex<HashMap<String, Provider>>> = OnceLock::new();
     SERVICES.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-/// Makes `implementation` what later `link_service`s of the qname give.
-pub fn provide_service(qname: &str, implementation: impl AsAnyValue) {
-    let implementation = implementation.as_any_value();
+/// Makes `provider` what later `link_service`s of the qname call.
+pub fn provide_service<T: AsAnyValue + 'static>(
+    qname: &str,
+    provider: Arc<dyn Fn() -> T + Send + Sync>,
+) {
+    let provider: Provider = Arc::new(move || provider().as_any_value());
     let mut services = services().lock().unwrap_or_else(|e| e.into_inner());
-    services.insert(qname.to_string(), implementation);
+    services.insert(qname.to_string(), provider);
 }
 
-/// The implementation provided for the interface `T`, by its qname, as
-/// `T`'s handle: an error, a bubble, if none is or it isn't a `T`.
+/// What the provider for the interface `T` makes, by `T`'s qname, as
+/// `T`'s handle: an error, a bubble, if there's no provider or it makes
+/// something else. The provider runs outside the lock, so it may link too.
 pub fn link_service<T: 'static>(qname: &str) -> Result<T> {
-    let found = {
+    let provider = {
         let services = services().lock().unwrap_or_else(|e| e.into_inner());
         services.get(qname).cloned()
     };
-    found.and_then(crate::cast::<T>).ok_or_else(Error::new)
+    (provider.map(|provider| provider()))
+        .and_then(crate::cast::<T>)
+        .ok_or_else(Error::new)
 }
 
 /// 64 random bits for std/random's `SystemStrongRandom`: a counter hashed

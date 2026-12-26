@@ -2133,10 +2133,17 @@ impl Validator {
             Node::ProvideService { interface, value } => {
                 self.expr(p, value, flow);
                 self.nominal(p, id, interface, "the service's interface");
+                // The provider, a `Supplier<I>` that makes an `I`.
                 let have = p.nodes.ty(value);
-                if !crate::analysis::is_subtype(p, have, interface) {
+                let made = match p.types.get(have) {
+                    TypeData::Nominal { decl, args } if p.name(decl) == "Supplier" => {
+                        p.types.list(args).first().copied()
+                    }
+                    _ => None,
+                };
+                if !made.is_some_and(|made| crate::analysis::is_subtype(p, made, interface)) {
                     let message = format!(
-                        "{} isn't a subtype of {}",
+                        "{} isn't a Supplier of {}",
                         p.show_type(have),
                         p.show_type(interface)
                     );
