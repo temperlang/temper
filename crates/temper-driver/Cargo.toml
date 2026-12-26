@@ -37,6 +37,8 @@ temper-be-rust = { path = "../temper-be-rust", optional = true }
 temper-bundle = { path = "../temper-bundle", default-features = false }
 temper-frontend = { path = "../temper-frontend", default-features = false }
 temper-os = { path = "../temper-os" }
+# Bump specifiers, for `temper bump` (src/bump.rs).
+temper-semver = { path = "../temper-semver" }
 temper-tmpl = { path = "../temper-tmpl" }
 
 [target.'cfg(any(unix, windows))'.dependencies]
