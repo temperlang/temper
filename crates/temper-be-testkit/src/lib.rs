@@ -43,10 +43,12 @@
 //!   its failures, as a backend's runner reports them
 //!   ([`junit_failures`] for JUnit XML), with its `expectedFailures`.
 
+use std::collections::BTreeMap;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+use std::sync::{Arc, Mutex};
 use std::{env, fs};
 use temper_frontend::interp;
 use temper_frontend::library::{Level, Library};
@@ -1314,6 +1316,10 @@ pub use tools::files_with;
 /// `key` (a tool's version and options, say) and the paths and contents
 /// of `sources`. If the stamp in `root` matches and `output` is there,
 /// does nothing; else empties `root` and calls `build`, then stamps it.
+///
+/// Tests on other threads that share `root`, as two needing a backend's
+/// runtime, take turns: the first builds, and the others wait, then find
+/// its stamp. Otherwise one could empty `root` while another builds there.
 pub fn cached(
     root: &Path,
     key: impl Hash,
@@ -1321,6 +1327,14 @@ pub fn cached(
     output: &Path,
     build: impl FnOnce(),
 ) {
+    static ROOTS: Mutex<BTreeMap<PathBuf, Arc<Mutex<()>>>> = Mutex::new(BTreeMap::new());
+    let turn = {
+        let mut roots = ROOTS.lock().unwrap_or_else(|e| e.into_inner());
+        roots.entry(root.to_path_buf()).or_default().clone()
+    };
+    // A test that panicked while building leaves no stamp, so the next
+    // builds again.
+    let _turn = turn.lock().unwrap_or_else(|e| e.into_inner());
     let mut hasher = DefaultHasher::new();
     key.hash(&mut hasher);
     for source in sources {
