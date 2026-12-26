@@ -4061,6 +4061,7 @@ fn bump_changes_versions_in_configs() {
     });
 }
 
+#[cfg(feature = "js")]
 #[test]
 fn bundle_each_library_but_those_excluded() {
     let files = [
