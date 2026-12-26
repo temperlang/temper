@@ -494,6 +494,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     ("std/net.sendRequest()", Connection::Support("send_request")),
     (
+        "std/random.systemStrongRandomInt64()",
+        Connection::Translate(system_strong_random_int64),
+    ),
+    (
         "std/regex.type Regex.compiledFind()",
         Connection::Support("compiled_find"),
     ),
@@ -709,6 +713,17 @@ fn date_today(_: &mut Translator<'_>, _: &[NodeId], _: Want) -> Result<Expr, Not
     Ok(today.method("unwrap", Vec::new()))
 }
 
+/// `temper_core::services::system_strong_random_int64()`, for std's
+/// `SystemStrongRandom` (RFC 674).
+fn system_strong_random_int64(
+    _: &mut Translator<'_>,
+    _: &[NodeId],
+    _: Want,
+) -> Result<Expr, NotYet> {
+    let f = Expr::path("temper_core::services::system_strong_random_int64");
+    Ok(f.call(Vec::new()))
+}
+
 /// `std::f64::consts::E`, as Kotlin's.
 fn float64_e(_: &mut Translator<'_>, _: &[NodeId], _: Want) -> Result<Expr, NotYet> {
     Ok(Expr::path("std::f64::consts::E"))
@@ -782,6 +797,7 @@ pub const STD: &[&str] = &[
     "std/collections.type Queue.get isEmpty()",
     "std/collections.type Queue.removeFirst()",
     "std/net.sendRequest()",
+    "std/random.systemStrongRandomInt64()",
     "std/regex.type Regex.compiledFind()",
     "std/regex.type Regex.compiledFound()",
     "std/regex.type Regex.compiledReplace()",

@@ -83,6 +83,7 @@ mod overrides;
 mod resolve;
 mod rtti;
 mod sealed;
+mod services;
 mod signatures;
 mod targets;
 
@@ -110,6 +111,9 @@ pub struct Typing {
     /// The type each `is` and `as` checks for, by the call, without `?`:
     /// `AppendEffect<E>` for `x is AppendEffect<E>`.
     pub(crate) rtti_targets: HashMap<NodeId, TypeId>,
+    /// The interface each `import(I)` links to, or `provideService(I, …)`
+    /// provides, by the call: `I` (RFC 674).
+    pub(crate) service_targets: HashMap<NodeId, SymbolId>,
     /// Calls being solved for a list literal argument's wanted type,
     /// against cycles, as `g([f([])])` ([`targets`]).
     pub(crate) solving_for_lists: Vec<NodeId>,
@@ -759,6 +763,8 @@ impl Settle {
             }
             Pow => FLOAT64,
             As if args.len() == 2 => self.eval_type(args[1]),
+            LinkService if args.len() == 1 => self.eval_type(args[0]),
+            ProvideService => VOID,
             New => match self.new_class(args) {
                 Some(class) => self.class_type(class),
                 None => self.builtin_new_type(args),
@@ -1883,6 +1889,9 @@ impl Settle {
             },
             Some(Builtin::Function(f @ (Function::Is | Function::As))) => {
                 return self.check_rtti(node, f, args);
+            }
+            Some(Builtin::Function(f @ (Function::LinkService | Function::ProvideService))) => {
+                return self.check_service(node, f, args);
             }
             // `a[i]` calls `a.get(i)`.
             Some(Builtin::Function(Function::Index)) if !args.is_empty() => {

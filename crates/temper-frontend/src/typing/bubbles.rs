@@ -273,6 +273,8 @@ impl Settle {
                 self.division_bubbles(call, f, args)
             }
             Some(Builtin::Function(Function::As)) => self.cast_bubbles(args),
+            // Nothing may provide the service.
+            Some(Builtin::Function(Function::LinkService)) => true,
             Some(Builtin::Function(Function::New)) => self.new_bubbles(args),
             // `a[i]` calls `a.get(i)`.
             Some(Builtin::Function(Function::Index)) if !args.is_empty() => {

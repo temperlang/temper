@@ -228,6 +228,19 @@ pub(super) fn int_method(n: i64, is_64: bool, name: &str, args: &[Val]) -> Optio
     Some(Ok(result))
 }
 
+/// 64 unpredictable bits, for std `random`'s `systemStrongRandomInt64`:
+/// a counter hashed with a hasher that std keys from the operating
+/// system's randomness, so no dependency is needed. Not a vetted
+/// cryptographic generator, but unpredictable without the keys.
+pub fn strong_random_i64() -> i64 {
+    use std::hash::{BuildHasher, Hasher};
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
+    hasher.write_u64(COUNTER.fetch_add(1, Ordering::Relaxed));
+    hasher.finish() as i64
+}
+
 /// Today's date in UTC, as year, month and day, from the system clock,
 /// or on wasm the page's ([`temper_os::host::now_ms`]), by Howard
 /// Hinnant's `civil_from_days`.

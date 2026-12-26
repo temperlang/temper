@@ -186,9 +186,10 @@ const ASYNC: [&str; 5] = [
 /// The functional tests that use std's classes' members and
 /// constructors, declared in tmpl as another library's, that translate;
 /// the backends run them once std translates as a library of its own.
-const STD_MEMBERS: [&str; 9] = [
+const STD_MEMBERS: [&str; 10] = [
     "regex/match",
     "regex/zero-advance",
+    "services/random",
     "testing/asserts",
     "types/bit-vector",
     "types/bit-vector-negative-false",

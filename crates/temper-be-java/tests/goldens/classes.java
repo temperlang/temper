@@ -90,6 +90,8 @@ public final class ClassesGlobal {
         }
     }
 
+    public static void initStatics() {}
+
     static {
         console = Core.getConsole(Logger.getLogger("classes"));
         Rect r = new Rect(2, 3);

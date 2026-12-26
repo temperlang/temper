@@ -32,6 +32,7 @@
 #include "regex.hpp"
 #include "generator.hpp"
 #include "promise.hpp"
+#include "services.hpp"
 
 namespace temper {
     namespace core {

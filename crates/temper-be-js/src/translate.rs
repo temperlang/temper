@@ -2160,6 +2160,28 @@ impl<'a> Translator<'a> {
             Node::Identical { left, right } => {
                 Expr::bin(Bin::Eq, self.expr(left)?, self.expr(right)?)
             }
+            // Services are keyed by their interfaces' qnames (RFC 674).
+            // Referring to the interface imports its module, whose init
+            // provides any default implementation, and lets the runtime
+            // check what's provided.
+            Node::LinkService { .. } => {
+                let Some(interface) = nominal_decl(p, p.nodes.ty(id)) else {
+                    return not_yet("a service of a type that isn't an interface's");
+                };
+                let qname = Expr::Str(self.qname(interface).to_string());
+                let class = self.class_ref(interface);
+                self.imports.insert("linkService");
+                Expr::name("linkService").call(vec![qname, class])
+            }
+            Node::ProvideService { interface, value } => {
+                let Some(interface) = nominal_decl(p, interface) else {
+                    return not_yet("a service of a type that isn't an interface's");
+                };
+                let qname = Expr::Str(self.qname(interface).to_string());
+                let value = self.expr(value)?;
+                self.imports.insert("provideService");
+                Expr::name("provideService").call(vec![qname, value])
+            }
             Node::Error { .. } => {
                 self.imports.insert("bubble");
                 Expr::name("bubble").call(Vec::new())

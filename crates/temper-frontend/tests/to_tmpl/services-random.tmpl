@@ -1,0 +1,82 @@
+tmpl 1 model 1 library random 0.0.0
+
+uses std 0.0.0-alpha.0.0 {
+  module random {
+    interface Random {
+      method nextInt64(): Int64;
+      method nextFloat64(): Float64;
+      method nextSignedFloat64(): Float64;
+    }
+  }
+}
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class MapBuilder<K extends MapKey<K>, V> extends Mapped<K, V> {
+    connected constructor constructor(): MapBuilder<K, V>;
+    connected method set(key: K, newValue: V): Void;
+  }
+  interface MapKey<EQ> {}
+  interface Mapped<K~2 extends MapKey<K~2>, V~2> {
+    connected method has(key: K~2): Boolean;
+  }
+  class Int64 {
+    connected method toString(radix?: Int32): String;
+  }
+  interface Console {
+    connected method log(message: String): Void;
+  }
+  class Int32 {
+    connected method toString~2(radix?: Int32): String;
+  }
+  class Boolean {
+    connected method toString~3(): String;
+  }
+  connected fn getConsole(name?: String): Console;
+}
+
+module random~2 {
+  let ~console: Console;
+
+  let random~3: Random;
+
+  let seen: MapBuilder<String, Boolean>;
+
+  var repeats: Int32;
+
+  var inRange: Boolean;
+
+  init {
+    init ~console = getConsole(omitted);
+    init random~3 = (linkService()^): Random;
+    init seen = new constructor<String, Boolean>();
+    init repeats = 0;
+    {
+      var i: Int32 = 0;
+      ~loop: while (%Int32.lt(i, 10)) {
+        let key: String = random~3.nextInt64().toString(omitted);
+        if (seen.has(key)) {
+          repeats = %Int32.add(repeats, 1);
+        }
+        seen.set(key, true);
+        i = %Int32.add(i, 1);
+      }
+    }
+    ~console.log(%String.cat("repeats: ", repeats.toString~2(omitted)));
+    init inRange = true;
+    {
+      var i~2: Int32 = 0;
+      ~loop~2: while (%Int32.lt(i~2, 10)) {
+        let f: Float64 = random~3.nextFloat64();
+        if (%Float64.lt(f, 0.0) || %Float64.ge(f, 1.0)) {
+          inRange = false;
+        }
+        let g: Float64 = random~3.nextSignedFloat64();
+        if (%Float64.lt(g, %Float64.neg(1.0)) || %Float64.ge(g, 1.0)) {
+          inRange = false;
+        }
+        i~2 = %Int32.add(i~2, 1);
+      }
+    }
+    ~console.log(%String.cat("in range: ", inRange.toString~3()));
+  }
+}

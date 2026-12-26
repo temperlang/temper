@@ -2712,6 +2712,27 @@ impl<'a> Translator<'a> {
                 let class = self.type_ref(ty)?;
                 Expr::builtin("isinstance").call(vec![value, class])
             }
+            // Services, by their interfaces' qnames (RFC 674). Referring to
+            // the interface imports its module, whose init provides any
+            // default implementation.
+            Node::LinkService { .. } => {
+                let qname = match nominal_decl(p, p.nodes.ty(id)) {
+                    Some(interface) => Expr::Str(self.qname(interface).to_string()),
+                    None => return not_yet("a service of a type that isn't an interface's"),
+                };
+                let interface = self.type_ref(p.nodes.ty(id))?;
+                let link = self.import("temper_core", "link_service");
+                Expr::name(link).call(vec![qname, interface])
+            }
+            Node::ProvideService { interface, value } => {
+                let qname = match nominal_decl(p, interface) {
+                    Some(interface) => Expr::Str(self.qname(interface).to_string()),
+                    None => return not_yet("a service of a type that isn't an interface's"),
+                };
+                let value = self.expr(value)?;
+                let provide = self.import("temper_core", "provide_service");
+                Expr::name(provide).call(vec![qname, value])
+            }
             // A `tuple`, as Kotlin's.
             Node::ListLit { items } => Expr::Tuple(present(self.args(p.nodes.list(items))?)?),
             Node::FunctionLiteral { decl, params, body } => self.literal(id, decl, params, body)?,

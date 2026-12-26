@@ -34,6 +34,8 @@ public final class HelpersGlobal {
         return calls;
     }
 
+    public static void initStatics() {}
+
     static {
         Console console = Core.getConsole(Logger.getLogger("modules.helpers"));
         base = 10;

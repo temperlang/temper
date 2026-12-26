@@ -410,6 +410,7 @@ fn run_with(
         host: None,
         inputs_parked: Vec::new(),
         inputs_failed: Vec::new(),
+        services: HashMap::new(),
         #[cfg(feature = "core-bodies")]
         core: None,
     };
@@ -676,6 +677,9 @@ struct Interp<'a> {
     /// whatever ran the queue ([`repl`]).
     inputs_parked: Vec<(Rc<Generator>, usize)>,
     inputs_failed: Vec<(usize, Abrupt)>,
+    /// Services provided so far, by their interfaces' declarations: what
+    /// `import(I)` links to (RFC 674).
+    services: HashMap<NodeId, Val>,
     /// Core's bodies, run in place of natives where core has them, only
     /// when asked for (`run_tests_with_core_bodies`).
     #[cfg(feature = "core-bodies")]
@@ -956,6 +960,9 @@ impl Interp<'_> {
                     Some(get) => self.call_method(s, &this, get, args, None),
                     None => no_method(&this, "get"),
                 }
+            }
+            Val::Builtin(f @ (Function::LinkService | Function::ProvideService)) => {
+                self.service(s, f, args)
             }
             Val::Builtin(f) => self.builtin(f, args),
             Val::Method(ref method) => match &method.0 {
@@ -1685,6 +1692,29 @@ impl Interp<'_> {
         }
     }
 
+    /// `linkService(I)`, the service provided for the interface `I`, failing
+    /// if none is, or `provideService(I, impl)`, which provides `impl`
+    /// (RFC 674).
+    fn service(&mut self, s: &Settled, f: Function, args: Vec<Val>) -> R {
+        let mut args = args.into_iter();
+        let interface = match args.next() {
+            Some(Val::Class(ref interface)) => interface.node,
+            _ => return Err(fail("Expected an interface")),
+        };
+        match (f, args.next()) {
+            (Function::ProvideService, Some(provider)) => {
+                self.services.insert(interface, provider);
+                Ok(Val::Void)
+            }
+            (Function::ProvideService, None) => Err(fail("Expected a provider")),
+            // Linking calls the provider, and gives what it makes.
+            _ => match self.services.get(&interface).cloned() {
+                Some(provider) => self.apply(s, provider, Vec::new()),
+                None => Err(Abrupt::Fail(None)),
+            },
+        }
+    }
+
     /// A bodiless `@connected` function that the interpreter implements:
     /// std `net`'s `sendRequest`, and what its host does, as the REPL's
     /// own functions.
@@ -1692,6 +1722,9 @@ impl Interp<'_> {
         let name = core::let_parts(&s.library.tree, decl).0;
         match s.library.name(name).map(|n| s.library.names.get(n)) {
             Some("sendRequest") if in_std(s, decl, "net") => self.send_request(args),
+            Some("systemStrongRandomInt64") if in_std(s, decl, "random") => {
+                Ok(Val::Int64(numbers::strong_random_i64()))
+            }
             name => match self.host.clone().and_then(|host| host(s, decl, &args)) {
                 // Stopped as Ctrl-C stops code, not failed.
                 Some(Err(why)) if why == INTERRUPTED => Err(Abrupt::Panic(why)),

@@ -3149,6 +3149,9 @@ impl Translator<'_> {
         if f == Some(Function::As) {
             return self.as_cast(node, args);
         }
+        if let Some(f @ (Function::LinkService | Function::ProvideService)) = f {
+            return self.service(node, f, args);
+        }
         if let (Some(Function::Angle), Some(&base)) = (f, args.first()) {
             return self.given_type_args(node, base);
         }

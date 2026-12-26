@@ -1855,6 +1855,15 @@ impl Reader {
                         self.expect(")")?;
                         return Ok(self.b.is(ty, value));
                     }
+                    "provideService" => {
+                        self.next();
+                        self.expect("(")?;
+                        let interface = self.ty()?;
+                        self.expect(",")?;
+                        let value = self.expr()?;
+                        self.expect(")")?;
+                        return Ok(self.b.provide_service(interface, value));
+                    }
                     "identical" => {
                         self.next();
                         self.expect("(")?;
@@ -2210,6 +2219,17 @@ impl Reader {
                 Kind::AsNullable
             };
             return Ok(self.b.raw(kind, ty, (0, 0), Flags::NONE, &[value]));
+        }
+        if self.is_word("linkService") && *self.peek_at(1) == Tok::Punct("(") {
+            self.pos += 2;
+            self.expect(")")?;
+            let flags = if self.eat("^") {
+                Flags::MAY_BUBBLE
+            } else {
+                Flags::NONE
+            };
+            let ty = self.written_type()?;
+            return Ok(self.b.raw(Kind::LinkService, ty, (0, 0), flags, &[]));
         }
         for word in ["upcast", "downcast", "as"] {
             if !(self.is_word(word) && *self.peek_at(1) == Tok::Punct("(")) {

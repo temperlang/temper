@@ -91,6 +91,10 @@ pub const FILES: &[(&str, &str)] = &[
         "regex.hpp",
         include_str!("../runtime/temper-core/regex.hpp"),
     ),
+    (
+        "services.hpp",
+        include_str!("../runtime/temper-core/services.hpp"),
+    ),
     ("str.hpp", include_str!("../runtime/temper-core/str.hpp")),
     (
         "string.hpp",
@@ -249,6 +253,7 @@ pub const FEATURES: &[(&str, &[&str])] = &[
             "async_run",
         ],
     ),
+    ("services.hpp", &["Services", "StrongRandom"]),
 ];
 
 /// The runtime's macros, with their headers.

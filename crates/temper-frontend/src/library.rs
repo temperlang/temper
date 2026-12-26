@@ -342,6 +342,10 @@ pub enum Message {
     /// Information: `x is T` or `x as T` where `x` is a `T` already: `T`,
     /// and `x`'s type. Kotlin's `UnnecessaryRttiCheck`.
     UnnecessaryRttiCheck(String, String),
+    /// Ours: `import(T)` or `provideService(T, …)` where `T` isn't an
+    /// interface without type parameters, so no qname names it (RFC
+    /// 674): `T`.
+    NotAService(String),
     /// Ours: a `@fun` interface's value where another `@fun` interface,
     /// or the same one with other type arguments, is wanted, whose
     /// function type it would fit, as named function types are nominal
@@ -828,6 +832,9 @@ impl Message {
             }
             Message::UnnecessaryRttiCheck(to, from) => format!(
                 "Unnecessary type check to {to} from expression with type {from} which is a subtype"
+            ),
+            Message::NotAService(t) => format!(
+                "{t} can't be imported as a service: only an interface without type parameters can"
             ),
             Message::FunNotOther(from, to, conversion) => format!(
                 "{} {from} isn't {} {to}; to convert it, write `{conversion}`",

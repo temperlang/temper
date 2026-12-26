@@ -1687,6 +1687,29 @@ impl Translator<'_> {
         Ok(self.own(made, node))
     }
 
+    /// `import(I)`, which settling made `linkService(I)`, or
+    /// `provideService(I, impl)`, for the interface `I` that typing noted
+    /// (RFC 674).
+    pub(super) fn service(&mut self, node: FNode, f: Function, args: &[FNode]) -> Tx<NodeId> {
+        let Some(&symbol) = self.s.typing.service_targets.get(&node) else {
+            return self.not_yet(node, "a service of a type other than an interface");
+        };
+        let Some(class) = self.class_node(symbol) else {
+            return self.not_yet(node, "a service's interface");
+        };
+        let interface = self.class_type(class, node)?;
+        let made = match (f, args) {
+            (Function::LinkService, [_]) => self.b.link_service(interface),
+            (Function::ProvideService, [_, value]) => {
+                let value = self.expr(*value)?;
+                let value = self.fit(value, interface);
+                self.b.provide_service(interface, value)
+            }
+            _ => return self.not_yet(node, "a service's form"),
+        };
+        Ok(self.own(made, node))
+    }
+
     /// Whether a `Let` is a class member.
     pub(super) fn is_member(&self, decl: FNode) -> bool {
         self.kind(decl) == NodeKind::Let && self.owner_class(decl).is_some()

@@ -855,6 +855,23 @@ impl Builder {
         self.expr(Kind::Is, TypeId::BOOLEAN, (ty.0, 0), &[value])
     }
 
+    /// What the provider of the interface `ty` makes, bubbling if there's
+    /// none (Temper RFC 674).
+    pub fn link_service(&mut self, ty: TypeId) -> NodeId {
+        self.raw(Kind::LinkService, ty, (0, 0), Flags::MAY_BUBBLE, &[])
+    }
+
+    /// Makes `value`, a `Supplier<I>`, the provider of the interface
+    /// `interface` (Temper RFC 674).
+    pub fn provide_service(&mut self, interface: TypeId, value: NodeId) -> NodeId {
+        self.expr(
+            Kind::ProvideService,
+            TypeId::VOID,
+            (interface.0, 0),
+            &[value],
+        )
+    }
+
     pub fn identical(&mut self, left: NodeId, right: NodeId) -> NodeId {
         self.expr(Kind::Identical, TypeId::BOOLEAN, (0, 0), &[left, right])
     }

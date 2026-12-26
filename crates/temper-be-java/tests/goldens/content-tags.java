@@ -135,6 +135,8 @@ public final class ContentTagsGlobal {
         }
     }
 
+    public static void initStatics() {}
+
     static {
         console = Core.getConsole(Logger.getLogger("content_tags"));
         console.log(greet("Ann", "Bob"));

@@ -7,6 +7,8 @@ import temper.core.Core.Console;
 public final class SettersGlobal {
     private SettersGlobal() {}
 
+    public static void initStatics() {}
+
     static {
         Console console = Core.getConsole(Logger.getLogger("setters"));
         console.log(new Foo("initial").getBar());

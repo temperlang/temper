@@ -113,6 +113,13 @@ later, from the run queue.
     @connected
     export let async;
 
+`provideService` sets the provider of an interface, a `Supplier`, which
+later imports of the interface call: after
+`provideService(I) { new C() }`, each `import(I)` gives a new `C`.
+
+    @connected
+    export let provideService;
+
 ## Macros
 
 `let` defines names for variables and functions.

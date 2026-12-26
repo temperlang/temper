@@ -1065,6 +1065,10 @@ impl<'a> Translator<'a> {
                         false => structs.push((decl, class.header)),
                     }
                 }
+                // std's that calls connect to directly, as
+                // `systemStrongRandomInt64`, need nothing of their own.
+                Node::BodilessFunction { decl, .. }
+                    if connected::lookup(&self.qname(decl)).is_some() => {}
                 // std's, as `sendRequest`.
                 Node::BodilessFunction { .. } => {
                     let f = self.bodiless(item)?;
@@ -3042,6 +3046,28 @@ impl<'a> Translator<'a> {
                 self.core(&format!("checked_cast<{class}>"))
                     .call(vec![value])
             }
+            // Services, by their interfaces' qnames (RFC 674). The module's
+            // init has run the interface's module's, which provides any
+            // default implementation, since this counts as an import.
+            Node::LinkService { .. } => {
+                let Some(interface) = temper_tmpl::analysis::nominal_decl(p, p.nodes.ty(id)) else {
+                    return not_yet("a service of a type that isn't an interface's");
+                };
+                let qname = cpp_quoted(&self.qname(interface));
+                let class = self.pointee(p.nodes.ty(id))?;
+                self.core(&format!("Services::link<{class}>"))
+                    .call(vec![qname])
+            }
+            Node::ProvideService { interface, value } => {
+                let Some(decl) = temper_tmpl::analysis::nominal_decl(p, interface) else {
+                    return not_yet("a service of a type that isn't an interface's");
+                };
+                let qname = cpp_quoted(&self.qname(decl));
+                let class = self.pointee(interface)?;
+                let value = self.expr(value)?;
+                self.core(&format!("Services::provide<{class}>"))
+                    .call(vec![qname, value])
+            }
             Node::Is { ty, value } if self.step_result(ty).is_some() => {
                 // `!r->is_done()`, or `r->is_done()`.
                 let done = self.expr(value)?.arrow("is_done").call(Vec::new());
@@ -3479,6 +3505,13 @@ fn tests_only(item: Item, tests: bool) -> Item {
         true => Item::TestsOnly(Box::new(item)),
         false => item,
     }
+}
+
+/// A qname as a C++ string literal, which the runtime's services take
+/// as a `std::string` (RFC 674).
+fn cpp_quoted(qname: &str) -> Expr {
+    let escaped = qname.replace('\\', "\\\\").replace('"', "\\\"");
+    Expr::name(format!("\"{escaped}\""))
 }
 
 /// A call of an imported module's init function: `global_init_helpers()`,

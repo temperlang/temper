@@ -132,6 +132,13 @@ pub enum Function {
     /// `rgx(list(parts), list(values))`, a regex literal, `/a+/` or
     /// `rgx"a${b}"`, which settling rewrites (`regex`).
     Rgx,
+    /// `linkService(I)`, what `import(I)` of an interface becomes: the
+    /// implementation of `I` the environment provides, failing if none
+    /// is. Not available by name (RFC 674).
+    LinkService,
+    /// `provideService(I, impl)`: makes `impl` what later
+    /// `import(I)`s link to.
+    ProvideService,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -264,6 +271,7 @@ pub const BUILTINS: &[(&str, Builtin)] = {
         ("getConsole", F(Function::GetConsole)),
         ("async", F(Function::Async)),
         ("rgx", F(Function::Rgx)),
+        ("provideService", F(Function::ProvideService)),
         ("true", V(Constant::True)),
         ("false", V(Constant::False)),
         ("null", V(Constant::Null)),
@@ -299,6 +307,7 @@ impl Builtin {
             Builtin::Function(Function::FnType) => "FnType",
             Builtin::Function(Function::Angle) => "<>",
             Builtin::Function(Function::List) => "list",
+            Builtin::Function(Function::LinkService) => "linkService",
             Builtin::Value(Constant::TestServerPort(_)) => "testServerPort",
             b => BUILTINS
                 .iter()

@@ -9,6 +9,8 @@ public final class ShapesGlobal {
         return x * 2;
     }
 
+    public static void initStatics() {}
+
     static {
         unit = 1;
     }
