@@ -616,11 +616,9 @@ fn bump_command(args: &[String]) -> u8 {
         return finish(flags.log, "Bump", false);
     };
     if !flags.dry_run
-        && let Err((path, why)) = bump::write(&edits)
+        && let Err(problem) = bump::write(&edits)
     {
-        let text = format!("{path}: couldn't write it: {why}");
-        let values = [path.as_str().into(), why.to_string().into()];
-        problems.say("BumpWrite", &text, &values);
+        problems.report(&problem);
         return finish(flags.log, "Bump", false);
     }
     // Each library's version: with JSON, its record, on stdout in place

@@ -299,6 +299,11 @@ fn settle_anew(texts: &[&str], classes: &Classes) -> Vec<Said> {
                 .find(|p| p.key.start == at.start)
                 .unwrap_or(&unplaced);
             said[i].keys.push((key.to_string(), place.key));
+            // Where the initializer is, so a tool can change a value in
+            // place: knowing where `export let version = "…";`'s literal
+            // is lets `temper bump` replace just that literal in the
+            // common case, where it's a plain string, and leave the rest
+            // of the file, Markdown and all, as it was.
             if let Some(value) = place.value {
                 said[i].values.push((key.to_string(), value));
             }

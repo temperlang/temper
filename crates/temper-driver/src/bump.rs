@@ -4,13 +4,14 @@
 //! [`temper_semver::bump`]).
 //!
 //! - **It edits the version's text, and nothing else.**  Config settling
-//!   keeps where each export's initializer is ([`Config::values`]).  Only
-//!   an initializer that is a plain string literal is changed: its text
-//!   must be exactly the version settling read, in double quotes.  A
-//!   computed version, or one with escapes or interpolation, is refused,
-//!   saying where it is, since splicing text into it could change what it
-//!   computes.  The rest of the file, Markdown and all, stays byte for
-//!   byte the same.
+//!   keeps where each export's initializer is ([`Config::values`]).  The
+//!   initializer is changed only if it's a string literal whose decoded
+//!   text is exactly the version settling read ([`is_literal_of`]); it's
+//!   then replaced whole, by the new version encoded as a Temper string
+//!   literal ([`string_literal`]).  A computed version, or one that
+//!   interpolates, is refused, saying where it is, since changing its text
+//!   could change what it computes.  The rest of the file, Markdown and
+//!   all, stays byte for byte the same.
 //! - **An empty specifier, as `my-lib@`, reads the version** and changes
 //!   nothing, so the version needn't be a string literal: any version
 //!   settling works out is said.  With `--dry-run`, any specifier reads
@@ -23,15 +24,151 @@
 //!   `VersionAfterBump`, on stdout in place of the lines: the library,
 //!   the versions, and where the version is ([`Edit::record`]).
 //! - **All or nothing.**  Every library named is checked first, and every
-//!   problem said; if any can't be bumped, no file is written.
+//!   problem said ([`BumpProblem`]); if any can't be bumped, no file is
+//!   written.
 //! - **It says what it changed,** as `path:line:` lines that editors link:
 //!   the version's line as it was, then as it is.
 
-use crate::bundle::Problems;
+use crate::bundle::{Problem, Problems};
+use std::fmt;
+use temper_frontend::interp::string_literal;
 use temper_frontend::log::{Pos, Value, record};
 use temper_frontend::project::{CONFIG_FILE, Config, LibrarySources, find_libraries};
 use temper_frontend::sources::Sources;
 use temper_semver::SemVer;
+use temper_syntax::unpack::unpack_string;
+
+/// What keeps `temper bump` from bumping, each saying itself
+/// ([`Problem`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum BumpProblem {
+    /// No `NAME@SPEC` was given.
+    Nothing,
+    /// An argument without `@`.
+    Argument { arg: String },
+    /// A library named in more than one argument.
+    Twice { name: String },
+    /// No library under the work root has the name; `known` are those
+    /// that do, sorted.
+    NoSuchLibrary { name: String, known: Vec<String> },
+    /// The library's config exports no `version`.
+    NoVersion { path: String, name: String },
+    /// The version, on `line`, isn't a string literal holding it.
+    NotLiteral {
+        path: String,
+        line: usize,
+        name: String,
+    },
+    /// The version isn't a semantic version.  Settling checks it is, so
+    /// this is a safeguard.
+    NotSemVer {
+        path: String,
+        line: usize,
+        name: String,
+        why: String,
+    },
+    /// The bump specifier doesn't parse, or its result isn't a version.
+    Specifier {
+        name: String,
+        spec: String,
+        why: String,
+    },
+    /// The config couldn't be written.
+    Write { path: String, why: String },
+}
+
+impl fmt::Display for BumpProblem {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            BumpProblem::Nothing => write!(
+                f,
+                "temper bump: no library to bump; give NAME@SPEC, as my-lib@patch"
+            ),
+            BumpProblem::Argument { arg } => write!(
+                f,
+                "temper bump: {arg}: give a library and a bump specifier, as {arg}@patch"
+            ),
+            BumpProblem::Twice { name } => {
+                write!(f, "temper bump: {name} is named more than once")
+            }
+            BumpProblem::NoSuchLibrary { name, known } => {
+                write!(
+                    f,
+                    "temper bump: no library named {name} under the work root; "
+                )?;
+                match known.is_empty() {
+                    true => write!(f, "there are none"),
+                    false => write!(f, "there are {}", known.join(", ")),
+                }
+            }
+            BumpProblem::NoVersion { path, name } => write!(
+                f,
+                "{path}: {name} has no version for temper bump to change; \
+                 add `export let version = \"0.0.0\";` after its name, then bump"
+            ),
+            BumpProblem::NotLiteral { path, line, name } => write!(
+                f,
+                "{path}:{line}: {name}'s version isn't a string literal holding a \
+                 semantic version, as `export let version = \"1.2.3\";`, so temper \
+                 bump can't change it"
+            ),
+            BumpProblem::NotSemVer {
+                path,
+                line,
+                name,
+                why,
+            } => write!(f, "{path}:{line}: {name}'s version: {why}"),
+            BumpProblem::Specifier { name, spec, why } => {
+                write!(f, "temper bump: {name}@{spec}: {why}")
+            }
+            BumpProblem::Write { path, why } => write!(f, "{path}: couldn't write it: {why}"),
+        }
+    }
+}
+
+impl Problem for BumpProblem {
+    fn template(&self) -> &'static str {
+        match self {
+            BumpProblem::Nothing => "BumpNothing",
+            BumpProblem::Argument { .. } => "BumpArgument",
+            BumpProblem::Twice { .. } => "BumpTwice",
+            BumpProblem::NoSuchLibrary { .. } => "NoSuchLibrary",
+            BumpProblem::NoVersion { .. } => "NoVersion",
+            BumpProblem::NotLiteral { .. } => "VersionNotLiteral",
+            BumpProblem::NotSemVer { .. } => "NotSemVer",
+            BumpProblem::Specifier { .. } => "BumpSpecifier",
+            BumpProblem::Write { .. } => "BumpWrite",
+        }
+    }
+
+    fn values(&self) -> Vec<Value> {
+        match self {
+            BumpProblem::Nothing => Vec::new(),
+            BumpProblem::Argument { arg } => vec![arg.as_str().into()],
+            BumpProblem::Twice { name } => vec![name.as_str().into()],
+            BumpProblem::NoSuchLibrary { name, known } => {
+                vec![name.as_str().into(), known.join(", ").into()]
+            }
+            BumpProblem::NoVersion { path, name } => {
+                vec![path.as_str().into(), name.as_str().into()]
+            }
+            BumpProblem::NotLiteral { path, line, name } => {
+                vec![path.as_str().into(), (*line).into(), name.as_str().into()]
+            }
+            BumpProblem::NotSemVer { path, why, .. } => {
+                vec![path.as_str().into(), why.as_str().into()]
+            }
+            BumpProblem::Specifier { name, spec, why } => vec![
+                name.as_str().into(),
+                spec.as_str().into(),
+                why.as_str().into(),
+            ],
+            BumpProblem::Write { path, why } => {
+                vec![path.as_str().into(), why.as_str().into()]
+            }
+        }
+    }
+}
 
 /// One library's version, and the change to its config file, if any:
 /// where it is, the version's line before and after, and the file's whole
@@ -51,11 +188,9 @@ pub struct Edit {
     pub new_version: SemVer,
     /// The file's text after the change.
     pub text: String,
-    /// Where the new version's literal is in it, quotes and all, in
-    /// UTF-16 units, as records' positions count; for an unchanged
-    /// version, its initializer.
-    pub left: usize,
-    pub right: usize,
+    /// Where the new version's literal is in it, as byte offsets; for an
+    /// unchanged version, its initializer.
+    pub span: (usize, usize),
     /// Whether the file changes: false for an empty specifier, which only
     /// reads the version.
     pub changed: bool,
@@ -110,14 +245,11 @@ impl Edit {
             line,
             old_version,
             new_version,
+            text,
+            span: (start, end),
             ..
         } = self;
-        let pos = Pos {
-            loc: path.clone(),
-            left: self.left,
-            right: self.right,
-        };
-        let message = self.message(dry_run);
+        let pos = Pos::of_bytes(path, text, *start, *end);
         let values: [Value; 5] = [
             library.as_str().into(),
             old_version.to_string().into(),
@@ -125,6 +257,7 @@ impl Edit {
             path.as_str().into(),
             (*line).into(),
         ];
+        let message = self.message(dry_run);
         record("info", "VersionAfterBump", Some(&pos), &values, &message)
     }
 }
@@ -140,11 +273,7 @@ pub fn plan(
 ) -> Option<Vec<Edit>> {
     let before = problems.count;
     if args.is_empty() {
-        problems.say(
-            "BumpNothing",
-            "temper bump: no library to bump; give NAME@SPEC, as my-lib@patch",
-            &[],
-        );
+        problems.report(&BumpProblem::Nothing);
         return None;
     }
     let classes = crate::Registry::built_in().config_classes();
@@ -153,102 +282,70 @@ pub fn plan(
     let mut seen: Vec<&str> = Vec::new();
     for arg in args {
         let Some((name, spec)) = arg.split_once('@') else {
-            let text =
-                format!("temper bump: {arg}: give a library and a bump specifier, as {arg}@patch");
-            problems.say("BumpArgument", &text, &[arg.as_str().into()]);
+            problems.report(&BumpProblem::Argument { arg: arg.clone() });
             continue;
         };
         if seen.contains(&name) {
-            let text = format!("temper bump: {name} is named more than once");
-            problems.say("BumpTwice", &text, &[name.into()]);
+            problems.report(&BumpProblem::Twice { name: name.into() });
             continue;
         }
         seen.push(name);
         let Some(library) = libraries.iter().find(|l| l.config.name == name) else {
-            no_such_library(name, &libraries, problems);
+            let mut known: Vec<String> = libraries.iter().map(|l| l.config.name.clone()).collect();
+            known.sort();
+            let name = name.into();
+            problems.report(&BumpProblem::NoSuchLibrary { name, known });
             continue;
         };
-        if let Some(edit) = edit(library, spec, problems) {
-            edits.push(edit);
+        match edit(library, spec) {
+            Ok(edit) => edits.push(edit),
+            Err(problem) => problems.report(&problem),
         }
     }
     (problems.count == before).then_some(edits)
 }
 
-/// Says that no library under the work root is named `name`, listing
-/// those that are.
-fn no_such_library(name: &str, libraries: &[LibrarySources], problems: &mut Problems) {
-    let mut names: Vec<&str> = libraries.iter().map(|l| l.config.name.as_str()).collect();
-    names.sort();
-    let known = match names.is_empty() {
-        true => "there are none".to_string(),
-        false => format!("there are {}", names.join(", ")),
-    };
-    let text = format!("temper bump: no library named {name} under the work root; {known}");
-    problems.say(
-        "NoSuchLibrary",
-        &text,
-        &[name.into(), names.join(", ").into()],
-    );
-}
-
-/// One library's edit, by a bump specifier; or none, having said why.
-fn edit(library: &LibrarySources, spec: &str, problems: &mut Problems) -> Option<Edit> {
+/// One library's edit, by a bump specifier; or what keeps it from one.
+fn edit(library: &LibrarySources, spec: &str) -> Result<Edit, BumpProblem> {
     let config = &library.config;
-    let name = &config.name;
+    let name = config.name.clone();
     let path = format!("{}/{CONFIG_FILE}", library.root);
     // TODO: insert `export let version = "…";` after the `name` export
     // when a config has none, as the RFC says, rather than refusing.
-    let Some((start, end)) = place(config, "version") else {
+    let Some((start, end)) = initializer(config, "version") else {
         // Declared without an initializer.
         if let Some((_, key)) = config.keys.iter().find(|(k, _)| k == "version") {
             let line = line_of(&config.text, key.start as usize);
-            not_literal(&path, line, name, problems);
-            return None;
+            return Err(BumpProblem::NotLiteral { path, line, name });
         }
-        let text = format!(
-            "{path}: {name} has no version for temper bump to change; \
-             add `export let version = \"0.0.0\";` after its name, then bump"
-        );
-        problems.say(
-            "NoVersion",
-            &text,
-            &[path.as_str().into(), name.as_str().into()],
-        );
-        return None;
+        return Err(BumpProblem::NoVersion { path, name });
     };
     let line = line_of(&config.text, start);
-    let given = config.get("version");
     // An empty specifier reads the version, which settling worked out,
-    // however it's written.
+    // however it's written.  Else it's changed only where it's a string
+    // literal meaning exactly that version.
     let reading = spec.trim().is_empty();
-    // Else a plain string literal: its text, exactly the version settling
-    // read, quoted. A version is SemVer's ASCII, which needs no escapes.
-    let literal = config.text.get(start..end).unwrap_or("");
-    let old = given.filter(|v| reading || literal == format!("\"{v}\""));
-    let Some(old) = old else {
-        not_literal(&path, line, name, problems);
-        return None;
+    let written = &config.text[start..end];
+    let given = config.get("version");
+    let Some(old) = given.filter(|v| reading || is_literal_of(written, v)) else {
+        return Err(BumpProblem::NotLiteral { path, line, name });
     };
     let old_version: SemVer = match old.parse() {
-        Ok(v) => v,
-        // Settling checks a version is SemVer, so this is a safeguard.
-        Err(e) => {
-            let text = format!("{path}:{line}: {name}'s version: {e}");
-            problems.say(
-                "NotSemVer",
-                &text,
-                &[path.as_str().into(), e.to_string().into()],
-            );
-            return None;
+        Ok(version) => version,
+        Err(why) => {
+            let why = format!("{why}");
+            return Err(BumpProblem::NotSemVer {
+                path,
+                line,
+                name,
+                why,
+            });
         }
     };
-    let units = |s: &str| s.encode_utf16().count();
     if reading {
-        let left = units(&config.text[..start]);
         let before = line_text(&config.text, start);
-        return Some(Edit {
-            library: name.clone(),
+        return Ok(Edit {
+            library: name,
             path,
             line,
             after: before.clone(),
@@ -256,61 +353,52 @@ fn edit(library: &LibrarySources, spec: &str, problems: &mut Problems) -> Option
             new_version: old_version.clone(),
             old_version,
             text: config.text.clone(),
-            left,
-            right: left + units(&config.text[start..end]),
+            span: (start, end),
             changed: false,
         });
     }
     let new_version = match temper_semver::bump(&old_version, spec) {
-        Ok(v) => v,
-        Err(e) => {
-            let text = format!("temper bump: {name}@{spec}: {e}");
-            let values: [Value; 3] = [name.as_str().into(), spec.into(), e.to_string().into()];
-            problems.say("BumpSpecifier", &text, &values);
-            return None;
+        Ok(version) => version,
+        Err(why) => {
+            let spec = spec.to_string();
+            let why = why.to_string();
+            return Err(BumpProblem::Specifier { name, spec, why });
         }
     };
-    let literal = format!("\"{new_version}\"");
+    // The literal is replaced whole, so how the old one was escaped
+    // doesn't matter; the new one is encoded as Temper writes strings.
+    let literal = string_literal(&new_version.to_string());
     let text = format!("{}{literal}{}", &config.text[..start], &config.text[end..]);
-    let left = units(&text[..start]);
-    let right = left + units(&literal);
-    Some(Edit {
-        library: name.clone(),
+    Ok(Edit {
+        library: name,
         path,
         line,
         before: line_text(&config.text, start),
         after: line_text(&text, start),
         old_version,
         new_version,
+        span: (start, start + literal.len()),
         text,
-        left,
-        right,
         changed: true,
     })
 }
 
-/// The line that a byte offset is on, without its indentation.
-fn line_text(text: &str, offset: usize) -> String {
-    let from = text[..offset].rfind('\n').map_or(0, |i| i + 1);
-    let to = text[offset..].find('\n').map_or(text.len(), |i| offset + i);
-    text[from..to].trim().to_string()
-}
-
-/// Says that a library's version, on `line`, isn't one temper bump can
-/// change.
-fn not_literal(path: &str, line: usize, name: &str, problems: &mut Problems) {
-    let text = format!(
-        "{path}:{line}: {name}'s version isn't a string literal holding a \
-         semantic version, as `export let version = \"1.2.3\";`, so temper \
-         bump can't change it"
-    );
-    let values = [path.into(), line.into(), name.into()];
-    problems.say("VersionNotLiteral", &text, &values);
+/// Whether `written`, an initializer's text, is a string literal that
+/// means `version`: quoted, and decoding to exactly it.  Anything else is
+/// refused, and needn't be told apart: decoding takes the text between
+/// the outer quotes as one string's content, and a version holds no `"`,
+/// `$`, or line break, so text that interpolates, holds more than one
+/// string, or is a multi-line string never decodes to one.
+fn is_literal_of(written: &str, version: &str) -> bool {
+    written.len() >= 2
+        && written.starts_with('"')
+        && written.ends_with('"')
+        && unpack_string(written, true).as_deref() == Some(version)
 }
 
 /// Where an export's initializer is, as byte offsets in the config's
 /// text, if the config exports `key` with one.
-fn place(config: &Config, key: &str) -> Option<(usize, usize)> {
+fn initializer(config: &Config, key: &str) -> Option<(usize, usize)> {
     (config.values.iter())
         .find(|(k, _)| k == key)
         .map(|(_, span)| (span.start as usize, span.end as usize))
@@ -325,18 +413,48 @@ fn line_of(text: &str, offset: usize) -> usize {
         + 1
 }
 
+/// The line that a byte offset is on, without its indentation.
+fn line_text(text: &str, offset: usize) -> String {
+    let from = text[..offset].rfind('\n').map_or(0, |i| i + 1);
+    let to = text[offset..].find('\n').map_or(text.len(), |i| offset + i);
+    text[from..to].trim().to_string()
+}
+
 /// Writes each changed edit's file: each to a temporary file beside it,
 /// then renamed over it, so a file is never left half written.  Stops at
-/// the first failure, giving the path and why.
-pub fn write(edits: &[Edit]) -> Result<(), (String, std::io::Error)> {
+/// the first failure, saying which file and why.
+pub fn write(edits: &[Edit]) -> Result<(), BumpProblem> {
     for edit in edits.iter().filter(|e| e.changed) {
         let temporary = format!("{}.bump-{}", edit.path, std::process::id());
         let written = std::fs::write(&temporary, &edit.text)
             .and_then(|()| std::fs::rename(&temporary, &edit.path));
-        if let Err(e) = written {
+        if let Err(why) = written {
             let _ = std::fs::remove_file(&temporary);
-            return Err((edit.path.clone(), e));
+            let path = edit.path.clone();
+            let why = why.to_string();
+            return Err(BumpProblem::Write { path, why });
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A literal means a version only by its decoded text.
+    #[test]
+    fn literals_compare_by_decoded_text() {
+        assert!(is_literal_of("\"1.2.0\"", "1.2.0"));
+        // Escapes decode first.
+        assert!(is_literal_of("\"1.\\u{32}.0\"", "1.2.0"));
+        assert!(is_literal_of("\"1.\\x32.0\"", "1.2.0"));
+        // Interpolation, other strings, and other text never match.
+        assert!(!is_literal_of("\"${major}.0.0\"", "3.0.0"));
+        assert!(!is_literal_of("\"1.2\" + \".0\"", "1.2.0"));
+        assert!(!is_literal_of("\"\"\"\n1.2.0\n\"\"\"", "1.2.0"));
+        assert!(!is_literal_of("version()", "1.2.0"));
+        assert!(!is_literal_of("\"", ""));
+        assert!(!is_literal_of("\"1.2.1\"", "1.2.0"));
+    }
 }

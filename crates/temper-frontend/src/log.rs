@@ -74,12 +74,33 @@ impl From<usize> for Value {
 }
 
 /// Where a record points: a file, and a start and end in UTF-16 code
-/// units.
+/// units, as earlier releases' records count them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pos {
     pub loc: String,
     pub left: usize,
     pub right: usize,
+}
+
+impl Pos {
+    /// Where bytes `start..end` of `source`, the file `loc`'s text, are,
+    /// in UTF-16 code units.  An offset past the end is the end, and one
+    /// mid-character is the character's start.
+    pub fn of_bytes(loc: &str, source: &str, start: usize, end: usize) -> Pos {
+        let units = |offset: usize| {
+            let offset = offset.min(source.len());
+            let offset = (0..=offset)
+                .rev()
+                .find(|&i| source.is_char_boundary(i))
+                .unwrap_or(0);
+            source[..offset].encode_utf16().count()
+        };
+        Pos {
+            loc: loc.to_string(),
+            left: units(start),
+            right: units(end.max(start)),
+        }
+    }
 }
 
 /// A record as a JSON line, without its newline.
@@ -169,20 +190,7 @@ pub fn write_json_diagnostic(s: &Settled, d: &Diagnostic, out: &mut String) {
     let (_, end) = s.library.locate(d.span.end.max(d.span.start));
     let file = &s.library.files[file.0 as usize];
     let source = file.parsed.source();
-    let units = |offset: u32| {
-        let offset = (offset as usize).min(source.len());
-        // A boundary at or before the offset, should one be mid-character.
-        let offset = (0..=offset)
-            .rev()
-            .find(|&i| source.is_char_boundary(i))
-            .unwrap_or(0);
-        source[..offset].encode_utf16().count()
-    };
-    let pos = Pos {
-        loc: file.path.clone(),
-        left: units(start),
-        right: units(end.max(start)),
-    };
+    let pos = Pos::of_bytes(&file.path, source, start as usize, end as usize);
     out.push_str(&record(
         level_name(d.level),
         &template(&d.message),

@@ -3904,13 +3904,20 @@ fn fmt_ignores_and_named_directories() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// `git` in `dir`, as a test's fixed author.
+/// `git` in `dir`, as a test's fixed author, ignoring the user's and the
+/// system's Git config, so their signing, hooks, templates, and the like
+/// don't touch the test's commits.  The global config is an empty file,
+/// not `/dev/null`, which Windows lacks.
 #[cfg(feature = "js")]
 fn git(dir: &str, args: &[&str]) {
+    let empty = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("empty.gitconfig");
+    fs::write(&empty, "").unwrap();
     let status = Command::new("git")
         .arg("-C")
         .arg(dir)
         .args(args)
+        .env("GIT_CONFIG_GLOBAL", &empty)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
         .envs([
             ("GIT_AUTHOR_NAME", "Test"),
             ("GIT_AUTHOR_EMAIL", "test@example.com"),
