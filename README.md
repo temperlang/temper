@@ -18,10 +18,10 @@
 ---
 
 **Temper** lets a developer or a small team solve a problem once, for
-every programming language community. It's a language designed for one
-purpose: to translate well to all the others. You write a library in
-Temper, and get idiomatic, semantically equivalent libraries in each
-language, with their tests, that pass each language's strict checkers.
+every programming language community. It's a language designed to
+translate well to all the others.  You write a library in Temper, and
+get idiomatic, semantically equivalent libraries in each language.
+It also translates tests so you be confident in the translations.
 
 ```temper
 export let half(x: Int): Int {
@@ -29,7 +29,7 @@ export let half(x: Int): Int {
 }
 ```
 
-becomes, in Python,
+That simple function translates to this Python:
 
 ```py
 from temper_core import int_div as _int_div
@@ -38,7 +38,7 @@ def half(x: int, /) -> int:
     return _int_div(x, 2)
 ```
 
-and likewise in each of these[\*](#not-endorsed-or-affiliated):
+Temper also translates to each of these[\*](#not-endorsed-or-affiliated):
 
 <table>
   <tr valign="bottom">
@@ -65,49 +65,59 @@ This repo contains the source for:
   in web browsers.
 - Temper's core and standard libraries, and each language's runtime
   support.
-- Editor support: a language server, `temper lsp`, for any editor, and
-  a VS Code extension ([editors/vscode](editors/vscode/README.md)).
-- Documentation and website content for Temper.
+- Language server protocol (LSP) to connect to
+  [many code editors](https://microsoft.github.io/language-server-protocol/implementors/tools/)
+  via `temper lsp`, and a VS Code extension ([editors/vscode](editors/vscode/README.md)).
+- Documentation and website content for Temper served at <code>https://temperlang.dev/</code> (TODO).
 
-## Try it
+## Try Temper
 
-- **In your browser:** the
-  [playground](https://temperlang.dev/playground/)
-  runs the whole compiler as wasm: type Temper and see every
-  language's output, errors, and test results as you type.
+- **In your browser:** the [playground]
+  runs the whole compiler as Wasm: type Temper code and see different
+  languages' translations, errors, and test results as you type.
 - **Download** `temper` for Linux, macOS (Apple silicon), or Windows
   from the [releases](https://github.com/temperlang/temper/releases)
   (the `nightly` prerelease follows `main`), with the VS Code
   extension's `.vsix` files beside it
   ([getting started](docs/guide/getting-started.md#set-up-temper-tools-and-vs-code-support)).
-- **From source,** with [Rust](https://rustup.rs/) 1.100 or later:
+- **Build From source** (required [Rust](https://rustup.rs/) 1.100 or later):
 
-      cargo build --release -p tempest
-      target/release/temper test DIR        # run a library's tests
-      target/release/temper build -w DIR    # write temper.out/LANGUAGE/…
+  ```sh
+  cargo build --release -p tempest
+  target/release/temper test DIR        # run a library's tests
+  target/release/temper build -w DIR    # write temper.out/LANGUAGE/…
+  ```
 
-  A library is a directory with a `config.temper.md`; the
-  [getting started guide](docs/guide/getting-started.md) makes one.
-  Temper's standard library is built in, so the binary needs nothing
-  beside it.
+## Making Libraries
+
+Temper is a language for libraries first.
+
+A library is a directory with a `config.temper.md` file; the
+[getting started guide](docs/guide/getting-started.md) makes one.
+Temper's standard library is built in, so the binary needs nothing
+beside it.
+
+The `temper` command line tool operates on a "work root," so if
+you have multiple `config.temper.md` files that you're playing around
+with, you can co-translate them all with one command; great if there
+are dependencies between them.
 
 ## Documentation
 
 Everything lives under [docs/](docs/README.md), and on the
-[docs site](https://temperlang.dev/), beside the
-playground:
+[docs site] (besides the playground):
 
-- [Guide](docs/guide/README.md): why Temper, a quick tour, getting
+- [Guide](docs/guide/README.md): why Temper?, a quick tour, getting
   started, and a tutorial.
 - [Language reference](docs/language/README.md): types, builtins,
-  syntax, and modules.
+  syntax, and modules.  (Everything a growing programming language needs)
 - [Standard library](docs/std/README.md): JSON, regular expressions,
   dates, testing, and networking.
 - [Backends](docs/backends/README.md): what each target language gets.
 - [Tools](docs/tools/README.md): the command line, editors, and the
   playground.
-- [Contributing](docs/contributing/README.md), and
-  [how the compiler works](docs/internals/README.md), stage by stage.
+- [Contributing](docs/contributing/README.md).
+- [How the compiler works](docs/internals/README.md).
 - [Release notes](docs/release-notes/README.md).
 
 ## Community
@@ -132,4 +142,5 @@ them because we love them, as we love all programming languages, their
 contributors, and their communities.) Where each logo comes from, and
 its terms, is in [docs/images/lang-icons](docs/images/lang-icons/README.md).
 
-Written with Claude Code and Opus 5.5.
+[playground]: https://temperlang.dev/playground/
+[docs site]: https://temperlang.dev/

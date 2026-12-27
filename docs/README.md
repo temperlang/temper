@@ -3,7 +3,8 @@
 Temper is a programming language for writing libraries once and using
 them from every other language. These docs cover the language, its
 standard library, its tools, and how its compiler works.
-New here? Start with the [quick tour](guide/tour.md).
+New here? Start with the [quick tour](guide/tour.md) or dive into
+the [playground](/playground/).
 
 ## Learn
 
@@ -41,23 +42,18 @@ New here? Start with the [quick tour](guide/tour.md).
 - [Inconsistencies](inconsistencies.md): where these docs, Temper's
   previous compiler, and this one still disagree, to be resolved.
 
-## Where these docs come from
+## Questions? Errors?
 
-Most of the guide, reference, and release notes began as Temper's
-earlier documentation site, at [temperlang.dev](https://temperlang.dev/),
-and its sources in the first compiler's tree
-([kotlin-final](https://github.com/temperlang/temper/tree/kotlin-final)),
-including reference pages generated there from doc comments in the
-compiler's source. They're Markdown source here, edited
-by hand ([how, and how the docs site is built](contributing/docs.md)).
-The [blog](https://temperlang.dev/blog/) stays in its own repository,
-[temperlang/temperlang-blog](https://github.com/temperlang/temperlang-blog),
-under its own license, CC BY-NC-SA 4.0; the site includes it from the
-`blog/` submodule.
+[_Writing these docs_](contributing/docs.md) explains how this documentation site
+is maintained and generated.
+
+The [project Discord] is the best place for questions about the content, but if
+there's an error drop it at the [project issue tracker]
+or send us a patch.  Thanks!
 
 Copyright The Temper Project Contributors. The documentation is
 licensed under [CC BY-SA 4.0](../LICENSE-CC-BY-SA-4.0); see
 [COPYRIGHT](../COPYRIGHT).
 
-> **Note:** temperlang.dev's footer says CC BY-NC-SA 4.0, unlike
-> COPYRIGHT ([inconsistencies](inconsistencies.md#i1-the-documentations-license)).
+[project Discord]: https://discord.gg/TY3Be6fzwu
+[project issue tracker]: https://github.com/temperlang/temper/issues
