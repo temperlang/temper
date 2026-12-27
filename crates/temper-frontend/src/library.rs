@@ -257,8 +257,9 @@ pub enum Message {
     /// `@mayIgnoreResult`, what to mark: the function, the method, or
     /// the `@fun` interface called through.
     UnusedResult(String, Option<String>),
-    /// A dropped name, literal, or member read, which does nothing.
-    NoEffect,
+    /// A dropped value that isn't a call (RFC 698's `unused-results`):
+    /// a name, literal, list literal, string template, or field read.
+    UnusedValue,
     /// `@mayIgnoreResult` on what isn't a function or method whose
     /// result isn't `Void`.
     MayIgnoreResultMisplaced,
@@ -554,7 +555,7 @@ impl Message {
         matches!(
             self,
             Message::UnusedResult(..)
-                | Message::NoEffect
+                | Message::UnusedValue
                 | Message::MayIgnoreResultMisplaced
                 | Message::MayIgnoreResultCalled
         )
@@ -767,7 +768,7 @@ impl Message {
                 }
                 text
             }
-            Message::NoEffect => "This has no effect".into(),
+            Message::UnusedValue => "This value is unused".into(),
             Message::MayIgnoreResultMisplaced => "`@mayIgnoreResult` marks only a function or \
                  method whose result isn't Void"
                 .into(),

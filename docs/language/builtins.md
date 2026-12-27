@@ -244,10 +244,10 @@ unless it's written `_ = …` or what it calls is marked
 `T?` saying whether something worked isn't lost silently: "The result
 of f is unused; use it or write `_ = …`". A call that never returns, as
 [`panic()`](#panic), needs nothing. Operators, `as` and `is`, indexing,
-`new`, and object literals count as calls, and so do `&&`, `||`, `??`,
-and a tagged string, whose tag runs; a dropped name (`this` too),
-literal, list literal, string template, or property read does nothing,
-so it's an error too: "This has no effect".
+`new`, object literals, and getter reads count as calls, and so do
+`&&`, `||`, `??`, and a tagged string, whose tag runs; a dropped name
+(`this` too), literal, list literal, string template, or field read is
+an error too: "This value is unused".
 
 ```temper
 let builder = new ListBuilder<Int>();

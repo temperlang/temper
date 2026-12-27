@@ -138,5 +138,5 @@ q.removeFirst();
 q.isEmpty;
 console.log(q.removeFirst());
 --- settled
-error `q.isEmpty`: This has no effect
+error `q.isEmpty`: The result of isEmpty is unused; use it or write `_ = …`
 log b

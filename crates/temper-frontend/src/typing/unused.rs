@@ -12,13 +12,14 @@
 //! `Never`, is an error unless the declaration it calls is marked
 //! `@mayIgnoreResult`, or overrides one that is, or it calls through a
 //! `@fun` interface whose `apply` is; `_ = f()` uses it. Operators,
-//! `as` and `is`, indexing, and `new` are calls, and so are `&&`, `||`,
-//! `??`, and a tagged string, though expansion lowers them to an `if`
-//! or a block: one error at the call, and none for values in the
-//! lowering. A dropped name, `this` included, literal, list literal,
-//! string template, or member read has no effect, which is an error
-//! too; values that expansion makes, as the `null` of `a?.b` or a
-//! temporary that holds an old value, aren't checked. `if`, `when`,
+//! `as` and `is`, indexing, `new`, and a getter's read, which no one
+//! can mark, are calls, and so are `&&`, `||`, `??`, and a tagged
+//! string, though expansion lowers them to an `if` or a block: one
+//! error at the call, and none for values in the lowering. A dropped
+//! name, `this` included, literal, list literal, string template, or
+//! field read is an unused value, an error too; values that expansion
+//! makes, as the `null` of `a?.b` or a temporary that holds an old
+//! value, aren't checked. `if`, `when`,
 //! blocks, and `orelse` aren't checked themselves, but the values they
 //! drop are.
 //!
@@ -27,9 +28,9 @@
 //! an error, as is `@mayIgnoreResult()`.
 
 use super::Resolved;
-use super::core_members::core_may_ignore_result;
+use super::core_members::{core_is_getter, core_may_ignore_result};
 use crate::builtins::{Builtin, Function};
-use crate::core::{self, CLASS_FUN, ROLE_MASK, ROLE_METHOD, class_parts};
+use crate::core::{self, CLASS_FUN, ROLE_GETTER, ROLE_MASK, ROLE_METHOD, class_parts};
 use crate::library::{Level, Message};
 use crate::scope::ScopeKind;
 use crate::settle::{LoweredCall, Settle};
@@ -153,14 +154,14 @@ impl Settle {
         }
     }
 
-    /// Reports a dropped value that has no effect, or a call's result
+    /// Reports a dropped value that isn't a call, or a call's result
     /// that may not be dropped.
     fn check_dropped(&mut self, node: NodeId) {
         if self.unused_check_skips.contains(&node) {
             return;
         }
         let tree = &self.lib.tree;
-        let no_effect = match tree.kind(node) {
+        let unused_value = match tree.kind(node) {
             NodeKind::Block | NodeKind::If => {
                 match self.lowered_calls.get(&node).copied() {
                     Some(LoweredCall::Operator(op)) => {
@@ -177,7 +178,14 @@ impl Settle {
             NodeKind::Call => {
                 let callee = tree.children(node)[0];
                 match self.scopes.resolved_builtin(callee) {
-                    // A list literal, a string template, or a member's read.
+                    // A getter's read is a call, but its author can't
+                    // mark it.
+                    Some(Builtin::Function(Function::Dot)) if self.reads_getter(node) => {
+                        let what = self.written_name(node);
+                        let what = what.unwrap_or_else(|| "the getter".into());
+                        return self.check_result(node, what, None);
+                    }
+                    // A list literal, a string template, or a field's read.
                     Some(Builtin::Function(Function::List | Function::Cat | Function::Dot)) => true,
                     _ => return self.check_dropped_call(node),
                 }
@@ -197,9 +205,18 @@ impl Settle {
             _ => false,
         };
         // `void`, as an arm's `-> void`, is a `Void` value.
-        if no_effect && self.known_type(node) != VOID {
+        if unused_value && self.known_type(node) != VOID {
             let span = self.lib.tree.span(node);
-            self.lib.report(Level::Error, Message::NoEffect, span);
+            self.lib.report(Level::Error, Message::UnusedValue, span);
+        }
+    }
+
+    /// Whether a member read reads a getter, its class's or core's.
+    fn reads_getter(&self, read: NodeId) -> bool {
+        match self.typing.resolved.get(&read) {
+            Some(&Resolved::Decl(d)) => self.lib.tree.data(d) & ROLE_MASK == ROLE_GETTER,
+            Some(Resolved::Builtin(key)) => core_is_getter(key),
+            _ => false,
         }
     }
 

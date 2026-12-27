@@ -154,8 +154,8 @@ A value dropped as a statement whose result isn't `Void` is an error,
 "The result of f is unused; use it or write `_ = …`", unless the call
 never returns, so a `Boolean` or `T?` that says whether something
 worked isn't lost. Operators count as calls (`a == b;` is "The result
-of `==` is unused"), and a dropped name, literal, or property read is
-"This has no effect". A branch of an `if` or `when` statement, both
+of `==` is unused"), as do getter reads, and a dropped name, literal,
+or field read is "This value is unused". A branch of an `if` or `when` statement, both
 sides of an `orelse` statement, a loop's body, a generator's body, and
 a function literal's body where `Void` is wanted drop their last values
 too, so

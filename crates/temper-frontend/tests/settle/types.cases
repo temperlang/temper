@@ -1003,7 +1003,7 @@ error `Void`#13: Void is only what a function returns, as f(): Void; it is never
 error `void`#3: Void expressions cannot be used as values
 error `do { b() } orelse do { b() }`: Void expressions cannot be used as values
 error `when (x) { 1 -> b(); else -> b() }`: Void expressions cannot be used as values
-error `u`#2: This has no effect
+error `u`#2: This value is unused
 Failed: Void expressions cannot be used as values
 
 === generic types and type parameters, as Kotlin Temper reports them
@@ -4482,7 +4482,7 @@ error `ok5`#4: Expected subtype of a function of String returning Boolean, but g
 error `s1`#3: Cannot assign to Any1 (apply(x: AnyValue): Boolean) from Str1 (apply(x: String): Boolean)
 error `two`#2: Cannot assign to Str1 (apply(x: String): Boolean) from a function of String and String returning Boolean
 error `fn (s: String): Int { 1 }`: Cannot assign to Consumer<String> (apply(item: String): Void) from a function of String returning Int32
-error `s.isEmpty`#3: This has no effect
+error `s.isEmpty`#3: The result of isEmpty is unused; use it or write `_ = …`
 log true true true false
 
 === a generic function as a value takes the interface's type arguments
@@ -8572,9 +8572,9 @@ error `n()`#6: The result of n is unused; use it or write `_ = …`; n's author 
 error `n()`#7: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `a as C`: The result of `as` is unused; use it or write `_ = …`
 
-=== a dropped name, literal, or list literal has no effect
+=== a dropped name, literal, or list literal is an unused value
 // R8 (#698): a dropped value that isn't a call, as a name, a literal, a
-// list literal, or a property's read, has no effect.
+// list literal, or a field's read, is an unused value.
 class P(public x: Int) {}
 let f(i: Int, p: P): Void {
   i;
@@ -8603,17 +8603,17 @@ let f(i: Int, p: P): Void {
         (Call . p \x)
         (Call (Call . console \log) "done")
         #void))))
-error `i`#2: This has no effect
-error `1`#1: This has no effect
-error `"s"`: This has no effect
-error `null`: This has no effect
-error `[1, 2]`: This has no effect
-error `p.x`: This has no effect
+error `i`#2: This value is unused
+error `1`#1: This value is unused
+error `"s"`: This value is unused
+error `null`: This value is unused
+error `[1, 2]`: This value is unused
+error `p.x`: This value is unused
 
 === a dropped if passes unused to each branch: a non-Void call errs at the call
 // R1 and R8 (#698): a dropped `if`'s value isn't checked, but each
 // branch's last expression is dropped too, so the error is at the call,
-// and a pure value there has no effect. So too a dropped block's, a
+// and a pure value there is an unused value. So too a dropped block's, a
 // dropped `do { }`'s, and both sides of a dropped `orelse`.
 let n(): Int { 1 }
 let v(): Void {}
@@ -8648,16 +8648,16 @@ let f(c: Boolean): Void {
         #void))))
 error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `n()`#3: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
-error `2`#1: This has no effect
-error `1`#2: This has no effect
-error `2`#2: This has no effect
+error `2`#1: This value is unused
+error `1`#2: This value is unused
+error `2`#2: This value is unused
 error `n()`#4: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `t()`#2: The result of t is unused; use it or write `_ = …`; t's author can mark it `@mayIgnoreResult`
-error `0`: This has no effect
+error `0`: This value is unused
 error `t()`#3: The result of t is unused; use it or write `_ = …`; t's author can mark it `@mayIgnoreResult`
 error `n()`#5: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 
-=== a dropped when with a pure value in an arm: has no effect, at the arm
+=== a dropped when with a pure value in an arm: an unused value, at the arm
 // R1 and R8 (#698): a dropped `when` drops each arm's value, so each is
 // checked where it is.
 let n(): Int { 1 }
@@ -8691,7 +8691,7 @@ let f(k: Int): Void {
               (If (Call == k 3) (Block (Call v) (Call n)) (Call v)))))
         (Call v)
         #void))))
-error `"one"`: This has no effect
+error `"one"`: This value is unused
 error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `n()`#3: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 
@@ -8965,7 +8965,7 @@ let g(p: Promise<Int>): Void {
               #void)))))))
 error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `n()`#3: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
-error `5`: This has no effect
+error `5`: This value is unused
 error `n()`#4: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 
 === a Void body's statements are checked through labeled blocks, constructors, and setters (R8)
@@ -9022,9 +9022,10 @@ error `n()`#5: The result of n is unused; use it or write `_ = …`; n's author 
 // R8 and R9 (#698): a marked static method or instance extension may
 // be dropped; an unmarked one's error names it as written, `twice`, not
 // the function it calls, `twiceInt`, and so for an overload, `put`. A
-// getter's read is a member read, with no effect, and so is `this`. A
-// fun interface's `apply` called by name is the interface's to mark,
-// and a core fun interface, as Supplier, has no author to ask.
+// getter's read, core's too, is a call, whose author can't mark it, but
+// a field's read is an unused value, and so is `this`. A fun
+// interface's `apply` called by name is the interface's to mark, and a
+// core fun interface, as Supplier, has no author to ask.
 @extension("thrice") @mayIgnoreResult let thriceInt(i: Int): Int { i * 3 }
 @extension("twice") let twiceInt(i: Int): Int { i * 2 }
 @fun interface Plain(): Int;
@@ -9035,12 +9036,14 @@ class C(public var k: Int) {
   @overload("put") public putStr(s: String): Int { 1 }
   public m(): Void { this; }
 }
-let f(c: C, p: Plain, s: Supplier<Int>): Void {
+let f(c: C, p: Plain, s: Supplier<Int>, l: List<Int>): Void {
   C.mk();
   1.thrice();
   1.twice();
   c.put("s");
   c.dbl;
+  c.k;
+  l.length;
   p.apply();
   p();
   s();
@@ -9064,6 +9067,7 @@ let f(c: C, p: Plain, s: Supplier<Int>): Void {
       (Let ^c C)
       (Let ^p Plain)
       (Let ^s~2 (Call <> Supplier Int))
+      (Let ^l (Call <> List Int))
       Void
       (Block
         (Call (Call . C \mk))
@@ -9071,14 +9075,18 @@ let f(c: C, p: Plain, s: Supplier<Int>): Void {
         (Call twiceInt 1)
         (Call (Call . c \putStr) "s")
         (Call . c \dbl)
+        (Call . c \k)
+        (Call . l \length)
         (Call (Call . p \apply))
         (Call p)
         (Call s~2)
         #void))))
-error `this`#2: This has no effect
+error `this`#2: This value is unused
 error `1.twice()`: The result of twice is unused; use it or write `_ = …`; twice's author can mark it `@mayIgnoreResult`
 error `c.put("s")`: The result of put is unused; use it or write `_ = …`; put's author can mark it `@mayIgnoreResult`
-error `c.dbl`: This has no effect
+error `c.dbl`: The result of dbl is unused; use it or write `_ = …`
+error `c.k`: This value is unused
+error `l.length`: The result of length is unused; use it or write `_ = …`
 error `p.apply()`: The result of apply is unused; use it or write `_ = …`; Plain's author can mark it `@mayIgnoreResult`
 error `p()`: The result of p is unused; use it or write `_ = …`; Plain's author can mark it `@mayIgnoreResult`
 error `s()`: The result of s is unused; use it or write `_ = …`
@@ -9130,7 +9138,7 @@ error `o() ?? 2`: The result of `??` is unused; use it or write `_ = …`
 // `apply`'s. Anywhere else but a function or method whose result isn't
 // Void, as a `let` value, a class, a getter, a constructor, or a Void
 // function, it's an error, and so is `@mayIgnoreResult()`, which marks
-// all the same.
+// all the same. A getter's reads may not be dropped, marked or not.
 @mayIgnoreResult @fun interface Plain(): Int;
 @mayIgnoreResult let x = 1;
 @mayIgnoreResult class D {}
@@ -9141,9 +9149,10 @@ class C {
   @mayIgnoreResult public constructor() {}
   @mayIgnoreResult public get g(): Int { 1 }
 }
-let f(p: Plain): Void {
+let f(p: Plain, c: C): Void {
   p();
   r();
+  c.g;
   console.log(x.toString());
 }
 --- settled
@@ -9159,10 +9168,12 @@ let f(p: Plain): Void {
     ^f
     (Fn
       (Let ^p Plain)
+      (Let ^c C)
       Void
       (Block
         (Call p)
         (Call r)
+        (Call . c \g)
         (Call (Call . console \log) (Call (Call . x \toString)))
         #void))))
 error `@mayIgnoreResult()`#2: Write `@mayIgnoreResult` without parentheses
@@ -9172,10 +9183,11 @@ error `@mayIgnoreResult`#5: `@mayIgnoreResult` marks only a function or method w
 error `@mayIgnoreResult`#7: `@mayIgnoreResult` marks only a function or method whose result isn't Void
 error `@mayIgnoreResult`#8: `@mayIgnoreResult` marks only a function or method whose result isn't Void
 error `@mayIgnoreResult`#9: `@mayIgnoreResult` marks only a function or method whose result isn't Void
+error `c.g`: The result of g is unused; use it or write `_ = …`
 
 === a dropped tagged string is its tag's unused result (R8)
 // R8 (#698): a tagged string runs its tag, so a dropped one is the
-// tag's unused result, named as written, not a value with no effect;
+// tag's unused result, named as written, not an unused value;
 // its lowering's own parts aren't checked.
 class Tag {
   private b: StringBuilder = new StringBuilder();
@@ -9417,7 +9429,7 @@ let f(c: Boolean): Void {
         (Call ignore (Block (If c (Block (Call n)) (Block (Call v))) 3))
         #void))))
 error `n()`#7: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
-error `1`#6: This has no effect
+error `1`#6: This value is unused
 error `n()`#9: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `n()`#10: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 
@@ -10734,7 +10746,7 @@ let f(c: C, ls: ListBuilder<Int>): Void {
 // at the operator's whole expression, not inside its lowering, and the
 // lowering's own values (`#false`, `#true`, `subject`) aren't dropped
 // values of the program's. A string template is a literal, as a list
-// literal is: it has no effect.
+// literal is: it's an unused value.
 let n(): Int { 1 }
 let b(): Boolean { true }
 let o(): Int? { null }
@@ -10773,7 +10785,7 @@ error `b() || c`: The result of `||` is unused; use it or write `_ = …`
 error `o() ?? 7`: The result of `??` is unused; use it or write `_ = …`
 error `!b()`: The result of `!` is unused; use it or write `_ = …`
 error `-n()`: The result of `-` is unused; use it or write `_ = …`
-error `"a${n()}"`: This has no effect
+error `"a${n()}"`: This value is unused
 
 === a for header's parts and loop bodies drop their values (R1, R8)
 // R1 and R8 (#698): a `for` header's first and last parts aren't

@@ -101,6 +101,8 @@ pub(super) struct CoreMember {
     /// Whether it's marked `@mayIgnoreResult`, so its callers may drop
     /// its result.
     pub may_ignore_result: bool,
+    /// Whether it's a getter, whose read is a call.
+    pub is_getter: bool,
     /// A method's parameters' names, `_` where not read.
     pub param_names: Vec<String>,
     /// Where its name is in core's text: an instance extension's
@@ -536,6 +538,17 @@ pub(super) fn core_may_ignore_result(key: &str) -> bool {
         .is_some_and(|c| (c.members.iter()).any(|m| m.name == name && m.may_ignore_result))
 }
 
+/// Whether a builtin member's key, as `String.isEmpty`, names a getter
+/// core declares, whose read is a call.
+pub(super) fn core_is_getter(key: &str) -> bool {
+    let Some((ty, name)) = key.split_once('.') else {
+        return false;
+    };
+    let declared = core_shape(ty).map_or(ty, |shape| shape.name);
+    declared_class(declared)
+        .is_some_and(|c| (c.members.iter()).any(|m| m.name == name && m.is_getter))
+}
+
 /// A type core declares that typing doesn't read, as `Console` for an
 /// editor or `MapKey` for its type parameters, read the first time it's
 /// wanted. A name core doesn't declare, as a type parameter's, is kept too, so it's
@@ -824,7 +837,11 @@ impl<'a> Reader<'a> {
             // `get \word ^name \outType T { … }`
             (Some("get"), [word, name, rest @ ..]) if self.symbol(*word) == Some("word") => {
                 let ty = self.out_type(rest).0;
+                let before = out.len();
                 self.push(*name, is_static, CoreMemberKind::Value(ty), out);
+                for m in &mut out[before..] {
+                    m.is_getter = true;
+                }
             }
             // `set \word ^name …`, not a method named `set`.
             (Some("set"), [word, ..]) if self.symbol(*word) == Some("word") => {}
@@ -1044,6 +1061,7 @@ impl<'a> Reader<'a> {
                 kind,
                 operator: None,
                 may_ignore_result: false,
+                is_getter: false,
                 param_names: Vec::new(),
                 at,
                 function: None,
