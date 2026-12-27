@@ -102,35 +102,31 @@ public static class IndicesGlobal
         ComparePositions("cookie", 101, 120);
         ComparePositions("cookie", 120, 121);
         string s = "cookie";
+        IReadOnlyList<int> list = Listed.CreateReadOnlyList<int>(111, 105, 122);
+        int length = list.Count;
+        int i = 0;
+        while (i < length)
         {
-            IReadOnlyList<int> list = Listed.CreateReadOnlyList<int>(111, 105, 122);
-            int length = list.Count;
-            int i = 0;
-            while (i < length)
+            int c = Listed.Get(list, i);
+            i = i + 1;
+            string t3;
+            try
             {
-                int c = Listed.Get(list, i);
-                i = i + 1;
-                string t3;
-                try
-                {
-                    t3 = Core.StringFromCodePoint(c);
-                }
-                catch
-                {
-                    t3 = "?";
-                }
-                console.Log("'" + t3 + "' in \"" + s + "\": " + (Has0(s, c) ? "y" : "n") + ", " + (Has1(s, c) ? "y" : "n") + ", " + (Has2(s, c) ? "y" : "n") + ", " + (Has3(s, c) ? "y" : "n") + ", " + (Has4(s, c) ? "y" : "n"));
+                t3 = Core.StringFromCodePoint(c);
             }
+            catch
+            {
+                t3 = "?";
+            }
+            console.Log("'" + t3 + "' in \"" + s + "\": " + (Has0(s, c) ? "y" : "n") + ", " + (Has1(s, c) ? "y" : "n") + ", " + (Has2(s, c) ? "y" : "n") + ", " + (Has3(s, c) ? "y" : "n") + ", " + (Has4(s, c) ? "y" : "n"));
         }
-        {
-            StringBuilder stringBuilder = new StringBuilder();
-            stringBuilder.Append("Hello");
-            stringBuilder.Append(',');
-            int afterComma = stringBuilder.Length;
-            stringBuilder.Append(" World!");
-            string str = stringBuilder.ToString();
-            console.Log(StringUtil.Slice(str, 0, afterComma));
-            console.Log(StringUtil.Slice(str, afterComma, str.Length));
-        }
+        StringBuilder stringBuilder = new StringBuilder();
+        stringBuilder.Append("Hello");
+        stringBuilder.Append(',');
+        int afterComma = stringBuilder.Length;
+        stringBuilder.Append(" World!");
+        string str = stringBuilder.ToString();
+        console.Log(StringUtil.Slice(str, 0, afterComma));
+        console.Log(StringUtil.Slice(str, afterComma, str.Length));
     }
 }

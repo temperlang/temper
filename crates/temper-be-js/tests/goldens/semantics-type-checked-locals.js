@@ -46,39 +46,31 @@ try {
   yay();
 }
 console.log("Checkpoint 1");
-/** @type {void} */
-let t$0;
-{
-  const a2 = 1;
-  yay();
-  t$0 = undefined;
-}
-t$0;
+const a2 = 1;
+yay();
 console.log("Checkpoint 2");
-{
-  let a3 = 1;
-  try {
-    a3 = "2";
-    bubble();
-    boo();
-  } catch {
-    meh();
-  }
-  if (a3 === 1) {
-    meh();
-  } else {
-    meh();
-  }
+let a3 = 1;
+try {
+  a3 = "2";
+  bubble();
+  boo();
+} catch {
+  meh();
+}
+if (a3 === 1) {
+  meh();
+} else {
+  meh();
 }
 console.log("Checkpoint 3");
 /** @type {void} */
-let t$1;
+let t$0;
 {
   let a4 = 1;
   a4 = 2;
-  t$1 = yay();
+  t$0 = yay();
 }
-t$1;
+t$0;
 console.log("Checkpoint 4");
 try {
   f(0);

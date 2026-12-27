@@ -155,13 +155,11 @@ end
 ---@param this libraries.Dot
 ---@return integer|temper.Null
 function Dot.get.grown(this)
-  do
-    local subject = this.bigger
-    if temper.is_null(subject) then
-      return temper.null
-    else
-      return (subject --[[@as libraries.Dot]]):scaled(10)
-    end
+  local subject = this.bigger
+  if temper.is_null(subject) then
+    return temper.null
+  else
+    return (subject --[[@as libraries.Dot]]):scaled(10)
   end
 end
 
@@ -294,12 +292,10 @@ end
 ---@param values number[]
 ---@param f fun(arg0: number)
 local function each(values, f)
-  do
-    local i = 0
-    while i < temper.list_length(values) do
-      f(temper.list_get(values, i))
-      i = temper.int32_add(i, 1)
-    end
+  local i = 0
+  while i < temper.list_length(values) do
+    f(temper.list_get(values, i))
+    i = temper.int32_add(i, 1)
   end
 end
 

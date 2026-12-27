@@ -359,19 +359,17 @@ pub(crate) fn both(x: i32, b: Box) -> Arc<String> {
 
 pub(crate) fn widths(b: Box, n: i32) -> i32 {
     let mut t = b.clone();
-    {
-        let mut i: i32 = 0;
-        while i < n {
-            t = {
-                let spread = t.clone();
-                Box(Arc::new(BoxStruct {
-                    w: t.0.h,
-                    h: t.0.w.wrapping_add(1),
-                    ..(*spread.0).clone()
-                }))
-            };
-            i = i.wrapping_add(1);
-        }
+    let mut i: i32 = 0;
+    while i < n {
+        t = {
+            let spread = t.clone();
+            Box(Arc::new(BoxStruct {
+                w: t.0.h,
+                h: t.0.w.wrapping_add(1),
+                ..(*spread.0).clone()
+            }))
+        };
+        i = i.wrapping_add(1);
     }
     while {
         let spread = t.clone();
@@ -390,18 +388,16 @@ pub(crate) fn widths(b: Box, n: i32) -> i32 {
             }))
         };
     }
-    {
-        let mut i: i32 = 0;
-        while i < 2 {
-            t = {
-                let spread = t.clone();
-                let arg = said("h", t.0.w);
-                let arg2 = said("w", t.0.h);
-                let arg3 = spread.0.label.clone();
-                Box::new(arg2, arg, arg3.clone())
-            };
-            i = i.wrapping_add(1);
-        }
+    let mut i: i32 = 0;
+    while i < 2 {
+        t = {
+            let spread = t.clone();
+            let arg = said("h", t.0.w);
+            let arg2 = said("w", t.0.h);
+            let arg3 = spread.0.label.clone();
+            Box::new(arg2, arg, arg3.clone())
+        };
+        i = i.wrapping_add(1);
     }
     if t.0.w > 0 {
         let b = Box(Arc::new(BoxStruct {
@@ -737,35 +733,33 @@ pub(crate) fn jumped(c: bool, b: Box) -> i32 {
 
 pub(crate) fn looped(n: i32) -> i32 {
     let mut sum: i32 = 0;
-    {
-        let mut i: i32 = 0;
-        while i < n {
-            let x = if i < 2 {
+    let mut i: i32 = 0;
+    while i < n {
+        let x = if i < 2 {
+            a()
+        } else {
+            break;
+        };
+        let y = {
+            let spread = if i < 2 {
                 a()
             } else {
                 break;
             };
-            let y = {
-                let spread = if i < 2 {
-                    a()
-                } else {
-                    break;
-                };
-                Box(Arc::new(BoxStruct {
-                    h: i,
-                    ..(*spread.0).clone()
-                }))
-            };
-            sum = sum.wrapping_add(
-                Box(Arc::new(BoxStruct {
-                    w: i,
-                    ..(*x.0).clone()
-                }))
-                .area()
-                .wrapping_add(y.area()),
-            );
-            i = i.wrapping_add(1);
-        }
+            Box(Arc::new(BoxStruct {
+                h: i,
+                ..(*spread.0).clone()
+            }))
+        };
+        sum = sum.wrapping_add(
+            Box(Arc::new(BoxStruct {
+                w: i,
+                ..(*x.0).clone()
+            }))
+            .area()
+            .wrapping_add(y.area()),
+        );
+        i = i.wrapping_add(1);
     }
     sum
 }

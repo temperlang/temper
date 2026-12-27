@@ -16,20 +16,17 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let yonks_ago = temper_std::temporal::Date::new(12, 11, 10)?;
             println!("ISO 8601 yonks: {}", yonks_ago.to_string());
             println!("yonksAgo.year = {}", yonks_ago.year());
-            {
-                let list: temper_core::List<i32> =
-                    Arc::new(vec![1700, 1800, 1900, 2000, 2100, 2400]);
-                let length = temper_core::ListedTrait::len(&list);
-                let mut i: i32 = 0;
-                while i < length {
-                    let y = temper_core::ListedTrait::get(&list, i);
-                    i = i.wrapping_add(1);
-                    println!(
-                        "{y}: Jan 1 weekday {}, Mar 1 weekday {}",
-                        temper_std::temporal::Date::new(y, 1, 1)?.day_of_week(),
-                        temper_std::temporal::Date::new(y, 3, 1)?.day_of_week()
-                    );
-                }
+            let list: temper_core::List<i32> = Arc::new(vec![1700, 1800, 1900, 2000, 2100, 2400]);
+            let length = temper_core::ListedTrait::len(&list);
+            let mut i: i32 = 0;
+            while i < length {
+                let y = temper_core::ListedTrait::get(&list, i);
+                i = i.wrapping_add(1);
+                println!(
+                    "{y}: Jan 1 weekday {}, Mar 1 weekday {}",
+                    temper_std::temporal::Date::new(y, 1, 1)?.day_of_week(),
+                    temper_std::temporal::Date::new(y, 3, 1)?.day_of_week()
+                );
             }
             temper_std::temporal::today().unwrap();
             let start = temper_std::temporal::Date::new(2010, 3, 21)?;

@@ -83,10 +83,8 @@ public final class SpreadsGlobal {
     }
 
     static <T extends @Nullable Object> Two<T> swapped(Two<T> t) {
-        {
-            Two<T> spread = t;
-            return new Two<T>(t.second, t.first);
-        }
+        Two<T> spread = t;
+        return new Two<T>(t.second, t.first);
     }
 
     static Shape doubled(Shape x) {
@@ -183,25 +181,23 @@ public final class SpreadsGlobal {
 
     static int looped(int n) {
         int sum = 0;
-        {
-            int i = 0;
-            while (i < n) {
-                Box x;
-                if (i < 2) {
-                    x = a;
-                } else {
-                    break;
-                }
-                Box spread;
-                if (i < 2) {
-                    spread = a;
-                } else {
-                    break;
-                }
-                Box y = new Box(spread.w, i, spread.label);
-                sum = sum + (new Box(i, x.h, x.label).area() + y.area());
-                i = i + 1;
+        int i = 0;
+        while (i < n) {
+            Box x;
+            if (i < 2) {
+                x = a;
+            } else {
+                break;
             }
+            Box spread;
+            if (i < 2) {
+                spread = a;
+            } else {
+                break;
+            }
+            Box y = new Box(spread.w, i, spread.label);
+            sum = sum + (new Box(i, x.h, x.label).area() + y.area());
+            i = i + 1;
         }
         return sum;
     }

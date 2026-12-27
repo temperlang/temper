@@ -95,13 +95,11 @@ public final class OperationsGlobal {
             }
         }
         Collections.reverse(triangleOfFooBar);
-        {
-            int j2 = 0;
-            while (j2 < triangleOfFooBar.size()) {
-                List<String> row2 = Core.listGet(triangleOfFooBar, j2);
-                console.log("Back [" + Core.listJoinObj(row2, " ", x -> x) + "]");
-                j2 = j2 + 1;
-            }
+        int j2 = 0;
+        while (j2 < triangleOfFooBar.size()) {
+            List<String> row2 = Core.listGet(triangleOfFooBar, j2);
+            console.log("Back [" + Core.listJoinObj(row2, " ", x -> x) + "]");
+            j2 = j2 + 1;
         }
         List<String> messageBuilder = new ArrayList<>();
         messageBuilder.add("hello");
@@ -126,12 +124,10 @@ public final class OperationsGlobal {
         messageBuilder.clear();
         messageBuilder.add("Bye");
         console.log(Core.listJoinObj(messageBuilder, " ", x -> x));
-        {
-            int i2 = -2;
-            while (i2 <= 10) {
-                console.log("Slice(" + i2 + ", " + (i2 + 2) + "): [" + Core.listJoinInt(Core.listSlice(ls, i2, i2 + 2), ", ", x -> Integer.toString(x)) + "]");
-                i2 = i2 + 1;
-            }
+        int i2 = -2;
+        while (i2 <= 10) {
+            console.log("Slice(" + i2 + ", " + (i2 + 2) + "): [" + Core.listJoinInt(Core.listSlice(ls, i2, i2 + 2), ", ", x -> Integer.toString(x)) + "]");
+            i2 = i2 + 1;
         }
         console.log("Outside fallback: " + Core.listGetOr(ls, ls.size(), 123));
         {

@@ -105,9 +105,7 @@ void global_init_init() {
               break;
             case 5:
               try {
-                {
-                  core::Console::log(temper_globals::console.value, "HTTP status was not 200: " + std::to_string((*resp)->get_status()) + "!");
-                }
+                core::Console::log(temper_globals::console.value, "HTTP status was not 200: " + std::to_string((*resp)->get_status()) + "!");
                 *caseIndex = 4;
               } catch (core::TemperBubble const &) {
                 *caseIndex = 1;

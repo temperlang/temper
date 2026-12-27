@@ -24,6 +24,12 @@ namespace jumps {
 
 namespace core = temper::core;
 
+namespace temper_globals {
+
+static core::GlobalSlot<std::shared_ptr<core::Console::Type>> console;
+
+}  // namespace temper_globals
+
 static int32_t search(int32_t n) {
   int32_t found = -1;
   int32_t i = 0;
@@ -58,11 +64,37 @@ static int32_t odds(int32_t n) {
   return sum;
 }
 
+static int32_t pick(int32_t n) {
+  int32_t r = 0;
+  switch (n) {
+    case 1: {
+      int32_t c = 3;
+      core::Console::log(temper_globals::console.value, std::to_string(c));
+      r = c;
+      break;
+    }
+    case 2: {
+      int32_t c = 4;
+      core::Console::log(temper_globals::console.value, std::to_string(c));
+      r = c;
+      break;
+    }
+    default:
+      break;
+  }
+  return r;
+}
+
 void global_init_init() {
   core::init_once([] {
-    std::shared_ptr<core::Console::Type> console = core::Console::get_console();
-    core::Console::log(console, std::to_string(search(5)));
-    core::Console::log(console, std::to_string(odds(9)));
+    temper_globals::console.construct();
+    temper_globals::console.value = core::Console::get_console();
+    core::Console::log(temper_globals::console.value, std::to_string(search(5)));
+    core::Console::log(temper_globals::console.value, std::to_string(odds(9)));
+    int32_t int32 = pick(1);
+    int32_t value = core::Int::add(int32, pick(2));
+    int32_t sum = core::Int::add(value, pick(3));
+    core::Console::log(temper_globals::console.value, std::to_string(sum));
   });
 }
 

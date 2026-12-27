@@ -87,12 +87,10 @@ end
 ---@return temper.Generator
 local function fresh()
   local function fn()
-    do
-      local i = 0
-      while i < 1 do
-        temper.yield(showWords(words(1)))
-        i = temper.int32_add(i, 1)
-      end
+    local i = 0
+    while i < 1 do
+      temper.yield(showWords(words(1)))
+      i = temper.int32_add(i, 1)
     end
   end
   return generated(temper.adapt_generator_fn(fn))
@@ -302,16 +300,14 @@ temper.log("type parameters " .. total({ 1, 2, 3 }) .. " " .. totalValues(counts
 current = fresh()
 
 local function fn15()
-  do
-    local i = 0
-    while i < 2 do
-      if i == 1 then
-        current = fresh()
-      else
-        temper.yield("first")
-      end
-      i = temper.int32_add(i, 1)
+  local i = 0
+  while i < 2 do
+    if i == 1 then
+      current = fresh()
+    else
+      temper.yield("first")
     end
+    i = temper.int32_add(i, 1)
   end
 end
 

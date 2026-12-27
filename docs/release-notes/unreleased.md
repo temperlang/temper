@@ -35,6 +35,7 @@
 - [Fixes for code Temper 0.6.0 accepted](#fixes-for-code-temper-060-accepted)
 - [🚨Breaking change: stricter checks of generic types and arguments](#breaking-change-stricter-checks-of-generic-types-and-arguments)
 - [Classes' `==`](#classes-)
+- [Fewer nested blocks in generated code](#fewer-nested-blocks-in-generated-code)
 - [Lua: `Int64` on LuaJIT and Lua 5.1](#lua-int64-on-luajit-and-lua-51)
 - [Lua: faster sorting](#lua-faster-sorting)
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
@@ -873,6 +874,13 @@ as in Temper 0.6.0, where the backends failed on it.
   interface's value that has no method marked `@operator` for them, say
   so: "P does not support infix `==`; give it a method marked
   `@operator("==")`", instead of a mismatch with `Int32`'s signature.
+
+## Fewer nested blocks in generated code
+
+Generated code no longer wraps statements in braces (or Lua's
+`do … end`) that scope nothing: a block whose locals can't clash with
+the code around it is written as plain statements in its parent, in
+every backend that writes blocks. Behavior is unchanged.
 
 ## Lua: `Int64` on LuaJIT and Lua 5.1
 

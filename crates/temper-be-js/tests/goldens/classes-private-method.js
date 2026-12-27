@@ -180,12 +180,10 @@ class Tally extends type() {
     super();
     this.#depth = parent == null ? 0 : (parent.#depth + 1) | 0;
     let sum = size;
-    {
-      let i = 0;
-      while (i < children.length) {
-        sum = (sum + listedGet(/** @type {Tally[]} */ (children), i).#size) | 0;
-        i = (i + 1) | 0;
-      }
+    let i = 0;
+    while (i < children.length) {
+      sum = (sum + listedGet(/** @type {Tally[]} */ (children), i).#size) | 0;
+      i = (i + 1) | 0;
     }
     this.#size = (sum + this.#depth) | 0;
   }

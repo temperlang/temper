@@ -54,13 +54,11 @@ static void reportSliceInfo(core::Str const & s) {
   core::Console::log(temper_globals::console.value, "Has at least 7: " + core::Boolean::toString(core::String::hasAtLeast(s, start, end, 7)));
   core::Console::log(temper_globals::console.value, "Has at least 8: " + core::Boolean::toString(core::String::hasAtLeast(s, start, end, 8)));
   core::Console::log(temper_globals::console.value, TEMPER_STR("code-points"));
-  {
-    int32_t i = core::String::begin();
-    while (core::String::hasIndex(s, i)) {
-      int32_t cp = core::String::get(s, i);
-      i = core::String::next(s, i);
-      core::Console::log(temper_globals::console.value, "  " + core::Int::toString(cp, 16));
-    }
+  int32_t i = core::String::begin();
+  while (core::String::hasIndex(s, i)) {
+    int32_t cp = core::String::get(s, i);
+    i = core::String::next(s, i);
+    core::Console::log(temper_globals::console.value, "  " + core::Int::toString(cp, 16));
   }
 }
 
@@ -97,15 +95,13 @@ static void checkParse(core::Str const & string, core::NullableParam<int32_t> ra
 static int32_t reportFound(core::Str const & label, core::Str const & haystack, core::Str const & needle, core::NullableParam<int32_t> start) {
   int32_t start2 = start == nullptr ? core::String::begin() : start.value;
   int32_t index = core::String::indexOf(haystack, needle, start2);
-  {
-    if (core::String::isStringIndex(index)) {
-      core::Str before = core::String::slice(haystack, core::String::prev(temper_globals::hay.value, start2), index);
-      core::Console::log(temper_globals::console.value, label + ": " + before + "...");
-      return core::String::next(haystack, index);
-    } else {
-      core::Console::log(temper_globals::console.value, label + ": (nope)");
-      return core::String::begin();
-    }
+  if (core::String::isStringIndex(index)) {
+    core::Str before = core::String::slice(haystack, core::String::prev(temper_globals::hay.value, start2), index);
+    core::Console::log(temper_globals::console.value, label + ": " + before + "...");
+    return core::String::next(haystack, index);
+  } else {
+    core::Console::log(temper_globals::console.value, label + ": (nope)");
+    return core::String::begin();
   }
 }
 
@@ -116,12 +112,10 @@ static int32_t reportFound(core::Str const & label, core::Str const & haystack, 
 static int32_t foundAt(core::Str const & haystack, core::Str const & needle, core::NullableParam<int32_t> start) {
   int32_t start2 = start == nullptr ? core::String::begin() : start.value;
   int32_t index = core::String::indexOf(haystack, needle, start2);
-  {
-    if (core::String::isStringIndex(index)) {
-      return core::String::countBetween(haystack, core::String::begin(), index);
-    } else {
-      return -1;
-    }
+  if (core::String::isStringIndex(index)) {
+    return core::String::countBetween(haystack, core::String::begin(), index);
+  } else {
+    return -1;
   }
 }
 
@@ -172,25 +166,23 @@ void global_init_init() {
     read::checkParse(TEMPER_STR("20"), 7);
     read::checkParse(TEMPER_STR("20"), 17);
     read::checkParse(TEMPER_STR("20"), 37);
-    {
-      core::Str s = TEMPER_STR("foo-bar");
-      int32_t after1_2 = core::String::next(s, core::String::begin());
-      int32_t after2_2 = core::String::next(s, after1_2);
-      int32_t after3 = core::String::next(s, after2_2);
-      int32_t after4 = core::String::next(s, after3);
-      int32_t after4b = core::String::step(s, core::String::begin(), 4);
-      int32_t before1 = core::String::prev(s, after4b);
-      int32_t before3 = core::String::step(s, before1, -2);
-      int32_t before3b = core::String::step(s, before3, 0);
-      int32_t wayBefore = core::String::step(s, before3, -100);
-      int32_t wayAfter = core::String::step(s, before3, 100);
-      core::Console::log(temper_globals::console.value, "s[3:]  -> " + core::String::slice(s, after3, core::String::end(s)));
-      core::Console::log(temper_globals::console.value, "s[:3]  -> " + core::String::slice(s, core::String::begin(), after3));
-      core::Console::log(temper_globals::console.value, "s[1:4] -> " + core::String::slice(s, after1_2, after4));
-      core::Console::log(temper_globals::console.value, "s[:4]  -> " + core::String::slice(s, core::String::begin(), after4));
-      core::Console::log(temper_globals::console.value, "s[1:4] -> " + core::String::slice(s, before3b, after4b));
-      core::Console::log(temper_globals::console.value, "s[-many:many] -> " + core::String::slice(s, wayBefore, wayAfter));
-    }
+    core::Str s = TEMPER_STR("foo-bar");
+    int32_t after1_2 = core::String::next(s, core::String::begin());
+    int32_t after2_2 = core::String::next(s, after1_2);
+    int32_t after3 = core::String::next(s, after2_2);
+    int32_t after4 = core::String::next(s, after3);
+    int32_t after4b = core::String::step(s, core::String::begin(), 4);
+    int32_t before1 = core::String::prev(s, after4b);
+    int32_t before3 = core::String::step(s, before1, -2);
+    int32_t before3b = core::String::step(s, before3, 0);
+    int32_t wayBefore = core::String::step(s, before3, -100);
+    int32_t wayAfter = core::String::step(s, before3, 100);
+    core::Console::log(temper_globals::console.value, "s[3:]  -> " + core::String::slice(s, after3, core::String::end(s)));
+    core::Console::log(temper_globals::console.value, "s[:3]  -> " + core::String::slice(s, core::String::begin(), after3));
+    core::Console::log(temper_globals::console.value, "s[1:4] -> " + core::String::slice(s, after1_2, after4));
+    core::Console::log(temper_globals::console.value, "s[:4]  -> " + core::String::slice(s, core::String::begin(), after4));
+    core::Console::log(temper_globals::console.value, "s[1:4] -> " + core::String::slice(s, before3b, after4b));
+    core::Console::log(temper_globals::console.value, "s[-many:many] -> " + core::String::slice(s, wayBefore, wayAfter));
     temper_globals::hay.value = TEMPER_STR("It was the best of times, it was the worst of times, ...");
     core::Str needle = TEMPER_STR("time");
     int32_t after1 = read::reportFound(TEMPER_STR("found 1"), temper_globals::hay.value, needle);

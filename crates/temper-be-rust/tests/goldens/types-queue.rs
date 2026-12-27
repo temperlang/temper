@@ -24,23 +24,21 @@ pub(crate) fn init() -> temper_core::Result<()> {
             check_empty();
             let numbers: temper_core::Queue<Option<i32>> = temper_core::queue::new();
             let mut sum: i32 = 0;
-            {
-                let mut i: i32 = 0;
-                while i < 100 {
-                    temper_core::queue::add(&numbers, Some(i));
-                    temper_core::queue::add(&numbers, None);
-                    if i.wrapping_rem(3) == 0 {
-                        sum = sum.wrapping_add({
-                            let subject = temper_core::queue::remove_first(&numbers);
-                            subject.unwrap_or(-1000)
-                        });
-                        sum = sum.wrapping_add({
-                            let subject2 = temper_core::queue::remove_first(&numbers);
-                            subject2.unwrap_or(1)
-                        });
-                    }
-                    i = i.wrapping_add(1);
+            let mut i: i32 = 0;
+            while i < 100 {
+                temper_core::queue::add(&numbers, Some(i));
+                temper_core::queue::add(&numbers, None);
+                if i.wrapping_rem(3) == 0 {
+                    sum = sum.wrapping_add({
+                        let subject = temper_core::queue::remove_first(&numbers);
+                        subject.unwrap_or(-1000)
+                    });
+                    sum = sum.wrapping_add({
+                        let subject2 = temper_core::queue::remove_first(&numbers);
+                        subject2.unwrap_or(1)
+                    });
                 }
+                i = i.wrapping_add(1);
             }
             let mut order = true;
             let mut expected: i32 = 34;

@@ -43,17 +43,13 @@ public final class NamedArgsGlobal {
         new Greet("Salut!");
         new Greet(null, true);
         new Greet(null, true);
-        {
-            boolean arg = true;
-            new Greet("Ni hao!", arg);
-        }
+        boolean arg = true;
+        new Greet("Ni hao!", arg);
         message = "Hi!";
         repeat = false;
-        {
-            boolean arg2 = changeMessage();
-            String arg3 = changeRepeat();
-            new Greet(arg3, arg2);
-        }
+        boolean arg2 = changeMessage();
+        String arg3 = changeRepeat();
+        new Greet(arg3, arg2);
         console.log(new Person().toString());
         console.log(new Person("Bob").toString());
         console.log(new Person("Carrie", 50).toString());

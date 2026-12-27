@@ -201,12 +201,10 @@ std::shared_ptr<Tally> Tally::make(int32_t size, std::shared_ptr<Tally> const & 
   std::shared_ptr<Tally> self = std::make_shared<Tally>();
   self->depth = parent == nullptr ? 0 : core::Int::add(parent->depth, 1);
   int32_t sum = size;
-  {
-    int32_t i = 0;
-    while (i < core::List::length<std::shared_ptr<Tally>>(children)) {
-      sum = core::Int::add(sum, core::List::get<std::shared_ptr<Tally>>(children, i)->size);
-      i = core::Int::add(i, 1);
-    }
+  int32_t i = 0;
+  while (i < core::List::length<std::shared_ptr<Tally>>(children)) {
+    sum = core::Int::add(sum, core::List::get<std::shared_ptr<Tally>>(children, i)->size);
+    i = core::Int::add(i, 1);
   }
   self->size = core::Int::add(sum, self->depth);
   return self;

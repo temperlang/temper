@@ -380,8 +380,8 @@ struct Start {
 ///
 /// Where each statement and declaration that JS writes starts in its
 /// source, and each declaration's name, in the program as JS translates
-/// it (errors settled, and what nothing reaches left out, as `generate`
-/// does): every statement in a block, those the compiler made (an
+/// it (errors settled, what nothing reaches left out, and blocks
+/// denested, as `generate` does): every statement in a block, those the compiler made (an
 /// implicit `return`) too, every declaration people wrote, and the name
 /// of each function, class, interface, and member, each with a known
 /// span. Left out, as JS writes no code of their own for them:
@@ -397,10 +397,13 @@ struct Start {
 fn statement_starts(p: &Program) -> Vec<Start> {
     use temper_tmpl::schema::Node;
     let settled = temper_tmpl::errors::settle(p, &JS.profile);
-    let p = &temper_tmpl::reach::partition(
+    let parted = temper_tmpl::reach::partition(
         settled.as_ref().unwrap_or(p),
         temper_be_js::connected::connects_std,
     );
+    // Blocks denested as JS writes them, whose own braces aren't written.
+    let names = temper_tmpl::naming::assign_checked(&parted, &JS.rules).unwrap();
+    let p = &temper_tmpl::blocks::denest(parted, &names, temper_be_js::names::BLOCKS);
     let skipped = |d: DeclId| {
         let facts = p.decls.get(d).facts;
         facts.contains(Facts::FUN) || facts.contains(Facts::CONNECTED)

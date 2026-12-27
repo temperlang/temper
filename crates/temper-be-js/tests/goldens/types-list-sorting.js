@@ -62,12 +62,10 @@ function shapeKey(name, n, i, random) {
 function shapeItems(name, n, random) {
   /** @type {Item[]} */
   const items = [];
-  {
-    let i = 0;
-    while (i < n) {
-      items.push(new Item(shapeKey(name, n, i, random), i));
-      i = (i + 1) | 0;
-    }
+  let i = 0;
+  while (i < n) {
+    items.push(new Item(shapeKey(name, n, i, random), i));
+    i = (i + 1) | 0;
   }
   return listBuilderToList(items);
 }
@@ -136,14 +134,12 @@ function sameOrder(got, want) {
   if (got.length !== want.length) {
     return false;
   }
-  {
-    let i = 0;
-    while (i < want.length) {
-      if (listedGet(/** @type {Item[]} */ (got), i).index !== listedGet(/** @type {Item[]} */ (want), i).index) {
-        return false;
-      }
-      i = (i + 1) | 0;
+  let i = 0;
+  while (i < want.length) {
+    if (listedGet(/** @type {Item[]} */ (got), i).index !== listedGet(/** @type {Item[]} */ (want), i).index) {
+      return false;
     }
+    i = (i + 1) | 0;
   }
   return true;
 }
@@ -186,24 +182,20 @@ function checkSorts(what, items, compare) {
  */
 function bySign(label, compare) {
   let ok = true;
-  {
-    const length = shapeNames.length;
-    let i = 0;
-    while (i < length) {
-      const name = listedGet(/** @type {string[]} */ (shapeNames), i);
-      i = (i + 1) | 0;
-      {
-        /** @type {readonly number[]} */
-        const list = Object.freeze([2, 13, 100, 1000]);
-        const length2 = list.length;
-        let i2 = 0;
-        while (i2 < length2) {
-          const n = listedGet(/** @type {number[]} */ (list), i2);
-          i2 = (i2 + 1) | 0;
-          if (!checkSorts(`${name} ${n} by ${label}`, shapeItems(name, n, random), compare)) {
-            ok = false;
-          }
-        }
+  const length = shapeNames.length;
+  let i = 0;
+  while (i < length) {
+    const name = listedGet(/** @type {string[]} */ (shapeNames), i);
+    i = (i + 1) | 0;
+    /** @type {readonly number[]} */
+    const list = Object.freeze([2, 13, 100, 1000]);
+    const length2 = list.length;
+    let i2 = 0;
+    while (i2 < length2) {
+      const n = listedGet(/** @type {number[]} */ (list), i2);
+      i2 = (i2 + 1) | 0;
+      if (!checkSorts(`${name} ${n} by ${label}`, shapeItems(name, n, random), compare)) {
+        ok = false;
       }
     }
   }
@@ -341,50 +333,42 @@ mungeFloats(Object.freeze([3.4, 1.2]));
 const first = new Random(1172n);
 /** @type {number[]} */
 const firstValues = [];
-{
-  let i = 0;
-  while (i < 5) {
-    firstValues.push(first.next(1000));
-    i = (i + 1) | 0;
-  }
+let i = 0;
+while (i < 5) {
+  firstValues.push(first.next(1000));
+  i = (i + 1) | 0;
 }
 console.log(`prng ${listedJoin(firstValues, ", ", (a) => a.toString())}`);
 /** @type {readonly string[]} */
 const shapeNames = Object.freeze(["descending_big", "descending_rest", "dups", "equal", "nearly", "random", "reversed", "reversed_dups", "sawtooth", "sorted", "sorted_tail", "swapped"]);
 /** @type {number[]} */
 const sizes = [];
-{
-  let n = 0;
-  while (n <= 40) {
-    sizes.push(n);
-    n = (n + 1) | 0;
-  }
+let n = 0;
+while (n <= 40) {
+  sizes.push(n);
+  n = (n + 1) | 0;
 }
 listBuilderAddAll(sizes, /** @type {number[]} */ (Object.freeze([63, 64, 65, 100, 257, 1000, 3001])));
 const random = new Random(1172n);
-{
-  const length = shapeNames.length;
-  let i2 = 0;
-  while (i2 < length) {
-    const name = listedGet(/** @type {string[]} */ (shapeNames), i2);
-    i2 = (i2 + 1) | 0;
-    let passed = 0;
-    {
-      /** @type {readonly number[]} */
-      const list = listBuilderToList(sizes);
-      const length2 = list.length;
-      let i3 = 0;
-      while (i3 < length2) {
-        const n2 = listedGet(/** @type {number[]} */ (list), i3);
-        i3 = (i3 + 1) | 0;
-        const ok = checkSorts(`${name} ${n2}`, shapeItems(name, n2, random), (a, b) => (a.key - b.key) | 0);
-        if (ok) {
-          passed = (passed + 1) | 0;
-        }
-      }
+const length = shapeNames.length;
+let i2 = 0;
+while (i2 < length) {
+  const name = listedGet(/** @type {string[]} */ (shapeNames), i2);
+  i2 = (i2 + 1) | 0;
+  let passed = 0;
+  /** @type {readonly number[]} */
+  const list = listBuilderToList(sizes);
+  const length2 = list.length;
+  let i3 = 0;
+  while (i3 < length2) {
+    const n2 = listedGet(/** @type {number[]} */ (list), i3);
+    i3 = (i3 + 1) | 0;
+    const ok = checkSorts(`${name} ${n2}`, shapeItems(name, n2, random), (a, b) => (a.key - b.key) | 0);
+    if (ok) {
+      passed = (passed + 1) | 0;
     }
-    console.log(`${name}: ${passed} sizes ok`);
   }
+  console.log(`${name}: ${passed} sizes ok`);
 }
 bySign("Int difference * 1", (a, b) => (a.key - b.key) | 0);
 bySign("Int difference * 1000000", millionsApart);

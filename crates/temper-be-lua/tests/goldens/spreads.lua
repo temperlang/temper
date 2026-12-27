@@ -182,10 +182,8 @@ end
 ---@param t spreads.Two
 ---@return spreads.Two
 local function swapped(t)
-  do
-    local spread = t
-    return Two(t.second, t.first)
-  end
+  local spread = t
+  return Two(t.second, t.first)
 end
 
 ---@class spreads.Shape

@@ -193,12 +193,10 @@ pub(crate) fn insert_underscores(hex_string: impl ToArcString) -> Arc<String> {
     let mut needs_underscore = false;
     if n_first_group != 0 {
         let group_start = idx;
-        {
-            let mut i: i32 = 0;
-            while i < n_first_group {
-                idx = temper_core::string::next(&hex_string, idx);
-                i = i.wrapping_add(1);
-            }
+        let mut i: i32 = 0;
+        while i < n_first_group {
+            idx = temper_core::string::next(&hex_string, idx);
+            i = i.wrapping_add(1);
         }
         temper_core::string::builder::append_between(&sb, hex_string.clone(), group_start, idx);
         needs_underscore = true;

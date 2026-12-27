@@ -114,31 +114,27 @@ comparePositions("cookie", 120, 99);
 comparePositions("cookie", 101, 120);
 comparePositions("cookie", 120, 121);
 const s = "cookie";
-{
-  /** @type {readonly number[]} */
-  const list = Object.freeze([111, 105, 122]);
-  const length = list.length;
-  let i = 0;
-  while (i < length) {
-    const c = listedGet(/** @type {number[]} */ (list), i);
-    i = (i + 1) | 0;
-    /** @type {string} */
-    let t$2;
-    try {
-      t$2 = stringFromCodePoint(c);
-    } catch {
-      t$2 = "?";
-    }
-    console.log(`'${t$2}' in "${s}": ${has0(s, c) ? "y" : "n"}, ${has1(s, c) ? "y" : "n"}, ${has2(s, c) ? "y" : "n"}, ${has3(s, c) ? "y" : "n"}, ${has4(s, c) ? "y" : "n"}`);
+/** @type {readonly number[]} */
+const list = Object.freeze([111, 105, 122]);
+const length = list.length;
+let i = 0;
+while (i < length) {
+  const c = listedGet(/** @type {number[]} */ (list), i);
+  i = (i + 1) | 0;
+  /** @type {string} */
+  let t$2;
+  try {
+    t$2 = stringFromCodePoint(c);
+  } catch {
+    t$2 = "?";
   }
+  console.log(`'${t$2}' in "${s}": ${has0(s, c) ? "y" : "n"}, ${has1(s, c) ? "y" : "n"}, ${has2(s, c) ? "y" : "n"}, ${has3(s, c) ? "y" : "n"}, ${has4(s, c) ? "y" : "n"}`);
 }
-{
-  const stringBuilder = [""];
-  stringBuilder[0] += "Hello";
-  stringBuilder[0] += ",";
-  const afterComma = stringBuilder[0].length;
-  stringBuilder[0] += " World!";
-  const str = stringBuilder[0];
-  console.log(str.substring(0, afterComma));
-  console.log(str.substring(afterComma, str.length));
-}
+const stringBuilder = [""];
+stringBuilder[0] += "Hello";
+stringBuilder[0] += ",";
+const afterComma = stringBuilder[0].length;
+stringBuilder[0] += " World!";
+const str = stringBuilder[0];
+console.log(str.substring(0, afterComma));
+console.log(str.substring(afterComma, str.length));

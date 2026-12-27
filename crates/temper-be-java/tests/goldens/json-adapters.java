@@ -7,6 +7,8 @@ import temper.core.Core.Console;
 import temper.core.Nullable;
 import temper.std.json.JsonAdapter;
 import temper.std.json.JsonGlobal;
+import temper.std.json.JsonNumeric;
+import temper.std.json.JsonSyntaxTree;
 import temper.std.json.JsonTextProducer;
 import temper.std.json.NullInterchangeContext;
 
@@ -39,6 +41,32 @@ public final class JsonAdaptersGlobal {
         }
         String again = encode(adapter, back);
         console.log(again.equals(text) ? text : text + " became " + again);
+    }
+
+    static int shadowsImport() {
+        int t = 0;
+        int parseJson2 = 2;
+        t = t + parseJson2;
+        JsonSyntaxTree tree;
+        try {
+            tree = JsonGlobal.parseJson("3");
+        } catch (RuntimeException ignored) {
+            throw new AssertionError("panic");
+        }
+        JsonNumeric numeric;
+        try {
+            numeric = (JsonNumeric) tree;
+        } catch (RuntimeException ignored2) {
+            throw new AssertionError("panic");
+        }
+        int t2 = t;
+        int t3;
+        try {
+            t3 = numeric.asInt32();
+        } catch (RuntimeException ignored3) {
+            t3 = -1;
+        }
+        return t2 + t3;
     }
 
     static {
@@ -86,5 +114,6 @@ public final class JsonAdaptersGlobal {
             t3 = "no such kind";
         }
         console.log(t3);
+        console.log("shadows " + shadowsImport());
     }
 }

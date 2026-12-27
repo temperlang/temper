@@ -126,12 +126,10 @@ function held(h) {
  */
 function total(ns) {
   let sum = 0;
-  {
-    let i = 0;
-    while (i < ns.length) {
-      sum = (sum + listedGet(/** @type {number[]} */ (ns), i)) | 0;
-      i = (i + 1) | 0;
-    }
+  let i = 0;
+  while (i < ns.length) {
+    sum = (sum + listedGet(/** @type {number[]} */ (ns), i)) | 0;
+    i = (i + 1) | 0;
   }
   return sum;
 }
@@ -150,13 +148,9 @@ function indexed() {
   counts.push(1);
   counts.push(10);
   let at = 0;
-  {
-    const k = at;
-    listBuilderSet(counts, k, (listedGet(counts, k) + 4) | 0);
-  }
-  {
-    listBuilderSet(counts, 1, Math.imul(listedGet(counts, 1), 3));
-  }
+  const k = at;
+  listBuilderSet(counts, k, (listedGet(counts, k) + 4) | 0);
+  listBuilderSet(counts, 1, Math.imul(listedGet(counts, 1), 3));
   /** @type {number} */
   let t$0;
   {
@@ -287,9 +281,7 @@ function both() {
  * @returns {number}
  */
 function bump(key) {
-  {
-    tally.set(key, (mappedGet(tally, key) - 1) | 0);
-  }
+  tally.set(key, (mappedGet(tally, key) - 1) | 0);
   /** @type {number} */
   let t$17;
   {
