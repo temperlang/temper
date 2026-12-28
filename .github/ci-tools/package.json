@@ -1,9 +1,10 @@
 {
   "name": "tempest-ci-tools",
   "private": true,
-  "description": "Exact versions of the checkers CI runs on generated code (tsc, pyright) and of Mocha, which runs generated JS tests; installed by install.py with npm ci --ignore-scripts",
+  "description": "Exact versions of the checkers CI runs on generated code (tsc, pyright), of Mocha, which runs generated JS tests, and of esbuild, which bundles them; installed by install.py with npm ci --ignore-scripts",
   "license": "Apache-2.0 OR MIT",
   "dependencies": {
+    "esbuild": "0.28.2",
     "mocha": "11.8.0",
     "pyright": "1.1.414",
     "typescript": "7.0.2"

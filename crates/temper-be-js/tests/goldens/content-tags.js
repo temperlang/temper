@@ -146,7 +146,7 @@ function opened(xs) {
   return accumulator.accumulated;
 }
 
-export class Mark extends type() {
+export class Mark extends /* @__PURE__ */ type() {
   /** @type {string} */
   #label;
 
@@ -162,7 +162,7 @@ export class Mark extends type() {
   }
 }
 
-export class Buffer extends type() {
+export class Buffer extends /* @__PURE__ */ type() {
   /** @type {string[]} */
   #sb;
 
@@ -189,12 +189,12 @@ export class Buffer extends type() {
   }
 }
 
-export class Effect extends type() {
+export class Effect extends /* @__PURE__ */ type() {
   /** @type {(c: Buffer) => void} */
   enactOn = /** @type {any} */ (undefined);
 }
 
-export class AppendParseEffect extends type(Effect) {
+export class AppendParseEffect extends /* @__PURE__ */ type(Effect) {
   /** @type {string} */
   #text;
 
@@ -215,7 +215,7 @@ export class AppendParseEffect extends type(Effect) {
   }
 }
 
-export class EventParseEffect extends type(Effect) {
+export class EventParseEffect extends /* @__PURE__ */ type(Effect) {
   /** @type {Mark} */
   #event;
 
@@ -236,7 +236,7 @@ export class EventParseEffect extends type(Effect) {
   }
 }
 
-export class After extends type() {
+export class After extends /* @__PURE__ */ type() {
   /** @type {readonly Effect[]} */
   #effects;
   /** @type {boolean} */
@@ -271,7 +271,7 @@ export class After extends type() {
   }
 }
 
-export class Propagator extends type() {
+export class Propagator extends /* @__PURE__ */ type() {
   /** @type {string} */
   #quote;
 
@@ -300,15 +300,12 @@ export class Propagator extends type() {
  * @returns {boolean}
  */
 
-export class Escaper extends type() {
+export class Escaper extends /* @__PURE__ */ type() {
   /** @type {(x: string) => string} */
   applyString = /** @type {any} */ (undefined);
 }
 
-/** @type {TextEscaper} */
-let TextEscaper$instance;
-
-export class TextEscaper extends type(Escaper) {
+export class TextEscaper extends /* @__PURE__ */ type(Escaper) {
   /** @returns {TextEscaper} */
   static get instance() {
     return TextEscaper$instance;
@@ -323,10 +320,7 @@ export class TextEscaper extends type(Escaper) {
   }
 }
 
-/** @type {QuoteEscaper} */
-let QuoteEscaper$instance;
-
-export class QuoteEscaper extends type(Escaper) {
+export class QuoteEscaper extends /* @__PURE__ */ type(Escaper) {
   /** @returns {QuoteEscaper} */
   static get instance() {
     return QuoteEscaper$instance;
@@ -341,7 +335,7 @@ export class QuoteEscaper extends type(Escaper) {
   }
 }
 
-export class Both extends type(Escaper) {
+export class Both extends /* @__PURE__ */ type(Escaper) {
   /** @type {Escaper} */
   #first;
   /** @type {Escaper} */
@@ -384,7 +378,7 @@ export class Both extends type(Escaper) {
   }
 }
 
-export class Picker extends type() {
+export class Picker extends /* @__PURE__ */ type() {
   /** @type {boolean} */
   #strict;
 
@@ -416,12 +410,12 @@ export class Picker extends type() {
   }
 }
 
-export class ContextualAutoescapingAccumulator extends type() {
+export class ContextualAutoescapingAccumulator extends /* @__PURE__ */ type() {
   /** @type {string} */
   accumulated = /** @type {any} */ (undefined);
 }
 
-export class Quoting extends type(ContextualAutoescapingAccumulator) {
+export class Quoting extends /* @__PURE__ */ type(ContextualAutoescapingAccumulator) {
   /** @type {boolean} */
   #inQuote;
   /** @type {Buffer} */
@@ -524,8 +518,10 @@ export class Quoting extends type(ContextualAutoescapingAccumulator) {
   }
 }
 
-TextEscaper$instance = new TextEscaper();
-QuoteEscaper$instance = new QuoteEscaper();
+/** @type {TextEscaper} */
+const TextEscaper$instance = /* @__PURE__ */ new TextEscaper();
+/** @type {QuoteEscaper} */
+const QuoteEscaper$instance = /* @__PURE__ */ new QuoteEscaper();
 console.log(greet("Ann", "Bob"));
 console.log(branch(true, "a"));
 console.log(branch(false, "b"));

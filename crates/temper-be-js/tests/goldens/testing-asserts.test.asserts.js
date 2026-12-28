@@ -45,7 +45,7 @@ function keptForTests(helper) {
   return sumOf(helper);
 }
 
-class TestHelper extends type() {
+class TestHelper extends /* @__PURE__ */ type() {
   /** @type {number} */
   #i;
   /** @type {number} */

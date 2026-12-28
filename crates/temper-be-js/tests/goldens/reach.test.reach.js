@@ -21,12 +21,12 @@ function addArea(shape) {
   testCount = (testCount + shape.area()) | 0;
 }
 
-class TestShape extends type() {
+class TestShape extends /* @__PURE__ */ type() {
   /** @type {() => number} */
   area = /** @type {any} */ (undefined);
 }
 
-class TestSquare extends type(TestShape) {
+class TestSquare extends /* @__PURE__ */ type(TestShape) {
   /** @type {number} */
   #side;
 
@@ -47,7 +47,7 @@ class TestSquare extends type(TestShape) {
   }
 }
 
-const testFactor = Math.imul(base, 2);
+const testFactor = /* @__PURE__ */ Math.imul(base, 2);
 let testCount = 0;
 
 it("test parts", function () {

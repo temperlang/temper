@@ -39,6 +39,7 @@
 - [Fewer nested blocks in generated code](#fewer-nested-blocks-in-generated-code)
 - [Lua: `Int64` on LuaJIT and Lua 5.1](#lua-int64-on-luajit-and-lua-51)
 - [Lua: faster sorting](#lua-faster-sorting)
+- [JS: bundlers drop unused classes and values](#js-bundlers-drop-unused-classes-and-values)
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
 - [C#: a bounded type parameter's `T?` is `T?`](#c-a-bounded-type-parameters-t-is-t)
 - [Java: nullness that null checkers read](#java-nullness-that-null-checkers-read)
@@ -918,6 +919,25 @@ long runs sorts about as fast as before on LuaJIT, at times a little
 slower. A comparison that fails now leaves the list as it was, instead
 of partly sorted. The runtime no longer has a `temper-core/powersort`
 module.
+
+## JS: bundlers drop unused classes and values
+
+Generated JS marks what only builds a value `/* @__PURE__ */`, so
+bundlers such as esbuild leave out what an app doesn't use: each
+class's `extends type(…)`, and module-level values and static fields
+made of literals, lists, maps, and constructors that only store their
+arguments. Such a static field is now a `const` where the module sets
+it, not a `let` before its class. An app bundling Chromarite's
+`HueMethod` alone went from 36 KB to 9 KB, minified. A value made by
+calling a function, or by a constructor that does more, still runs as
+the module loads, and stays. Behavior is unchanged; the output differs
+from the previous compiler's only in these marks and declarations.
+
+```js
+export class Unit extends /* @__PURE__ */ type() { … }
+/** @type {Unit} */
+const Unit$metre = /* @__PURE__ */ new Unit("m", 1.0);
+```
 
 ## C++: `Float64.toString` as on the JVM
 

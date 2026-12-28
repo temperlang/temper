@@ -10,12 +10,7 @@ function readSimpleOther() {
   return Simple.other;
 }
 
-/** @type {string} */
-let Simple$value;
-/** @type {string} */
-let Simple$other;
-
-class Simple extends type() {
+class Simple extends /* @__PURE__ */ type() {
   /** @returns {string} */
   static get value() {
     return Simple$value;
@@ -27,7 +22,9 @@ class Simple extends type() {
   }
 }
 
-Simple$value = "foo";
-Simple$other = "bar";
+/** @type {string} */
+const Simple$value = "foo";
+/** @type {string} */
+const Simple$other = "bar";
 console.log(`Simple.value is ${readSimpleValue()}`);
 console.log(`Simple.other is ${readSimpleOther()}`);

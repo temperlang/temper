@@ -1,6 +1,6 @@
 import { type } from "@temperlang/core";
 
-export class Counter extends type() {
+export class Counter extends /* @__PURE__ */ type() {
   /** @type {number} */
   #count;
 
@@ -20,7 +20,7 @@ export class Counter extends type() {
   }
 }
 
-export class Doubler extends type() {
+export class Doubler extends /* @__PURE__ */ type() {
   /**
    * @param {number} i
    * @returns {number}
@@ -30,7 +30,7 @@ export class Doubler extends type() {
   }
 }
 
-export const counter = new Counter();
+export const counter = /* @__PURE__ */ new Counter();
 counter.add(2);
 counter.add(3);
 console.log(`counter.total(): ${counter.total()}`);

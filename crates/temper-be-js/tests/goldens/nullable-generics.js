@@ -62,7 +62,7 @@ function positive(n) {
 }
 
 /** @template T */
-export class Slot extends type() {
+export class Slot extends /* @__PURE__ */ type() {
   /** @type {T} */
   #value;
 
@@ -90,7 +90,7 @@ export class Slot extends type() {
   }
 }
 
-export class Named extends type() {
+export class Named extends /* @__PURE__ */ type() {
   /** @type {string} */
   #name;
 
@@ -107,11 +107,11 @@ export class Named extends type() {
 }
 
 /** @type {readonly (string | null)[]} */
-const strings = Object.freeze([null, "b"]);
+const strings = /* @__PURE__ */ Object.freeze([null, "b"]);
 /** @type {readonly (string | null)[]} */
-const noStrings = Object.freeze([]);
+const noStrings = /* @__PURE__ */ Object.freeze([]);
 /** @type {readonly (number | null)[]} */
-const ints = Object.freeze([null, 2]);
+const ints = /* @__PURE__ */ Object.freeze([null, 2]);
 const a = firstOrNull(strings);
 const b = firstOrNull(noStrings);
 const c = firstOrNull(ints);
@@ -119,13 +119,13 @@ console.log(`${a == null} ${b == null} ${c == null}`);
 console.log(firstOrNull(Object.freeze(["x"])) ?? "none");
 console.log(`${firstOrNull(listedSlice(/** @type {(number | null)[]} */ (ints), 1, 2)) ?? -1} ${firstOrNull(Object.freeze([3])) ?? -1}`);
 /** @type {Slot<string | null>} */
-const slot = new Slot(null);
+const slot = /* @__PURE__ */ new Slot(null);
 console.log(`${slot.kept(true) == null} ${slot.kept(false) == null}`);
 console.log(new Slot("s").kept(true) ?? "none");
 /** @type {readonly (Named | null)[]} */
-const nameds = Object.freeze([null]);
+const nameds = /* @__PURE__ */ Object.freeze([null]);
 /** @type {readonly Named[]} */
-const noNameds = Object.freeze([]);
+const noNameds = /* @__PURE__ */ Object.freeze([]);
 const n = firstOrNull(Object.freeze([new Named("n")]));
 console.log(`${firstOrNull(nameds) == null} ${firstOrNull(noNameds) == null} ${(n == null ? null : n.name) ?? "none"}`);
 /** @type {string | null} */

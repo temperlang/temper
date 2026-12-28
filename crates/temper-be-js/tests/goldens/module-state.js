@@ -32,7 +32,7 @@ export function report() {
 /** @type {Palette} */
 let Palette$warm;
 
-export class Palette extends type() {
+export class Palette extends /* @__PURE__ */ type() {
   /** @type {string} */
   #name;
 
@@ -68,9 +68,9 @@ export let total = 10;
 export let ticks = 0;
 let local = 1;
 /** @type {readonly string[]} */
-const prefixes = Object.freeze(["p-"]);
+const prefixes = /* @__PURE__ */ Object.freeze(["p-"]);
 Palette$warm = Palette.named("warm");
-export const favorite = Palette.warm;
+export const favorite = Palette$warm;
 let steps = 0;
 local = (local + limit) | 0;
 console.log(report());

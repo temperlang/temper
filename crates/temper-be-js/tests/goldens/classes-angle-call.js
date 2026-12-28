@@ -21,7 +21,7 @@ function lastOf(things) {
   return thing;
 }
 
-class Classy extends type() {
+class Classy extends /* @__PURE__ */ type() {
   /** @type {number} */
   #index;
 
@@ -57,7 +57,7 @@ class Classy extends type() {
   }
 }
 
-class Picker extends type() {
+class Picker extends /* @__PURE__ */ type() {
   /**
    * @template T
    * @param {readonly T[]} things
@@ -70,7 +70,7 @@ class Picker extends type() {
 
 whatever(1);
 /** @type {readonly string[]} */
-const someThings = Object.freeze(["a", "b"]);
+const someThings = /* @__PURE__ */ Object.freeze(["a", "b"]);
 const first = Classy.first(someThings);
 const second = new Classy(1).indexed(someThings);
 console.log(`Some things: ${first}, ${second}`);

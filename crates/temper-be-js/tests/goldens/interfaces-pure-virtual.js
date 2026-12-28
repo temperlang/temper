@@ -1,23 +1,23 @@
 import { type } from "@temperlang/core";
 
-class Greeter extends type() {
+class Greeter extends /* @__PURE__ */ type() {
   /** @type {() => void} */
   greet = /** @type {any} */ (undefined);
 }
 
-class HiGreeter extends type(Greeter) {
+class HiGreeter extends /* @__PURE__ */ type(Greeter) {
   greet() {
     console.log("Hi, virtually!");
   }
 }
 
 /** @template T */
-class Wrapper extends type() {
+class Wrapper extends /* @__PURE__ */ type() {
   /** @type {(item: T) => T} */
   wrap = /** @type {any} */ (undefined);
 }
 
-class Box extends type() {
+class Box extends /* @__PURE__ */ type() {
   /** @type {string} */
   #label;
 
@@ -33,7 +33,7 @@ class Box extends type() {
   }
 }
 
-class BoxWrapper extends type(Wrapper) {
+class BoxWrapper extends /* @__PURE__ */ type(Wrapper) {
   /**
    * @param {Box} item
    * @returns {Box}
@@ -44,7 +44,7 @@ class BoxWrapper extends type(Wrapper) {
   }
 }
 
-class IntWrapper extends type(Wrapper) {
+class IntWrapper extends /* @__PURE__ */ type(Wrapper) {
   /**
    * @param {number} item
    * @returns {number}
@@ -54,11 +54,11 @@ class IntWrapper extends type(Wrapper) {
   }
 }
 
-const greeter = new HiGreeter();
+const greeter = /* @__PURE__ */ new HiGreeter();
 greeter.greet();
 /** @type {Wrapper<Box>} */
-const boxWrapper = new BoxWrapper();
+const boxWrapper = /* @__PURE__ */ new BoxWrapper();
 /** @type {Wrapper<number>} */
-const intWrapper = new IntWrapper();
+const intWrapper = /* @__PURE__ */ new IntWrapper();
 console.log(boxWrapper.wrap(new Box("box")).label);
 console.log(intWrapper.wrap(41).toString());

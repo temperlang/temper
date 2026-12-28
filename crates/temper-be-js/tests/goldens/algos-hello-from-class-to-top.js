@@ -5,7 +5,7 @@ function say(message) {
   console.log(message);
 }
 
-class Something extends type() {
+class Something extends /* @__PURE__ */ type() {
   /** @type {string} */
   #message;
 
@@ -20,5 +20,5 @@ class Something extends type() {
   }
 }
 
-const something = new Something("Hello, World!");
+const something = /* @__PURE__ */ new Something("Hello, World!");
 something.sayMessage();

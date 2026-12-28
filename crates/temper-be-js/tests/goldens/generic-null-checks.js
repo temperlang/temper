@@ -23,7 +23,7 @@ export function orElse(x, y) {
   }
 }
 
-export class Named extends type() {
+export class Named extends /* @__PURE__ */ type() {
   /** @type {string} */
   #name;
 

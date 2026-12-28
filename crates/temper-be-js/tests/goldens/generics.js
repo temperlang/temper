@@ -311,13 +311,13 @@ function firstSame(a, b) {
 }
 
 /** @template T */
-export class Holder extends type() {
+export class Holder extends /* @__PURE__ */ type() {
   /** @type {T} */
   held = /** @type {any} */ (undefined);
 }
 
 /** @template T */
-export class Box extends type(Holder) {
+export class Box extends /* @__PURE__ */ type(Holder) {
   /** @type {T} */
   #value;
 
@@ -355,7 +355,7 @@ export class Box extends type(Holder) {
   }
 }
 
-export class Named extends type() {
+export class Named extends /* @__PURE__ */ type() {
   /** @type {string} */
   #name;
 
@@ -371,7 +371,7 @@ export class Named extends type() {
   }
 }
 
-export class Counter extends type() {
+export class Counter extends /* @__PURE__ */ type() {
   /** @type {number} */
   #n;
 
@@ -393,7 +393,7 @@ export class Counter extends type() {
 }
 
 /** @template {Named} T */
-export class Shelf extends type() {
+export class Shelf extends /* @__PURE__ */ type() {
   /** @type {readonly T[]} */
   #items;
 
@@ -427,29 +427,29 @@ export class Shelf extends type() {
   }
 }
 
-export class Scene extends type() {}
+export class Scene extends /* @__PURE__ */ type() {}
 
-export class Stage extends type(Scene) {}
+export class Stage extends /* @__PURE__ */ type(Scene) {}
 
 /** @type {readonly number[]} */
-const ns = Object.freeze([1, 2, 3]);
+const ns = /* @__PURE__ */ Object.freeze([1, 2, 3]);
 /** @type {readonly number[]} */
-const none = Object.freeze([]);
+const none = /* @__PURE__ */ Object.freeze([]);
 console.log(`${total(ns)} ${first(ns, 0)} ${first(none, -1)}`);
 console.log(first(Object.freeze(["a", "b"]), "z"));
 /** @type {Box<string>} */
-const box = new Box("boxed");
+const box = /* @__PURE__ */ new Box("boxed");
 console.log(held(box));
 /** @type {import("@temperlang/core/pair.js").Pair<string, number>} */
 const pair = box.pairWith(7);
 console.log(`${pair.key} ${pair.value}`);
 /** @type {Shelf<Named>} */
-const shelf = new Shelf(Object.freeze([new Named("ann"), new Named("bo")]));
+const shelf = /* @__PURE__ */ new Shelf(/* @__PURE__ */ Object.freeze([/* @__PURE__ */ new Named("ann"), /* @__PURE__ */ new Named("bo")]));
 console.log(shelf.firstName() ?? "none");
 /** @type {readonly Named[]} */
-const noNames = Object.freeze([]);
+const noNames = /* @__PURE__ */ Object.freeze([]);
 /** @type {Shelf<Named>} */
-const empty_ = new Shelf(noNames);
+const empty_ = /* @__PURE__ */ new Shelf(noNames);
 console.log(empty_.firstName() ?? "none");
 const n = (shelf.tally(1) + shelf.tally(2)) | 0;
 console.log(`${tagged(4)} ${tagged("t")} ${countOf(3)} ${relayed(5)} ${n}`);
@@ -481,7 +481,7 @@ console.log(`${builder.length} ${listedGet(builder, 0)} ${listBuilderRemoveLast(
 const built = listBuilderToList(builder);
 console.log(`${built.length} ${listedGetOr(/** @type {string[]} */ (built), 5, "?")} ${listedGet(/** @type {string[]} */ (listedSlice(/** @type {string[]} */ (built), 1, 2)), 0)}`);
 /** @type {Map<string, number>} */
-const m = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("a", 1), pairConstructor("b", 2)])));
+const m = /* @__PURE__ */ mapConstructor(/** @type {any} */ (/* @__PURE__ */ Object.freeze([/* @__PURE__ */ pairConstructor("a", 1), /* @__PURE__ */ pairConstructor("b", 2)])));
 /** @type {number} */
 let t$19;
 try {
@@ -498,7 +498,7 @@ try {
 }
 console.log(`${t$19} ${t$20} ${m.has("a")} ${m.size}`);
 /** @type {Map<string, number | null>} */
-const mb = new Map();
+const mb = /* @__PURE__ */ new Map();
 mb.set("q", 5);
 mb.set("n", null);
 console.log(`${(mb.has("q") ? /** @type {number | null} */ (mb.get("q")) : 0) ?? -2} ${(mb.has("n") ? /** @type {number | null} */ (mb.get("n")) : 0) ?? -2} ${mb.has("n")}`);
@@ -519,7 +519,7 @@ console.log(Object.freeze(Array.from(mb.keys())).length.toString());
 indexed();
 both();
 /** @type {Map<string, number>} */
-const tally = new Map();
+const tally = /* @__PURE__ */ new Map();
 tally.set("k", 2);
 /** @type {number} */
 let t$22;

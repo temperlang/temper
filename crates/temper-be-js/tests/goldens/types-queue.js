@@ -11,7 +11,7 @@ function checkEmpty() {
 }
 
 /** @type {string[]} */
-const queue = dequeConstructor();
+const queue = /* @__PURE__ */ dequeConstructor();
 checkEmpty();
 if (!dequeGetIsEmpty(queue)) {
   console.log(dequeRemoveFirst(queue));
@@ -28,7 +28,7 @@ while (!dequeGetIsEmpty(queue)) {
 }
 checkEmpty();
 /** @type {(number | null)[]} */
-const numbers = dequeConstructor();
+const numbers = /* @__PURE__ */ dequeConstructor();
 let sum = 0;
 let i = 0;
 while (i < 100) {

@@ -8,7 +8,7 @@ export function lambda(n) {
   return (n + 1) | 0;
 }
 
-export class Checked extends type() {
+export class Checked extends /* @__PURE__ */ type() {
   /** @type {number} */
   #end;
 
@@ -34,7 +34,7 @@ export class Checked extends type() {
   }
 }
 
-export class Builtins extends type() {
+export class Builtins extends /* @__PURE__ */ type() {
   /** @type {number} */
   #hash;
 

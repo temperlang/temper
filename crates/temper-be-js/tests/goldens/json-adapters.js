@@ -90,7 +90,7 @@ function shadowsImport() {
   return (t$1 + t$0) | 0;
 }
 
-class PointJsonAdapter extends type(JsonAdapter) {
+class PointJsonAdapter extends /* @__PURE__ */ type(JsonAdapter) {
   /**
    * @param {Point} x
    * @param {JsonProducer} p
@@ -109,7 +109,7 @@ class PointJsonAdapter extends type(JsonAdapter) {
   }
 }
 
-class Point extends type() {
+class Point extends /* @__PURE__ */ type() {
   /** @type {number} */
   #x;
   /** @type {number} */
@@ -173,7 +173,7 @@ class Point extends type() {
   }
 }
 
-class RecordJsonAdapter extends type(JsonAdapter) {
+class RecordJsonAdapter extends /* @__PURE__ */ type(JsonAdapter) {
   /**
    * @param {Record} x
    * @param {JsonProducer} p
@@ -192,7 +192,7 @@ class RecordJsonAdapter extends type(JsonAdapter) {
   }
 }
 
-class Record extends type() {
+class Record extends /* @__PURE__ */ type() {
   /** @type {string} */
   #name;
   /** @type {boolean} */
@@ -307,7 +307,7 @@ class Record extends type() {
   }
 }
 
-class CircleJsonAdapter extends type(JsonAdapter) {
+class CircleJsonAdapter extends /* @__PURE__ */ type(JsonAdapter) {
   /**
    * @param {Circle} x
    * @param {JsonProducer} p
@@ -326,7 +326,7 @@ class CircleJsonAdapter extends type(JsonAdapter) {
   }
 }
 
-class Shape extends type() {
+class Shape extends /* @__PURE__ */ type() {
   /** @type {(p: JsonProducer) => void} */
   encodeToJson = /** @type {any} */ (undefined);
 
@@ -353,7 +353,7 @@ class Shape extends type() {
   }
 }
 
-class Circle extends type(Shape) {
+class Circle extends /* @__PURE__ */ type(Shape) {
   /** @type {number} */
   #radius;
 
@@ -394,7 +394,7 @@ class Circle extends type(Shape) {
   }
 }
 
-class RectJsonAdapter extends type(JsonAdapter) {
+class RectJsonAdapter extends /* @__PURE__ */ type(JsonAdapter) {
   /**
    * @param {Rect} x
    * @param {JsonProducer} p
@@ -413,7 +413,7 @@ class RectJsonAdapter extends type(JsonAdapter) {
   }
 }
 
-class Rect extends type(Shape) {
+class Rect extends /* @__PURE__ */ type(Shape) {
   /** @type {number} */
   #width;
   /** @type {number} */
@@ -477,7 +477,7 @@ class Rect extends type(Shape) {
   }
 }
 
-class ShapeJsonAdapter extends type(JsonAdapter) {
+class ShapeJsonAdapter extends /* @__PURE__ */ type(JsonAdapter) {
   /**
    * @param {Shape} x
    * @param {JsonProducer} p
@@ -496,7 +496,7 @@ class ShapeJsonAdapter extends type(JsonAdapter) {
   }
 }
 
-class HelloJsonAdapter extends type(JsonAdapter) {
+class HelloJsonAdapter extends /* @__PURE__ */ type(JsonAdapter) {
   /**
    * @param {Hello} x
    * @param {JsonProducer} p
@@ -515,7 +515,7 @@ class HelloJsonAdapter extends type(JsonAdapter) {
   }
 }
 
-class Message extends type() {
+class Message extends /* @__PURE__ */ type() {
   /** @type {(p: JsonProducer) => void} */
   encodeToJson = /** @type {any} */ (undefined);
 
@@ -544,7 +544,7 @@ class Message extends type() {
   }
 }
 
-class Hello extends type(Message) {
+class Hello extends /* @__PURE__ */ type(Message) {
   /** @type {string} */
   #text;
 
@@ -587,7 +587,7 @@ class Hello extends type(Message) {
   }
 }
 
-class ByeJsonAdapter extends type(JsonAdapter) {
+class ByeJsonAdapter extends /* @__PURE__ */ type(JsonAdapter) {
   /**
    * @param {Bye} x
    * @param {JsonProducer} p
@@ -606,7 +606,7 @@ class ByeJsonAdapter extends type(JsonAdapter) {
   }
 }
 
-class Bye extends type(Message) {
+class Bye extends /* @__PURE__ */ type(Message) {
   /** @type {string} */
   #text;
 
@@ -649,7 +649,7 @@ class Bye extends type(Message) {
   }
 }
 
-class MessageJsonAdapter extends type(JsonAdapter) {
+class MessageJsonAdapter extends /* @__PURE__ */ type(JsonAdapter) {
   /**
    * @param {Message} x
    * @param {JsonProducer} p
@@ -668,7 +668,7 @@ class MessageJsonAdapter extends type(JsonAdapter) {
   }
 }
 
-class CelsiusJsonAdapter extends type(JsonAdapter) {
+class CelsiusJsonAdapter extends /* @__PURE__ */ type(JsonAdapter) {
   /**
    * @param {Celsius} x
    * @param {JsonProducer} p
@@ -687,7 +687,7 @@ class CelsiusJsonAdapter extends type(JsonAdapter) {
   }
 }
 
-class Celsius extends type() {
+class Celsius extends /* @__PURE__ */ type() {
   /** @type {number} */
   #degrees;
 
@@ -725,10 +725,10 @@ class Celsius extends type() {
 roundTrip(Point.jsonAdapter(), new Point(1, -2));
 roundTrip(Record.jsonAdapter(), new Record("Ada", true, 1.5, 123456789012n, null, Object.freeze([new Point(3, 4)])));
 /** @type {readonly Shape[]} */
-const shapes = Object.freeze([new Circle(2), new Rect(3, 4)]);
+const shapes = /* @__PURE__ */ Object.freeze([/* @__PURE__ */ new Circle(2), /* @__PURE__ */ new Rect(3, 4)]);
 roundTrip(listJsonAdapter(Shape.jsonAdapter()), shapes);
 /** @type {readonly Message[]} */
-const messages = Object.freeze([new Hello("hi"), new Bye("so long")]);
+const messages = /* @__PURE__ */ Object.freeze([/* @__PURE__ */ new Hello("hi"), /* @__PURE__ */ new Bye("so long")]);
 roundTrip(listJsonAdapter(Message.jsonAdapter()), messages);
 roundTrip(Celsius.jsonAdapter(), new Celsius(21));
 /** @type {Shape} */

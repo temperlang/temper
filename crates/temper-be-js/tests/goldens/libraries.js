@@ -516,7 +516,7 @@ function backwards(xs) {
   return t;
 }
 
-export class Grid extends type() {
+export class Grid extends /* @__PURE__ */ type() {
   /** @type {number} */
   #ncols;
   /** @type {readonly number[]} */
@@ -573,13 +573,9 @@ export class Grid extends type() {
 }
 
 /** @type {Casing} */
-let Casing$first;
-/** @type {Casing} */
 let Casing$last;
-/** @type {string} */
-let Casing$mark;
 
-export class Casing extends type() {
+export class Casing extends /* @__PURE__ */ type() {
   /** @type {string} */
   #name;
 
@@ -631,12 +627,12 @@ export class Casing extends type() {
   }
 }
 
-export class Shape extends type() {
+export class Shape extends /* @__PURE__ */ type() {
   /** @type {number} */
   size = /** @type {any} */ (undefined);
 }
 
-export class Dot extends type(Shape) {
+export class Dot extends /* @__PURE__ */ type(Shape) {
   /** @type {number} */
   #size;
 
@@ -679,7 +675,7 @@ export class Dot extends type(Shape) {
   }
 }
 
-export class Line extends type(Shape) {
+export class Line extends /* @__PURE__ */ type(Shape) {
   /** @type {number} */
   #size;
 
@@ -695,7 +691,7 @@ export class Line extends type(Shape) {
   }
 }
 
-export class Carry extends type() {
+export class Carry extends /* @__PURE__ */ type() {
   /** @type {boolean} */
   #carrying;
   /** @type {number} */
@@ -723,7 +719,7 @@ export class Carry extends type() {
   }
 }
 
-export class Tagged extends type() {
+export class Tagged extends /* @__PURE__ */ type() {
   /** @type {string | null} */
   #label;
 
@@ -739,7 +735,7 @@ export class Tagged extends type() {
   }
 }
 
-export class Word extends type() {
+export class Word extends /* @__PURE__ */ type() {
   /** @type {string} */
   #text;
 
@@ -755,7 +751,7 @@ export class Word extends type() {
   }
 }
 
-export class Joiner extends type() {
+export class Joiner extends /* @__PURE__ */ type() {
   /** @type {string} */
   #out;
 
@@ -795,12 +791,12 @@ export class Joiner extends type() {
   }
 }
 
-export class Shown extends type() {
+export class Shown extends /* @__PURE__ */ type() {
   /** @type {() => string} */
   toString = /** @type {any} */ (undefined);
 }
 
-export class Tag extends type(Shown) {
+export class Tag extends /* @__PURE__ */ type(Shown) {
   /** @type {string} */
   #name;
 
@@ -822,7 +818,7 @@ export class Tag extends type(Shown) {
 }
 
 /** @template {Shown} T */
-export class Held extends type() {
+export class Held extends /* @__PURE__ */ type() {
   /** @type {T} */
   #item;
   /** @type {Held<T> | null} */
@@ -864,10 +860,10 @@ export class Held extends type() {
 }
 
 /** @template T */
-export class Effect extends type() {}
+export class Effect extends /* @__PURE__ */ type() {}
 
 /** @template T */
-export class Plain extends type(Effect) {
+export class Plain extends /* @__PURE__ */ type(Effect) {
   /** @type {string} */
   #text;
 
@@ -884,7 +880,7 @@ export class Plain extends type(Effect) {
 }
 
 /** @template T */
-export class Happened extends type(Effect) {
+export class Happened extends /* @__PURE__ */ type(Effect) {
   /** @type {T} */
   #event;
 
@@ -901,7 +897,7 @@ export class Happened extends type(Effect) {
 }
 
 /** @template T */
-export class Bundle extends type() {
+export class Bundle extends /* @__PURE__ */ type() {
   /** @type {readonly Effect<T>[]} */
   #effects;
   /** @type {T} */
@@ -938,13 +934,13 @@ export class Bundle extends type() {
 }
 
 /** @template T */
-export class Stepper extends type() {
+export class Stepper extends /* @__PURE__ */ type() {
   /** @type {() => readonly T[]} */
   step = /** @type {any} */ (undefined);
 }
 
 /** @template T */
-export class Counting extends type(Stepper) {
+export class Counting extends /* @__PURE__ */ type(Stepper) {
   /** @type {number} */
   count = /** @type {any} */ (undefined);
   /** @type {() => T} */
@@ -957,7 +953,7 @@ export class Counting extends type(Stepper) {
   }
 }
 
-export class Ticks extends type(Counting) {
+export class Ticks extends /* @__PURE__ */ type(Counting) {
   /** @type {number} */
   #n;
 
@@ -983,12 +979,12 @@ export class Ticks extends type(Counting) {
 }
 
 /** @template T */
-export class Sink extends type() {
+export class Sink extends /* @__PURE__ */ type() {
   /** @type {(e: T) => number} */
   take = /** @type {any} */ (undefined);
 }
 
-export class Names extends type(Sink) {
+export class Names extends /* @__PURE__ */ type(Sink) {
   /**
    * @param {Tag} e
    * @returns {number}
@@ -1002,7 +998,7 @@ export class Names extends type(Sink) {
   }
 }
 
-export class Escapes extends type() {
+export class Escapes extends /* @__PURE__ */ type() {
   /** @type {(s: string | null) => string} */
   escape = /** @type {any} */ (undefined);
 
@@ -1015,7 +1011,7 @@ export class Escapes extends type() {
   }
 }
 
-export class Quoting extends type(Escapes) {
+export class Quoting extends /* @__PURE__ */ type(Escapes) {
   /**
    * @param {string | null} s
    * @returns {string}
@@ -1025,13 +1021,15 @@ export class Quoting extends type(Escapes) {
   }
 }
 
-Casing$first = new Casing("first");
+/** @type {Casing} */
+const Casing$first = /* @__PURE__ */ new Casing("first");
 Casing$last = Casing.named("last");
-Casing$mark = "#";
+/** @type {string} */
+const Casing$mark = "#";
 let ticks = 0;
 /** @type {readonly number[]} */
-const extras = Object.freeze([1]);
-const grid = new Grid(2, Object.freeze([1.0, 2.0, 3.0, 4.0]));
+const extras = /* @__PURE__ */ Object.freeze([1]);
+const grid = /* @__PURE__ */ new Grid(2, /* @__PURE__ */ Object.freeze([1.0, 2.0, 3.0, 4.0]));
 console.log(`${rows(grid.values, 2)} ${float64ToString(half(3.0))} ${float64ToString(cube(8.0))}`);
 console.log(float64ToString(corner(grid)));
 console.log(float64ToString(total(grid.values)));
@@ -1086,7 +1084,7 @@ console.log(`${Math.sign(cmpString(word(1), word(2)))} ${Math.sign(cmpString(wor
 const named = word(2);
 console.log((named === word(3) && `${named}!` !== named).toString());
 /** @type {readonly number[]} */
-const digits = Object.freeze([1, 2, 4, 3]);
+const digits = /* @__PURE__ */ Object.freeze([1, 2, 4, 3]);
 console.log(`${byteAt(digits, true, 1)} ${byteAt(digits, false, 0)} ${ascending(digits)} ${firstDrop(digits)} ${sizeWith(digits)}`);
 console.log(`${tickIf(true)} ${tickIf(false)} ${ticked()} ${tickWhile()}`);
 /** @type {string} */
@@ -1115,18 +1113,18 @@ let t$11;
 }
 /** @type {readonly boolean[]} */
 const flags = t$11;
-const joiner = new Joiner();
+const joiner = /* @__PURE__ */ new Joiner();
 joiner.addWord(new Word("a"));
 joiner.addFlags(Object.freeze([true]));
 joiner.addTexts(Object.freeze(["x", "y"]));
 /** @type {readonly (string | null)[]} */
-const maybes = Object.freeze([null, "z"]);
+const maybes = /* @__PURE__ */ Object.freeze([null, "z"]);
 joiner.addMaybes(maybes);
 console.log(joiner.out);
 /** @type {Held<Tag>} */
-const held = new Held(new Tag("a"), null);
+const held = /* @__PURE__ */ new Held(/* @__PURE__ */ new Tag("a"), null);
 /** @type {Held<Tag>} */
-const other = new Held(new Tag("b"), held);
+const other = /* @__PURE__ */ new Held(/* @__PURE__ */ new Tag("b"), held);
 /** @type {Held<Tag> | null} */
 const nobody = null;
 /** @type {Tag | null} */
@@ -1138,7 +1136,7 @@ let t$12;
 }
 console.log(`${held.toString()} ${(t$12 ?? new Tag("none")).toString()} ${sameHeld(held, held)} ${sameHeld(held, other)} ${sameHeld(nobody, nobody)} ${sameHeld(nobody, held)}`);
 console.log(`${effectsOf("ab", 1, 2)} ${new Bundle(Object.freeze([]), "2").first} ${flags.length}`);
-const counter = new Ticks();
+const counter = /* @__PURE__ */ new Ticks();
 /** @type {Counting<string>} */
 const stepper = /** @type {Counting<string>} */ (/** @type {unknown} */ (counter));
 stepper.step();

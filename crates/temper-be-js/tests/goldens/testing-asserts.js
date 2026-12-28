@@ -8,7 +8,7 @@ export function normSquared(vec) {
   return vec.x * vec.x + vec.y * vec.y;
 }
 
-export class Vec2 extends type() {
+export class Vec2 extends /* @__PURE__ */ type() {
   /** @type {number} */
   #x;
   /** @type {number} */
@@ -48,7 +48,7 @@ export class Vec2 extends type() {
   }
 }
 
-class KeptForHost extends type() {
+class KeptForHost extends /* @__PURE__ */ type() {
   /** @type {number} */
   #n;
 
@@ -65,4 +65,4 @@ class KeptForHost extends type() {
 }
 
 /** @type {readonly Vec2[]} */
-export const unitVecs = Object.freeze([new Vec2(1.0, 0.0), new Vec2(0.0, 1.0)]);
+export const unitVecs = /* @__PURE__ */ Object.freeze([/* @__PURE__ */ new Vec2(1.0, 0.0), /* @__PURE__ */ new Vec2(0.0, 1.0)]);

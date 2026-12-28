@@ -195,6 +195,12 @@ pub enum Expr {
     Assign(&'static str, Box<Expr>, Box<Expr>),
     /// `yield value`, or a bare `yield`: in a `function*`.
     Yield(Option<Box<Expr>>),
+    /// A call or `new` with nothing to do but give its value, marked
+    /// `/* @__PURE__ */` for bundlers (esbuild, Rollup, terser, webpack),
+    /// which may then drop it where its value isn't used. Parenthesized
+    /// where it's the object or callee of another call or member, so
+    /// the mark is plainly the inner call's.
+    Pure(Box<Expr>),
 }
 
 impl Expr {
@@ -204,6 +210,10 @@ impl Expr {
 
     pub fn call(self, args: Vec<Expr>) -> Expr {
         Expr::Call(Box::new(self), args)
+    }
+
+    pub fn pure(self) -> Expr {
+        Expr::Pure(Box::new(self))
     }
 
     pub fn member(self, name: impl Into<String>) -> Expr {
@@ -242,7 +252,7 @@ impl Expr {
             Expr::Call(..) | Expr::Member(..) | Expr::Index(..) => CALL,
             Expr::Assign(..) | Expr::Yield(..) => ARROW,
             Expr::Bin(op, ..) => op.prec(),
-            Expr::Unary(..) => UNARY,
+            Expr::Unary(..) | Expr::Pure(_) => UNARY,
             Expr::Cond { .. } => COND,
             Expr::Arrow(..) => ARROW,
         }
@@ -530,6 +540,10 @@ fn clarify(parent: Bin, child: &Expr, right: bool) -> bool {
         || (*op == Bin::Mod && matches!(parent, Bin::Add | Bin::Sub))
 }
 
+/// The mark of a call or `new` that bundlers may drop if its value is
+/// unused ([`Expr::Pure`]).
+const PURE: &str = "/* @__PURE__ */";
+
 /// Prints an expression, parenthesized if it binds looser than `min`.
 pub fn expr(e: &Expr, min: u8) -> String {
     let text = match e {
@@ -617,6 +631,7 @@ pub fn expr(e: &Expr, min: u8) -> String {
             format!("new {}({})", expr(class, ATOM), args.join(", "))
         }
         Expr::Cast(ty, e) => format!("/** @type {{{ty}}} */ ({})", expr(e, TOP)),
+        Expr::Pure(e) => format!("{PURE} {}", expr(e, CALL)),
         Expr::Array(items) => {
             let items: Vec<String> = items.iter().map(|i| expr(i, COND)).collect();
             format!("[{}]", items.join(", "))
@@ -910,8 +925,16 @@ fn stmt_at(out: &mut MappedText, s: &Stmt, depth: usize, span: Option<Span>) {
             out.mark_name(*name_span, source_name);
             out.push_str(name);
             remark(out);
-            if let Some(e) = extends {
-                let _ = write!(out, " extends {}", expr(e, CALL));
+            // A marked heritage needs no parentheses: `extends` takes a
+            // call, which the mark is plainly before.
+            match extends {
+                Some(Expr::Pure(e)) => {
+                    let _ = write!(out, " extends {PURE} {}", expr(e, CALL));
+                }
+                Some(e) => {
+                    let _ = write!(out, " extends {}", expr(e, CALL));
+                }
+                None => {}
             }
             if members.is_empty() {
                 out.push_str(" {}\n");

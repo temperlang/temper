@@ -10,7 +10,7 @@ function at(listed, i) {
 }
 
 /** @type {readonly string[]} */
-const letters = Object.freeze(["a", "b", "c"]);
+const letters = /* @__PURE__ */ Object.freeze(["a", "b", "c"]);
 console.log(at(letters, 2));
 console.log("before");
 console.log(at(letters, 3));

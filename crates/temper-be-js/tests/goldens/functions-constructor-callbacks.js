@@ -26,7 +26,7 @@ export function makeIntHi(j) {
 }
 
 /** @template T */
-export class Hi extends type() {
+export class Hi extends /* @__PURE__ */ type() {
   /** @type {(arg0: T) => T} */
   #ha;
 

@@ -66,20 +66,22 @@ export const parseBigInt = (s, radix) => {
     return sign * result;
 };
 
-const c0 = "0".charCodeAt(0);
-const c9 = "9".charCodeAt(0);
-const cA = "A".charCodeAt(0);
-const cZ = "Z".charCodeAt(0);
-const ca = "a".charCodeAt(0);
-const cz = "z".charCodeAt(0);
+// Module-level values are marked pure or written as literals, so
+// bundlers drop those an app doesn't use.
+const c0 = /* @__PURE__ */ "0".charCodeAt(0);
+const c9 = /* @__PURE__ */ "9".charCodeAt(0);
+const cA = /* @__PURE__ */ "A".charCodeAt(0);
+const cZ = /* @__PURE__ */ "Z".charCodeAt(0);
+const ca = /* @__PURE__ */ "a".charCodeAt(0);
+const cz = /* @__PURE__ */ "z".charCodeAt(0);
 
-export const INT32_MAX = (2 ** 31) - 1;
-export const INT32_MIN = -(2 ** 31);
-export const INT64_MAX = (2n ** 63n) - 1n;
-export const INT64_MIN = -(2n ** 63n);
+export const INT32_MAX = 2147483647; // 2 ** 31 - 1
+export const INT32_MIN = -2147483648; // -(2 ** 31)
+export const INT64_MAX = 9223372036854775807n; // 2n ** 63n - 1n
+export const INT64_MIN = -9223372036854775808n; // -(2n ** 63n)
 
-// Related to int64 limits above.
-const edge64 = 1n << 64n;
+// Related to int64 limits above: 1n << 64n.
+const edge64 = 18446744073709551616n;
 
 /**
  * @param {bigint} x
@@ -330,11 +332,11 @@ export const marshalToJsonObject = (jsonAdapter, value) => {
 };
 
 /** @type {{}} */
-let emptySingleton = Object.freeze(
+let emptySingleton = /* @__PURE__ */ Object.freeze(
   // Prototype for empty
-  Object.create(
-    Object.freeze(
-      Object.create(
+  /* @__PURE__ */ Object.create(
+    /* @__PURE__ */ Object.freeze(
+      /* @__PURE__ */ Object.create(
         null,
         {
           toString: {

@@ -6,7 +6,9 @@
 //! methods, getters, and setters are `#name` too. A class's constructor
 //! calls `super()` first. A static field is a module `let` before the
 //! class, since the module's init block sets it, with a `static get` if
-//! it's public, as Kotlin's private static field and getter; static
+//! it's public, as Kotlin's private static field and getter; one the
+//! init block sets at its top level to a pure value ([`super::pure`]) is a
+//! `const` there instead, so bundlers may drop it with its class; static
 //! functions are plain, since the init block may call them, and so is
 //! everything of an interface's, since
 //! the mixin copies its methods to classes where its `#` names don't
@@ -167,12 +169,14 @@ impl Translator<'_> {
     }
 
     /// A static field's value: its `let`, in its class if private, as
-    /// nothing else may read it, and elsewhere its getter.
+    /// nothing else may read it, or in a pure value of its module, whose
+    /// getter's call bundlers would keep; and elsewhere its getter.
     pub(super) fn static_read(&mut self, field: DeclId) -> Expr {
         let d = self.p.decls.get(field);
         let private = d.facts.contains(Facts::PRIVATE) || d.facts.contains(Facts::PROTECTED);
+        let direct = private || (self.direct_statics && self.is_here(d.owner));
         match self.static_storage(field) {
-            Some(storage) if private => Expr::name(storage),
+            Some(storage) if direct => Expr::name(storage),
             _ => self.class_ref(d.owner).member(self.name(field)),
         }
     }
@@ -515,7 +519,9 @@ impl Translator<'_> {
             name_span: d.name_span,
             source_name: p.name(decl).to_string(),
             templates: self.templates(decl)?,
-            extends: Some(Expr::name("type").call(supers)),
+            // `type` only makes the mixin, so bundlers may drop an
+            // unused class.
+            extends: Some(Expr::name("type").call(supers).pure()),
             members,
         }
         .spanned(p.nodes.span(item)))
@@ -620,16 +626,20 @@ impl Translator<'_> {
                     let Some(storage) = self.static_storage(decl) else {
                         return not_yet("a host class's static field");
                     };
-                    self.static_lets.push(
-                        Stmt::Decl {
-                            export: false,
-                            keyword: Keyword::Let,
-                            name: storage.clone(),
-                            ty: Some(ty.clone()),
-                            value: None,
-                        }
-                        .spanned(span),
-                    );
+                    // Declared where the init block sets it, if that's at
+                    // its top level to a pure value.
+                    if !self.statics_at_top.contains(&decl) {
+                        self.static_lets.push(
+                            Stmt::Decl {
+                                export: false,
+                                keyword: Keyword::Let,
+                                name: storage.clone(),
+                                ty: Some(ty.clone()),
+                                value: None,
+                            }
+                            .spanned(span),
+                        );
+                    }
                     if d.facts.contains(Facts::PRIVATE) || d.facts.contains(Facts::PROTECTED) {
                         continue;
                     }

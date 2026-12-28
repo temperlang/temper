@@ -12,7 +12,7 @@ export function wrap(text, open, close) {
   return open + text + close;
 }
 
-export class Pad extends type() {
+export class Pad extends /* @__PURE__ */ type() {
   /** @type {number} */
   #left;
   /** @type {number} */

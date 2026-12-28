@@ -137,7 +137,7 @@ export function diff(left, right, eq) {
 }
 
 /** @template T */
-export class Change extends type() {
+export class Change extends /* @__PURE__ */ type() {
   /** @type {string} */
   #type;
   /** @type {number} */
@@ -192,7 +192,7 @@ export class Change extends type() {
 }
 
 /** @template T */
-export class Patch extends type() {
+export class Patch extends /* @__PURE__ */ type() {
   /** @type {readonly Change<T>[]} */
   #changes;
 
@@ -216,7 +216,7 @@ export class Patch extends type() {
  * @returns {boolean}
  */
 
-class DiffPath extends type() {
+class DiffPath extends /* @__PURE__ */ type() {
   /** @type {number} */
   #leftIndex;
   /** @type {number} */

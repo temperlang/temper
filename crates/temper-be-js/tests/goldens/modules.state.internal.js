@@ -1,6 +1,6 @@
 import { type } from "@temperlang/core";
 
-export class State extends type() {
+export class State extends /* @__PURE__ */ type() {
   /** @type {number} */
   #id;
 
@@ -16,7 +16,7 @@ export class State extends type() {
   }
 }
 
-export class Engine extends type() {
+export class Engine extends /* @__PURE__ */ type() {
   /** @type {number} */
   #n;
 
@@ -32,7 +32,7 @@ export class Engine extends type() {
   }
 }
 
-export class Parts extends type() {
+export class Parts extends /* @__PURE__ */ type() {
   /** @type {number} */
   #count;
 
@@ -48,7 +48,7 @@ export class Parts extends type() {
   }
 }
 
-export class Spot extends type() {
+export class Spot extends /* @__PURE__ */ type() {
   /** @type {number} */
   #x;
   /** @type {number} */
@@ -91,7 +91,7 @@ export class Spot extends type() {
   }
 }
 
-export class Tag extends type() {
+export class Tag extends /* @__PURE__ */ type() {
   /** @type {string | null} */
   #name;
   /** @type {number} */
@@ -144,7 +144,7 @@ export class Tag extends type() {
 }
 
 /** @template T */
-export class Both extends type() {
+export class Both extends /* @__PURE__ */ type() {
   /** @type {T} */
   #first;
   /** @type {T} */

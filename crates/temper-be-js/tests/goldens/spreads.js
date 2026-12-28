@@ -320,12 +320,12 @@ function rescued(b, n) {
   return new Box(x.w, 2, x.label).area();
 }
 
-class Sized extends type() {
+class Sized extends /* @__PURE__ */ type() {
   /** @type {() => number} */
   area = /** @type {any} */ (undefined);
 }
 
-class Box extends type(Sized) {
+class Box extends /* @__PURE__ */ type(Sized) {
   /** @type {number} */
   #w;
   /** @type {number} */
@@ -389,7 +389,7 @@ class Box extends type(Sized) {
 }
 
 /** @template T */
-class Two extends type() {
+class Two extends /* @__PURE__ */ type() {
   /** @type {T} */
   #first;
   /** @type {T} */
@@ -433,7 +433,7 @@ class Two extends type() {
   }
 }
 
-class Step extends type() {
+class Step extends /* @__PURE__ */ type() {
   /** @type {number} */
   #n;
   /** @type {string} */
@@ -481,9 +481,9 @@ class Step extends type() {
   }
 }
 
-class Shape extends type() {}
+class Shape extends /* @__PURE__ */ type() {}
 
-class Circle extends type(Shape) {
+class Circle extends /* @__PURE__ */ type(Shape) {
   /** @type {number} */
   #r;
 
@@ -499,7 +499,7 @@ class Circle extends type(Shape) {
   }
 }
 
-class Square extends type(Shape) {
+class Square extends /* @__PURE__ */ type(Shape) {
   /** @type {number} */
   #side;
 
@@ -515,7 +515,7 @@ class Square extends type(Shape) {
   }
 }
 
-class Dial extends type() {
+class Dial extends /* @__PURE__ */ type() {
   /** @type {number} */
   #level;
   /** @type {string | null} */
@@ -575,7 +575,7 @@ class Dial extends type() {
   }
 }
 
-class Mark extends type() {
+class Mark extends /* @__PURE__ */ type() {
   /** @type {string | null} */
   #note;
   /** @type {number} */
@@ -620,12 +620,7 @@ class Mark extends type() {
   }
 }
 
-/** @type {number} */
-let Counted$zero;
-/** @type {string} */
-let Counted$label;
-
-class Counted extends type() {
+class Counted extends /* @__PURE__ */ type() {
   /** @type {number} */
   #n;
   /** @type {string} */
@@ -683,15 +678,15 @@ class Counted extends type() {
   }
 }
 
-const a = new Box(2, 3);
+const a = /* @__PURE__ */ new Box(2, 3);
 const b = grown(a);
 console.log(`${a.toString()} ${b.toString()} ${areaOf(b)}`);
 console.log(new Box(b.w, b.h, "named").toString());
 const wide = a.w > 1 && new Box(10, a.h, a.label).area() > 20;
 /** @type {Two<number>} */
-const p = new Two(1, 2);
+const p = /* @__PURE__ */ new Two(1, 2);
 /** @type {Two<number>} */
-const q = new Two(p.first, 5);
+const q = /* @__PURE__ */ new Two(p.first, 5);
 console.log(`${wide} ${q.first} ${q.second}`);
 /** @type {Box} */
 let t$14;
@@ -705,23 +700,25 @@ console.log(`${nested.toString()} ${a.w > 5 || new Box(said("three", 3), a.h, a.
 console.log(widths(a, 3).toString());
 const s = new Step(1, "s").next().next();
 /** @type {Two<number>} */
-const same = new Two(q.first, q.second);
+const same = /* @__PURE__ */ new Two(q.first, q.second);
 /** @type {Two<string>} */
-const words = new Two("a", "b");
+const words = /* @__PURE__ */ new Two("a", "b");
 /** @type {Two<string>} */
 const flipped = swapped(words);
 console.log(`${s.n} ${s.tag} ${same.first}${same.second} ${flipped.first}${flipped.second}`);
 console.log(`${size(doubled(new Circle(3)))} ${size(doubled(new Square(5)))}`);
 const made = applied((n) => new Box(a.w, n, a.label));
 console.log(`${picked(true).toString()} ${picked(false).toString()} ${made.toString()}`);
-const dial = new Dial(1, null);
+const dial = /* @__PURE__ */ new Dial(1, null);
 dial.level = 4;
-const turned = new Dial(dial.level, "m", dial.twice);
-const mark = new Mark(null);
-const bigger = new Mark(mark.note, 3);
+const turned = /* @__PURE__ */ new Dial(dial.level, "m", dial.twice);
+const mark = /* @__PURE__ */ new Mark(null);
+const bigger = /* @__PURE__ */ new Mark(mark.note, 3);
 console.log(`${turned.level} ${turned.note ?? "-"} ${turned.twice} ${bigger.note ?? "-"} ${bigger.size}`);
-Counted$zero = 0;
-Counted$label = "c";
+/** @type {number} */
+const Counted$zero = 0;
+/** @type {string} */
+const Counted$label = "c";
 /** @type {Counted} */
 let t$15;
 {
@@ -730,7 +727,7 @@ let t$15;
 }
 const counted = t$15;
 console.log(`${counted.n} ${counted.tag} ${Counted.label} ${Counted.one().n}`);
-let u = new Box(1, 1);
+let u = /* @__PURE__ */ new Box(1, 1);
 /** @type {Box} */
 let t$16;
 {

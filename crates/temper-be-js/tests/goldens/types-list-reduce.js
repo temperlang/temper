@@ -23,7 +23,7 @@ function all(items, check) {
 }
 
 /** @type {readonly number[]} */
-const vals = Object.freeze([2, 3, 4]);
+const vals = /* @__PURE__ */ Object.freeze([2, 3, 4]);
 const sum = listedReduce(/** @type {number[]} */ (vals), (sum, n) => (sum + n) | 0);
 const poorReverseJoin = listedReduceFrom(/** @type {number[]} */ (vals), "", (text, n) => `${n}${text}`);
 console.log(`Reductions: ${sum} ${poorReverseJoin}`);

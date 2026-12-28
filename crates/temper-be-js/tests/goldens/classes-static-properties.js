@@ -1,13 +1,6 @@
 import { type } from "@temperlang/core";
 
-/** @type {Simple} */
-let Simple$simon;
-/** @type {string} */
-let Simple$value;
-/** @type {number} */
-let Simple$other;
-
-class Simple extends type() {
+class Simple extends /* @__PURE__ */ type() {
   /** @type {string} */
   #name;
 
@@ -38,7 +31,7 @@ class Simple extends type() {
   }
 }
 
-class C extends type() {
+class C extends /* @__PURE__ */ type() {
   static sayHi() {
     console.log(C.compose("C", "'hi.'"));
   }
@@ -53,15 +46,18 @@ class C extends type() {
   }
 }
 
-class I extends type() {
+class I extends /* @__PURE__ */ type() {
   static sayBye() {
     console.log("I says 'bye.'");
   }
 }
 
-Simple$simon = new Simple("foo");
-Simple$value = Simple.simon.name;
-Simple$other = 22;
+/** @type {Simple} */
+const Simple$simon = /* @__PURE__ */ new Simple("foo");
+/** @type {string} */
+const Simple$value = Simple$simon.name;
+/** @type {number} */
+const Simple$other = 22;
 console.log(`Simple.simon.name is ${Simple.simon.name}`);
 console.log(`Simple.value is ${Simple.value}`);
 console.log(`Simple.other is ${Simple.other}`);

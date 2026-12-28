@@ -29,7 +29,7 @@ export function ruled(n) {
   return applied(rule, n);
 }
 
-class Engine extends type() {
+class Engine extends /* @__PURE__ */ type() {
   /** @type {string} */
   #name;
 
@@ -56,7 +56,7 @@ bump();
 console.log(`calls ${calls2}`);
 console.log(`calls now ${bump()}`);
 console.log(`ruled ${ruled(4)}`);
-const half = new Ratio(1, 2);
+const half = /* @__PURE__ */ new Ratio(1, 2);
 /** @type {boolean} */
 let t$0;
 {

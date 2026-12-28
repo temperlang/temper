@@ -46,7 +46,7 @@ function named(name) {
   }
 }
 
-class Greeter extends type() {
+class Greeter extends /* @__PURE__ */ type() {
   /** @type {string} */
   #greeting;
   /** @type {string} */
@@ -110,7 +110,7 @@ class Greeter extends type() {
   }
 }
 
-class Counter extends type() {
+class Counter extends /* @__PURE__ */ type() {
   /** @type {number} */
   #count;
 
@@ -157,12 +157,12 @@ console.log(new Greeter().greet());
 console.log(new Greeter("Hi").greet("you", 2));
 console.log(new Greeter(null, "?").greet(null, 2));
 console.log(Greeter.shout("hey"));
-const counter = new Counter();
+const counter = /* @__PURE__ */ new Counter();
 counter.add();
 console.log(`count ${counter.add(5)} ${new Counter(1).add()}`);
 console.log(wrap("a"));
 console.log(wrap("b", "<"));
 console.log(wrap("c", "<", ">"));
-const pad = new Pad();
+const pad = /* @__PURE__ */ new Pad();
 console.log(pad.apply("x"));
 console.log(new Pad(0, 3).apply("y", "-"));

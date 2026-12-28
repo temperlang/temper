@@ -15,8 +15,9 @@
 //! of labeled loops' jumps and classes declared in functions
 //! (`temper_be_testkit::LOOPS_AND_CLASSES`), and of generators, `async`,
 //! and `await`, as `function*`s (`temper_be_testkit::ASYNC`),
-//! and this crate's own program (`tests/programs/`), `hoisting`, for what
-//! JS writes as statements before the expression they're in.
+//! and this crate's own programs (`tests/programs/`): `hoisting`, for what
+//! JS writes as statements before the expression they're in, and
+//! `tree-shaking`, for what bundlers may drop.
 //!
 //! - `goldens`: each program's generated package, laid out as Kotlin's,
 //!   with its root module's `.internal.js` matching the golden in
@@ -61,6 +62,11 @@
 //!   instead.
 //! - `missing_host_code`: a connected class whose `_connected.js` is
 //!   missing is `NotYet`, naming the file.
+//! - `bundles_drop_unused`: esbuild (`esbuild`, or `ESBUILD`) bundles an
+//!   app that imports one function of `tree-shaking` without the classes
+//!   and values it doesn't use, keeping what has an effect as the library
+//!   loads, and the bundle logs what the library and the app do. Skipped
+//!   without Node or esbuild, as `runs` is.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -95,12 +101,20 @@ fn cases() -> Vec<Case> {
     ]
     .concat();
     let mut cases = kit::cases_with("js", &kit::PROGRAMS, &tests);
-    // This crate's own program, in `tests/programs/`.
+    // This crate's own programs, in `tests/programs/`.
+    cases.extend(OWN_PROGRAMS.iter().map(|name| own_program(name)));
+    cases
+}
+
+/// This crate's own programs, in `tests/programs/`.
+const OWN_PROGRAMS: &[&str] = &["hoisting", "tree-shaking"];
+
+/// One of this crate's own programs, a library of one module.
+fn own_program(name: &str) -> Case {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/programs");
-    let name = "hoisting";
     let path = dir.join(format!("{name}.temper.md"));
     let text = fs::read_to_string(&path).unwrap();
-    cases.push(Case {
+    Case {
         key: name.into(),
         library: name.into(),
         expected: log_block(&text),
@@ -113,8 +127,7 @@ fn cases() -> Vec<Case> {
         fails: false,
         panic: None,
         allowed_errors: Vec::new(),
-    });
-    cases
+    }
 }
 
 /// The lines of a program's one log block.
@@ -1685,5 +1698,83 @@ fn host_made_std_classes_are_shells() {
                 "{class} declares private fields:\n{body}"
             );
         }
+    });
+}
+
+/// An app that imports only `greet` from `tree-shaking`, bundled by
+/// esbuild, keeps none of the library's classes or values but `Noisy`'s,
+/// whose constructor logs as the library loads.
+#[test]
+fn bundles_drop_unused() {
+    let Some(node) = kit::tool("NODE", "node") else {
+        kit::missing("no Node (on PATH, or named by NODE)");
+        return;
+    };
+    let Some(esbuild) = kit::tool("ESBUILD", "esbuild") else {
+        kit::missing("bundling: no esbuild (on PATH, or named by ESBUILD)");
+        return;
+    };
+    kit::with_stack(move || {
+        let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-js-bundle");
+        let _ = fs::remove_dir_all(&out);
+        let modules = out.join("node_modules");
+        kit::copy_dir(&runtime(), &modules.join("@temperlang/core"), &[]);
+        let case = own_program("tree-shaking");
+        let files = generate(&case);
+        kit::write_files(
+            &modules,
+            files.iter().map(|f| (f.path.as_str(), f.text.as_str())),
+        );
+        let entry = out.join("app.mjs");
+        fs::write(
+            &entry,
+            "import { greet } from \"tree-shaking\";\nconsole.log(greet(\"app\"));\n",
+        )
+        .unwrap();
+        let bundle = out.join("bundle.mjs");
+        let built = Command::new(&esbuild)
+            .args([
+                "--bundle",
+                "--format=esm",
+                "--platform=node",
+                "--log-level=warning",
+            ])
+            .arg(format!("--outfile={}", bundle.display()))
+            .arg(&entry)
+            .current_dir(&out)
+            .output()
+            .unwrap();
+        assert!(
+            built.status.success(),
+            "esbuild:\n{}",
+            String::from_utf8_lossy(&built.stderr)
+        );
+        let text = fs::read_to_string(&bundle).unwrap();
+        let mut failures = Vec::new();
+        for gone in [
+            "Shape",
+            "Square",
+            "Circle",
+            "Unit",
+            "unitSquare",
+            "symbols",
+            "scales",
+        ] {
+            if text.contains(gone) {
+                failures.push(format!("the bundle keeps {gone}"));
+            }
+        }
+        for kept in ["Noisy = class", "Noisy$instance", "made "] {
+            if !text.contains(kept) {
+                failures.push(format!("the bundle lacks {kept}"));
+            }
+        }
+        let run = Command::new(&node).arg(&bundle).output().unwrap();
+        let logged = ["made first", "hello tree", "hello app"].map(String::from);
+        kit::check_log(&mut failures, "bundle", &run, &logged);
+        if !failures.is_empty() {
+            failures.push(format!("bundle.mjs:\n{text}"));
+        }
+        kit::assert_none(&failures);
     });
 }

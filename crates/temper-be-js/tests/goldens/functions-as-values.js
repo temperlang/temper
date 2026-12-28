@@ -39,7 +39,7 @@ function isEven(i) {
  * @param {string} s
  */
 
-class DelayedFunction extends type() {
+class DelayedFunction extends /* @__PURE__ */ type() {
   /** @type {StringSink} */
   #f;
 

@@ -1,6 +1,6 @@
 import { type } from "@temperlang/core";
 
-class Bar extends type() {
+class Bar extends /* @__PURE__ */ type() {
   /** @type {Foo | null} */
   #x;
 
@@ -16,7 +16,7 @@ class Bar extends type() {
   }
 }
 
-class Foo extends type() {
+class Foo extends /* @__PURE__ */ type() {
   /** @type {Bar | null} */
   #x;
 
@@ -32,10 +32,10 @@ class Foo extends type() {
   }
 }
 
-const emptyFoo = new Foo(null);
-const emptyBar = new Bar(null);
-const nonEmptyFoo = new Foo(emptyBar);
-const nonEmptyBar = new Bar(emptyFoo);
-const stuffedBar = new Bar(nonEmptyFoo);
+const emptyFoo = /* @__PURE__ */ new Foo(null);
+const emptyBar = /* @__PURE__ */ new Bar(null);
+const nonEmptyFoo = /* @__PURE__ */ new Foo(emptyBar);
+const nonEmptyBar = /* @__PURE__ */ new Bar(emptyFoo);
+const stuffedBar = /* @__PURE__ */ new Bar(nonEmptyFoo);
 console.log(`emptyFoo.x has Foo -> ${emptyFoo.x != null}`);
 console.log(`nonEmptyFoo.x has Foo -> ${nonEmptyFoo.x != null}`);

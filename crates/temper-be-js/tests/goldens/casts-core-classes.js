@@ -31,11 +31,11 @@ function isThing(x) {
   return x instanceof Thing;
 }
 
-class Thing extends type() {}
+class Thing extends /* @__PURE__ */ type() {}
 
 const bits = denseBitVectorConstructor(8);
 /** @type {readonly number[]} */
-const ints = Object.freeze([1, 2]);
+const ints = /* @__PURE__ */ Object.freeze([1, 2]);
 console.log(describe(new Thing()));
 console.log(describe(pairConstructor("a", 1)));
 console.log(describe(bits));

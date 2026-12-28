@@ -5,7 +5,9 @@
 //! module's own `const`s and `let`s, initialized as the module's code
 //! runs, once, when it's first imported. One the init block initializes
 //! at its top level is declared there, with its value; others are
-//! declared first, typed but without a value. A `Console` is erased
+//! declared first, typed but without a value. A value that does nothing
+//! but give itself has its calls and `new`s marked `/* @__PURE__ */`
+//! for bundlers ([`pure`]). A `Console` is erased
 //! ([`connected::TYPES`]): logging is the global `console.log`.
 
 use crate::NotYet;
@@ -23,6 +25,7 @@ use temper_tmpl::{
 };
 
 mod classes;
+mod pure;
 
 type R<T> = Result<T, NotYet>;
 
@@ -100,6 +103,16 @@ pub struct Translator<'a> {
     /// as the interface being written supplies them, while it declares
     /// that supertype's members again.
     type_args: HashMap<DeclId, String>,
+    /// Core's pure declarations, as found ([`pure`]).
+    pure_core: analysis::PureCore,
+    /// Constructors found to only store pure values, or not ([`pure`]).
+    pure_ctors: HashMap<DeclId, bool>,
+    /// Whether a static field of this module's classes is read from its
+    /// storage, as in a pure value, where a getter's call would be kept.
+    direct_statics: bool,
+    /// The static fields that the init block sets at its top level to a
+    /// pure value, declared there with it, not before their class.
+    statics_at_top: HashSet<DeclId>,
 }
 
 /// What a module's tests file uses of it (its tests, and what only they
@@ -183,6 +196,10 @@ impl<'a> Translator<'a> {
             needs_receiver: false,
             static_lets: Vec::new(),
             type_args: HashMap::new(),
+            pure_core: analysis::PureCore::default(),
+            pure_ctors: HashMap::new(),
+            direct_statics: false,
+            statics_at_top: HashSet::new(),
         }
     }
 
@@ -669,6 +686,21 @@ impl<'a> Translator<'a> {
                 _ => {}
             }
         }
+        // Static fields set to pure values at the init block's top level
+        // are declared there, so bundlers may drop them with their class.
+        self.statics_at_top.clear();
+        if let Some(init) = init
+            && let Node::Block { stmts } = p.nodes.get(init)
+        {
+            for &s in p.nodes.list(stmts) {
+                if let Node::InitStatic { target, value } = p.nodes.get(s)
+                    && self.static_storage(target).is_some()
+                    && self.builds_purely(value)
+                {
+                    self.statics_at_top.insert(target);
+                }
+            }
+        }
         // Classes and interfaces, each after its supertypes, which its
         // `extends` reads.
         let mut done = HashSet::new();
@@ -722,7 +754,10 @@ impl<'a> Translator<'a> {
                             }
                             let literal = self.holds_literal(value);
                             let saved = std::mem::take(&mut self.pre);
-                            let value = self.expr(value)?;
+                            let value = match self.builds_purely(value) {
+                                true => self.pure_expr(value)?,
+                                false => self.expr(value)?,
+                            };
                             let pre = std::mem::replace(&mut self.pre, saved);
                             body.extend(pre.into_iter().map(|s| s.spanned(span)));
                             let ty = p.decls.get(target).ty;
@@ -739,6 +774,18 @@ impl<'a> Translator<'a> {
                                 value: Some(value),
                             };
                             body.push(decl.spanned(span));
+                        }
+                        Node::InitStatic { target, value }
+                            if self.statics_at_top.contains(&target) =>
+                        {
+                            let decl = Stmt::Decl {
+                                export: false,
+                                keyword: Keyword::Const,
+                                name: self.static_storage(target).unwrap_or_default(),
+                                ty: Some(self.ty(p.decls.get(target).ty)?),
+                                value: Some(self.pure_expr(value)?),
+                            };
+                            body.push(decl.spanned(p.nodes.span(s)));
                         }
                         // A local its tests use, exported for them.
                         Node::Let { local, .. } if self.test_access.contains(&local) => {

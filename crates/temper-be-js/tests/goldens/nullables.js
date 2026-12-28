@@ -140,7 +140,7 @@ function varying() {
   console.log((maybe != null).toString());
 }
 
-export class Node extends type() {
+export class Node extends /* @__PURE__ */ type() {
   /** @type {number} */
   #value;
   /** @type {Node | null} */
@@ -196,7 +196,7 @@ console.log(`${halved("12", 2)} ${halved("x", 2)} ${halved("12", 0)}`);
 console.log(checked(7).toString());
 console.log(`${orZero(null)} ${orZero(5)}`);
 varying();
-const list = new Node(1, new Node(2, new Node(3, null)));
+const list = /* @__PURE__ */ new Node(1, /* @__PURE__ */ new Node(2, /* @__PURE__ */ new Node(3, null)));
 console.log(list.last().toString());
 const tail = list.next;
 if (tail != null) {

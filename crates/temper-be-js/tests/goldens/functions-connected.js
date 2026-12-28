@@ -48,7 +48,7 @@ export function prod(hidden, j) {
   return _connected.prod(hidden, j);
 }
 
-export class Hidden extends type() {
+export class Hidden extends /* @__PURE__ */ type() {
   /** @type {number} */
   #i;
 
@@ -64,7 +64,7 @@ export class Hidden extends type() {
   }
 }
 
-export class Hider extends type() {
+export class Hider extends /* @__PURE__ */ type() {
   /** @type {Hidden} */
   #hidden;
 
@@ -98,7 +98,7 @@ export const isConnected = sum(1, 2) === 3;
 if (isConnected) {
   console.log(`prod(new Hidden(1), 2): ${prod(new Hidden(1), 2)}`);
 }
-export const hider = new Hider(3);
+export const hider = /* @__PURE__ */ new Hider(3);
 console.log(`new Hider(3).plus(4): ${hider.plus(4)}`);
 if (isConnected) {
   console.log(`new Hider(3).times(4): ${hider.times(4)}`);

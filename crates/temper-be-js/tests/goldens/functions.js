@@ -1031,7 +1031,7 @@ function specialized() {
  * @returns {number}
  */
 
-class Scaler extends type() {
+class Scaler extends /* @__PURE__ */ type() {
   /**
    * @param {number} x
    * @returns {number}
@@ -1041,7 +1041,7 @@ class Scaler extends type() {
   }
 }
 
-class Button extends type() {
+class Button extends /* @__PURE__ */ type() {
   /** @type {string} */
   #label;
   /** @type {Counter} */
@@ -1081,7 +1081,7 @@ class Button extends type() {
   }
 }
 
-class Gate extends type() {
+class Gate extends /* @__PURE__ */ type() {
   /** @type {IntOp | null} */
   #check;
 
@@ -1160,7 +1160,7 @@ class Gate extends type() {
  * @returns {boolean}
  */
 
-class Tally extends type() {
+class Tally extends /* @__PURE__ */ type() {
   /** @type {number} */
   #n;
 
@@ -1187,7 +1187,7 @@ class Tally extends type() {
  * @returns {boolean}
  */
 
-class Climber extends type() {
+class Climber extends /* @__PURE__ */ type() {
   /** @type {number} */
   #limit;
 
@@ -1275,12 +1275,12 @@ class Climber extends type() {
   }
 }
 
-class Named extends type() {
+class Named extends /* @__PURE__ */ type() {
   /** @type {string} */
   name = /** @type {any} */ (undefined);
 }
 
-class Dog extends type(Named) {
+class Dog extends /* @__PURE__ */ type(Named) {
   /** @type {string} */
   #name;
 
@@ -1318,7 +1318,7 @@ class Dog extends type(Named) {
  * @returns {string}
  */
 
-class TagBox extends type() {
+class TagBox extends /* @__PURE__ */ type() {
   /**
    * @template T
    * @param {Tagged<T>} t
@@ -1338,7 +1338,7 @@ const addTwo = twice(addOne);
 console.log(`twice ${addTwo(5)} ${applyTo(addOne, 1)}`);
 console.log(`triple ${applyTo(Scaler.triple, 4)} ${twice(Scaler.triple)(2)}`);
 /** @type {readonly number[]} */
-const ns = Object.freeze([5, 2, 8, 1, 4]);
+const ns = /* @__PURE__ */ Object.freeze([5, 2, 8, 1, 4]);
 /** @type {readonly number[]} */
 const doubled = listedMap(/** @type {number[]} */ (ns), (n) => Math.imul(n, 2));
 /** @type {readonly number[]} */
@@ -1395,7 +1395,7 @@ function* fn8(doAwait) {
 drive(5, adaptAwaiter(fn8));
 console.log(`sum ${sumFrom(ns, 4)} doubles ${doubles("bookkeeper")}`);
 console.log(`climb ${climb(0)} ${climb(1)}`);
-const gate = new Gate();
+const gate = /* @__PURE__ */ new Gate();
 console.log(`gate ${gate.allows(0)} ${gate.passed(4)}`);
 gate.check = (x) => (x - 1) | 0;
 console.log(`gate ${gate.allows(1)} ${gate.allows(2)} ${gate.passed(4)}`);
@@ -1408,7 +1408,7 @@ console.log(`${gate.passed(4)} ${gatePassed(gate, "gate")}`);
 const tags = listedMap(/** @type {number[]} */ (ns), (n) => `<${n}>`);
 const digits = listedReduceFrom(/** @type {number[]} */ (ns), "", (s, n) => `${s}${n}`);
 /** @type {Map<string, number>} */
-const named = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("a", 1), pairConstructor("b", 2)])));
+const named = /* @__PURE__ */ mapConstructor(/** @type {any} */ (/* @__PURE__ */ Object.freeze([/* @__PURE__ */ pairConstructor("a", 1), /* @__PURE__ */ pairConstructor("b", 2)])));
 /** @type {readonly string[]} */
 const entries = mappedToListWith(named, (k, v) => `${k}=${v}`);
 console.log(`${listedGet(/** @type {string[]} */ (tags), 0)}${listedGet(/** @type {string[]} */ (tags), 4)} ${digits} ${listedJoin(/** @type {string[]} */ (entries), ",", (e) => e)}`);
@@ -1486,7 +1486,7 @@ const plusOne = addOne;
 /** @type {(arg0: number, arg1: number) => number} */
 const cmp = (a, b) => (a - b) | 0;
 console.log(`applied ${positive(-1)} ${doubler(6)} ${consumed} ${shownAs(7)} ${applied(plusOne, 8)} ${plusOne(9)} ${cmp(1, 2)} ${tinyOrNot((x) => cmpFloat64(x, 1.0) < 0)}`);
-let tallyNow = new Tally(1);
+let tallyNow = /* @__PURE__ */ new Tally(1);
 /** @type {Counter} */
 let t$2;
 {
@@ -1523,7 +1523,7 @@ const picked = checkOf(null)(6) ? ((n) => n < 0) : ((n) => n > 0);
 const sameLiteral = same(/** @type {IntOp} */ ((x) => (x + 2) | 0));
 const sameRef = same(addOne);
 console.log(`branches ${checkOf(null)(6)} ${checkOf(selfCalled)(3)} ${picked(-1)} ${sameLiteral(1)} ${sameRef(1)} ${pickedHere(false)}`);
-const climber = new Climber(3);
+const climber = /* @__PURE__ */ new Climber(3);
 console.log(`this ${climber.evens()} ${climber.odds(1)} ${climber.ping(3)}`);
 let voided = 0;
 
@@ -1606,9 +1606,9 @@ while (i4 < length3) {
 console.log(`voided ${voided}`);
 const anyPositive = positive;
 /** @type {readonly unknown[]} */
-const mixed = Object.freeze([positive, 1, "two", doubler]);
+const mixed = /* @__PURE__ */ Object.freeze([positive, 1, "two", doubler]);
 /** @type {Map<string, unknown>} */
-const anyMap = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("p", anyPositive)])));
+const anyMap = /* @__PURE__ */ mapConstructor(/** @type {any} */ (/* @__PURE__ */ Object.freeze([/* @__PURE__ */ pairConstructor("p", anyPositive)])));
 const maybeAny = maybeDouble;
 const maybeInt = positive(2) ? 3 : null;
 const maybeAnyInt = maybeInt;

@@ -124,7 +124,7 @@ function orFail(ok, x, f) {
   }
 }
 
-export class Shape extends type() {
+export class Shape extends /* @__PURE__ */ type() {
   /** @type {number} */
   area = /** @type {any} */ (undefined);
 
@@ -134,10 +134,7 @@ export class Shape extends type() {
   }
 }
 
-/** @type {Rect} */
-let Rect$unit;
-
-export class Rect extends type(Shape) {
+export class Rect extends /* @__PURE__ */ type(Shape) {
   /** @type {number} */
   #w;
   /** @type {number} */
@@ -195,7 +192,7 @@ export class Rect extends type(Shape) {
   }
 }
 
-export class Square extends type(Shape) {
+export class Square extends /* @__PURE__ */ type(Shape) {
   /** @type {number} */
   #side;
 
@@ -216,7 +213,7 @@ export class Square extends type(Shape) {
   }
 }
 
-class Counter extends type() {
+class Counter extends /* @__PURE__ */ type() {
   /** @type {number} */
   #count;
   /** @type {number} */
@@ -274,7 +271,7 @@ class Counter extends type() {
   }
 }
 
-class Point extends type() {
+class Point extends /* @__PURE__ */ type() {
   /** @type {number} */
   #x;
   /** @type {number} */
@@ -321,7 +318,7 @@ class Point extends type() {
   }
 }
 
-class Loose extends type() {
+class Loose extends /* @__PURE__ */ type() {
   /** @type {number} */
   #n;
 
@@ -362,7 +359,7 @@ class Loose extends type() {
 }
 
 /** @template T */
-class Boxed extends type() {
+class Boxed extends /* @__PURE__ */ type() {
   /** @type {T} */
   #value;
   /** @type {number} */
@@ -418,7 +415,7 @@ class Boxed extends type() {
   }
 }
 
-class Holder extends type() {
+class Holder extends /* @__PURE__ */ type() {
   /** @type {Loose} */
   #loose;
   /** @type {string} */
@@ -465,7 +462,7 @@ class Holder extends type() {
   }
 }
 
-class Version extends type() {
+class Version extends /* @__PURE__ */ type() {
   /** @type {number} */
   #major;
   /** @type {number} */
@@ -512,7 +509,7 @@ class Version extends type() {
   }
 }
 
-class Stock extends type() {
+class Stock extends /* @__PURE__ */ type() {
   /** @type {number} */
   #count;
   /** @type {readonly number[]} */
@@ -566,7 +563,7 @@ class Stock extends type() {
   }
 }
 
-class Theme extends type() {
+class Theme extends /* @__PURE__ */ type() {
   /** @type {string} */
   #fg;
   /** @type {string} */
@@ -651,7 +648,7 @@ class Theme extends type() {
   }
 }
 
-class Tally extends type() {
+class Tally extends /* @__PURE__ */ type() {
   /** @type {number} */
   #count;
   /** @type {string} */
@@ -706,7 +703,7 @@ class Tally extends type() {
  * @returns {boolean}
  */
 
-class Sql extends type() {
+class Sql extends /* @__PURE__ */ type() {
   /** @type {string[]} */
   #parts;
 
@@ -746,14 +743,14 @@ class Sql extends type() {
   }
 }
 
-export class Limited extends type() {
+export class Limited extends /* @__PURE__ */ type() {
   /** @type {(n: number) => number} */
   next = /** @type {any} */ (undefined);
   /** @type {() => number} */
   tooFar = /** @type {any} */ (undefined);
 }
 
-export class Stepper extends type(Limited) {
+export class Stepper extends /* @__PURE__ */ type(Limited) {
   /** @type {number} */
   #limit;
 
@@ -787,12 +784,12 @@ export class Stepper extends type(Limited) {
 }
 
 /** @template T */
-class Failing extends type() {
+class Failing extends /* @__PURE__ */ type() {
   /** @type {() => T} */
   fail = /** @type {any} */ (undefined);
 }
 
-class IntFailing extends type(Failing) {
+class IntFailing extends /* @__PURE__ */ type(Failing) {
   /** @returns {number} */
   fail() {
     panic();
@@ -800,15 +797,16 @@ class IntFailing extends type(Failing) {
 }
 
 /** @template T */
-class AnyFailing extends type(Failing) {
+class AnyFailing extends /* @__PURE__ */ type(Failing) {
   /** @returns {T} */
   fail() {
     panic();
   }
 }
 
-Rect$unit = new Rect(1, 1);
-const r = new Rect(2, 3);
+/** @type {Rect} */
+const Rect$unit = /* @__PURE__ */ new Rect(1, 1);
+const r = /* @__PURE__ */ new Rect(2, 3);
 console.log(r.toString());
 console.log(r.area.toString());
 const s = shape(/** @type {Shape} */ (/** @type {unknown} */ (r)));
@@ -843,7 +841,7 @@ const added = t$0;
 console.log(`${added} ${c.count}`);
 console.log(`${new Point(1, 2).eq(new Point(1, 2))} ${!new Point(1, 2).eq(new Point(2, 1))}`);
 console.log(new Holder(new Loose(3), "a").eq(new Holder(new Loose(-3), "a")).toString());
-const loose = new Loose(2);
+const loose = /* @__PURE__ */ new Loose(2);
 /** @type {boolean} */
 let t$2;
 {
@@ -873,9 +871,9 @@ let t$5;
 const matched = t$5;
 console.log(matched);
 /** @type {Boxed<string>} */
-const b1 = new Boxed("x", 1);
+const b1 = /* @__PURE__ */ new Boxed("x", 1);
 /** @type {Boxed<string>} */
-const b3 = new Boxed("z", 2);
+const b3 = /* @__PURE__ */ new Boxed("z", 2);
 console.log(`${b1.value} ${b1.eq(new Boxed("y", 1))} ${!b1.eq(b3)} ${b1.sameAs(new Boxed("y", 1))} ${b3.sameAs(b1)}`);
 console.log(`${new Version(1, 2).compareTo(new Version(1, 3)) < 0} ${new Version(2, 0).compareTo(new Version(1, 9)) >= 0}`);
 console.log(`${q instanceof Square} ${s instanceof Square}`);
@@ -887,9 +885,9 @@ if (s instanceof Rect) {
 const st = new Stock(Object.freeze([4, 5]));
 st.items = Object.freeze([1, 2, 3]);
 console.log(`${st.count} ${st.size} ${st.sizeNow()} ${st.items.length}`);
-const plain = new Theme("black", "white", 12, false);
-const loud = new Theme(plain.fg, plain.bg, 20, true, "!");
-const dark = new Theme(plain.bg, plain.fg, loud.size, loud.bold, loud.note);
+const plain = /* @__PURE__ */ new Theme("black", "white", 12, false);
+const loud = /* @__PURE__ */ new Theme(plain.fg, plain.bg, 20, true, "!");
+const dark = /* @__PURE__ */ new Theme(plain.bg, plain.fg, loud.size, loud.bold, loud.note);
 console.log(`${plain.toString()} | ${loud.toString()} | ${dark.toString()}`);
 /** @type {Theme} */
 let t$6;
@@ -911,7 +909,7 @@ let t$7;
 }
 const ordered = t$7;
 console.log(ordered.toString());
-const first = new Tally(1, "a");
+const first = /* @__PURE__ */ new Tally(1, "a");
 const second = new Tally(first.count, renamed(first, "b"));
 console.log(`${first.count} ${second.count} ${second.name}`);
 console.log(compared((a, b) => a == null ? b == null : b == null ? false : a.eq(b)));
@@ -943,7 +941,7 @@ while (i < 6) {
   i = (i + 1) | 0;
 }
 console.log(`${named} types`);
-const sql = new Sql();
+const sql = /* @__PURE__ */ new Sql();
 sql.appendString("it");
 sql.appendString(null);
 sql.appendInt(3);
@@ -964,6 +962,6 @@ let t$8;
   t$8 = accumulator.accumulated;
 }
 console.log(t$8);
-const stepper = new Stepper(3);
+const stepper = /* @__PURE__ */ new Stepper(3);
 console.log(`next ${stepper.next(1)}`);
 console.log(`${orFail(true, 4, new IntFailing())} ${orFail(true, "s", new AnyFailing())}`);

@@ -249,7 +249,7 @@ function shown(ints) {
  * @returns {number}
  */
 
-class Counter extends type() {
+class Counter extends /* @__PURE__ */ type() {
   /** @type {number} */
   #n;
 
@@ -325,7 +325,7 @@ console.log(`collatz ${shown(take(collatz(6), 100))}`);
 const fib = fibonacci();
 take(fib, 5);
 console.log(`then ${shown(take(fib, 3))}`);
-const c = new Counter();
+const c = /* @__PURE__ */ new Counter();
 /** @type {import("@temperlang/core/async.js").PromiseBuilder<number>} */
 const gateA = new PromiseBuilder();
 /** @type {import("@temperlang/core/async.js").PromiseBuilder<number>} */

@@ -18,16 +18,16 @@ function checkIfB(instance) {
   console.log(instance instanceof BravoClass ? "yep" : "nope");
 }
 
-class AlphaInterface extends type() {}
+class AlphaInterface extends /* @__PURE__ */ type() {}
 
-class BravoClass extends type(AlphaInterface) {}
+class BravoClass extends /* @__PURE__ */ type(AlphaInterface) {}
 
-class CharlieClass extends type(AlphaInterface) {}
+class CharlieClass extends /* @__PURE__ */ type(AlphaInterface) {}
 
 checkB(new BravoClass());
 checkB(new CharlieClass());
 /** @type {readonly AlphaInterface[]} */
-const items = Object.freeze([new BravoClass(), new CharlieClass()]);
+const items = /* @__PURE__ */ Object.freeze([/* @__PURE__ */ new BravoClass(), /* @__PURE__ */ new CharlieClass()]);
 checkB(listedGet(/** @type {AlphaInterface[]} */ (items), 0));
 checkB(listedGet(/** @type {AlphaInterface[]} */ (items), 1));
 checkIfB(listedGet(/** @type {AlphaInterface[]} */ (items), 0));

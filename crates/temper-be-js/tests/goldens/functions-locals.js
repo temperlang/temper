@@ -216,7 +216,7 @@ function gatherHandlers(hub) {
  */
 
 /** @template T */
-class Hub extends type() {
+class Hub extends /* @__PURE__ */ type() {
   /** @type {Handler<T>[]} */
   #handlers;
 
@@ -250,7 +250,7 @@ selfRecursion(Object.freeze([1, 2, 3]));
 selfRecursionNested(Object.freeze([1, 2, 3]));
 mutualRecursion(Object.freeze([1, 2, 3]));
 /** @type {Hub<number>} */
-const hub = new Hub();
+const hub = /* @__PURE__ */ new Hub();
 /** @type {number[]} */
 const items = gatherHandlers(hub);
 hub.actionPerformed(1);

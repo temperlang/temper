@@ -1,12 +1,12 @@
 import { requireInstanceOf, type } from "@temperlang/core";
 
-class Greeter extends type() {}
+class Greeter extends /* @__PURE__ */ type() {}
 
-class HiGreeter extends type(Greeter) {
+class HiGreeter extends /* @__PURE__ */ type(Greeter) {
   greet() {
     console.log("Hi!");
   }
 }
 
-const greeter = new HiGreeter();
+const greeter = /* @__PURE__ */ new HiGreeter();
 requireInstanceOf(greeter, HiGreeter).greet();

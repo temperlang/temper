@@ -1,11 +1,11 @@
 import { type } from "@temperlang/core";
 
-export class Stringable extends type() {
+export class Stringable extends /* @__PURE__ */ type() {
   /** @type {() => string} */
   toString = /** @type {any} */ (undefined);
 }
 
-export class Circle extends type(Stringable) {
+export class Circle extends /* @__PURE__ */ type(Stringable) {
   /** @type {number} */
   #radius;
 
@@ -26,7 +26,7 @@ export class Circle extends type(Stringable) {
   }
 }
 
-export class Rectangle extends type() {
+export class Rectangle extends /* @__PURE__ */ type() {
   /** @type {number} */
   #width;
   /** @type {number} */

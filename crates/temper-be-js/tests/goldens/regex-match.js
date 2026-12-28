@@ -32,7 +32,7 @@ function checkGroup(group) {
 const regex = /** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (oneOrMore(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodeSet(Object.freeze([/** @type {CodePart} */ (/** @type {unknown} */ (new CodePoints("ab")))]))))))), /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("c")))])))).compiled();
 const full = entire(regex.data).compiled();
 /** @type {readonly string[]} */
-const strings = Object.freeze(["abc", "ac", "bbabac", "ab", "dc", "acc", "cbc"]);
+const strings = /* @__PURE__ */ Object.freeze(["abc", "ac", "bbabac", "ab", "dc", "acc", "cbc"]);
 const length = strings.length;
 let i = 0;
 while (i < length) {

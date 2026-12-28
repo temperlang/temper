@@ -13,7 +13,7 @@ function bother() {
   console.log(`Whatever: ${whatever.blah}`);
 }
 
-export class Person extends type(Stringable) {
+export class Person extends /* @__PURE__ */ type(Stringable) {
   /** @type {string} */
   #name;
   /** @type {number} */
@@ -67,7 +67,7 @@ export class Person extends type(Stringable) {
   }
 }
 
-class Whatever extends type() {
+class Whatever extends /* @__PURE__ */ type() {
   /** @type {string} */
   #blah;
 
@@ -83,7 +83,7 @@ class Whatever extends type() {
   }
 }
 
-class Moreover extends type() {
+class Moreover extends /* @__PURE__ */ type() {
   /** @type {number} */
   #blech;
   /** @type {number} */
@@ -125,12 +125,12 @@ class Moreover extends type() {
   }
 }
 
-const person1 = new Person("Alice", 50);
-const person2 = new Person("Bob", 45);
-const circle1 = new Circle(2);
-const circle2 = new Circle(1);
+const person1 = /* @__PURE__ */ new Person("Alice", 50);
+const person2 = /* @__PURE__ */ new Person("Bob", 45);
+const circle1 = /* @__PURE__ */ new Circle(2);
+const circle2 = /* @__PURE__ */ new Circle(1);
 /** @type {readonly Stringable[]} */
-const things = Object.freeze([person1, person2, circle1, circle2]);
+const things = /* @__PURE__ */ Object.freeze([person1, person2, circle1, circle2]);
 
 /**
  * @param {Stringable} thing
@@ -146,14 +146,14 @@ new Whatever(456);
 new Whatever(321);
 new Rectangle(7, 8);
 bother();
-const whatever = new Whatever(6);
+const whatever = /* @__PURE__ */ new Whatever(6);
 console.log(`Whatever again: ${whatever.blah}`);
-const personAgain = new Person("Carrie", 40);
+const personAgain = /* @__PURE__ */ new Person("Carrie", 40);
 const name = personAgain.name;
 const someAge = personAgain.age;
 console.log(`name is ${name} and age is ${someAge}`);
-const personMore = new Person(name, 35);
+const personMore = /* @__PURE__ */ new Person(name, 35);
 console.log(personMore.toString());
-const twin = new Person(person1.name, person1.age);
+const twin = /* @__PURE__ */ new Person(person1.name, person1.age);
 console.log(`Some are twins: ${person1.eq(twin)}`);
 console.log(`All are twins: ${person2.eq(twin)}`);

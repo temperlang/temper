@@ -1,6 +1,6 @@
 import { type } from "@temperlang/core";
 
-class C extends type() {
+class C extends /* @__PURE__ */ type() {
   /** @type {number} */
   #backed;
 

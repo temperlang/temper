@@ -1,6 +1,6 @@
 import { type } from "@temperlang/core";
 
-class Ping extends type() {
+class Ping extends /* @__PURE__ */ type() {
   /** @type {Pong} */
   #peer;
   /** @type {number} */
@@ -67,7 +67,7 @@ class Ping extends type() {
   }
 }
 
-class Pong extends type() {
+class Pong extends /* @__PURE__ */ type() {
   /** @param {Ping} a */
   pong(a) {
     a.n = (a.n + 1) | 0;
@@ -84,7 +84,7 @@ class Pong extends type() {
   }
 }
 
-const p = new Ping(new Pong());
+const p = /* @__PURE__ */ new Ping(/* @__PURE__ */ new Pong());
 console.log(`ping=${p.ping()}`);
 console.log(`pass=${p.pass()}`);
 console.log(`record=${p.record()} most=${p.most}`);

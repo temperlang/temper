@@ -1,13 +1,13 @@
 import { type } from "@temperlang/core";
 
-class I extends type() {
+class I extends /* @__PURE__ */ type() {
   /** @returns {string} */
   get place() {
     return "Byron Bay";
   }
 }
 
-class C extends type(I) {}
+class C extends /* @__PURE__ */ type(I) {}
 
-const c = new C();
+const c = /* @__PURE__ */ new C();
 console.log(`Goodbye, gotta run, ${/** @type {I} */ (/** @type {unknown} */ (c)).place}!`);

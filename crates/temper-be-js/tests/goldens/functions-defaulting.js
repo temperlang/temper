@@ -84,7 +84,7 @@ function chainMore(a) {
   return (t$2 ?? -1).toString();
 }
 
-class Thing extends type() {
+class Thing extends /* @__PURE__ */ type() {
   /**
    * @param {string | null} [a]
    * @param {string | null} [b]
@@ -105,7 +105,7 @@ class Thing extends type() {
   }
 }
 
-class StringHolder extends type() {
+class StringHolder extends /* @__PURE__ */ type() {
   /** @type {string} */
   #string;
 

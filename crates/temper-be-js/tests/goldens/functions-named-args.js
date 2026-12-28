@@ -26,7 +26,7 @@ function calc(n, transform, options) {
   return transform(Math.imul((n - origin) | 0, scale));
 }
 
-export class Greet extends type() {
+export class Greet extends /* @__PURE__ */ type() {
   /**
    * @param {{ message?: string | null, repeat?: boolean | null }} props
    * @returns {Greet}
@@ -50,7 +50,7 @@ export class Greet extends type() {
   }
 }
 
-class Person extends type() {
+class Person extends /* @__PURE__ */ type() {
   /** @type {string} */
   #name;
   /** @type {number} */
@@ -98,7 +98,7 @@ class Person extends type() {
   }
 }
 
-class CalcOptions extends type() {
+class CalcOptions extends /* @__PURE__ */ type() {
   /** @type {number} */
   #scale;
   /** @type {number} */

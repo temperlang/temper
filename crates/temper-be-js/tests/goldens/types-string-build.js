@@ -14,7 +14,7 @@ function spaced(b, s) {
   return s;
 }
 
-class StringBuilderOwner extends type() {
+class StringBuilderOwner extends /* @__PURE__ */ type() {
   /** @type {string[]} */
   #builder;
 
@@ -30,7 +30,7 @@ class StringBuilderOwner extends type() {
   }
 }
 
-class Joiner extends type() {
+class Joiner extends /* @__PURE__ */ type() {
   /** @type {string[]} */
   #parts;
   /** @type {number} */
@@ -113,7 +113,7 @@ try {
 }
 builder[0] += "1";
 console.log(`Digits after escapes: ${builder[0] === "??\x010€1"}`);
-const owner = new StringBuilderOwner([""]);
+const owner = /* @__PURE__ */ new StringBuilderOwner([""]);
 owner.builder[0] += "Hi from inside.";
 console.log(owner.builder[0]);
 builder[0] = "";
@@ -124,7 +124,7 @@ const cd = "cd";
 const t$3 = spaced(builder, cd).substring(0, cd.length);
 builder[0] += t$3;
 console.log(`[${builder[0]}]`);
-const joiner = new Joiner([""]);
+const joiner = /* @__PURE__ */ new Joiner([""]);
 joiner.add("x");
 joiner.add("y");
 joiner.add("z");

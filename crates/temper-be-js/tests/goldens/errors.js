@@ -89,7 +89,7 @@ function passedOn(x) {
   return x;
 }
 
-class Box extends type() {
+class Box extends /* @__PURE__ */ type() {
   /** @type {number} */
   #value;
 
@@ -150,7 +150,7 @@ try {
 } catch {
   e = -1;
 }
-const box = new Box(3);
+const box = /* @__PURE__ */ new Box(3);
 /** @type {string} */
 let f;
 try {

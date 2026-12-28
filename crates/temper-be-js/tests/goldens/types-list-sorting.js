@@ -213,7 +213,7 @@ function millionsApart(a, b) {
   return Math.imul((a.key - b.key) | 0, 1000000);
 }
 
-class Entry extends type() {
+class Entry extends /* @__PURE__ */ type() {
   /** @type {number} */
   #id;
   /** @type {number} */
@@ -253,7 +253,7 @@ class Entry extends type() {
   }
 }
 
-class Item extends type() {
+class Item extends /* @__PURE__ */ type() {
   /** @type {number} */
   #key;
   /** @type {number} */
@@ -288,7 +288,7 @@ class Item extends type() {
   }
 }
 
-class Random extends type() {
+class Random extends /* @__PURE__ */ type() {
   /** @type {bigint} */
   #seed;
 
@@ -330,7 +330,7 @@ listBuilderSort(entries, (a, b) => (a.group - b.group) | 0);
 console.log(listedJoin(entries, "\n", (a) => a.toString()));
 mungeInts(Object.freeze([2, 1]));
 mungeFloats(Object.freeze([3.4, 1.2]));
-const first = new Random(1172n);
+const first = /* @__PURE__ */ new Random(1172n);
 /** @type {number[]} */
 const firstValues = [];
 let i = 0;
@@ -340,7 +340,7 @@ while (i < 5) {
 }
 console.log(`prng ${listedJoin(firstValues, ", ", (a) => a.toString())}`);
 /** @type {readonly string[]} */
-const shapeNames = Object.freeze(["descending_big", "descending_rest", "dups", "equal", "nearly", "random", "reversed", "reversed_dups", "sawtooth", "sorted", "sorted_tail", "swapped"]);
+const shapeNames = /* @__PURE__ */ Object.freeze(["descending_big", "descending_rest", "dups", "equal", "nearly", "random", "reversed", "reversed_dups", "sawtooth", "sorted", "sorted_tail", "swapped"]);
 /** @type {number[]} */
 const sizes = [];
 let n = 0;
@@ -349,7 +349,7 @@ while (n <= 40) {
   n = (n + 1) | 0;
 }
 listBuilderAddAll(sizes, /** @type {number[]} */ (Object.freeze([63, 64, 65, 100, 257, 1000, 3001])));
-const random = new Random(1172n);
+const random = /* @__PURE__ */ new Random(1172n);
 const length = shapeNames.length;
 let i2 = 0;
 while (i2 < length) {

@@ -9,7 +9,7 @@ function twice(core) {
   return Math.imul(core, 2);
 }
 
-class String_ extends type() {
+class String_ extends /* @__PURE__ */ type() {
   /** @type {number} */
   #n;
 
@@ -32,6 +32,6 @@ let builtins = 1;
 builtins = (builtins + 1) | 0;
 console.log(`builtins is ${builtins}`);
 const s = "core's String";
-const mine = new String_(3);
+const mine = /* @__PURE__ */ new String_(3);
 console.log(`${s}, and mine holds ${mine.n}`);
 console.log(twice(21).toString());

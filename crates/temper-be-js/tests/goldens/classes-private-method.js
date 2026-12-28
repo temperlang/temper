@@ -1,6 +1,6 @@
 import { listedGet, type } from "@temperlang/core";
 
-class C extends type() {
+class C extends /* @__PURE__ */ type() {
   /**
    * @param {number} x
    * @returns {number}
@@ -26,7 +26,7 @@ class C extends type() {
   }
 }
 
-class Money extends type() {
+class Money extends /* @__PURE__ */ type() {
   /** @type {number} */
   #cents;
   /** @type {number} */
@@ -89,19 +89,19 @@ class Money extends type() {
   }
 }
 
-class Sink extends type() {
+class Sink extends /* @__PURE__ */ type() {
   /** @type {() => number} */
   end = /** @type {any} */ (undefined);
 }
 
-class TenSink extends type(Sink) {
+class TenSink extends /* @__PURE__ */ type(Sink) {
   /** @returns {number} */
   end() {
     return 10;
   }
 }
 
-class Note extends type() {
+class Note extends /* @__PURE__ */ type() {
   /** @type {string} */
   #body;
 
@@ -125,7 +125,7 @@ class Note extends type() {
   }
 }
 
-class Label extends type() {
+class Label extends /* @__PURE__ */ type() {
   /** @type {number} */
   #end;
 
@@ -157,7 +157,7 @@ class Label extends type() {
   }
 }
 
-class Tally extends type() {
+class Tally extends /* @__PURE__ */ type() {
   /** @type {number} */
   #depth;
   /** @type {number} */
@@ -199,18 +199,18 @@ class Tally extends type() {
   }
 }
 
-const c = new C();
+const c = /* @__PURE__ */ new C();
 console.log(`method1(10)=${c.method1(10)}`);
 console.log(`method2(10)=${c.method2(10)}`);
-const a = new Money(150);
-const b = new Money(175);
+const a = /* @__PURE__ */ new Money(150);
+const b = /* @__PURE__ */ new Money(175);
 console.log(`plus: ${a.plus(b).toString()}`);
 console.log(`same whole: ${a.sameWhole(b)}`);
 console.log(`same rounded: ${a.sameRounded(b)}`);
 a.spendFrom(b);
 a.spendFrom(b);
 console.log(`b spent: ${b.timesSpent}`);
-const label = new Label(1);
+const label = /* @__PURE__ */ new Label(1);
 console.log(`close: ${label.close(new TenSink())}`);
 console.log(`noted: ${label.noted("!")}`);
 const leaf = new Tally(2, null, Object.freeze([]));

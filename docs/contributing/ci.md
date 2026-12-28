@@ -25,7 +25,7 @@ request; with no base to compare with, every job runs.
 | --- | --- |
 | `lint, core` | formatting; clippy, with and without default features; the workflows parse as YAML; the docs' links; Temper's functional tests on the interpreter; the size and speed charts, drawn from the `stats` branch's data, and the tests of the scripts that write its rows and commit them, with stats.yml's permissions; the rules for release tags; then every crate's tests but the backends' and `tempest`'s, and again without default features, `tempest`'s included (temper-syntax's once, as it has no features); and, by that build, `temper fmt --check` on the repository's Temper code and the docs' examples (after the script's self-test) |
 | `cli` | The `tempest` crate's tests with every backend, so every toolchain |
-| `py, js, lua, rust` | those backends' tests, with mypy, pyright, TypeScript, Mocha, LuaLS, Lua 5.4.6 and LuaSocket, and again on LuaJIT and on Lua 5.1.5 with LuaSocket; the Rust runtime's own, and its clippy; and the version's spellings, sorted by each ecosystem's comparator |
+| `py, js, lua, rust` | those backends' tests, with mypy, pyright, TypeScript, Mocha, esbuild, LuaLS, Lua 5.4.6 and LuaSocket, and again on LuaJIT and on Lua 5.1.5 with LuaSocket; the Rust runtime's own, and its clippy; and the version's spellings, sorted by each ecosystem's comparator |
 | `java, csharp, cpp` | those backends' tests, with Java 21, JUnit, and NullAway, .NET 6, and g++ 13, sanitized too, and libcurl; and `strict`: all generated C++ at -O2 by clang++ (g++ 12 and 14, and 14 at -O3, nightly) |
 | `lints, Rust 1.100.1` | clippy on a newer Rust, pinned (below): the workspace, with and without default features, generated Rust (the Rust backend's `runs_and_lints`), and the Rust runtime, which it also checks (`cargo check`) on its declared floor, 1.71.1; it checks that 1.100.1 is the default, and checks the runtime in a copy outside the repository, as cargo 1.71.1 can't parse the repository's workspace above it |
 | `release, playground` | `temper`'s release build, the VS Code extension (tested in a real VS Code), the docs' examples, and the docs site; the wasm build, the playground, and its smoke test in headless Chromium |
@@ -174,7 +174,7 @@ last step, `temper`'s tests with backends, builds without, as
 | | Linux Arm64 | macOS Arm64 | Windows x64 | Windows Arm64 |
 | --- | --- | --- | --- | --- |
 | Python | the image's 3.12 | 3.12 from uv | 3.12 from uv | 3.12 from uv |
-| mypy, pyright, TypeScript, Mocha | pinned | pinned | pinned | pinned |
+| mypy, pyright, TypeScript, Mocha, esbuild | pinned | pinned | pinned | pinned |
 | Node | 24 | 24 | 24 | 24 |
 | Lua | 5.4.6 and LuaSocket, Ubuntu's | Homebrew's, no LuaSocket | MSYS2's, no LuaSocket | **none** |
 | Lua 5.1's `luac` | Ubuntu's | **skipped** | **skipped** | **none** |
@@ -308,13 +308,13 @@ the GitHub release, a pre-release for an alpha, beta, or rc tag
   tests generate have no lockfile and aren't locked.
 - **uv,** by version and SHA-256 (setup-uv's `version:` and
   `checksum:`).
-- **Checkers of generated code,** and Mocha, which runs generated JS
-  tests, installed by
+- **Checkers of generated code,** Mocha, which runs generated JS
+  tests, and esbuild, which bundles them, installed by
   [.github/ci-tools/install.py](../../.github/ci-tools/install.py):
-  TypeScript, pyright, and Mocha from the lockfile beside it, by `npm ci
-  --ignore-scripts`; mypy at an exact version by `uv tool install`; and
-  LuaLS at an exact version, its download checked against a recorded
-  SHA-256.
+  TypeScript, pyright, Mocha, and esbuild from the lockfile beside it,
+  by `npm ci --ignore-scripts`; mypy at an exact version by `uv tool
+  install`; and LuaLS at an exact version, its download checked
+  against a recorded SHA-256.
 - **Lua and LuaSocket,** from Ubuntu's archive (`lua5.4` and
   `lua-socket`), by pinning the jobs that install them to
   `ubuntu-24.04`, whose packages are Lua 5.4.6 and LuaSocket 3.1.0, the
@@ -462,7 +462,7 @@ baseline says.
   the checksum for `x86_64-unknown-linux-gnu-<version>` is in setup-uv's
   `src/download/checksum/known-checksums.json`, which setup-uv also
   checks the other platforms' downloads against.
-- **TypeScript, pyright, Mocha:** the version in
+- **TypeScript, pyright, Mocha, esbuild:** the version in
   [package.json](../../.github/ci-tools/package.json), then `npm install
   --package-lock-only --ignore-scripts` there.
 - **mypy, LuaLS:** `MYPY`, `LUALS`, and `LUALS_SHA256` in

@@ -1,6 +1,6 @@
 import { type } from "@temperlang/core";
 
-class C extends type() {
+class C extends /* @__PURE__ */ type() {
   /** @type {string} */
   #x;
   /** @type {string} */
@@ -40,6 +40,6 @@ class C extends type() {
   }
 }
 
-const c = new C("Hello", "World");
+const c = /* @__PURE__ */ new C("Hello", "World");
 console.log(`${c.x}, ${c.y}!`);
 c.echo("Hello World, again!");

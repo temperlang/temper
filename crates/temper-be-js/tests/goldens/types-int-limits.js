@@ -37,8 +37,8 @@ function checkParse64(string) {
 console.log("Int32");
 let one = 1;
 one = one;
-const big = Math.imul(2147483647, one);
-const small = Math.imul(-2147483648, one);
+const big = /* @__PURE__ */ Math.imul(2147483647, one);
+const small = /* @__PURE__ */ Math.imul(-2147483648, one);
 console.log(`${big} + 1 == ${(big + 1) | 0}`);
 console.log(`${small} - 1 == ${(small - 1) | 0}`);
 console.log(`${big} * 4 == ${Math.imul(big, 4)}`);
@@ -48,8 +48,8 @@ console.log(`${(small + 1) | 0} * ${big} == ${Math.imul((small + 1) | 0, big)}`)
 console.log(`${small} / -1 == ${(small / -1) | 0}`);
 console.log(`${small} % -1 == ${modIntInt(small, -1)}`);
 console.log(`-(${small}) == ${-small | 0}`);
-const three = Math.imul(3, one);
-const five = Math.imul(5, one);
+const three = /* @__PURE__ */ Math.imul(3, one);
+const five = /* @__PURE__ */ Math.imul(5, one);
 console.log(`${five} / ${three} == ${divIntInt(five, three)}`);
 console.log(`${five} / -${three} == ${divIntInt(five, -three | 0)}`);
 console.log(`-${five} / ${three} == ${divIntInt(-five | 0, three)}`);

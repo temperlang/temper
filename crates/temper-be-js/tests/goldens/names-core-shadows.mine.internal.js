@@ -15,7 +15,7 @@ export function summary() {
   return (((((((s.text + s.doubled) | 0) + l.n) | 0) + ignore(10)) | 0) + Boolean) | 0;
 }
 
-export class String_ extends type() {
+export class String_ extends /* @__PURE__ */ type() {
   /** @type {number} */
   #text;
 
@@ -36,7 +36,7 @@ export class String_ extends type() {
   }
 }
 
-export class List extends type() {
+export class List extends /* @__PURE__ */ type() {
   /** @type {number} */
   #n;
 

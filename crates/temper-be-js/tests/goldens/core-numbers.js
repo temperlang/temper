@@ -14,17 +14,17 @@ function from_(index) {
 }
 
 const one = 1;
-const big = Math.imul(2147483647, one);
-const small = Math.imul(-2147483648, one);
+const big = /* @__PURE__ */ Math.imul(2147483647, one);
+const small = /* @__PURE__ */ Math.imul(-2147483648, one);
 console.log(`${(big + 1) | 0} ${(small - 1) | 0} ${(one + 1) | 0} ${(one - 1) | 0} ${(small + 1) | 0} ${(big - 1) | 0}`);
 const one64 = BigInt(one);
-const big64 = clampInt64(9223372036854775807n * one64);
-const small64 = clampInt64(clampInt64(-big64) - one64);
+const big64 = /* @__PURE__ */ clampInt64(9223372036854775807n * one64);
+const small64 = /* @__PURE__ */ clampInt64(/* @__PURE__ */ clampInt64(-big64) - one64);
 console.log(`${clampInt64(big64 + 1n).toString()} ${clampInt64(small64 - 1n).toString()} ${clampInt64(one64 - 1n).toString()}`);
 const zero = (one - one) | 0;
 console.log(`${Math.sign(big)} ${Math.sign(small)} ${Math.sign(zero)} ${Math.sign(one)} ${Math.sign((zero - one) | 0)} ${Math.sign((small + 1) | 0)}`);
 /** @type {readonly number[]} */
-const digits = Object.freeze([1, 2, 3]);
+const digits = /* @__PURE__ */ Object.freeze([1, 2, 3]);
 console.log(`${from_(0)} ${from_(1)} ${from_(3)} ${from_(7)}`);
 const inf = 1e308 * 10.0;
 const nan = inf - inf;

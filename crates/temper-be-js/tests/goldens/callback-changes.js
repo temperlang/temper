@@ -350,7 +350,7 @@ function fn14(n) {
 const outer = listedMap(/** @type {number[]} */ (nest), fn14);
 console.log(`nested ${showWords(outer)} ${show(nest)}`);
 /** @type {Map<string, number>} */
-const counts = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("a", 1), pairConstructor("b", 2)])));
+const counts = /* @__PURE__ */ mapConstructor(/** @type {any} */ (/* @__PURE__ */ Object.freeze([/* @__PURE__ */ pairConstructor("a", 1), /* @__PURE__ */ pairConstructor("b", 2)])));
 console.log(`type parameters ${total(Object.freeze([1, 2, 3]))} ${totalValues(counts)}`);
 /** @type {Generator<string>} */
 let current = fresh();

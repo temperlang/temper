@@ -84,7 +84,7 @@ function printMapBuilder(name, map) {
 }
 
 /** @type {Map<number, string>} */
-const messages = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor(200, "OK"), pairConstructor(404, "Not Found"), pairConstructor(500, "Internal Server Error")])));
+const messages = /* @__PURE__ */ mapConstructor(/** @type {any} */ (/* @__PURE__ */ Object.freeze([/* @__PURE__ */ pairConstructor(200, "OK"), /* @__PURE__ */ pairConstructor(404, "Not Found"), /* @__PURE__ */ pairConstructor(500, "Internal Server Error")])));
 const message = mappedGet(messages, 200);
 console.log(`Message: ${message}`);
 console.log(`Has 200: ${messageDefined(200)}, 302: ${messageDefined(302)}`);
@@ -134,16 +134,16 @@ let t$1;
 const neighbors = t$1;
 console.log(`From built: ${listedJoin(/** @type {string[]} */ (mappedGet(neighbors, "Nicaragua")), ", ", (it) => it)}`);
 /** @type {Map<number, number>} */
-const mapOfNone = mapConstructor(/** @type {any} */ (Object.freeze([])));
+const mapOfNone = /* @__PURE__ */ mapConstructor(/** @type {any} */ (/* @__PURE__ */ Object.freeze([])));
 /** @type {Map<string, string>} */
-const mapOfOne = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("jack", "all trades")])));
+const mapOfOne = /* @__PURE__ */ mapConstructor(/** @type {any} */ (/* @__PURE__ */ Object.freeze([/* @__PURE__ */ pairConstructor("jack", "all trades")])));
 /** @type {Map<number, string>} */
-const mapOfTwo = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor(1, "one"), pairConstructor(2, "electric boogaloo")])));
+const mapOfTwo = /* @__PURE__ */ mapConstructor(/** @type {any} */ (/* @__PURE__ */ Object.freeze([/* @__PURE__ */ pairConstructor(1, "one"), /* @__PURE__ */ pairConstructor(2, "electric boogaloo")])));
 console.log(`mapOfNone: ${mapOfNone.size}`);
 console.log(`mapOfOne: ${mapOfOne.size}`);
 console.log(`mapOfTwo: ${mapOfTwo.size}`);
 /** @type {Map<string, readonly boolean[]>} */
-const eightColors = new Map();
+const eightColors = /* @__PURE__ */ new Map();
 eightColors.set("black", Object.freeze([false, false, false]));
 eightColors.set("red", Object.freeze([true, false, false]));
 eightColors.set("green", Object.freeze([false, true, false]));
@@ -173,7 +173,7 @@ function fn9(color, bits) {
 
 mappedForEach(mappedToMap(eightColors), fn9);
 /** @type {Map<string, string>} */
-let map = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("key", "value"), pairConstructor("other key", "other value")])));
+let map = /* @__PURE__ */ mapConstructor(/** @type {any} */ (/* @__PURE__ */ Object.freeze([/* @__PURE__ */ pairConstructor("key", "value"), /* @__PURE__ */ pairConstructor("other key", "other value")])));
 printMap("map", map);
 /** @type {Map<string, string>} */
 let builder = new Map(map);
@@ -202,7 +202,7 @@ let mapped = map;
 /** @type {Map<string, string>} */
 let mayOrMayNotCopyMapped = mappedToMap(mapped);
 /** @type {Map<string, string>} */
-let madeBy = new Map();
+let madeBy = /* @__PURE__ */ new Map();
 madeBy.set("temper", "temper systems");
 printMapBuilder("made by", madeBy);
 /** @type {Map<string, string>} */

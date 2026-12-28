@@ -21,9 +21,9 @@ export function garage() {
   return `${kind(new Diesel((firstId + 1) | 0))} parts ${parts.d} state ${state.id}`;
 }
 
-class Engine extends type() {}
+class Engine extends /* @__PURE__ */ type() {}
 
-class Diesel extends type(Engine) {
+class Diesel extends /* @__PURE__ */ type(Engine) {
   /** @type {number} */
   #n;
 

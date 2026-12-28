@@ -26,7 +26,7 @@ export function ratioOf(n, d) {
   }
 }
 
-export class Ratio extends type() {
+export class Ratio extends /* @__PURE__ */ type() {
   /** @type {number} */
   #n;
   /** @type {number} */

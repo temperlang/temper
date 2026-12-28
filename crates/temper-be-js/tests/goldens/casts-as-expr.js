@@ -1,18 +1,18 @@
 import { requireInstanceOf, requireNotNull, type } from "@temperlang/core";
 
-class Apple extends type() {
+class Apple extends /* @__PURE__ */ type() {
   /** @type {string} */
   name = /** @type {any} */ (undefined);
 }
 
-class Fuji extends type(Apple) {
+class Fuji extends /* @__PURE__ */ type(Apple) {
   /** @returns {string} */
   get name() {
     return "Fuji";
   }
 }
 
-class Gala extends type(Apple) {
+class Gala extends /* @__PURE__ */ type(Apple) {
   /** @returns {string} */
   get name() {
     return "Gala";

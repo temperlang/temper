@@ -1,11 +1,11 @@
 import { type } from "@temperlang/core";
 
-class Slappy extends type() {
+class Slappy extends /* @__PURE__ */ type() {
   /** @type {number} */
   thingums = /** @type {any} */ (undefined);
 }
 
-class Slippy extends type(Slappy) {
+class Slippy extends /* @__PURE__ */ type(Slappy) {
   /** @returns {boolean} */
   checkOverridden() {
     return this.thingums === 1;
@@ -27,7 +27,7 @@ class Slippy extends type(Slappy) {
   }
 }
 
-class A extends type() {
+class A extends /* @__PURE__ */ type() {
   /** @returns {string} */
   a() {
     return "A wins!";
@@ -39,14 +39,14 @@ class A extends type() {
   }
 }
 
-class B extends type(A) {
+class B extends /* @__PURE__ */ type(A) {
   /** @type {() => string} */
   a = /** @type {any} */ (undefined);
   /** @type {string} */
   thing = /** @type {any} */ (undefined);
 }
 
-class C extends type(A) {
+class C extends /* @__PURE__ */ type(A) {
   /** @returns {string} */
   a() {
     return "C wins!";
@@ -58,7 +58,7 @@ class C extends type(A) {
   }
 }
 
-class D extends type(B, C) {
+class D extends /* @__PURE__ */ type(B, C) {
   /** @returns {string} */
   a() {
     return C.prototype.a.call(this);
@@ -70,71 +70,71 @@ class D extends type(B, C) {
   }
 }
 
-class ASplit extends type() {
+class ASplit extends /* @__PURE__ */ type() {
   /** @returns {string} */
   a() {
     return "A wins!";
   }
 }
 
-class BSplit extends type(ASplit) {
+class BSplit extends /* @__PURE__ */ type(ASplit) {
   /** @type {() => string} */
   a = /** @type {any} */ (undefined);
 }
 
-class CSplit extends type() {
+class CSplit extends /* @__PURE__ */ type() {
   /** @returns {string} */
   a() {
     return "C wins!";
   }
 }
 
-class DSplit extends type(BSplit, CSplit) {
+class DSplit extends /* @__PURE__ */ type(BSplit, CSplit) {
   /** @returns {string} */
   a() {
     return CSplit.prototype.a.call(this);
   }
 }
 
-class ADeep extends type() {
+class ADeep extends /* @__PURE__ */ type() {
   /** @returns {string} */
   a() {
     return "A wins!";
   }
 }
 
-class B1Deep extends type(ADeep) {
+class B1Deep extends /* @__PURE__ */ type(ADeep) {
   /** @returns {string} */
   a() {
     return "B1 wins!";
   }
 }
 
-class B2Deep extends type(B1Deep) {
+class B2Deep extends /* @__PURE__ */ type(B1Deep) {
   /** @type {() => string} */
   a = /** @type {any} */ (undefined);
 }
 
-class CDeep extends type(ADeep) {
+class CDeep extends /* @__PURE__ */ type(ADeep) {
   /** @type {() => string} */
   a = /** @type {any} */ (undefined);
 }
 
-class DDeep extends type(B2Deep, CDeep) {
+class DDeep extends /* @__PURE__ */ type(B2Deep, CDeep) {
   /** @returns {string} */
   a() {
     return B1Deep.prototype.a.call(this);
   }
 }
 
-class EDeep extends type(CDeep, B2Deep) {
+class EDeep extends /* @__PURE__ */ type(CDeep, B2Deep) {
   /** @returns {string} */
   a() {
     return ADeep.prototype.a.call(this);
   }
 }
 
-const slippy = new Slippy();
+const slippy = /* @__PURE__ */ new Slippy();
 const slappy = slippy;
 console.log(slippy.thingums.toString());
 console.log(slappy.thingums.toString());

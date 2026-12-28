@@ -210,6 +210,7 @@ patches that made them (other docs cite these numbers):
 | JS | 0004 | Make `breakPromise`'s reason optional in its JSDoc |
 | JS | 0015 | Type `sendRequest`'s method as any string in its JSDoc, for std/net's generated call |
 | JS | 0031 | List builders' `addAll` and `splice`, `filter`, and `String.fromCodePoints` take more values than a call's arguments can hold (about 120,000); `splice` clamps a negative index to 0, as core says, where JS's own counts from the end |
+| JS | 0039 | Module-level values marked `/* @__PURE__ */` or written as literals (`INT32_MAX`, the character codes, `empty()`'s value), so bundlers drop those an app doesn't use |
 | Lua | 0006 | Add promises and async blocks, which Kotlin's Lua calls but its runtime lacks |
 | Lua | 0011 | Queue promise waiters behind one drain loop; make generators callable tables that `for`-`in` steps and a failed step leaves done |
 | Lua | 0018 | std/net through a pluggable client (`temper.set_net_client`), by default LuaSocket's `socket.http`, on sockets that never block a turn |

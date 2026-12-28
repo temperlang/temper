@@ -9,7 +9,7 @@ function bump(shapes) {
   return (shapes + 1) | 0;
 }
 
-class Circle extends type(Shape) {
+class Circle extends /* @__PURE__ */ type(Shape) {
   /** @type {number} */
   #r;
 
@@ -33,7 +33,7 @@ class Circle extends type(Shape) {
 console.log(unit.toString());
 console.log(twice(21).toString());
 /** @type {Box<number>} */
-const box = new Box(3);
+const box = /* @__PURE__ */ new Box(3);
 /** @type {readonly Shape[]} */
 const squares = Object.freeze([new Square(4), new Square(unit), Square.sized(5)]);
 const length = squares.length;
@@ -44,7 +44,7 @@ while (i < length) {
   console.log(`area ${s.area()}`);
 }
 /** @type {readonly Shape[]} */
-const mixed = Object.freeze([new Circle(2), new Square(2)]);
+const mixed = /* @__PURE__ */ Object.freeze([/* @__PURE__ */ new Circle(2), /* @__PURE__ */ new Square(2)]);
 const length2 = mixed.length;
 let i2 = 0;
 while (i2 < length2) {

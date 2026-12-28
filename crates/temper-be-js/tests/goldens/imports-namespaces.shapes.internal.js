@@ -9,7 +9,7 @@ export function twice(x) {
 }
 
 /** @template T */
-export class Box extends type() {
+export class Box extends /* @__PURE__ */ type() {
   /** @type {T} */
   #value;
 
@@ -25,12 +25,12 @@ export class Box extends type() {
   }
 }
 
-export class Shape extends type() {
+export class Shape extends /* @__PURE__ */ type() {
   /** @type {() => number} */
   area = /** @type {any} */ (undefined);
 }
 
-export class Square extends type(Shape) {
+export class Square extends /* @__PURE__ */ type(Shape) {
   /** @type {number} */
   #side;
 

@@ -210,8 +210,8 @@ try {
 }
 console.log(`NaN to int: ${t$1}`);
 const oneInt64 = float64ToInt64Unsafe(one);
-const notSoBig = clampInt64(2147483647n * oneInt64);
-const notSoSmall = clampInt64(-2147483648n * oneInt64);
+const notSoBig = /* @__PURE__ */ clampInt64(2147483647n * oneInt64);
+const notSoSmall = /* @__PURE__ */ clampInt64(-2147483648n * oneInt64);
 const slightlyBigger = float64ToInt64Unsafe(int64ToFloat64Unsafe(notSoBig) + 1.5);
 const slightlySmaller = float64ToInt64Unsafe(int64ToFloat64Unsafe(notSoSmall) - 1.5);
 const tooBigForFloat64 = clampInt64(9007199254740992n * float64ToInt64(one));

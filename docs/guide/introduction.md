@@ -308,7 +308,7 @@ public final class Person {
 ```js
 import { dateToday, dateYearsBetween, type } from "@temperlang/core";
 
-export class Person extends type() {
+export class Person extends /* @__PURE__ */ type() {
   /** @type {string} */
   #name;
   /** @type {globalThis.Date} */

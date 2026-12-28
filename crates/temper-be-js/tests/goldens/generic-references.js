@@ -224,7 +224,7 @@ function nestedRoles() {
  */
 
 /** @template T */
-class Box extends type() {
+class Box extends /* @__PURE__ */ type() {
   /** @type {T} */
   #value;
 
@@ -271,7 +271,7 @@ class Box extends type() {
   }
 }
 
-class Boxes extends type() {
+class Boxes extends /* @__PURE__ */ type() {
   /**
    * @template U
    * @param {U} x
@@ -282,7 +282,7 @@ class Boxes extends type() {
   }
 }
 
-class Holder extends type() {
+class Holder extends /* @__PURE__ */ type() {
   /** @type {IntOp} */
   #op;
   /** @type {Same<string>} */
@@ -318,7 +318,7 @@ class Holder extends type() {
 }
 
 /** @template T */
-class Twin extends type() {
+class Twin extends /* @__PURE__ */ type() {
   /** @type {(arg0: T) => T} */
   #f;
 
@@ -335,7 +335,7 @@ class Twin extends type() {
 }
 
 /** @template T */
-class Pack extends type() {
+class Pack extends /* @__PURE__ */ type() {
   /** @type {readonly ((arg0: T) => T)[]} */
   #fs;
   /** @type {((arg0: T) => T) | null} */
@@ -377,7 +377,7 @@ class Pack extends type() {
 }
 
 /** @template T */
-class Cell extends type() {
+class Cell extends /* @__PURE__ */ type() {
   /** @type {T} */
   #value;
 
@@ -421,21 +421,21 @@ const explicit = (item) => identity(item);
 /** @type {((arg0: number) => number) | null} */
 const maybe = (item) => identity(item);
 console.log(`lets ${m("a")} ${op(1)} ${present(2)} ${pairs2("k", 3).key} ${listedGet(/** @type {number[]} */ (one(4)), 0)} ${none().length} ${explicit(5)} ${orLess(maybe, 6)}`);
-const holder = new Holder(((x) => identity(x)), ((x) => identity(x)));
+const holder = /* @__PURE__ */ new Holder(((x) => identity(x)), ((x) => identity(x)));
 /** @type {readonly IntOp[]} */
-const ops = Object.freeze([((x) => identity(x)), op]);
+const ops = /* @__PURE__ */ Object.freeze([((x) => identity(x)), op]);
 console.log(`places ${apply((x) => identity(x), 7)} ${holder.op(8)} ${holder.same("h")} ${listedGet(/** @type {IntOp[]} */ (ops), 0)(9)} ${sameOf()(10)} ${twice((item) => identity(item), 11)}`);
 /** @type {(arg0: number) => number} */
 const ofInt = sameOf();
 /** @type {(arg0: number) => number} */
 const boxed = new Box(4).selfMapper();
 /** @type {Twin<number>} */
-const twin = new Twin(ofInt);
+const twin = /* @__PURE__ */ new Twin(ofInt);
 /** @type {(arg0: number) => number} */
 const fromField = twin.f;
 console.log(`instantiated ${ofInt(13)} ${boxed(14)} ${twin.f(15)} ${fromField(16)} ${twice(sameOf(), 17)} ${float64ToString(new Box(2.5).selfMapper()(1.5))}`);
 /** @type {readonly number[]} */
-const ns = Object.freeze([1, 2, 3]);
+const ns = /* @__PURE__ */ Object.freeze([1, 2, 3]);
 /** @type {readonly number[]} */
 const same = listedMap(/** @type {number[]} */ (ns), (item) => identity(item));
 /** @type {readonly string[]} */
@@ -455,7 +455,7 @@ console.log(`converted ${back("b")} ${direct(12)} ${inferred(true)}`);
 /** @type {(arg0: number) => Box<number>} */
 const wrap = (item) => Boxes.wrap(item);
 /** @type {Box<string>} */
-const box = new Box("v");
+const box = /* @__PURE__ */ new Box("v");
 /** @type {(arg0: number) => import("@temperlang/core/pair.js").Pair<string, number>} */
 let t$0;
 {

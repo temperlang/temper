@@ -1,6 +1,6 @@
 import { type } from "@temperlang/core";
 
-class Foo extends type() {
+class Foo extends /* @__PURE__ */ type() {
   /** @type {string} */
   #backing;
 
@@ -21,7 +21,7 @@ class Foo extends type() {
   }
 }
 
-class Bar extends type() {
+class Bar extends /* @__PURE__ */ type() {
   /** @type {string} */
   #backing;
 
@@ -47,12 +47,12 @@ class Bar extends type() {
   }
 }
 
-export class Whatever extends type() {
+export class Whatever extends /* @__PURE__ */ type() {
   /** @type {number} */
   something = /** @type {any} */ (undefined);
 }
 
-export class ConcreteWhatever extends type(Whatever) {
+export class ConcreteWhatever extends /* @__PURE__ */ type(Whatever) {
   /** @type {number} */
   #something;
 
@@ -74,12 +74,12 @@ export class ConcreteWhatever extends type(Whatever) {
 }
 
 console.log(new Foo("initial").bar);
-const foo = new Foo("initial");
+const foo = /* @__PURE__ */ new Foo("initial");
 foo.bar = "next";
 console.log(foo.bar);
-const bar = new Bar("initial");
+const bar = /* @__PURE__ */ new Bar("initial");
 bar.usingSet("next");
 console.log(bar.bar);
-const what = new ConcreteWhatever(4);
+const what = /* @__PURE__ */ new ConcreteWhatever(4);
 what.something = 5;
 console.log(`something set to ${what.something}`);
