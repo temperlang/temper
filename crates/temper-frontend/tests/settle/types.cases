@@ -8951,7 +8951,7 @@ let go(): Void {
         #void))))
 error `p()`: The result of p is unused; use it or write `_ = …`; Plain's author can mark it `@mayIgnoreResult`
 
-=== a generator's or async block's body drops its last value (R1, R8)
+=== a generator's or async block's body drops its last value
 // R1 and R8 (#698): a generator's body, an async block's included,
 // drops its last value, as a Void function's does: what it makes is
 // the generator, not the body's value. A dropped `await` isn't
@@ -9019,7 +9019,7 @@ error `n()`#3: The result of n is unused; use it or write `_ = …`; n's author 
 error `5`: This value is unused
 error `n()`#4: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 
-=== a Void body's statements are checked through labeled blocks, constructors, and setters (R8)
+=== a Void body's statements are checked through labeled blocks, constructors, and setters
 // R8 (#698): a labeled block's statements are a block's, so a Void
 // function's drops each; its last keeps the error a Void function's
 // last value has. A constructor's and a setter's bodies are Void
@@ -9069,7 +9069,7 @@ error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author 
 error `n()`#4: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `n()`#5: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 
-=== unused results name what was written: extensions, overloads, getters, apply, this (R8, R9)
+=== unused results name what was written: extensions, overloads, getters, apply, this
 // R8 and R9 (#698): a marked static method or instance extension may
 // be dropped; an unmarked one's error names it as written, `twice`, not
 // the function it calls, `twiceInt`, and so for an overload, `put`. A
@@ -9142,7 +9142,7 @@ error `p.apply()`: The result of apply is unused; use it or write `_ = …`; Pla
 error `p()`: The result of p is unused; use it or write `_ = …`; Plain's author can mark it `@mayIgnoreResult`
 error `s()`: The result of s is unused; use it or write `_ = …`
 
-=== lowered operators in a dropped if's branches and a for header: one error each (R8)
+=== lowered operators in a dropped if's branches and a for header: one error each
 // R8 (#698): `&&`, `||`, and `??` are one error each at the operator
 // wherever they're dropped, in a dropped `if`'s branches and a `for`
 // header's parts too.
@@ -9184,7 +9184,7 @@ error `o() ?? 1`: The result of `??` is unused; use it or write `_ = …`
 error `b() || c`: The result of `||` is unused; use it or write `_ = …`
 error `o() ?? 2`: The result of `??` is unused; use it or write `_ = …`
 
-=== @mayIgnoreResult marks a short-form fun interface's apply, and only functions with results (R9)
+=== @mayIgnoreResult marks a short-form fun interface's apply, and only functions with results
 // R9 (#698): on a short-form `@fun` interface, the mark is its
 // `apply`'s. Anywhere else but a function or method whose result isn't
 // Void, as a `let` value, a class, a getter, a constructor, or a Void
@@ -9236,7 +9236,7 @@ error `@mayIgnoreResult`#8: `@mayIgnoreResult` marks only a function or method w
 error `@mayIgnoreResult`#9: `@mayIgnoreResult` marks only a function or method whose result isn't Void
 error `c.g`: The result of g is unused; use it or write `_ = …`
 
-=== a dropped tagged string is its tag's unused result (R8)
+=== a dropped tagged string is its tag's unused result
 // R8 (#698): a tagged string runs its tag, so a dropped one is the
 // tag's unused result, named as written, not an unused value;
 // its lowering's own parts aren't checked.
@@ -9279,7 +9279,7 @@ let f(s: String): Void {
         #void))))
 error `tag"a${s}b"`: The result of tag is unused; use it or write `_ = …`
 
-=== `_ = x` drops x's value, with no ignore of core's
+=== `_ = x` drops x's value
 // R10 (#698): `_ = e` evaluates e and keeps nothing; a module may
 // declare its own `ignore`, since core has none. A string template's
 // or a `?.` call's parts run, but no optional argument left out
@@ -10678,7 +10678,7 @@ error `k.d`#3: No member d in K
 log 1 2 3 4 5 6 7 8
 Failed: No member d in K
 
-=== compound assignments to members keep their values (R7)
+=== compound assignments to members keep their values
 // R7 (#698): `+=` and `++` are the assigned value anywhere but
 // statement position, a property's too, though settling lowers `c.p +=
 // 1` to a block around an assignment.
@@ -10747,7 +10747,7 @@ f(new C(), ls);
   #void)
 log 4 2 4 8 1 5 7
 
-=== member and index assignments as statements need no `_ =` (R6, R8)
+=== member and index assignments as statements need no `_ =`
 // R6 and R8 (#698): an assignment statement is Void, whatever settling
 // lowers it to: a setter's assignment, a `set` call, or a block holding
 // the old or new value in a temporary, which isn't a dropped name.
@@ -10791,7 +10791,7 @@ let f(c: C, ls: ListBuilder<Int>): Void {
           t#3)
         #void))))
 
-=== lowered operators and string templates as statements: one error each, at the operator (R8)
+=== lowered operators and string templates as statements: one error each, at the operator
 // R8 (#698): `&&`, `||`, `??`, `!`, and unary `-` are operators, so
 // calls, though settling lowers the first three to `if`s: the error is
 // at the operator's whole expression, not inside its lowering, and the
@@ -10838,7 +10838,7 @@ error `!b()`: The result of `!` is unused; use it or write `_ = …`
 error `-n()`: The result of `-` is unused; use it or write `_ = …`
 error `"a${n()}"`: This value is unused
 
-=== a for header's parts and loop bodies drop their values (R1, R8)
+=== a for header's parts and loop bodies drop their values
 // R1 and R8 (#698): a `for` header's first and last parts aren't
 // statements, but their values are dropped, as a loop body's last is,
 // and a dropped `if`'s branches'.
@@ -10876,7 +10876,7 @@ error `next()`#2: The result of next is unused; use it or write `_ = …`; next'
 error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `n()`#3: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 
-=== an unresolved call is no unused result: one error per site (R8)
+=== an unresolved call is no unused result: one error per site
 // R8 (#698): a call whose callee or member isn't found has no known
 // result, so it reports only that.
 class C {}
