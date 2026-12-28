@@ -114,8 +114,14 @@ pub(crate) fn bump() -> i32 {
         *count = Some((*count)?.wrapping_add(1));
         Some(())
     });
+    crate::support::initialized(|| Some(()));
     *TOTAL.write().unwrap() = Some(total().wrapping_add(count()));
     count()
+}
+
+pub fn write_ticks(n: i32) {
+    crate::support::initialized(|| Some(()));
+    *TICKS.write().unwrap() = Some(n);
 }
 
 pub fn tick() {

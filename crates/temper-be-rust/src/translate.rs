@@ -12,7 +12,9 @@
 //! runs once (`INIT_ONCE`). A getter reads its static through
 //! [`initialized`](Translator::initialized), which initializes the
 //! library first where it isn't yet, so `init` is optional, as Kotlin's
-//! since #636. One improvement on Kotlin: a `var` assigned
+//! since #636; a write outside the init does too, first, so the init
+//! can't undo a write that comes before any read. One improvement on
+//! Kotlin: a `var` assigned
 //! from itself (`count = count + 1`) is read and written under one write
 //! lock, so concurrent updates aren't lost, where Kotlin reads and then
 //! writes under separate locks. That holds only while the value reads no
@@ -1699,7 +1701,10 @@ impl<'a> Translator<'a> {
                     return not_yet("assigning another module's `var`");
                 }
                 if self.statics.contains(&target) {
-                    out.push(self.write_var(target, value)?);
+                    // The init's own top level runs it already, unlike
+                    // its function literals, which may run later.
+                    let first = !p.modules.iter().any(|m| m.init == self.scope);
+                    self.write_var(target, value, first, out)?;
                 } else {
                     let value = self.expr(value, Want::Owned)?;
                     out.push(Stmt::Assign(Expr::path(self.name(target)), value));
@@ -1727,7 +1732,7 @@ impl<'a> Translator<'a> {
                         value: Some(v),
                     });
                 } else if p.decls.get(target).facts.contains(Facts::VAR) {
-                    out.push(self.write_var(target, value)?);
+                    self.write_var(target, value, false, out)?;
                 } else {
                     // Set once: init runs once, unless an earlier run
                     // panicked, as in Kotlin.
@@ -1883,12 +1888,24 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
-    /// Assigns a static `var`: under one write lock if the value reads
-    /// only it, locals, and literals, through operators, initializing
-    /// the library first if it's not set ([`initialized`](Self::initialized),
-    /// with the update as the read, which gives `None` while it's not);
-    /// else the value first, then the lock to store it.
-    fn write_var(&mut self, target: DeclId, value: NodeId) -> R<Stmt> {
+    /// Assigns a static `var`, into `out`: under one write lock if the
+    /// value reads only it, locals, and literals, through operators,
+    /// initializing the library first if it's not set
+    /// ([`initialized`](Self::initialized), with the update as the read,
+    /// which gives `None` while it's not); else the value first, then the
+    /// lock to store it. A write outside the init (`first`) initializes
+    /// the library first there too, through `initialized` with a read
+    /// that's always set, as an entry point does on other backends: else
+    /// a write before any read, as a host's call of an exported function
+    /// that only writes, would be undone by the init that a later read
+    /// runs. That costs one atomic load, as a read's check does.
+    fn write_var(
+        &mut self,
+        target: DeclId,
+        value: NodeId,
+        first: bool,
+        out: &mut Vec<Stmt>,
+    ) -> R<()> {
         let stat = Expr::path(self.static_path(target));
         let write = stat
             .method("write", Vec::new())
@@ -1911,13 +1928,19 @@ impl<'a> Translator<'a> {
                 ],
                 Some(Expr::path("Some").call(vec![Expr::path("()")])),
             );
-            return Ok(Stmt::Expr(self.initialized(update, false)));
+            out.push(Stmt::Expr(self.initialized(update, false)));
+            return Ok(());
+        }
+        if first {
+            let set = Block::of(Expr::path("Some").call(vec![Expr::path("()")]));
+            out.push(Stmt::Expr(self.initialized(set, false)));
         }
         let v = self.expr(value, Want::Owned)?;
-        Ok(Stmt::Assign(
+        out.push(Stmt::Assign(
             Expr::unary(Unary::Deref, write),
             Expr::path("Some").call(vec![v]),
-        ))
+        ));
+        Ok(())
     }
 
     /// Arguments of a call of the program's own function, `call`.

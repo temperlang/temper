@@ -7,6 +7,11 @@ function bump() {
   return count;
 }
 
+/** @param {number} n */
+export function writeTicks(n) {
+  ticks = n;
+}
+
 export function tick() {
   ticks = (ticks + 1) | 0;
 }

@@ -34,7 +34,7 @@ backend writes. Each backend owns where the first two go.
 | JavaScript | Per module: an ES module's top-level statements, run when imported; the package's entry imports every module | Bundles every module the entry imports, and everything in each: `class C extends type(...)` is a call a bundler must keep, and so is all it names | `test/*.test.js` | esbuild and Rollup drop unused exports only if nothing kept names them and their statements have no effects |
 | Lua | Per module, at `require`; the library's `init.lua` requires every module | Loads and runs every module | `tests/*-test.lua` | Nothing |
 | Python | Per module, at import; the package's `__init__.py` imports every module | Imports and runs every module, and `temper_core`, which imports `http.client` and `urllib` | `tests/test_*.py` | Nothing |
-| Rust | Per library: `lib.rs`'s `init` sets the config, inits every library it uses, then every module in order; reading any module-level value calls it if nothing has (`init_on_first_use`) | Runs every module's init, its dependencies' too (std's `init` runs all of std's modules), as soon as anything reads a module-level value | `#[cfg(test)]` in the same files | `--gc-sections` is on by default, and LTO helps a little, but `init` and all it reaches stay |
+| Rust | Per library: `lib.rs`'s `init` sets the config, inits every library it uses, then every module in order; reading or writing any module-level value calls it if nothing has (`init_on_first_use`) | Runs every module's init, its dependencies' too (std's `init` runs all of std's modules), as soon as anything reads or writes a module-level value | `#[cfg(test)]` in the same files | `--gc-sections` is on by default, and LTO helps a little, but `init` and all it reaches stay |
 
 Each backend also has these in common:
 
@@ -115,8 +115,8 @@ What they show:
 2. **One eager init per module, or per library in Rust,** sets every
    module-level value, so whatever uses the module keeps every
    initializer and the code it reaches.
-3. **Rust's init is all or nothing:** the first read of any value runs
-   every module's init and every dependency library's.
+3. **Rust's init is all or nothing:** the first read or write of any
+   value runs every module's init and every dependency library's.
 4. **Test-only data that calls a function stays in library init,** and
    is exported for tests.
 5. **Test-only modules leave empty shells** in library outputs.

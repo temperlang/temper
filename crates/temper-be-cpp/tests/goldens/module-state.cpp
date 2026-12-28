@@ -48,6 +48,7 @@ int32_t total();
 int32_t ticks();
 std::shared_ptr<Palette> const & favorite();
 
+void writeTicks(int32_t n);
 void tick();
 temper::core::Str report();
 
@@ -139,6 +140,12 @@ static int32_t bump() {
   temper_globals::count.value = core::Int::add(temper_globals::count.value, 1);
   temper_globals::total.value = core::Int::add(temper_globals::total.value, temper_globals::count.value);
   return temper_globals::count.value;
+}
+
+void writeTicks(int32_t n) {
+  global_init_init();
+  std::lock_guard<std::mutex> lock(moduleMutex);
+  temper_globals::ticks.value = n;
 }
 
 void tick() {

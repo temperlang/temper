@@ -851,6 +851,7 @@ static class Runner
     static void Threads()
     {{
         Core.InitSimpleLogging();
+        ModuleState.ModuleStateGlobal.WriteTicks(5);
         Thread[] threads = new Thread[8];
         for (int i = 0; i < threads.Length; i++)
         {{

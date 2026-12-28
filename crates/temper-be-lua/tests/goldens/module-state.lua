@@ -40,6 +40,11 @@ local function bump()
   return count
 end
 
+---@param n integer
+local function writeTicks(n)
+  exports.ticks = n
+end
+
 local function tick()
   exports.ticks = temper.int32_add(exports.ticks, 1)
 end
@@ -82,6 +87,7 @@ temper.log("then " .. stepTwice())
 exports.greeting = greeting
 exports.Palette = Palette
 exports.favorite = favorite
+exports.writeTicks = writeTicks
 exports.tick = tick
 exports.report = report
 return exports

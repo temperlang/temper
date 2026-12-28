@@ -658,6 +658,7 @@ pub(crate) fn u() -> Box {
 }
 
 pub(crate) fn moved() -> i32 {
+    crate::support::initialized(|| Some(()));
     *U.write().unwrap() = Some(Box::new(7, 7, None::<Arc<String>>));
     0
 }

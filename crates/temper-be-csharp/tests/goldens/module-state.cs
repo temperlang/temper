@@ -27,6 +27,11 @@ public static class ModuleStateGlobal
         return count;
     }
 
+    public static void WriteTicks(int n)
+    {
+        Ticks = n;
+    }
+
     public static void Tick()
     {
         lock (moduleLock)

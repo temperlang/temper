@@ -50,6 +50,10 @@ module `module-state` {
     return count;
   }
 
+  export fn writeTicks(n~2: Int32): Void {
+    ticks = n~2;
+  }
+
   export fn tick(): Void {
     ticks = %Int32.add(ticks, 1);
   }

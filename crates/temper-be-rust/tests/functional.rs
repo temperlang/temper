@@ -34,9 +34,9 @@
 //!   are incremental), build offline against `temper-core`
 //!   (`crates/temper-be-rust/runtime/temper-core`, with its `Cargo.lock`), and
 //!   each program logs what the test expects of Kotlin's `rust` backend;
-//!   a harness also runs `module-state` from 8 threads, with no `init`
-//!   first, which their first reads run, and another calls libraries
-//!   with no `init` ([`FIRST_USE`]). Then clippy finds nothing in them
+//!   a harness also runs `module-state`'s `write_ticks`, with no `init`
+//!   first, which it runs, and then the module from 8 threads, and
+//!   another calls libraries with no `init` ([`FIRST_USE`]). Then clippy finds nothing in them
 //!   with `-D warnings`, each crate built with and without `cfg(test)`
 //!   (`--all-targets`), so what only tests use is only for tests, apart
 //!   from lints that fire on what the tests do on purpose
@@ -506,7 +506,8 @@ fn runtime() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("runtime/temper-core")
 }
 
-/// The harness that runs `module-state` from several threads.
+/// The harness that writes `module-state`'s `ticks` before anything else
+/// of it, which runs its init first, and then runs it from 8 threads.
 const THREADS: &str = "[package]
 name = \"module-state-threads\"
 version = \"0.0.0\"
@@ -517,6 +518,7 @@ module-state = { path = \"../module-state\" }
 ";
 
 const THREADS_MAIN: &str = "fn main() {
+    module_state::write_ticks(5);
     let threads: Vec<_> = (0..8)
         .map(|_| {
             std::thread::spawn(|| {

@@ -38,8 +38,8 @@
 //!   include the runtime's headers it uses ([`light_includes`]). It links one library's
 //!   `main.cpp` as Kotlin's program, and a runner of every library, which
 //!   runs a library's init by name, entry points with no init first
-//!   ([`FIRST_USE`]), which run it themselves, and `module-state` from 8
-//!   threads, which all enter it at once with no init first; each logs
+//!   ([`FIRST_USE`]), which run it themselves, and `module-state`'s
+//!   write with no init first, then from 8 threads at once; each logs
 //!   what the test expects of Kotlin's `cpp` backend. Then the same under
 //!   AddressSanitizer and UndefinedBehaviorSanitizer, and the threads
 //!   under ThreadSanitizer (built of `module-state` alone, and with
@@ -1346,9 +1346,9 @@ fn first_use_expected(cases: &[Case], run: &FirstUse) -> Vec<String> {
 }
 
 /// The runner: runs the init of the library named on its command line;
-/// a [`FIRST_USE`] run; or, for `threads`, `module-state`'s `tick` and
-/// `report` from 8 threads, 1,000 times each, the first calls of which
-/// run its init, once.
+/// a [`FIRST_USE`] run; or, for `threads`, `module-state`'s `writeTicks`,
+/// which runs its init, and then its `tick` and `report` from 8 threads,
+/// 1,000 times each.
 fn runner(cases: &[Case], first_use: &[FirstUse]) -> String {
     let mut includes = String::new();
     let mut branches = String::new();
@@ -1377,6 +1377,7 @@ fn runner(cases: &[Case], first_use: &[FirstUse]) -> String {
 namespace {{
 
 void threads() {{
+  module_state::writeTicks(5);
   std::vector<std::thread> threads;
   for (int i = 0; i < 8; i++) {{
     threads.emplace_back([] {{

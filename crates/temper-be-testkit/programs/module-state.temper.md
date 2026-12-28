@@ -11,6 +11,9 @@ even when host code reads `Palette.warm` before anything else of the
 module, as host code in the C++, C#, Java, and Rust tests does.
 `stepTwice` updates `steps` and then calls `step`, which takes the
 lock itself, so C++ locks around the first statement alone.
+`writeTicks` writes `ticks` without reading module state, and the
+threads tests call it first, so it must run the init before writing, or
+the init's `ticks = 0` would undo the write later.
 
     export let greeting = "hi";
     var count = 0;
@@ -35,6 +38,10 @@ lock itself, so C++ locks around the first statement alone.
 
     export let tick(): Void {
       ticks = ticks + 1;
+    }
+
+    export let writeTicks(n: Int): Void {
+      ticks = n;
     }
 
     var steps = 0;

@@ -1588,13 +1588,14 @@ pub fn test_name_words(name: &str) -> String {
     out
 }
 
-/// What `module-state` logs when its init runs and then 8 threads each
-/// call `tick` and `report` 1,000 times: its init's log, then `ticks
-/// 8000`.
+/// What `module-state` logs when host code first calls `writeTicks(5)`,
+/// which writes but reads no module state, so its init runs first, and
+/// then 8 threads each call `tick` and `report` 1,000 times: its init's
+/// log, then `ticks 8005`.
 pub fn threads_expected(cases: &[Case]) -> Vec<String> {
     let state = cases.iter().find(|c| c.library == "module-state").unwrap();
     let mut expected = state.expected.clone();
-    expected.push("ticks 8000".into());
+    expected.push("ticks 8005".into());
     expected
 }
 

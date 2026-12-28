@@ -42,6 +42,7 @@
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
 - [C#: a bounded type parameter's `T?` is `T?`](#c-a-bounded-type-parameters-t-is-t)
 - [Java: nullness that null checkers read](#java-nullness-that-null-checkers-read)
+- [Rust: a write before any read stays](#rust-a-write-before-any-read-stays)
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
 - [Fixes on Windows](#fixes-on-windows)
 - [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
@@ -960,6 +961,16 @@ Java output with NullAway; `TEMPER_JAVA_NULL_CHECKS=1`, a
 has `temper test -b java` check a library's too, given NullAway's jars
 and javac 21.0.8 or later
 ([contributing](../contributing/README.md#java-nullness)).
+
+## Rust: a write before any read stays
+
+On the Rust backend, a library initializes itself on first use, but
+only a read of a module-level value counted as one. So host code that
+called an exported function that only writes a module `var`, say
+`writeTicks(5)`, before anything read it lost the write: the next read
+ran the library's init, which set `ticks` back to `0`. Now a write
+initializes the library first too, as every other backend does, for one
+atomic check when it's initialized already.
 
 ## `temper` and its `TEMPER_*` settings
 

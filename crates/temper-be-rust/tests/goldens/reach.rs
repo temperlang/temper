@@ -153,6 +153,7 @@ pub(crate) fn test_count() -> i32 {
 
 #[cfg(test)]
 pub(crate) fn add_area(shape: TestShape) {
+    crate::support::initialized(|| Some(()));
     *TEST_COUNT.write().unwrap() = Some(test_count().wrapping_add(shape.area()));
 }
 
@@ -167,6 +168,7 @@ mod tests {
         let test = temper_std::testing::Test::new();
         let shape = super::TestShape::new(super::TestSquare::new(super::for_tests(2)));
         super::add_area(shape.clone());
+        crate::support::initialized(|| Some(()));
         *super::TEST_COUNT.write().unwrap() =
             Some(super::test_count().wrapping_add(super::TestShapeTrait::area(&shape)));
         let actual = super::test_count();
@@ -195,6 +197,7 @@ mod tests {
                 ))
             }),
         );
+        crate::support::initialized(|| Some(()));
         *super::SHOWN_COUNT.write().unwrap() = Some(0);
         super::shown(0);
         let actual4 = super::shown_count();

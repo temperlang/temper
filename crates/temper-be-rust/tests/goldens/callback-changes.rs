@@ -38,6 +38,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             temper_core::listed::sort(
                 &f(),
                 &(|a: i32, z: i32| {
+                    crate::support::initialized(|| Some(()));
                     *PEEKS.write().unwrap() =
                         Some(peeks().wrapping_add(temper_core::ListedTrait::len(&f())));
                     a.wrapping_sub(z)
@@ -257,6 +258,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                 }
                             }
                             3 => {
+                                crate::support::initialized(|| Some(()));
                                 *CURRENT.write().unwrap() = Some(fresh());
                                 *case_index.write().unwrap() = 4;
                             }

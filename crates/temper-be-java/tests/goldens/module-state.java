@@ -25,6 +25,10 @@ public final class ModuleStateGlobal {
         return count;
     }
 
+    public static void writeTicks(int n) {
+        ticks = n;
+    }
+
     public static void tick() {
         synchronized (ModuleStateGlobal.class) {
             ticks = ticks + 1;

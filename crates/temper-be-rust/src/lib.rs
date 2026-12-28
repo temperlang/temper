@@ -778,7 +778,7 @@ pub(crate) fn initializing(
 /// Reads a module-level value, through `temper_core::initialized`: at
 /// once where the library's init has finished, or this thread is running
 /// it; otherwise after initializing the library first, or waiting while
-/// another thread does.
+/// another thread does. A write calls it first with `|| Some(())`.
 {cfg}pub(crate) fn initialized<T>(get: impl Fn() -> Option<T>) -> T {
     let ready = || READY.load(Ordering::Acquire) || INITIALIZING.with(Cell::get);
     temper_core::initialized(
