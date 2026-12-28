@@ -894,7 +894,9 @@ as in Temper 0.6.0, where the backends failed on it.
 Generated code no longer wraps statements in braces (or Lua's
 `do … end`) that scope nothing: a block whose locals can't clash with
 the code around it is written as plain statements in its parent, in
-every backend that writes blocks. Behavior is unchanged.
+every backend that writes blocks. A `do { … }` block you write that
+declares locals keeps its braces, so its locals end with it: Rust drops
+them and C++ destroys them there. Behavior is unchanged.
 
 ## Lua: `Int64` on LuaJIT and Lua 5.1
 

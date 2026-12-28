@@ -646,7 +646,12 @@ impl Writer {
 
     fn stmt(&mut self, p: &Program, id: NodeId) {
         match p.nodes.get(id) {
-            Node::Block { stmts } => self.stmts_in_braces(p, stmts),
+            Node::Block { stmts } => {
+                if p.nodes.flags(id).contains(Flags::EXPLICIT_SCOPE) {
+                    self.out.push_str("do ");
+                }
+                self.stmts_in_braces(p, stmts)
+            }
             Node::Let { local, init } => {
                 self.inline_marks(p, local);
                 self.let_word(p, local);

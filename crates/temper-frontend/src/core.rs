@@ -42,6 +42,10 @@ pub const LET_VAR: u32 = 1;
 pub const LET_TYPE: u32 = 2;
 pub const LET_INIT: u32 = 4;
 
+/// A `Block` written as `do { … }`, a scope of its own, which backends
+/// keep where it declares anything (`temper_tmpl::blocks`).
+pub const BLOCK_SCOPE: u32 = 1;
+
 /// A `Loop` with a part to run after each pass.
 pub const LOOP_NEXT: u32 = 1;
 /// A `for (let x of xs) { body }` loop, which Kotlin Temper lowers to

@@ -15,8 +15,10 @@ public final class BlocksGlobal {
 
     static int shadowed() {
         int t = 0;
-        int helper2 = 5;
-        t = t + helper2;
+        {
+            int helper2 = 5;
+            t = t + helper2;
+        }
         return t + helper();
     }
 
@@ -31,6 +33,21 @@ public final class BlocksGlobal {
             s = s + x + "b";
         }
         return s;
+    }
+
+    static int scoped(int n) {
+        int t = 0;
+        {
+            int doubled = n * 2;
+            t = t + doubled;
+        }
+        int i = 0;
+        while (i < n) {
+            t = t + i;
+            i = i + 1;
+        }
+        t = t + 1;
+        return t;
     }
 
     static int chain(int n) {
@@ -82,6 +99,7 @@ public final class BlocksGlobal {
         console = Core.getConsole(Logger.getLogger("blocks"));
         console.log("shadowed " + shadowed());
         console.log("redeclared " + redeclared());
+        console.log("scoped " + scoped(3));
         console.log("chain " + chain(0) + " " + chain(1) + " " + chain(2));
         console.log("again " + again(2) + " " + again(-3));
         console.log("partial " + partial(2) + " " + partial(0));

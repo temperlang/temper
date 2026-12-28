@@ -234,7 +234,7 @@ module operations {
       }
     }
     ~console.log(%String.cat("Outside fallback: ", ls.getOr(ls.length~2(), 123).toString(omitted)));
-    {
+    do {
       let booleanToString: fn (Boolean): String = (fn ~fn~27(b~3: Boolean): String {
         return b~3.toString~2();
       }): fn (Boolean): String;
@@ -261,7 +261,7 @@ module operations {
       ~console.log(%String.cat(%String.cat("list (== true only) = [", onlyTrue.join(", ", (toFun(booleanToString)): Mapper<Boolean, String>)), "]"));
       ~console.log(%String.cat(%String.cat("list (== false only) = [", onlyFalse.join(", ", (toFun(booleanToString)): Mapper<Boolean, String>)), "]"));
     }
-    {
+    do {
       let sizes: List<Float64> = (list(0.25, 3.0)): List<Float64>;
       let labels: List<String> = listedMap<Float64, String>((upcast(sizes)): Listed<Float64>, (fn ~fn~32(f: Float64): String {
         if (%Float64.lt(f, 1.0)) {
@@ -275,7 +275,7 @@ module operations {
       }): Mapper<String, String>)), "]"));
     }
     runSomething();
-    {
+    do {
       let aListBuilder: ListBuilder<String> = new constructor<String>();
       aListBuilder.add("first", omitted);
       let builtFirst: List<String> = aListBuilder.toList~2();

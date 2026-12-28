@@ -1531,7 +1531,8 @@ impl Reader {
     /// Whether a statement starts here, rather than an expression.
     fn at_stmt(&self) -> bool {
         let keyword = [
-            "qname", "let", "var", "init", "if", "switch", "break", "continue", "return", "yield",
+            "qname", "do", "let", "var", "init", "if", "switch", "break", "continue", "return",
+            "yield",
         ]
         .iter()
         .any(|w| self.is_word(w));
@@ -1623,6 +1624,11 @@ impl Reader {
         }
         if self.is_punct("{") {
             return self.block();
+        }
+        if self.eat_word("do") {
+            let block = self.block()?;
+            self.b.explicit_scope(block);
+            return Ok(block);
         }
         if matches!(self.peek(), Tok::Decl { .. }) && *self.peek_at(1) == Tok::Punct(":") {
             return self.labeled_loop();

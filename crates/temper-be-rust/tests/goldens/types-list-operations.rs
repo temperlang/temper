@@ -295,89 +295,99 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 "Outside fallback: {}",
                 temper_core::ListedTrait::get_or(&ls, temper_core::ListedTrait::len(&ls), 123)
             );
-            let boolean_to_string = Arc::new(move |b: bool| Arc::new(b.to_string()));
-            let ls2: temper_core::List<bool> = Arc::new(vec![true, false]);
-            let joined =
-                temper_core::listed::join(&ls2, Arc::new(", ".to_string()), &*boolean_to_string);
-            let inverted: temper_core::List<bool> = temper_core::listed::map(&ls2, &(|b: bool| !b));
-            let joined_and_inverted = temper_core::listed::join(
-                &inverted,
-                Arc::new(", ".to_string()),
-                &(|b: bool| {
-                    if b {
-                        Arc::new("not false".to_string())
-                    } else {
-                        Arc::new("not true".to_string())
-                    }
-                }),
-            );
-            println!("list = [{joined}]");
-            println!("list (each inverted) = [{joined_and_inverted}]");
-            let only_true: temper_core::List<bool> =
-                temper_core::listed::filter(&ls2, &(|b: bool| b));
-            let only_false: temper_core::List<bool> =
-                temper_core::listed::filter(&ls2, &(|b: bool| !b));
-            println!(
-                "list (== true only) = [{}]",
-                temper_core::listed::join(
-                    &only_true,
+            {
+                let boolean_to_string = Arc::new(move |b: bool| Arc::new(b.to_string()));
+                let ls2: temper_core::List<bool> = Arc::new(vec![true, false]);
+                let joined = temper_core::listed::join(
+                    &ls2,
                     Arc::new(", ".to_string()),
                     &*boolean_to_string,
-                )
-            );
-            println!(
-                "list (== false only) = [{}]",
-                temper_core::listed::join(
-                    &only_false,
+                );
+                let inverted: temper_core::List<bool> =
+                    temper_core::listed::map(&ls2, &(|b: bool| !b));
+                let joined_and_inverted = temper_core::listed::join(
+                    &inverted,
                     Arc::new(", ".to_string()),
-                    &*boolean_to_string,
-                )
-            );
-            let sizes: temper_core::List<f64> = Arc::new(vec![0.25, 3.0]);
-            let labels: temper_core::List<Arc<String>> = temper_core::listed::map(
-                &sizes,
-                &(|f: f64| {
-                    if temper_core::float64::cmp(f, 1.0) < 0 {
-                        Arc::new("small".to_string())
-                    } else {
-                        Arc::new("big".to_string())
-                    }
-                }),
-            );
-            println!(
-                "sizes = [{}]",
-                temper_core::listed::join(
-                    &labels,
-                    Arc::new(", ".to_string()),
-                    &(|s: Arc<String>| s.clone()),
-                )
-            );
+                    &(|b: bool| {
+                        if b {
+                            Arc::new("not false".to_string())
+                        } else {
+                            Arc::new("not true".to_string())
+                        }
+                    }),
+                );
+                println!("list = [{joined}]");
+                println!("list (each inverted) = [{joined_and_inverted}]");
+                let only_true: temper_core::List<bool> =
+                    temper_core::listed::filter(&ls2, &(|b: bool| b));
+                let only_false: temper_core::List<bool> =
+                    temper_core::listed::filter(&ls2, &(|b: bool| !b));
+                println!(
+                    "list (== true only) = [{}]",
+                    temper_core::listed::join(
+                        &only_true,
+                        Arc::new(", ".to_string()),
+                        &*boolean_to_string,
+                    )
+                );
+                println!(
+                    "list (== false only) = [{}]",
+                    temper_core::listed::join(
+                        &only_false,
+                        Arc::new(", ".to_string()),
+                        &*boolean_to_string,
+                    )
+                );
+            }
+            {
+                let sizes: temper_core::List<f64> = Arc::new(vec![0.25, 3.0]);
+                let labels: temper_core::List<Arc<String>> = temper_core::listed::map(
+                    &sizes,
+                    &(|f: f64| {
+                        if temper_core::float64::cmp(f, 1.0) < 0 {
+                            Arc::new("small".to_string())
+                        } else {
+                            Arc::new("big".to_string())
+                        }
+                    }),
+                );
+                println!(
+                    "sizes = [{}]",
+                    temper_core::listed::join(
+                        &labels,
+                        Arc::new(", ".to_string()),
+                        &(|s: Arc<String>| s.clone()),
+                    )
+                );
+            }
             run_something();
-            let a_list_builder: temper_core::ListBuilder<Arc<String>> =
-                temper_core::listed::new_builder();
-            temper_core::listed::add(&a_list_builder, Arc::new("first".to_string()), None);
-            let built_first: temper_core::List<Arc<String>> =
-                temper_core::ListedTrait::to_list(&a_list_builder);
-            temper_core::listed::add(&a_list_builder, Arc::new("second".to_string()), None);
-            let built_second: temper_core::List<Arc<String>> =
-                temper_core::ListedTrait::to_list(&a_list_builder);
-            temper_core::listed::add(&a_list_builder, Arc::new("third".to_string()), None);
-            println!(
-                "builtFirst has {}",
-                temper_core::listed::join(
-                    &built_first,
-                    Arc::new(", ".to_string()),
-                    &(|s: Arc<String>| s.clone()),
-                )
-            );
-            println!(
-                "builtSecond has {}",
-                temper_core::listed::join(
-                    &built_second,
-                    Arc::new(", ".to_string()),
-                    &(|s: Arc<String>| s.clone()),
-                )
-            );
+            {
+                let a_list_builder: temper_core::ListBuilder<Arc<String>> =
+                    temper_core::listed::new_builder();
+                temper_core::listed::add(&a_list_builder, Arc::new("first".to_string()), None);
+                let built_first: temper_core::List<Arc<String>> =
+                    temper_core::ListedTrait::to_list(&a_list_builder);
+                temper_core::listed::add(&a_list_builder, Arc::new("second".to_string()), None);
+                let built_second: temper_core::List<Arc<String>> =
+                    temper_core::ListedTrait::to_list(&a_list_builder);
+                temper_core::listed::add(&a_list_builder, Arc::new("third".to_string()), None);
+                println!(
+                    "builtFirst has {}",
+                    temper_core::listed::join(
+                        &built_first,
+                        Arc::new(", ".to_string()),
+                        &(|s: Arc<String>| s.clone()),
+                    )
+                );
+                println!(
+                    "builtSecond has {}",
+                    temper_core::listed::join(
+                        &built_second,
+                        Arc::new(", ".to_string()),
+                        &(|s: Arc<String>| s.clone()),
+                    )
+                );
+            }
             Ok(())
         })
         .clone()

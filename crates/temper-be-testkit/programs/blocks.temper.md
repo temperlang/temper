@@ -1,13 +1,16 @@
 # Blocks
 
 Blocks that each backend may write as their statements or must keep
-(`temper_tmpl::blocks`), and locals set after they're declared. A
-block's local shadows a module-level function that's called after the
-block, so joining the block must not change what that call means.
-Sibling blocks each declare `x`, an `Int` then a `String`: Rust joins
-both and declares `x` again, C++, C#, Java, and JS keep the braces, Lua
-keeps `do … end`, and Python, which has no blocks, names the second
-`x2`. A local declared without a value is set by every branch of an
+(`temper_tmpl::blocks`), and locals set after they're declared. Blocks
+written `do { … }` are explicit scopes, which every backend that writes
+blocks keeps where they declare a local, so Rust and C++ free it where
+the block ends: a local that shadows a module-level function called
+after the block, sibling blocks that each declare `x`, an `Int` then a
+`String` (Python, which has no blocks, names the second `x2`), and
+`doubled`, whose name is its function's alone. The block a `for` loop
+makes for its `i`, and a `do` block declaring nothing, join their
+parent, but for the `for` loop's in Lua, which keeps any block declaring
+a local. A local declared without a value is set by every branch of an
 `if … else if … else`, and one is set again after, which Rust writes as
 `let x: T = if …`, `mut` only for the second; one is set by one branch
 only, the other logging, and one is read in the branch that sets it,
@@ -37,6 +40,21 @@ log is what the interpreter gives.
         s = "${s}${x}b";
       }
       s
+    }
+
+    let scoped(n: Int): Int {
+      var t = 0;
+      do {
+        let doubled = n * 2;
+        t += doubled;
+      }
+      for (var i = 0; i < n; ++i) {
+        t += i;
+      }
+      do {
+        t += 1;
+      }
+      t
     }
 
     let chain(n: Int): Int {
@@ -82,6 +100,7 @@ log is what the interpreter gives.
 
     console.log("shadowed ${shadowed()}");
     console.log("redeclared ${redeclared()}");
+    console.log("scoped ${scoped(3)}");
     console.log("chain ${chain(0)} ${chain(1)} ${chain(2)}");
     console.log("again ${again(2)} ${again(-3)}");
     console.log("partial ${partial(2)} ${partial(0)}");
@@ -90,6 +109,7 @@ log is what the interpreter gives.
 ```log
 shadowed 6
 redeclared 2ab
+scoped 10
 chain 10 12 14
 again 3 4
 none

@@ -127,14 +127,16 @@ void global_init_init() {
       core::Str string = value;
       core::Console::log(temper_globals::console.value, "'" + string + "' in \"" + s + "\": " + (indices::has0(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has1(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has2(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has3(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has4(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")));
     }
-    std::shared_ptr<std::ostringstream> stringBuilder = core::StringBuilder::make();
-    core::StringBuilder::append(stringBuilder, TEMPER_STR("Hello"));
-    core::StringBuilder::append(stringBuilder, TEMPER_STR(","));
-    int32_t afterComma = core::StringBuilder::end(stringBuilder);
-    core::StringBuilder::append(stringBuilder, TEMPER_STR(" World!"));
-    core::Str str = core::StringBuilder::toString(stringBuilder);
-    core::Console::log(temper_globals::console.value, core::String::slice(str, core::String::begin(), afterComma));
-    core::Console::log(temper_globals::console.value, core::String::slice(str, afterComma, core::String::end(str)));
+    {
+      std::shared_ptr<std::ostringstream> stringBuilder = core::StringBuilder::make();
+      core::StringBuilder::append(stringBuilder, TEMPER_STR("Hello"));
+      core::StringBuilder::append(stringBuilder, TEMPER_STR(","));
+      int32_t afterComma = core::StringBuilder::end(stringBuilder);
+      core::StringBuilder::append(stringBuilder, TEMPER_STR(" World!"));
+      core::Str str = core::StringBuilder::toString(stringBuilder);
+      core::Console::log(temper_globals::console.value, core::String::slice(str, core::String::begin(), afterComma));
+      core::Console::log(temper_globals::console.value, core::String::slice(str, afterComma, core::String::end(str)));
+    }
   });
 }
 

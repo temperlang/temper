@@ -256,7 +256,7 @@ module `json-adapters` {
       {
         let obj~5: JsonObject = (as(t~10)^): JsonObject;
         let valueForRadius: JsonSyntaxTree? = obj~5.propertyValueOrNull("radius");
-        {
+        do {
           if (%Boolean.not(isNull(valueForRadius))) {
             return (upcast(jsonAdapter~3().decodeFromJson((upcast(obj~5)): JsonSyntaxTree, ic~10)^)): Shape;
           }
@@ -419,7 +419,7 @@ module `json-adapters` {
 
   fn shadowsImport(): Int32 {
     var t~19: Int32 = 0;
-    {
+    do {
       let parseJson~2: Int32 = 2;
       t~19 = %Int32.add(t~19, parseJson~2);
     }

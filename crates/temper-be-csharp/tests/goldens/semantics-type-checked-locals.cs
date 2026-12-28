@@ -53,22 +53,24 @@ public static class TypeCheckedLocalsGlobal
         int a2 = 1;
         Yay();
         console.Log("Checkpoint 2");
-        int a3 = 1;
-        try
         {
-            Core.Bubble();
-        }
-        catch
-        {
-            Meh();
-        }
-        if (a3 == 1)
-        {
-            Meh();
-        }
-        else
-        {
-            Meh();
+            int a3 = 1;
+            try
+            {
+                Core.Bubble();
+            }
+            catch
+            {
+                Meh();
+            }
+            if (a3 == 1)
+            {
+                Meh();
+            }
+            else
+            {
+                Meh();
+            }
         }
         console.Log("Checkpoint 3");
         int a4 = 1;

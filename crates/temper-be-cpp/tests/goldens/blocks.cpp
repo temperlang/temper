@@ -37,8 +37,10 @@ static int32_t helper() {
 
 static int32_t shadowed() {
   int32_t t = 0;
-  int32_t helper2 = 5;
-  t = core::Int::add(t, helper2);
+  {
+    int32_t helper2 = 5;
+    t = core::Int::add(t, helper2);
+  }
   return core::Int::add(t, helper());
 }
 
@@ -53,6 +55,21 @@ static core::Str redeclared() {
     s = s + x + "b";
   }
   return s;
+}
+
+static int32_t scoped(int32_t n) {
+  int32_t t = 0;
+  {
+    int32_t doubled = core::Int::mul(n, 2);
+    t = core::Int::add(t, doubled);
+  }
+  int32_t i = 0;
+  while (i < n) {
+    t = core::Int::add(t, i);
+    i = core::Int::add(i, 1);
+  }
+  t = core::Int::add(t, 1);
+  return t;
 }
 
 static int32_t chain(int32_t n) {
@@ -107,6 +124,7 @@ void global_init_init() {
     temper_globals::console.value = core::Console::get_console();
     core::Console::log(temper_globals::console.value, "shadowed " + std::to_string(shadowed()));
     core::Console::log(temper_globals::console.value, "redeclared " + redeclared());
+    core::Console::log(temper_globals::console.value, "scoped " + std::to_string(scoped(3)));
     core::Console::log(temper_globals::console.value, "chain " + std::to_string(chain(0)) + " " + std::to_string(chain(1)) + " " + std::to_string(chain(2)));
     core::Console::log(temper_globals::console.value, "again " + std::to_string(again(2)) + " " + std::to_string(again(-3)));
     int32_t int32 = partial(2);

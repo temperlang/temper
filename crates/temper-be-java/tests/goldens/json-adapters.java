@@ -45,8 +45,10 @@ public final class JsonAdaptersGlobal {
 
     static int shadowsImport() {
         int t = 0;
-        int parseJson2 = 2;
-        t = t + parseJson2;
+        {
+            int parseJson2 = 2;
+            t = t + parseJson2;
+        }
         JsonSyntaxTree tree;
         try {
             tree = JsonGlobal.parseJson("3");

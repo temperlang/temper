@@ -10,8 +10,8 @@
 
 use crate::builtins::{Builtin, Function, Macro};
 use crate::core::{
-    FN_LOOP_BODY, FN_NO_BODY, FN_OUT_TYPE, FN_SUPERS_SHIFT, LET_INIT, LET_TYPE, LET_VAR, LOOP_EACH,
-    LOOP_NEXT, MEMBER_CONNECTED, ROLE_TYPE_PARAM, TYPE_PARAMS_SHIFT,
+    BLOCK_SCOPE, FN_LOOP_BODY, FN_NO_BODY, FN_OUT_TYPE, FN_SUPERS_SHIFT, LET_INIT, LET_TYPE,
+    LET_VAR, LOOP_EACH, LOOP_NEXT, MEMBER_CONNECTED, ROLE_TYPE_PARAM, TYPE_PARAMS_SHIFT,
 };
 use crate::library::{Level, Message};
 use crate::scope::{Lookup, ScopeId, ScopeKind, SymbolKind};
@@ -56,10 +56,15 @@ impl Settle {
             Macro::While => self.expand_while(call, &args),
             Macro::For => self.expand_for(call, &args),
             Macro::Do => match *args {
-                [body] => self
-                    .block_of(body)
-                    .map(|b| self.become_node(call, b))
-                    .is_some(),
+                [body] => match self.block_of(body) {
+                    Some(b) => {
+                        self.become_node(call, b);
+                        let children = self.lib.tree.children(call).to_vec();
+                        self.rewrite(call, NodeKind::Block, BLOCK_SCOPE, &children);
+                        true
+                    }
+                    None => false,
+                },
                 [body, key, check] if self.symbol_text(key) == Some("while") => {
                     self.expand_do_while(call, body, check)
                 }

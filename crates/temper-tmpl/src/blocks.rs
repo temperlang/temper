@@ -17,11 +17,14 @@
 //! 4. the backend may declare a name again in one scope
 //!    ([`Rules::Redeclares`]).
 //!
-//! Lua's [`Rules::KeepLets`] takes rules 1 and 2 only. Rule 3 relies on
-//! two facts: naming keeps a local off any module-level or imported
-//! name its function refers to anywhere (`referred`), and the names
-//! backends make (`temporary`, `fresh`) avoid every name in the
-//! function, not only those in scope.
+//! Lua's [`Rules::KeepLets`] takes rules 1 and 2 only, and so does,
+//! under every backend's rules, a block the source wrote as `do { … }`
+//! ([`Flags::EXPLICIT_SCOPE`]): an explicit scope's locals end with it,
+//! which Rust and C++ free there, as the source says; blocks lowerings
+//! make aren't marked. Rule 3 relies on two facts: naming keeps a local
+//! off any module-level or imported name its function refers to
+//! anywhere (`referred`), and the names backends make (`temporary`,
+//! `fresh`) avoid every name in the function, not only those in scope.
 //!
 //! A block's value's statements share the scope around it, so a block
 //! among them joins by rules 2 to 4, not 1. What a block declares is its
@@ -38,6 +41,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::ids::{DeclId, NodeId};
 use crate::naming::NameMap;
+use crate::nodes::Flags;
 use crate::schema::{Kind, Node};
 use crate::{Builder, Program, TypeId};
 
@@ -213,7 +217,9 @@ impl<'p> Pass<'p> {
                 }
             };
             let own = self.block(s, inner, true);
+            let explicit = self.p.nodes.flags(s).contains(Flags::EXPLICIT_SCOPE);
             let joins = match self.rules {
+                _ if explicit => !own.declares,
                 Rules::UniqueNames => own.unique,
                 Rules::Redeclares => true,
                 Rules::KeepLets => !own.declares,

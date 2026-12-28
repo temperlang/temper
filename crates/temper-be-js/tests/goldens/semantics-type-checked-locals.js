@@ -49,18 +49,20 @@ console.log("Checkpoint 1");
 const a2 = 1;
 yay();
 console.log("Checkpoint 2");
-let a3 = 1;
-try {
-  a3 = "2";
-  bubble();
-  boo();
-} catch {
-  meh();
-}
-if (a3 === 1) {
-  meh();
-} else {
-  meh();
+{
+  let a3 = 1;
+  try {
+    a3 = "2";
+    bubble();
+    boo();
+  } catch {
+    meh();
+  }
+  if (a3 === 1) {
+    meh();
+  } else {
+    meh();
+  }
 }
 console.log("Checkpoint 3");
 /** @type {void} */

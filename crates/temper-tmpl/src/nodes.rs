@@ -35,6 +35,10 @@ impl Flags {
     /// (rule C4), which a target's own copy form may leave out
     /// (docs/internals/detail/05-tmpl.md, "Spreads").
     pub const SPREAD_COPY: Flags = Flags(4);
+    /// A block the source wrote as a scope of its own, `do { … }` in
+    /// Temper and in text, which denesting keeps where it declares
+    /// anything ([`crate::blocks`]); blocks that lowerings make aren't.
+    pub const EXPLICIT_SCOPE: Flags = Flags(8);
 
     pub fn contains(self, other: Flags) -> bool {
         self.0 & other.0 == other.0

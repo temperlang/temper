@@ -157,7 +157,7 @@ module read {
     checkParse("20", (asNullable(7)): Int32?);
     checkParse("20", (asNullable(17)): Int32?);
     checkParse("20", (asNullable(37)): Int32?);
-    {
+    do {
       let s~2: String = "foo-bar";
       let after1~2: StringIndex = s~2.next(begin);
       let after2~2: StringIndex = s~2.next(after1~2);

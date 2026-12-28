@@ -1500,6 +1500,9 @@ do {
 
 When `do` is followed by a curly bracket, the content between the
 brackets are treated as statements, not object properties.
+A `do` block is a scope of its own: its locals end with it, and where
+the target language frees locals at the end of their scope, as Rust
+and C++ do, the translation frees them there.
 
 #### Blocks vs. bags
 Putting `do` before curly brackets, `do {⋯}` specifies a block of statements, not a bag of

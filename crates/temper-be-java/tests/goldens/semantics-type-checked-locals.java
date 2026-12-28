@@ -46,16 +46,18 @@ public final class TypeCheckedLocalsGlobal {
         int a2 = 1;
         yay();
         console.log("Checkpoint 2");
-        int a3 = 1;
-        try {
-            Core.throwBubble();
-        } catch (RuntimeException ignored2) {
-            meh();
-        }
-        if (a3 == 1) {
-            meh();
-        } else {
-            meh();
+        {
+            int a3 = 1;
+            try {
+                Core.throwBubble();
+            } catch (RuntimeException ignored2) {
+                meh();
+            }
+            if (a3 == 1) {
+                meh();
+            } else {
+                meh();
+            }
         }
         console.log("Checkpoint 3");
         int a4 = 1;

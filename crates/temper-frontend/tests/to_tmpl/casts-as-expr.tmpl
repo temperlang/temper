@@ -38,7 +38,7 @@ module `as-expr` {
 
   init {
     init ~console = getConsole(omitted);
-    {
+    do {
       var x: Apple?;
       x = (asNullable((upcast(new constructor())): Apple)): Apple?;
       ~console.log(((as(x)^): Apple).name());

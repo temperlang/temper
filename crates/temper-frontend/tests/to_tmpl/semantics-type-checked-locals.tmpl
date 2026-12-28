@@ -41,7 +41,7 @@ module `type-checked-locals` {
     ~console.log("Checkpoint 1");
     (value { let a~2: Int32 = 1; yay(); void }): Void;
     ~console.log("Checkpoint 2");
-    {
+    do {
       var a~3: Int32 = 1;
       (orelse((value { a~3 = (error("Cannot assign to Int32 from String", "2")): Int32; (bubble()^): Void; boo(); void }): Void, meh())): Void;
       if (%Int32.eq(a~3, 1)) {

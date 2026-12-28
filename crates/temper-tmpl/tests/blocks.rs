@@ -1,9 +1,9 @@
 //! Denesting blocks ([`temper_tmpl::blocks::denest`]), text in, text
-//! out: each rule, a `void` block's value standing alone, a block's
-//! value's statements, spans kept, a second run changing nothing, no
-//! two locals of one name in nesting scopes after (checked on every
-//! output, and on generated programs), and work linear in the program's
-//! size.
+//! out: each rule, explicit scopes (`do { … }`), a `void` block's value
+//! standing alone, a block's value's statements, spans kept, a second
+//! run changing nothing, no two locals of one name in nesting scopes
+//! after (checked on every output, and on generated programs), and work
+//! linear in the program's size.
 
 use std::collections::HashMap;
 
@@ -736,6 +736,98 @@ module denest#0 {
     assert!(run(&text::read(&library("")).unwrap(), JOINED).is_none());
 }
 
+const EXPLICIT: &str = "  fn explicit#1(n#2: Int32): Int32 {
+    var t#3: Int32 = 0;
+    do {
+      let doubled#4: Int32 = %Int32.mul(n#2, 2);
+      t#3 = %Int32.add(t#3, doubled#4);
+    }
+    {
+      let i#5: Int32 = n#2;
+      t#3 = %Int32.add(t#3, i#5);
+    }
+    do {
+      t#3 = %Int32.add(t#3, 1);
+    }
+    do {
+      {
+        let k#6: Int32 = 1;
+        t#3 = %Int32.add(t#3, k#6);
+      }
+    }
+    t#3 = (value {
+      do {
+        let v#7: Int32 = t#3;
+        t#3 = %Int32.add(v#7, 1);
+      }
+      t#3
+    }): Int32;
+    return t#3;
+  }
+";
+
+/// A block written as `do { … }`, an explicit scope, stays where it
+/// declares something, under every rule, so Rust and C++ free its
+/// locals where it ends, and a block it holds alone joins it, which
+/// stays `do`; one declaring nothing joins, as do blocks lowerings
+/// make.
+#[test]
+fn explicit_scopes_with_locals_stay() {
+    let want = |made: &str| {
+        library(&format!(
+            "  fn explicit#1(n#2: Int32): Int32 {{
+    var t#3: Int32 = 0;
+    do {{
+      let doubled#4: Int32 = %Int32.mul(n#2, 2);
+      t#3 = %Int32.add(t#3, doubled#4);
+    }}
+{made}    t#3 = %Int32.add(t#3, 1);
+    do {{
+      let k#6: Int32 = 1;
+      t#3 = %Int32.add(t#3, k#6);
+    }}
+    t#3 = (value {{ do {{ let v#7: Int32 = t#3; t#3 = %Int32.add(v#7, 1); }} t#3 }}): Int32;
+    return t#3;
+  }}
+"
+        ))
+    };
+    let joined = "    let i#5: Int32 = n#2;
+    t#3 = %Int32.add(t#3, i#5);
+";
+    let kept = "    {
+      let i#5: Int32 = n#2;
+      t#3 = %Int32.add(t#3, i#5);
+    }
+";
+    assert_eq!(denested(EXPLICIT, JOINED), want(joined));
+    assert_eq!(denested(EXPLICIT, REDECLARES), want(joined));
+    assert_eq!(denested(EXPLICIT, KEEP_LETS), want(kept));
+}
+
+/// An explicit scope that's all its parent holds joins it, as its
+/// locals live as long either way.
+#[test]
+fn explicit_only_children_join() {
+    let text = "  fn lone#1(n#2: Int32): Int32 {
+    do {
+      let a#3: Int32 = n#2;
+      return a#3;
+    }
+  }
+";
+    let want = library(
+        "  fn lone#1(n#2: Int32): Int32 {
+    let a#3: Int32 = n#2;
+    return a#3;
+  }
+",
+    );
+    for rules in [JOINED, REDECLARES, KEEP_LETS] {
+        assert_eq!(denested(text, rules), want, "{rules:?}");
+    }
+}
+
 /// Every node that stays keeps its span, under every rule: each node of
 /// the input given a span of its own, each node of the output has the
 /// span of an input node of its kind, but a voided statement now a block
@@ -947,7 +1039,9 @@ impl Gen {
                     self.line(depth, &format!("{t} = %Int32.add({t}, {v});"));
                 }
                 3 if deeper => {
-                    self.line(depth, "{");
+                    // A block lowering made, or one written `do { … }`.
+                    let open = ["{", "do {"][self.below(2) as usize];
+                    self.line(depth, open);
                     self.nested(here, depth + 1);
                     self.line(depth, "}");
                 }

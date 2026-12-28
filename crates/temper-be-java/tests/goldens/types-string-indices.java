@@ -97,13 +97,15 @@ public final class IndicesGlobal {
             }
             console.log("'" + t + "' in \"" + s + "\": " + (has0(s, c) ? "y" : "n") + ", " + (has1(s, c) ? "y" : "n") + ", " + (has2(s, c) ? "y" : "n") + ", " + (has3(s, c) ? "y" : "n") + ", " + (has4(s, c) ? "y" : "n"));
         }
-        StringBuilder stringBuilder = new StringBuilder();
-        stringBuilder.append("Hello");
-        stringBuilder.append(",");
-        int afterComma = stringBuilder.length();
-        stringBuilder.append(" World!");
-        String str = stringBuilder.toString();
-        console.log(Core.stringSlice(str, 0, afterComma));
-        console.log(Core.stringSlice(str, afterComma, str.length()));
+        {
+            StringBuilder stringBuilder = new StringBuilder();
+            stringBuilder.append("Hello");
+            stringBuilder.append(",");
+            int afterComma = stringBuilder.length();
+            stringBuilder.append(" World!");
+            String str = stringBuilder.toString();
+            console.log(Core.stringSlice(str, 0, afterComma));
+            console.log(Core.stringSlice(str, afterComma, str.length()));
+        }
     }
 }

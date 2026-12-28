@@ -216,7 +216,14 @@ fn structure_problems() {
         );
         let flagged = b.raw(Kind::Block, TypeId::NONE, (0, 0), Flags::MAY_BUBBLE, &[]);
         let copy = b.raw(Kind::Block, TypeId::NONE, (0, 0), Flags::SPREAD_COPY, &[]);
-        vec![one, bad, after, flagged, copy]
+        let scope = b.raw(
+            Kind::Return,
+            TypeId::NONE,
+            (0, 0),
+            Flags::EXPLICIT_SCOPE,
+            &[],
+        );
+        vec![one, bad, after, flagged, copy, scope]
     });
     assert_eq!(
         problems(&p, &Profile::full()),
@@ -226,6 +233,7 @@ fn structure_problems() {
             "S1 @5: node 100 doesn't exist",
             "S1 @6: Block can't be marked may-bubble",
             "S1 @7: Block can't be marked a spread's copy",
+            "S1 @8: Return can't be marked an explicit scope",
         ]
     );
 }

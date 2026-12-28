@@ -643,8 +643,10 @@ static void roundTrip(std::shared_ptr<temper_std::JsonAdapter<T>> const & adapte
 
 static int32_t shadowsImport() {
   int32_t t = 0;
-  int32_t parseJson2 = 2;
-  t = core::Int::add(t, parseJson2);
+  {
+    int32_t parseJson2 = 2;
+    t = core::Int::add(t, parseJson2);
+  }
   std::shared_ptr<temper_std::JsonSyntaxTree> tree;
   try {
     tree = temper_std::parseJson(TEMPER_STR("3"));

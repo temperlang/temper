@@ -1056,8 +1056,10 @@ pub(crate) fn round_trip<T: Clone + Send + Sync + 'static>(
 
 pub(crate) fn shadows_import() -> i32 {
     let mut t: i32 = 0;
-    let parse_json2: i32 = 2;
-    t = t.wrapping_add(parse_json2);
+    {
+        let parse_json2: i32 = 2;
+        t = t.wrapping_add(parse_json2);
+    }
     let tree = temper_std::json::parse_json("3").unwrap_or_else(|_| panic!());
     let numeric = temper_core::cast::<temper_std::json::JsonNumeric>(tree.clone())
         .ok_or_else(temper_core::Error::new)

@@ -133,14 +133,20 @@ const HIDING: &str = "# Hiding
 
 /// A write to module state, then a local whose initializer calls: the
 /// write takes the lock alone, once, and the call runs outside it, also
-/// with a local that calls nothing between them (`h`).
+/// with a local that calls nothing between them (`h`); and a read then a
+/// write in an explicit scope, `do { … }`, which take one lock, the run
+/// reaching the scope's end (`bump`).
 const LOCK_RUNS: &str = "# Lock runs
 
     var count = 0;
     let g(): Int { count }
     export let f(): Int { count = count + 1; let x = g(); x }
     export let h(): Int { count = count + 1; let y = 2; let z = g(); y + z }
-    console.log(\"${f().toString()} ${h().toString()}\");
+    export let bump(n: Int): Int {
+      do { let before = count; count = before + n; }
+      g()
+    }
+    console.log(\"${f().toString()} ${h().toString()} ${bump(3).toString()}\");
 ";
 
 /// A nullable result discarded where tmpl knows it isn't null (Wherewith's
@@ -444,7 +450,7 @@ fn cases() -> Vec<Case> {
         "lock-runs",
         "lock-runs.temper.md",
         LOCK_RUNS,
-        vec!["1 4".into()],
+        vec!["1 4 5".into()],
     ));
     cases.push(Case::inline(
         "float-format",

@@ -6,8 +6,10 @@ function helper() {
 /** @returns {number} */
 function shadowed() {
   let t = 0;
-  const helper2 = 5;
-  t = (t + helper2) | 0;
+  {
+    const helper2 = 5;
+    t = (t + helper2) | 0;
+  }
   return (t + helper()) | 0;
 }
 
@@ -23,6 +25,25 @@ function redeclared() {
     s = `${s}${x}b`;
   }
   return s;
+}
+
+/**
+ * @param {number} n
+ * @returns {number}
+ */
+function scoped(n) {
+  let t = 0;
+  {
+    const doubled = Math.imul(n, 2);
+    t = (t + doubled) | 0;
+  }
+  let i = 0;
+  while (i < n) {
+    t = (t + i) | 0;
+    i = (i + 1) | 0;
+  }
+  t = (t + 1) | 0;
+  return t;
 }
 
 /**
@@ -92,6 +113,7 @@ function unset(n) {
 
 console.log(`shadowed ${shadowed()}`);
 console.log(`redeclared ${redeclared()}`);
+console.log(`scoped ${scoped(3)}`);
 console.log(`chain ${chain(0)} ${chain(1)} ${chain(2)}`);
 console.log(`again ${again(2)} ${again(-3)}`);
 console.log(`partial ${partial(2)} ${partial(0)}`);

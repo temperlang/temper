@@ -28,6 +28,18 @@ def _redeclared() -> str:
     return s
 
 
+def _scoped(n: int, /) -> int:
+    t = 0
+    doubled = _int_mul(n, 2)
+    t = _int_add(t, doubled)
+    i = 0
+    while i < n:
+        t = _int_add(t, i)
+        i = _int_add(i, 1)
+    t = _int_add(t, 1)
+    return t
+
+
 def _chain(n: int, /) -> int:
     d: int
     if n == 0:
@@ -72,6 +84,7 @@ def _unset(n: int, /) -> int:
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _console.log(f'shadowed {_shadowed()}')
 _console.log(f'redeclared {_redeclared()}')
+_console.log(f'scoped {_scoped(3)}')
 _console.log(f'chain {_chain(0)} {_chain(1)} {_chain(2)}')
 _console.log(f'again {_again(2)} {_again(-3)}')
 _console.log(f'partial {_partial(2)} {_partial(0)}')

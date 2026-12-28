@@ -31,6 +31,25 @@ end
 
 ---@param n integer
 ---@return integer
+local function scoped(n)
+  local t = 0
+  do
+    local doubled = temper.int32_mul(n, 2)
+    t = temper.int32_add(t, doubled)
+  end
+  do
+    local i = 0
+    while i < n do
+      t = temper.int32_add(t, i)
+      i = temper.int32_add(i, 1)
+    end
+  end
+  t = temper.int32_add(t, 1)
+  return t
+end
+
+---@param n integer
+---@return integer
 local function chain(n)
   ---@type integer
   local d
@@ -88,6 +107,7 @@ end
 
 temper.log("shadowed " .. shadowed())
 temper.log("redeclared " .. redeclared())
+temper.log("scoped " .. scoped(3))
 temper.log("chain " .. chain(0) .. " " .. chain(1) .. " " .. chain(2))
 temper.log("again " .. again(2) .. " " .. again(-3))
 temper.log("partial " .. partial(2) .. " " .. partial(0))

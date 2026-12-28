@@ -37,7 +37,7 @@
 //! panics on a construct it doesn't know.
 
 use crate::builtins::{Builtin, Constant, Function};
-use crate::core::{self, LET_VAR, LOOP_EACH, LOOP_NEXT};
+use crate::core::{self, BLOCK_SCOPE, LET_VAR, LOOP_EACH, LOOP_NEXT};
 use crate::library::{Level, ModuleId};
 use crate::scope::{ScopeId, SymbolId};
 use crate::settle::Settled;
@@ -1809,7 +1809,13 @@ impl Translator<'_> {
                 self.decls.insert(t, decl);
                 return self.stmt(assign, out);
             }
-            NodeKind::Block => self.block(node)?,
+            NodeKind::Block => {
+                let block = self.block(node)?;
+                if self.data(node) & BLOCK_SCOPE != 0 {
+                    self.b.explicit_scope(block);
+                }
+                block
+            }
             NodeKind::Let if self.jumps_in_init(node) => {
                 return self.let_jumping(node, out);
             }

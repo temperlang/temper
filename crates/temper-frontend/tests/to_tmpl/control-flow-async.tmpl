@@ -35,7 +35,7 @@ module async~2 {
     init ~console = getConsole(omitted);
     async((fn generator ~fn(): SafeGenerator<Empty> {
       (orelse((value { let b: PromiseBuilder<String> = new constructor~2<String>(); b.complete("Completed synchronously"); ~console.log((await(b.promise())^): String); void }): Void, (panic()): Void)): Void;
-      {
+      do {
         let b~2: PromiseBuilder<String> = new constructor~2<String>();
         b~2.breakPromise();
         ~console.log((orelse((await(b~2.promise())^): String, "Broken synchronously")): String);

@@ -29,17 +29,25 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     if has4(s.clone(), c) { "y" } else { "n" }
                 );
             }
-            let string_builder = Arc::new(std::sync::RwLock::new(String::new()));
-            temper_core::string::builder::append(&string_builder, Arc::new("Hello".to_string()));
-            temper_core::string::builder::append(&string_builder, Arc::new(",".to_string()));
-            let after_comma = temper_core::string::builder::end(&string_builder);
-            temper_core::string::builder::append(&string_builder, Arc::new(" World!".to_string()));
-            let str = temper_core::string::builder::to_string(&string_builder);
-            println!("{}", temper_core::string::slice(&str, 0usize, after_comma));
-            println!(
-                "{}",
-                temper_core::string::slice(&str, after_comma, str.len())
-            );
+            {
+                let string_builder = Arc::new(std::sync::RwLock::new(String::new()));
+                temper_core::string::builder::append(
+                    &string_builder,
+                    Arc::new("Hello".to_string()),
+                );
+                temper_core::string::builder::append(&string_builder, Arc::new(",".to_string()));
+                let after_comma = temper_core::string::builder::end(&string_builder);
+                temper_core::string::builder::append(
+                    &string_builder,
+                    Arc::new(" World!".to_string()),
+                );
+                let str = temper_core::string::builder::to_string(&string_builder);
+                println!("{}", temper_core::string::slice(&str, 0usize, after_comma));
+                println!(
+                    "{}",
+                    temper_core::string::slice(&str, after_comma, str.len())
+                );
+            }
             Ok(())
         })
         .clone()

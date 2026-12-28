@@ -6,6 +6,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
         .get_or_init(|| {
             println!("shadowed {}", shadowed());
             println!("redeclared {}", redeclared());
+            println!("scoped {}", scoped(3));
             println!("chain {} {} {}", chain(0), chain(1), chain(2));
             println!("again {} {}", again(2), again(-3));
             println!("partial {} {}", partial(2), partial(0));
@@ -21,18 +22,39 @@ pub(crate) fn helper() -> i32 {
 
 pub(crate) fn shadowed() -> i32 {
     let mut t: i32 = 0;
-    let helper2: i32 = 5;
-    t = t.wrapping_add(helper2);
+    {
+        let helper2: i32 = 5;
+        t = t.wrapping_add(helper2);
+    }
     t.wrapping_add(helper())
 }
 
 pub(crate) fn redeclared() -> Arc<String> {
     let mut s = Arc::new(String::new());
-    let x: i32 = 1;
-    s = Arc::new(format!("{s}{}", x.wrapping_add(1)));
-    let x = Arc::new("a".to_string());
-    s = Arc::new(format!("{s}{x}b"));
+    {
+        let x: i32 = 1;
+        s = Arc::new(format!("{s}{}", x.wrapping_add(1)));
+    }
+    {
+        let x = Arc::new("a".to_string());
+        s = Arc::new(format!("{s}{x}b"));
+    }
     s.clone()
+}
+
+pub(crate) fn scoped(n: i32) -> i32 {
+    let mut t: i32 = 0;
+    {
+        let doubled = n.wrapping_mul(2);
+        t = t.wrapping_add(doubled);
+    }
+    let mut i: i32 = 0;
+    while i < n {
+        t = t.wrapping_add(i);
+        i = i.wrapping_add(1);
+    }
+    t = t.wrapping_add(1);
+    t
 }
 
 pub(crate) fn chain(n: i32) -> i32 {

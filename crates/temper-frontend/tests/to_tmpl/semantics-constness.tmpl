@@ -15,7 +15,7 @@ module constness {
 
   init {
     init ~console = getConsole(omitted);
-    {
+    do {
       var nci: Int32 = 1;
       ~console.log(%String.cat("nci = ", nci.toString(omitted)));
       (value { nci = 2; void }): Void;

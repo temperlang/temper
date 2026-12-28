@@ -120,13 +120,15 @@ public static class IndicesGlobal
             }
             console.Log("'" + t3 + "' in \"" + s + "\": " + (Has0(s, c) ? "y" : "n") + ", " + (Has1(s, c) ? "y" : "n") + ", " + (Has2(s, c) ? "y" : "n") + ", " + (Has3(s, c) ? "y" : "n") + ", " + (Has4(s, c) ? "y" : "n"));
         }
-        StringBuilder stringBuilder = new StringBuilder();
-        stringBuilder.Append("Hello");
-        stringBuilder.Append(',');
-        int afterComma = stringBuilder.Length;
-        stringBuilder.Append(" World!");
-        string str = stringBuilder.ToString();
-        console.Log(StringUtil.Slice(str, 0, afterComma));
-        console.Log(StringUtil.Slice(str, afterComma, str.Length));
+        {
+            StringBuilder stringBuilder = new StringBuilder();
+            stringBuilder.Append("Hello");
+            stringBuilder.Append(',');
+            int afterComma = stringBuilder.Length;
+            stringBuilder.Append(" World!");
+            string str = stringBuilder.ToString();
+            console.Log(StringUtil.Slice(str, 0, afterComma));
+            console.Log(StringUtil.Slice(str, afterComma, str.Length));
+        }
     }
 }

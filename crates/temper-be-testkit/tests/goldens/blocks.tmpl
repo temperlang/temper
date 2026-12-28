@@ -19,7 +19,7 @@ module blocks {
 
   fn shadowed(): Int32 {
     var t: Int32 = 0;
-    {
+    do {
       let helper~2: Int32 = 5;
       t = %Int32.add(t, helper~2);
     }
@@ -28,45 +28,64 @@ module blocks {
 
   fn redeclared(): String {
     var s: String = "";
-    {
+    do {
       let x: Int32 = 1;
       s = %String.cat(s, %Int32.add(x, 1).toString(omitted));
     }
-    {
+    do {
       let x~2: String = "a";
       s = %String.cat(%String.cat(s, x~2), "b");
     }
     return s;
   }
 
-  fn chain(n: Int32): Int32 {
+  fn scoped(n: Int32): Int32 {
+    var t~2: Int32 = 0;
+    do {
+      let doubled: Int32 = %Int32.mul(n, 2);
+      t~2 = %Int32.add(t~2, doubled);
+    }
+    {
+      var i: Int32 = 0;
+      ~loop: while (%Int32.lt(i, n)) {
+        t~2 = %Int32.add(t~2, i);
+        i = %Int32.add(i, 1);
+      }
+    }
+    do {
+      t~2 = %Int32.add(t~2, 1);
+    }
+    return t~2;
+  }
+
+  fn chain(n~2: Int32): Int32 {
     let d: Int32;
-    if (%Int32.eq(n, 0)) {
+    if (%Int32.eq(n~2, 0)) {
       d = 10;
-    } else if (%Int32.eq(n, 1)) {
+    } else if (%Int32.eq(n~2, 1)) {
       d = 11;
     } else {
       d = 12;
     }
-    return %Int32.add(d, n);
+    return %Int32.add(d, n~2);
   }
 
-  fn again(n~2: Int32): Int32 {
+  fn again(n~3: Int32): Int32 {
     var d~2: Int32;
-    if (%Int32.gt(n~2, 0)) {
-      d~2 = n~2;
+    if (%Int32.gt(n~3, 0)) {
+      d~2 = n~3;
     } else {
-      d~2 = %Int32.neg(n~2);
+      d~2 = %Int32.neg(n~3);
     }
     d~2 = %Int32.add(d~2, 1);
     return d~2;
   }
 
-  fn partial(n~3: Int32): Int32 {
+  fn partial(n~4: Int32): Int32 {
     var total: Int32 = 0;
     var d~3: Int32;
-    if (%Int32.gt(n~3, 0)) {
-      d~3 = n~3;
+    if (%Int32.gt(n~4, 0)) {
+      d~3 = n~4;
       total = %Int32.add(total, d~3);
     } else {
       ~console.log("none");
@@ -74,20 +93,21 @@ module blocks {
     return total;
   }
 
-  fn unset(n~4: Int32): Int32 {
+  fn unset(n~5: Int32): Int32 {
     let d~4: Int32;
-    if (%Int32.gt(n~4, 0)) {
-      d~4 = %Int32.mul(n~4, 2);
+    if (%Int32.gt(n~5, 0)) {
+      d~4 = %Int32.mul(n~5, 2);
     } else {
       ~console.log("unset");
     }
-    return n~4;
+    return n~5;
   }
 
   init {
     init ~console = getConsole(omitted);
     ~console.log(%String.cat("shadowed ", shadowed().toString(omitted)));
     ~console.log(%String.cat("redeclared ", redeclared()));
+    ~console.log(%String.cat("scoped ", scoped(3).toString(omitted)));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("chain ", chain(0).toString(omitted)), " "), chain(1).toString(omitted)), " "), chain(2).toString(omitted)));
     ~console.log(%String.cat(%String.cat(%String.cat("again ", again(2).toString(omitted)), " "), again(%Int32.neg(3)).toString(omitted)));
     ~console.log(%String.cat(%String.cat(%String.cat("partial ", partial(2).toString(omitted)), " "), partial(0).toString(omitted)));
