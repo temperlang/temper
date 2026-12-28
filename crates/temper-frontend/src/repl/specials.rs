@@ -245,7 +245,7 @@ impl Specials {
                 let source = s.library.files[file.0 as usize].parsed.source();
                 let parsed = temper_syntax::parse::parse(source, SourceKind::Standalone);
                 let ast = temper_syntax::ast::build(&parsed);
-                temper_syntax::print::write_ast(&ast, 80, &mut out);
+                temper_syntax::print::write_ast(&ast, source, 80, &mut out);
             }
             "settled" => crate::print::write_node(s, root, 80, &mut out),
             "types" => types(s, root, &mut out),
@@ -386,10 +386,10 @@ impl Specials {
                     let class = s.typing.expr(node).and_then(|t| class_of(s, t));
                     for symbol in [s.scopes.resolved(node), class].into_iter().flatten() {
                         let owner = s.scopes.symbol(symbol).owner;
-                        if let Some(&j) = by_scope.get(&owner) {
-                            if included.insert(j) {
-                                todo.push(j);
-                            }
+                        if let Some(&j) = by_scope.get(&owner)
+                            && included.insert(j)
+                        {
+                            todo.push(j);
                         }
                     }
                 }
@@ -506,12 +506,16 @@ impl Specials {
             for &(start, end, renamed) in edits.iter().rev() {
                 text.replace_range(start..end, renamed);
             }
-            // A `;` after its last token, so the next input starts anew.
+            // A `;` after its last token, so the next input starts anew;
+            // but not after input `n`'s, whose value, the REPL's, stays the
+            // module's, so it isn't an unused result (RFC 698's
+            // `unused-results`).
             let tokens = lex(&text, SourceKind::Standalone);
-            if let Some(last) = tokens.iter().rev().find(|t| !t.kind.is_ignorable()) {
-                if &text[last.range()] != ";" {
-                    text.insert(last.end as usize, ';');
-                }
+            if i != n
+                && let Some(last) = tokens.iter().rev().find(|t| !t.kind.is_ignorable())
+                && &text[last.range()] != ";"
+            {
+                text.insert(last.end as usize, ';');
             }
             out.push_str(&format!("// interactive#{i}\n"));
             if !text.trim().is_empty() {
@@ -823,12 +827,12 @@ fn types(s: &Settled, root: NodeId, out: &mut String) {
             _ => {}
         }
     }
-    if let Some(&last) = tops.last() {
-        if !matches!(tree.kind(last), NodeKind::Let | NodeKind::Class) {
-            let shown = s.typing.expr(last).map(|t| show(s, t));
-            if let Some(shown) = shown.filter(|t| t != "Void") {
-                out.push_str(&format!("result: {shown}\n"));
-            }
+    if let Some(&last) = tops.last()
+        && !matches!(tree.kind(last), NodeKind::Let | NodeKind::Class)
+    {
+        let shown = s.typing.expr(last).map(|t| show(s, t));
+        if let Some(shown) = shown.filter(|t| t != "Void") {
+            out.push_str(&format!("result: {shown}\n"));
         }
     }
 }

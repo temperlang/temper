@@ -1,73 +1,73 @@
 tmpl 1 model 1 library `async-broken-early` 0.0.0
 
-uses `temper-core`#1 0.0.0-alpha.0.0 {
-  class PromiseBuilder#2<R#3> {
-    connected constructor constructor#5(): PromiseBuilder#2<R#3>;
-    connected get promise#32(): Promise#26<R#3>;
-    connected method breakPromise#38(): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class PromiseBuilder<R> {
+    connected constructor constructor(): PromiseBuilder<R>;
+    connected get promise(): Promise<R>;
+    connected method breakPromise(): Void;
   }
-  connected fn async#6(generatorFactory: fn (): SafeGenerator#7<Empty#11>): Void;
-  interface SafeGenerator#7<YIELD#8> extends Generator#9<YIELD#8> {}
-  interface Generator#9<YIELD#10> {}
-  class Empty#11 {}
-  class ValueResult#12<YIELD#13> extends GeneratorResult#14<YIELD#13> {
-    connected constructor constructor#16(value: YIELD#13): ValueResult#12<YIELD#13>;
+  connected fn async(generatorFactory: fn (): SafeGenerator<Empty>): Void;
+  interface SafeGenerator<YIELD> extends Generator<YIELD> {}
+  interface Generator<YIELD~2> {}
+  class Empty {}
+  class ValueResult<YIELD~3> extends GeneratorResult<YIELD~3> {
+    connected constructor constructor~2(value: YIELD~3): ValueResult<YIELD~3>;
   }
-  interface GeneratorResult#14<YIELD#15> {}
-  connected fn doneResult#17<YIELD#18>(): DoneResult#19<YIELD#18>;
-  class DoneResult#19<YIELD#20> extends GeneratorResult#14<YIELD#20> {}
-  connected fn empty#21(): Empty#11;
-  connected fn safeAdaptGeneratorFn#22<YIELD#23>(step: fn (SafeGenerator#7<YIELD#23>): GeneratorResult#14<YIELD#23>): SafeGenerator#7<YIELD#23>;
-  connected fn awakeUpon#24<T#25>(promise: Promise#26<T#25>, generator: SafeGenerator#7<Empty#11>): Void;
-  class Promise#26<R#27> {}
-  connected fn getPromiseResultSync#28<T#29>(promise: Promise#26<T#29>): T#29 throws Bubble;
-  interface Console#33 {
-    connected method log#34(message: String): Void;
+  interface GeneratorResult<YIELD~4> {}
+  connected fn doneResult<YIELD~5>(): DoneResult<YIELD~5>;
+  class DoneResult<YIELD~6> extends GeneratorResult<YIELD~6> {}
+  connected fn empty(): Empty;
+  connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
+  connected fn awakeUpon<T>(promise: Promise<T>, generator: SafeGenerator<Empty>): Void;
+  class Promise<R~2> {}
+  connected fn getPromiseResultSync<T~2>(promise: Promise<T~2>): T~2 throws Bubble;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#36 {
-    connected method toString#37(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn getConsole#39(name?: String): Console#33;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `async-broken-early`#0 {
-  let ~console#35: Console#33;
+module `async-broken-early` {
+  let ~console: Console;
 
-  let b#4: PromiseBuilder#2<Int32>;
+  let b: PromiseBuilder<Int32>;
 
   init {
-    init ~console#35 = getConsole#39(omitted);
-    init b#4 = new constructor#5<Int32>();
-    async#6((fn ~fn#30(): SafeGenerator#7<Empty#11> {
-      var ~caseIndex#42: Int32 = 0;
-      var v#31: Int32 = 0;
-      var ~awaited#44: Promise#26<Int32>? = (null): Promise#26<Int32>?;
-      return safeAdaptGeneratorFn#22<Empty#11>((fn ~convertedCoroutine#40(~generator#41: SafeGenerator#7<Empty#11>): GeneratorResult#14<Empty#11> [v#31, ~caseIndex#42, ~awaited#44] {
-        ~loop#43: while (true) {
-          let ~caseIndexLocal#45: Int32 = ~caseIndex#42;
-          ~caseIndex#42 = -1;
-          switch (~caseIndexLocal#45) {
+    init ~console = getConsole(omitted);
+    init b = new constructor<Int32>();
+    async((fn ~fn(): SafeGenerator<Empty> {
+      var ~caseIndex: Int32 = 0;
+      var v: Int32 = 0;
+      var ~awaited: Promise<Int32>? = (null): Promise<Int32>?;
+      return safeAdaptGeneratorFn<Empty>((fn ~convertedCoroutine(~generator: SafeGenerator<Empty>): GeneratorResult<Empty> [v, ~caseIndex, ~awaited] {
+        ~loop: while (true) {
+          let ~caseIndexLocal: Int32 = ~caseIndex;
+          ~caseIndex = -1;
+          switch (~caseIndexLocal) {
             case 0 {
-              (orelse((value { ~awaited#44 = (asNullable(b#4.promise#32())): Promise#26<Int32>?; ~caseIndex#42 = 3; awakeUpon#24<Int32>((nonNull(~awaited#44)): Promise#26<Int32>, ~generator#41); return (upcast(new constructor#16<Empty#11>(empty#21()))): GeneratorResult#14<Empty#11>; void }): Void, (value { ~caseIndex#42 = 1; void }): Void)): Void;
+              (orelse((value { ~awaited = (asNullable(b.promise())): Promise<Int32>?; ~caseIndex = 3; awakeUpon<Int32>((nonNull(~awaited)): Promise<Int32>, ~generator); return (upcast(new constructor~2<Empty>(empty()))): GeneratorResult<Empty>; void }): Void, (value { ~caseIndex = 1; void }): Void)): Void;
             }
             case 1 {
-              v#31 = %Int32.neg(1);
-              ~caseIndex#42 = 2;
+              v = %Int32.neg(1);
+              ~caseIndex = 2;
             }
             case 2 {
-              ~console#35.log#34(%String.cat("got ", v#31.toString#37(omitted)));
-              return (upcast(doneResult#17<Empty#11>())): GeneratorResult#14<Empty#11>;
+              ~console.log(%String.cat("got ", v.toString(omitted)));
+              return (upcast(doneResult<Empty>())): GeneratorResult<Empty>;
             }
             case 3 {
-              (orelse((value { v#31 = getPromiseResultSync#28<Int32>((nonNull(~awaited#44)): Promise#26<Int32>)^; ~caseIndex#42 = 2; void }): Void, (value { ~caseIndex#42 = 1; void }): Void)): Void;
+              (orelse((value { v = getPromiseResultSync<Int32>((nonNull(~awaited)): Promise<Int32>)^; ~caseIndex = 2; void }): Void, (value { ~caseIndex = 1; void }): Void)): Void;
             }
             default {
-              return (upcast(doneResult#17<Empty#11>())): GeneratorResult#14<Empty#11>;
+              return (upcast(doneResult<Empty>())): GeneratorResult<Empty>;
             }
           }
         }
-      }): fn (SafeGenerator#7<Empty#11>): GeneratorResult#14<Empty#11>);
-    }): fn (): SafeGenerator#7<Empty#11>);
-    b#4.breakPromise#38();
+      }): fn (SafeGenerator<Empty>): GeneratorResult<Empty>);
+    }): fn (): SafeGenerator<Empty>);
+    b.breakPromise();
   }
 }

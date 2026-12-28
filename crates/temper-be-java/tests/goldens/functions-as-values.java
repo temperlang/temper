@@ -1,6 +1,5 @@
 package as_values;
 
-import java.util.function.Consumer;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -14,8 +13,8 @@ public final class AsValuesGlobal {
         console.log("Called " + how + "!");
     }
 
-    static void callIt(Consumer<String> f) {
-        f.accept("by a function");
+    static void callIt(StringSink f) {
+        f.apply("by a function");
     }
 
     static boolean isOdd(int i) {

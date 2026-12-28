@@ -176,7 +176,13 @@ export const mappedValues = (map) => {
  * @returns {Readonly<Readonly<Pair<K, V>>[]>}
  */
 export const mappedToList = (map) => {
-  return Object.freeze(Array.from(map, ([key, value]) => pairConstructor(key, value)));
+  // `forEach` makes no entry arrays, as `Array.from(map, …)` does, and
+  // pushing keeps the array packed.
+  const list = [];
+  map.forEach((value, key) => {
+    list.push(pairConstructor(key, value));
+  });
+  return Object.freeze(list);
 }
 
 /**

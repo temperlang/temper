@@ -1,76 +1,76 @@
 tmpl 1 model 1 library date 0.0.0
 
-uses std#1 0.0.0-alpha.0.0 {
-  module temporal#2 {
-    connected class Date#3 {
-      connected constructor constructor#10(year: Int32, month: Int32, day: Int32): Date#3 throws Bubble;
-      connected let year#17: Int32;
-      connected let month#18: Int32;
-      connected let day#19: Int32;
-      connected get dayOfWeek#20(): Int32;
-      connected method toString#21(): String;
-      connected static today#33(): Date#3;
-      connected static yearsBetween#34(start: Date#3, end: Date#3): Int32;
-      connected static fromIsoString#35(isoString: String): Date#3 throws Bubble;
+uses std 0.0.0-alpha.0.0 {
+  module temporal {
+    connected class Date {
+      connected constructor constructor(year: Int32, month: Int32, day: Int32): Date throws Bubble;
+      connected let year: Int32;
+      connected let month: Int32;
+      connected let day: Int32;
+      connected get dayOfWeek(): Int32;
+      connected method toString(): String;
+      connected static today(): Date;
+      connected static yearsBetween(start: Date, end: Date): Int32;
+      connected static fromIsoString(isoString: String): Date throws Bubble;
     }
   }
 }
 
-uses `temper-core`#11 0.0.0-alpha.0.0 {
-  interface Console#12 {
-    connected method log#13(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#15 {
-    connected method toString#16(radix?: Int32): String;
+  class Int32 {
+    connected method toString~2(radix?: Int32): String;
   }
-  class List#22<T#23> extends Listed#24<T#23> {
-    connected get length#26(): Int32;
-    connected method get#27(index: Int32): T#23;
+  class List<T> extends Listed<T> {
+    connected get length(): Int32;
+    connected method get(index: Int32): T;
   }
-  interface Listed#24<T#25> {}
-  connected fn getConsole#36(name?: String): Console#12;
+  interface Listed<T~2> {}
+  connected fn getConsole(name?: String): Console;
 }
 
-module date#0 {
-  let ~console#14: Console#12;
+module date {
+  let ~console: Console;
 
-  let d#4: Date#3;
+  let d: Date;
 
-  let yonksAgo#5: Date#3;
+  let yonksAgo: Date;
 
-  let start#6: Date#3;
+  let start: Date;
 
-  let firstYears#7: Int32;
+  let firstYears: Int32;
 
-  let secondYears#8: Int32;
+  let secondYears: Int32;
 
-  let rdc#9: Date#3;
+  let rdc: Date;
 
   init {
-    init ~console#14 = getConsole#36(omitted);
-    init d#4 = new constructor#10(2023, 6, 29)^;
-    ~console#14.log#13(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("year    = ", d#4.year#17.toString#16(omitted)), "\nmonth   = "), d#4.month#18.toString#16(omitted)), "\nday     = "), d#4.day#19.toString#16(omitted)), "\nweekday = "), d#4.dayOfWeek#20().toString#16(omitted)));
-    ~console#14.log#13(%String.cat("ISO 8601: ", d#4.toString#21()));
-    init yonksAgo#5 = new constructor#10(12, 11, 10)^;
-    ~console#14.log#13(%String.cat("ISO 8601 yonks: ", yonksAgo#5.toString#21()));
-    ~console#14.log#13(%String.cat("yonksAgo.year = ", yonksAgo#5.year#17.toString#16(omitted)));
+    init ~console = getConsole(omitted);
+    init d = new constructor(2023, 6, 29)^;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("year    = ", d.year.toString~2(omitted)), "\nmonth   = "), d.month.toString~2(omitted)), "\nday     = "), d.day.toString~2(omitted)), "\nweekday = "), d.dayOfWeek().toString~2(omitted)));
+    ~console.log(%String.cat("ISO 8601: ", d.toString()));
+    init yonksAgo = new constructor(12, 11, 10)^;
+    ~console.log(%String.cat("ISO 8601 yonks: ", yonksAgo.toString()));
+    ~console.log(%String.cat("yonksAgo.year = ", yonksAgo.year.toString~2(omitted)));
     {
-      let ~list#28: List#22<Int32> = (list(1700, 1800, 1900, 2000, 2100, 2400)): List#22<Int32>;
-      let ~length#29: Int32 = ~list#28.length#26();
-      var ~i#30: Int32 = 0;
-      ~loop#31: while (%Int32.lt(~i#30, ~length#29)) {
-        let y#32: Int32 = ~list#28.get#27(~i#30);
-        ~i#30 = %Int32.add(~i#30, 1);
-        ~console#14.log#13(%String.cat(%String.cat(%String.cat(%String.cat(y#32.toString#16(omitted), ": Jan 1 weekday "), new constructor#10(y#32, 1, 1)^.dayOfWeek#20().toString#16(omitted)), ", Mar 1 weekday "), new constructor#10(y#32, 3, 1)^.dayOfWeek#20().toString#16(omitted)));
+      let ~list: List<Int32> = (list(1700, 1800, 1900, 2000, 2100, 2400)): List<Int32>;
+      let ~length: Int32 = ~list.length();
+      var ~i: Int32 = 0;
+      ~loop: while (%Int32.lt(~i, ~length)) {
+        let y: Int32 = ~list.get(~i);
+        ~i = %Int32.add(~i, 1);
+        ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(y.toString~2(omitted), ": Jan 1 weekday "), new constructor(y, 1, 1)^.dayOfWeek().toString~2(omitted)), ", Mar 1 weekday "), new constructor(y, 3, 1)^.dayOfWeek().toString~2(omitted)));
       }
     }
-    today#33();
-    init start#6 = new constructor#10(2010, 3, 21)^;
-    init firstYears#7 = yearsBetween#34(start#6, new constructor#10(2012, 3, 20)^);
-    ~console#14.log#13(%String.cat("First years between: ", firstYears#7.toString#16(omitted)));
-    init secondYears#8 = yearsBetween#34(start#6, new constructor#10(2012, 3, 21)^);
-    ~console#14.log#13(%String.cat("Second years between: ", secondYears#8.toString#16(omitted)));
-    init rdc#9 = fromIsoString#35("1596-03-31")^;
-    ~console#14.log#13(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("Happy birthday, René: day=", rdc#9.day#19.toString#16(omitted)), ", month="), rdc#9.month#18.toString#16(omitted)), ", year="), rdc#9.year#17.toString#16(omitted)));
+    today();
+    init start = new constructor(2010, 3, 21)^;
+    init firstYears = yearsBetween(start, new constructor(2012, 3, 20)^);
+    ~console.log(%String.cat("First years between: ", firstYears.toString~2(omitted)));
+    init secondYears = yearsBetween(start, new constructor(2012, 3, 21)^);
+    ~console.log(%String.cat("Second years between: ", secondYears.toString~2(omitted)));
+    init rdc = fromIsoString("1596-03-31")^;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("Happy birthday, René: day=", rdc.day.toString~2(omitted)), ", month="), rdc.month.toString~2(omitted)), ", year="), rdc.year.toString~2(omitted)));
   }
 }

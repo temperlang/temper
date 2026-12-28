@@ -101,7 +101,9 @@ namespace temper {
         }
 
         template<class T>
-        std::shared_ptr<GeneratorResult<T>> next(const std::shared_ptr<Generator<T>>& generator) {
+        std::shared_ptr<GeneratorResult<T>> next(const std::shared_ptr<Generator<T>>& given) {
+            // Held, as a step may reassign what `given` refers to.
+            const std::shared_ptr<Generator<T>> generator = given;
             if (generator->done) {
                 return std::make_shared<DoneResult<T>>();
             }
@@ -120,7 +122,9 @@ namespace temper {
         }
 
         template<class T>
-        std::shared_ptr<GeneratorResult<T>> next(const std::shared_ptr<SafeGenerator<T>>& generator) {
+        std::shared_ptr<GeneratorResult<T>> next(const std::shared_ptr<SafeGenerator<T>>& given) {
+            // Held, as a step may reassign what `given` refers to.
+            const std::shared_ptr<SafeGenerator<T>> generator = given;
             if (generator->done) {
                 return std::make_shared<DoneResult<T>>();
             }

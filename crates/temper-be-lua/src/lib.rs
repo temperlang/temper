@@ -189,7 +189,7 @@ pub const BACKEND: temper_tmpl::Backend = temper_tmpl::Backend {
 pub fn rock_version(p: &Program) -> String {
     let version = match p.library.version.as_str() {
         "0.0.0" | "" => "dev".to_string(),
-        v => version::respell(v, Spelling::LuaRocks),
+        v => temper_tmpl::spell_version(v, Spelling::LuaRocks),
     };
     format!("{version}-1")
 }
@@ -249,8 +249,9 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     let library = &p.library.name;
     let mut files = Vec::new();
     let mut tests = Vec::new();
+    let whole = translate::Whole::of(p, &names);
     for module in &p.modules {
-        let mut translator = translate::Translator::new(p, &names, module);
+        let mut translator = translate::Translator::new(p, &names, &whole, module);
         translator.limits = variant.limits;
         let access = translate::TestAccess::of(p, module);
         let chunk = translator.module(module, &access)?;
@@ -305,7 +306,7 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
             .map(|(name, version)| match *version {
                 "0.0.0" | "" => format!("    {},\n", quoted(name)),
                 v => {
-                    let v = version::respell(v, Spelling::LuaRocks);
+                    let v = temper_tmpl::spell_version(v, Spelling::LuaRocks);
                     format!("    {},\n", quoted(&format!("{name} == {v}")))
                 }
             })

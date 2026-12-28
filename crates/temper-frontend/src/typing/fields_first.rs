@@ -322,11 +322,11 @@ impl Settle {
                 // `this.x += 1` reads `this` once, through a temporary.
                 if let Some(init) = init.filter(|&i| self.is_this(cx, i)) {
                     let name = tree.children(node)[0];
-                    if self.is_temporary(name) {
-                        if let Some(symbol) = self.scopes.resolved(name) {
-                            cx.this.insert(symbol);
-                            return set;
-                        }
+                    if self.is_temporary(name)
+                        && let Some(symbol) = self.scopes.resolved(name)
+                    {
+                        cx.this.insert(symbol);
+                        return set;
                     }
                     self.this_use(cx, init, "Using this", &set);
                     return set;

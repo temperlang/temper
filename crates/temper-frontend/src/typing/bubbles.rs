@@ -171,10 +171,10 @@ impl Settle {
     pub(super) fn check_bubbles(&mut self, f: NodeId) {
         let (params, _, body) = core::fn_parts(&self.lib.tree, f);
         for param in params {
-            if self.lib.tree.kind(param) == NodeKind::Let {
-                if let Some(default) = core::let_parts(&self.lib.tree, param).2 {
-                    self.find_bubbles(default);
-                }
+            if self.lib.tree.kind(param) == NodeKind::Let
+                && let Some(default) = core::let_parts(&self.lib.tree, param).2
+            {
+                self.find_bubbles(default);
             }
         }
         if let Some(body) = body {
@@ -383,6 +383,7 @@ impl Settle {
         }
     }
 
+    // docs: if-change(docs/language/builtins.md#op-div, #op-rem)
     /// Whether `a / b` or `a % b` may bubble. Kotlin Temper picks variants
     /// that can't for an integer divisor that's a constant, not zero, and
     /// for `%`, positive; dividing floats always may.
@@ -402,6 +403,7 @@ impl Settle {
             None => !self.may_fold(b, 0),
         }
     }
+    // docs: end
 
     /// An integer constant's value ([`fold_int`]).
     fn constant_int(&self, node: NodeId) -> Option<i64> {

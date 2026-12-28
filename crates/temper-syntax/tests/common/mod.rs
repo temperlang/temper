@@ -176,8 +176,7 @@ fn first_difference(path: &Path, case: &Case, actual: &str) -> String {
     format!("{place} differs")
 }
 
-/// Characters that matter to the lexer, plus some non-ASCII ones. Keep in
-/// sync with `PIECES` in `compat/fuzz_lex.py`.
+/// Characters that matter to the lexer, plus some non-ASCII ones.
 #[rustfmt::skip]
 pub const PIECES: &[&str] = &[
     "\"", "\"\"\"", "'", "`", "{", "}", "(", ")", "[", "]", "<", ">", "/", "*", "\\", "$", "${",

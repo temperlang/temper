@@ -166,7 +166,7 @@ namespace TemperLang.Std.Regex
             Regex regex,
             object compiled,
             string text,
-            Func<Match, string> format,
+            Func<Match, string> replacer,
             RegexRefs regexRefs
         )
         {
@@ -190,7 +190,7 @@ namespace TemperLang.Std.Regex
                     }
                 }
                 builder.Append(text.Substring(keepBegin, match.Full.Begin - keepBegin));
-                builder.Append(format(match));
+                builder.Append(replacer(match));
                 // Keep all skipped text, but always advance to avoid infinite loop.
                 keepBegin = match.Full.End;
                 begin = Math.Max(keepBegin, begin + 1);

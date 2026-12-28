@@ -4,6 +4,16 @@ import {
   type,
 } from "@temperlang/core";
 
+/**
+ * @param {string[]} b
+ * @param {string} s
+ * @returns {string}
+ */
+function spaced(b, s) {
+  b[0] += " ";
+  return s;
+}
+
 class StringBuilderOwner extends type() {
   /** @type {string[]} */
   #builder;
@@ -17,6 +27,44 @@ class StringBuilderOwner extends type() {
   /** @returns {string[]} */
   get builder() {
     return this.#builder;
+  }
+}
+
+class Joiner extends type() {
+  /** @type {string[]} */
+  #parts;
+  /** @type {number} */
+  #count;
+
+  /** @param {string[]} parts */
+  constructor(parts) {
+    super();
+    this.#parts = parts;
+    this.#count = 0;
+  }
+
+  /** @returns {string[]} */
+  get parts() {
+    return this.#parts;
+  }
+
+  /**
+   * @param {string} s
+   * @returns {string}
+   */
+  #separated(s) {
+    if (this.#count > 0) {
+      this.#parts[0] += ", ";
+    }
+    this.#count = (this.#count + 1) | 0;
+    return s;
+  }
+
+  /** @param {string} s */
+  add(s) {
+    const t$0 = this.#parts;
+    const t$1 = this.#separated(s);
+    t$0[0] += t$1;
   }
 }
 
@@ -68,3 +116,16 @@ console.log(`Digits after escapes: ${builder[0] === "??\x010€1"}`);
 const owner = new StringBuilderOwner([""]);
 owner.builder[0] += "Hi from inside.";
 console.log(owner.builder[0]);
+builder[0] = "";
+builder[0] += "a";
+const t$2 = spaced(builder, "b");
+builder[0] += t$2;
+const cd = "cd";
+const t$3 = spaced(builder, cd).substring(0, cd.length);
+builder[0] += t$3;
+console.log(`[${builder[0]}]`);
+const joiner = new Joiner([""]);
+joiner.add("x");
+joiner.add("y");
+joiner.add("z");
+console.log(`[${joiner.parts[0]}]`);

@@ -20,10 +20,15 @@
 //! Where Kotlin's grammar parses a whole operand only to fail after it,
 //! which takes exponential time with nesting, some productions check the
 //! failing condition first, with the same results: `prefix`, `infix`,
-//! `tagged_string` and `decoration`. `Expr`s nest at most [`MAX_DEPTH`]
-//! deep, to stay within the stack.
+//! `tagged_string` and `decoration`. Those checks don't help when the
+//! failure is deep inside the operand, as in `f<>"a""b""c"`, where `f<>`
+//! can't be an `Expr` and each string nests the call around it once more,
+//! so `Expr` also remembers the positions where it failed and fails there
+//! again at once (except near [`MAX_DEPTH`], where failing depends on the
+//! depth too). `Expr`s nest at most [`MAX_DEPTH`] deep, to stay within the
+//! stack.
 
-use crate::adapt::CommentKind;
+use crate::adapt::{CommentKind, line_breaks};
 use crate::ast::{Builtin, Message, Value};
 use crate::lex::TokenKind;
 use crate::names::{NameId, Names};
@@ -109,6 +114,12 @@ struct CommentInfo {
     content: Option<String>,
     /// Whether it documents what follows: `/** */` and paragraphs.
     right: bool,
+    /// For a line comment that joins the next across `;`s, if they're
+    /// extra ([`embedded_comments`](Grammar::embedded_comments)): the
+    /// space between them, without the `;`s.
+    gap: Option<String>,
+    /// For a line comment beside such a gap: its source text.
+    text: Option<String>,
 }
 
 /// Interned symbols the grammar emits.
@@ -220,6 +231,20 @@ pub(crate) struct Grammar {
     /// Whether the statements being matched are a `when` body's, the one
     /// place `when` arms go.
     when_body: bool,
+    /// The part where a bare `=` may be, as a statement or the right
+    /// operand of another `=`, not a value ([`statement`](Self::statement)).
+    assignable: Option<usize>,
+    /// Whether the Args being matched are a declaration's, whose `x = 2`
+    /// is a parameter's default, not an assignment
+    /// ([`callee_with_args`](Self::callee_with_args)).
+    declaring: bool,
+    /// Positions where `Expr` failed, so that alternatives that each try
+    /// the same operand, like `TaggedString` and `Call` on a callee, don't
+    /// take exponential time when it can't be an `Expr`.
+    pub expr_failed: std::collections::HashSet<usize>,
+    /// Times `too_deep` ran, since a failure near the depth limit depends
+    /// on the depth, not only the position.
+    too_deep_count: u32,
     sym: Symbols,
 }
 
@@ -254,7 +279,7 @@ impl Grammar {
             call_join: s("callJoin:"),
         };
         let source = parsed.source();
-        let comments = parsed
+        let mut comments: Vec<CommentInfo> = parsed
             .comments()
             .iter()
             .map(|c| {
@@ -279,9 +304,28 @@ impl Grammar {
                     kind: c.kind,
                     content,
                     right,
+                    gap: None,
+                    text: None,
                 }
             })
             .collect();
+        // Line comments that only `;`s keep apart, as `f(); // a\n; // b`,
+        // are one if the `;`s are extra.
+        for i in 1..comments.len() {
+            let (a, b) = (&comments[i - 1], &comments[i]);
+            let lines = a.kind == CommentKind::Line && b.kind == CommentKind::Line;
+            let gap = (source.get(a.end as usize..b.start as usize))
+                .filter(|gap| lines && gap.contains(';'))
+                .map(|gap| gap.replace(';', ""))
+                .filter(|g| g.chars().all(char::is_whitespace) && line_breaks(g) <= 1);
+            if gap.is_some() {
+                for c in [i - 1, i] {
+                    let text = &source[comments[c].start as usize..comments[c].end as usize];
+                    comments[c].text = Some(text.to_string());
+                }
+                comments[i - 1].gap = gap;
+            }
+        }
         Grammar {
             parts: Vec::new(),
             events: Vec::new(),
@@ -289,8 +333,12 @@ impl Grammar {
             names,
             comments,
             counters: Vec::new(),
+            expr_failed: Default::default(),
+            too_deep_count: 0,
             depth: 0,
             when_body: false,
+            assignable: None,
+            declaring: false,
             sym,
         }
     }
@@ -426,6 +474,13 @@ impl Grammar {
         } else {
             edge(self.parts[p - 1].span.end)
         }
+    }
+
+    /// An error for the node at `p`, which still parses.
+    fn report(&mut self, message: Message, p: usize) {
+        let last = self.next_sibling(p) - 1;
+        self.events
+            .push(Event::Report(message, p as u32, last as u32));
     }
 
     /// A part index for the origin of something at `p`.
@@ -674,17 +729,18 @@ impl Grammar {
     }
 
     /// Comments with content between the token before `p` and the part at
-    /// `p`, by index.
+    /// `p`, by index. Extra `;`s just reported, which make nothing
+    /// ([`nops`](Self::nops)), don't count as tokens before `p`, so comments
+    /// before them are `p`'s too.
     fn comments_at(&self, p: usize) -> std::ops::Range<usize> {
         let Some(part) = self.part(p) else {
             return 0..0;
         };
         let right = part.span.start;
-        let left = self.parts[..p]
-            .iter()
+        let left = (0..p)
             .rev()
-            .find(|part| part.kind == PartKind::Token)
-            .map_or(0, |part| part.span.end);
+            .find(|&i| self.parts[i].kind == PartKind::Token && !self.just_reported_extra(i))
+            .map_or(0, |i| self.parts[i].span.end);
         if left > right {
             return 0..0;
         }
@@ -700,19 +756,51 @@ impl Grammar {
         begin..end
     }
 
-    /// `EmbeddedComment`: a call for each comment before `p`.
+    /// Whether the token at `i` is an extra `;` that [`nops`](Self::nops)
+    /// just reported. It looks only at the newest events, which are those
+    /// reports while the statement after them hasn't started.
+    fn just_reported_extra(&self, i: usize) -> bool {
+        (self.events.iter().rev())
+            .map_while(|e| match e {
+                Event::Report(Message::ExtraSemicolon, at, _) => Some(*at as usize),
+                _ => None,
+            })
+            .any(|at| at == i)
+    }
+
+    /// `EmbeddedComment`: a call for each comment before `p`. Line
+    /// comments with only extra `;`s and space between them are one, as
+    /// without the `;`s (`temper fmt` removes them).
     fn embedded_comments(&mut self, p: usize) -> R {
         let origin = self.origin(p);
-        for i in self.comments_at(p) {
+        let comments = self.comments_at(p);
+        let mut i = comments.start;
+        while i < comments.end {
+            // Every `;` between `comments_at`'s comments is extra.
+            let first = i;
+            while i + 1 < comments.end && self.comments[i].gap.is_some() {
+                i += 1;
+            }
+            let content = if i == first {
+                self.comments[i].content.clone()
+            } else {
+                let mut text = String::new();
+                for c in &self.comments[first..=i] {
+                    text.push_str(c.text.as_deref().unwrap_or_default());
+                    if c.start < self.comments[i].start {
+                        text.push_str(c.gap.as_deref().unwrap_or_default());
+                    }
+                }
+                Some(line_comment_content(&text)).filter(|c| !c.is_empty())
+            };
+            let start = self.comments[first].start;
             let c = &self.comments[i];
-            let Some(content) = c.content.clone() else {
+            i += 1;
+            let Some(content) = content else {
                 continue;
             };
-            let (left, right) = (edge(c.start), edge(c.end));
-            let full = Span {
-                start: c.start,
-                end: c.end,
-            };
+            let (left, right) = (edge(start), edge(c.end));
+            let full = Span { start, end: c.end };
             let right_value = if c.right {
                 Value::Bool(true)
             } else {
@@ -840,7 +928,7 @@ impl Grammar {
         let start = p;
         let last = std::cell::Cell::new(None);
         let p = self.any(p, |g, p| {
-            let p = g.any(p, Grammar::nop);
+            let p = g.nops(start, p);
             let mark = g.events.len();
             let q = g.top_level(p)?;
             g.semicolon_before(start, p, mark);
@@ -852,7 +940,7 @@ impl Grammar {
             Some(arms) if self.is_match_list(arms) && self.tok(p, ";").is_some() => {
                 self.any(p + 1, Grammar::nop)
             }
-            _ => self.trailing_semi(p),
+            _ => self.trailing_semi(start, p),
         }
     }
 
@@ -860,7 +948,8 @@ impl Grammar {
     /// to `q`, whose events start at `mark`, is followed by a written `;`,
     /// if it's an assignment or a declaration with an initializer
     /// ([`takes_written_semi`](Self::takes_written_semi)). One that
-    /// doesn't parse has its own error.
+    /// doesn't parse, or ends in a bracket that recovery inserted, has its
+    /// own error.
     fn semicolon_after(&mut self, p: usize, q: usize, mark: usize) {
         let written = self.tok(q, ";").is_some() && !self.is_synthetic(q);
         if self.when_body && self.is_match_list(p) && self.tok(q, ";").is_some() {
@@ -874,19 +963,18 @@ impl Grammar {
             }
             return;
         }
-        // As with R2's error, one that doesn't parse says enough.
+        // As with the missing `;` between statements, one that doesn't
+        // parse says enough.
         if written
             || !self.takes_written_semi(p)
+            || self.ends_in_inserted(p, q)
             || self.events[mark..]
                 .iter()
                 .any(|e| matches!(e, Event::Error(..)))
         {
             return;
         }
-        let last = (p..q)
-            .rev()
-            .find(|&i| self.parts[i].kind == PartKind::Token && !self.parts[i].synthetic);
-        if let Some(last) = last {
+        if let Some(last) = self.last_written_token(p, q) {
             let at = last as u32;
             let report = Event::Report(Message::MissingSemicolonAfterAssignment, at, at);
             self.events.push(report);
@@ -921,6 +1009,13 @@ impl Grammar {
         })
     }
 
+    /// The children of the node opened at `p`, by part index.
+    fn children(&self, p: usize) -> impl Iterator<Item = usize> + '_ {
+        let close = self.parts[p].close as usize;
+        std::iter::successors(Some(p + 1), |&child| Some(self.next_sibling(child)))
+            .take_while(move |&child| child < close)
+    }
+
     /// Tempest's own: for the statement at `p`, whose events start at
     /// `mark`, an error unless it's the first since `start` or follows a
     /// `;` or a `}`. Kotlin's grammar makes the `;` optional. Next
@@ -928,17 +1023,10 @@ impl Grammar {
     /// inserted, the error there says enough.
     fn semicolon_before(&mut self, start: usize, p: usize, mark: usize) {
         let unparsable = |e: Option<&Event>| matches!(e, Some(Event::Error(..)));
-        let mut tokens = (start..p)
-            .rev()
-            .filter(|&i| self.parts[i].kind == PartKind::Token);
-        let (last, before) = (tokens.next(), tokens.next());
-        // Synthetic, but not the `)` around a string, after its delimiter.
-        let inserted = |i: usize| {
-            self.parts[i].synthetic
-                && before.is_none_or(|b| self.parts[b].token != TokenKind::RightDelimiter)
-        };
+        let last = self.last_written_token(start, p);
         if p == start
-            || last.is_some_and(|i| inserted(i) || self.tok(i, ";").or(self.tok(i, "}")).is_some())
+            || self.ends_in_inserted(start, p)
+            || last.is_some_and(|i| self.tok(i, ";").or(self.tok(i, "}")).is_some())
             || unparsable(self.events.get(mark))
             || unparsable(self.events[..mark].last())
         {
@@ -949,6 +1037,27 @@ impl Grammar {
             .unwrap_or(p) as u32;
         let error = Event::Error(Message::MissingSemicolon, at, at);
         self.events.insert(mark, error);
+    }
+
+    /// The last written (not synthetic) token from `start` up to `end`.
+    fn last_written_token(&self, start: usize, end: usize) -> Option<usize> {
+        (start..end)
+            .rev()
+            .find(|&i| self.parts[i].kind == PartKind::Token && !self.parts[i].synthetic)
+    }
+
+    /// Whether the last token from `start` up to `end` is a bracket that
+    /// recovery inserted: synthetic, but not the `)` around a string,
+    /// after its delimiter.
+    fn ends_in_inserted(&self, start: usize, end: usize) -> bool {
+        let mut tokens = (start..end)
+            .rev()
+            .filter(|&i| self.parts[i].kind == PartKind::Token);
+        let (last, before) = (tokens.next(), tokens.next());
+        last.is_some_and(|i| {
+            self.parts[i].synthetic
+                && before.is_none_or(|b| self.parts[b].token != TokenKind::RightDelimiter)
+        })
     }
 
     /// TopLevel := TopLevelNoGarbage
@@ -991,9 +1100,35 @@ impl Grammar {
     }
 
     /// TrailingSemi := opt(";".revalue(void)) y any(Nop)
-    fn trailing_semi(&mut self, p: usize) -> usize {
-        let p = self.opt(p, |g, p| g.revalue(p, ";", Value::Void));
-        self.any(p, Grammar::nop)
+    ///
+    /// The `;` ending the statements since `start` makes the value void; with
+    /// no statement before it, it's extra, and makes nothing.
+    fn trailing_semi(&mut self, start: usize, p: usize) -> usize {
+        let p = match p > start {
+            true => self.opt(p, |g, p| g.revalue(p, ";", Value::Void)),
+            false => p,
+        };
+        self.nops(start, p)
+    }
+
+    /// any(Nop), with an error at each written `;` that ends no statement
+    /// (#698's `no-empty-statements`): the first since `start`, or one
+    /// right after another `;`. One after an inserted `;` ends the
+    /// statement before that, as after a `}` that ends a line. As with a
+    /// missing `;`, after a statement that doesn't parse, its error says
+    /// enough.
+    fn nops(&mut self, start: usize, p: usize) -> usize {
+        self.any(p, |g, p| {
+            let q = g.nop(p)?;
+            let before = g.last_written_token(start, p);
+            let unparsable = matches!(g.events.last(), Some(Event::Error(..)));
+            if !g.is_synthetic(p) && !unparsable && before.is_none_or(|i| g.tok(i, ";").is_some()) {
+                let at = p as u32;
+                g.events
+                    .push(Event::Report(Message::ExtraSemicolon, at, at));
+            }
+            Some(q)
+        })
     }
 
     /// Nop := ";"
@@ -1010,8 +1145,18 @@ impl Grammar {
             Grammar::match_list,
             Grammar::stmt_block,
             Grammar::string_group_synthetic,
-            Grammar::comma_expr,
+            |g, p| g.statement(p, Grammar::comma_expr),
         )
+    }
+
+    /// What `f` matches at `p`, where a bare `=` is a statement, or the
+    /// right operand of another `=`, so it needs no parentheses (#698's
+    /// R7). Anywhere else, [`infix`](Self::infix) reports one.
+    fn statement(&mut self, p: usize, f: impl FnOnce(&mut Grammar, usize) -> R) -> R {
+        let outer = self.assignable.replace(p);
+        let result = f(self, p);
+        self.assignable = outer;
+        result
     }
 
     /// StmtBlock := CurlyGroup y ( y RawBlock y )
@@ -1139,20 +1284,48 @@ impl Grammar {
     }
 
     /// `(HighColon y ( y Inner y ":".asSymbol(outType) y Type y ))`
+    ///
+    /// Its call declares something, as `m(x = 1): Int`.
     fn with_out_type(&mut self, p: usize, inner: fn(&mut Grammar, usize) -> R) -> R {
         let p = self.open_op(p, O::HighColon)?;
-        let p = inner(self, p)?;
+        let p = self.with_declaring(true, |g| inner(g, p))?;
         let p = self.as_symbol(p, ":", self.sym.out_type)?;
         let p = self.expr(p)?;
         self.close(p)
     }
 
     /// `(Paren y ( y Callee y CallArgs y ))`
+    ///
+    /// Its args are a declaration's when it has an out type
+    /// ([`with_out_type`](Self::with_out_type)) or a word before its name,
+    /// as `let f(x = 1)` or `class C(public n = 0)`, or it's a function
+    /// literal's, as `fn (x = 1)`; otherwise an Arg's `=` is an
+    /// assignment ([`arg`](Self::arg)). It takes the out type's mark, so
+    /// calls after it don't.
     fn callee_with_args(&mut self, p: usize) -> R {
+        let out_typed = std::mem::replace(&mut self.declaring, false);
+        let result = self.callee_then_args(p, out_typed);
+        if result.is_none() {
+            self.declaring = out_typed;
+        }
+        result
+    }
+
+    fn callee_then_args(&mut self, p: usize, out_typed: bool) -> R {
         let p = self.open_op(p, O::Paren)?;
+        let words = self.is_word_callee(p);
         let p = self.callee(p)?;
-        let p = self.call_args(p)?;
+        let p = self.call_args_declaring(p, out_typed || words)?;
         self.close(p)
+    }
+
+    /// Whether the callee at `p` is a word then a name, as `let f`, or a
+    /// function literal's `fn`, as `fn (x = 1)`, maybe with type
+    /// parameters, as `let f<T>`.
+    fn is_word_callee(&self, p: usize) -> bool {
+        let p = if self.is(p, O::Angle) { p + 1 } else { p };
+        self.is(p, O::Leaf)
+            && (self.parts[p].close as usize >= p + 3 || self.tok(p + 1, "fn").is_some())
     }
 
     /// CalleeAndArgs := (HighColon y ( y CalleeAndArgs y ":".asSymbol(outType) y Type y ))
@@ -1252,12 +1425,28 @@ impl Grammar {
 
     /// CallArgs := "(" y !QuotedGroup y (ForArgs / opt(Args)) y ")"
     fn call_args(&mut self, p: usize) -> R {
+        self.call_args_declaring(p, false)
+    }
+
+    /// CallArgs, a declaration's when `declaring`.
+    fn call_args_declaring(&mut self, p: usize, declaring: bool) -> R {
         let p = self.tok(p, "(")?;
         let p = self.check(p, !self.is(p, O::QuotedGroup))?;
-        let p = first!(self, p, Grammar::for_args, |g, p| Some(
-            g.opt(p, Grammar::args)
-        ))?;
-        self.tok(p, ")")
+        let p = self.with_declaring(declaring, |g| {
+            first!(g, p, Grammar::for_args, |g, p| Some(
+                g.opt(p, Grammar::args)
+            ))
+        });
+        self.tok(p?, ")")
+    }
+
+    /// What `f` matches with [`declaring`](Self::declaring) set to
+    /// `declaring`, restored after.
+    fn with_declaring<T>(&mut self, declaring: bool, f: impl FnOnce(&mut Grammar) -> T) -> T {
+        let outer = std::mem::replace(&mut self.declaring, declaring);
+        let result = f(self);
+        self.declaring = outer;
+        result
     }
 
     /// Tempest's own, for RFC 698's `when` arms, which Kotlin separates
@@ -1300,13 +1489,6 @@ impl Grammar {
             return true;
         }
         self.is(p, O::Comma) && self.children(p).any(|child| self.is(child, O::ThinArrow))
-    }
-
-    /// The children of the node opened at `p`, by part index.
-    fn children(&self, p: usize) -> impl Iterator<Item = usize> + '_ {
-        let close = self.parts[p].close as usize;
-        std::iter::successors(Some(p + 1), |&child| Some(self.next_sibling(child)))
-            .take_while(move |&child| child < close)
     }
 
     fn match_item(&mut self, p: usize) -> R {
@@ -1402,7 +1584,8 @@ impl Grammar {
     /// An arm's body: one expression (RFC 698), so neither an assignment,
     /// which would end in `;`, nor a `->`, which may come to build pairs:
     /// each an error, though it lifts as written. A body that doesn't
-    /// parse is an error alone, so the arms around it still parse.
+    /// parse is an error alone, so the arms around it still parse. As a
+    /// statement, its bare `=` gets only that error, not R7's.
     fn arm_body(&mut self, p: usize) -> R {
         let end = self.next_sibling(p);
         if self.is(p, O::ThinArrow) {
@@ -1413,7 +1596,8 @@ impl Grammar {
             let report = Event::Report(Message::AssignmentArm, p as u32, end as u32 - 1);
             self.events.push(report);
         }
-        first!(self, p, Grammar::expr, |g, p| {
+        let body = |g: &mut Grammar, p| g.statement(p, Grammar::expr);
+        first!(self, p, body, |g, p| {
             let p = g.check(p, g.part(p)?.kind != PartKind::Close)?;
             let error = Event::Error(Message::Unparsable("Expression"), p as u32, end as u32 - 1);
             g.events.push(error);
@@ -1597,14 +1781,15 @@ impl Grammar {
         let p = self.tok(p, ";")?;
         let p = self.opt(p, |g, p| g.symbol_then_comma_expr(p, g.sym.cond));
         let p = self.tok(p, ";")?;
-        let p = self.opt(p, |g, p| g.symbol_then_comma_expr(p, g.sym.incr));
+        let p = self.opt(p, Grammar::for_incr);
         self.close(p)
     }
 
     /// ForInit := flowInitSymbol y (ForInitLet / CommaExpr)
     fn for_init(&mut self, p: usize) -> R {
         let p = self.implied_symbol(p, self.sym.flow_init)?;
-        first!(self, p, Grammar::for_init_let, Grammar::comma_expr)
+        first!(self, p, Grammar::for_init_let, |g, p| g
+            .statement(p, Grammar::comma_expr))
     }
 
     /// ForInitLet := softCommaTree(Let) / softCommaTree(DecoratedLet)
@@ -1621,6 +1806,12 @@ impl Grammar {
     fn symbol_then_comma_expr(&mut self, p: usize, symbol: NameId) -> R {
         let p = self.implied_symbol(p, symbol)?;
         self.comma_expr(p)
+    }
+
+    /// ForIncr, a statement.
+    fn for_incr(&mut self, p: usize) -> R {
+        let p = self.implied_symbol(p, self.sym.incr)?;
+        self.statement(p, Grammar::comma_expr)
     }
 
     /// AwaitReturnThrowYield := {Await, Return, Throw, Yield} y callTree(( y
@@ -1913,7 +2104,12 @@ impl Grammar {
     }
 
     /// Prop := (infixColons y ( y PropName y ":" y Expr y ))
+    ///   / (Ellipsis y ( y "...".asSymbol(surpriseMe) y Expr y ))
     ///   / (PropName y callTree(impliedValue(desugarPun, Left)))
+    ///
+    /// A spread, `...old`, parses as the pair `\... old` (not in Kotlin
+    /// Temper's grammar). It parses anywhere among the properties;
+    /// settling reports one that isn't first (`SpreadNotFirst`).
     fn prop(&mut self, p: usize) -> R {
         first!(
             self,
@@ -1923,6 +2119,12 @@ impl Grammar {
                 let p = g.open(p)?;
                 let p = g.prop_name(p)?;
                 let p = g.tok(p, ":")?;
+                let p = g.expr(p)?;
+                g.close(p)
+            },
+            |g, p| {
+                let p = g.open_op(p, O::Ellipsis)?;
+                let p = g.as_symbol(p, "...", g.sym.surprise_me)?;
                 let p = g.expr(p)?;
                 g.close(p)
             },
@@ -2201,7 +2403,7 @@ impl Grammar {
     /// The Expr recovers from a missing operator ([`operand`](Self::operand)).
     fn decl_init(&mut self, p: usize) -> R {
         let p = self.as_symbol(p, "=", self.sym.init)?;
-        self.operand(p, ";")
+        self.statement(p, |g, p| g.operand(p, ";"))
     }
 
     /// DeclMultiNested := ":".asSymbol(as) y (CurlyGroup y ( y DeclMultiNamed y ))
@@ -2314,7 +2516,13 @@ impl Grammar {
     ///
     /// CommaOp := Comma y ( y CommaEl y ",".revalue(comma) y shiftLeft y
     ///   opt(CommaEl y any("," y CommaEl) y opt(",")) y )
+    ///
+    /// In a statement, so are its elements, as in `for (i = 0, j = 0; …)`.
     fn comma_expr(&mut self, p: usize) -> R {
+        let el = match self.assignable == Some(p) {
+            true => Grammar::statement_el,
+            false => Grammar::comma_el,
+        };
         first!(
             self,
             p,
@@ -2322,15 +2530,20 @@ impl Grammar {
                 let p = g.check(p, g.is(p, O::Comma))?;
                 g.tree(p, Fin::Call, |g, p| {
                     let p = g.open_op(p, O::Comma)?;
-                    let p = g.comma_el(p)?;
+                    let p = el(g, p)?;
                     let p = g.revalue(p, ",", Value::Builtin(Builtin::Comma))?;
                     let p = g.shift_left(p)?;
-                    let p = g.opt(p, |g, p| g.separated(p, Grammar::comma_el));
+                    let p = g.opt(p, |g, p| g.separated(p, el));
                     g.close(p)
                 })
             },
             Grammar::expr,
         )
+    }
+
+    /// A CommaEl in a statement.
+    fn statement_el(&mut self, p: usize) -> R {
+        self.statement(p, Grammar::comma_el)
     }
 
     /// RawCommaOp := (Comma y ( y CommaEl y any("," y CommaEl) y opt(",") y )) / CommaEl
@@ -2458,15 +2671,23 @@ impl Grammar {
         if self.depth >= MAX_DEPTH {
             return self.too_deep(p);
         }
+        if self.expr_failed.contains(&p) {
+            return None;
+        }
+        let deep = self.too_deep_count;
         self.depth += 1;
         let result = self.expr_alternatives(p);
         self.depth -= 1;
+        if result.is_none() && self.too_deep_count == deep {
+            self.expr_failed.insert(p);
+        }
         result
     }
 
     /// An operand nested too deeply to parse without running out of stack,
     /// as an error. Kotlin overflows its stack well before this depth.
     fn too_deep(&mut self, p: usize) -> R {
+        self.too_deep_count += 1;
         if self.part(p).is_none_or(|part| part.kind == PartKind::Close) {
             return None;
         }
@@ -2788,7 +3009,8 @@ impl Grammar {
     ///     shiftLeft y Expr y )))
     ///
     /// The last Expr of an assignment, `=`, recovers from a missing operator
-    /// ([`operand`](Self::operand)).
+    /// ([`operand`](Self::operand)). A bare `=` is an error but where it's a
+    /// [`statement`](Self::statement), and parses on.
     fn infix(&mut self, p: usize) -> R {
         // Like `prefix`, this can't match a group ending in a close bracket,
         // as in `a[b]` and `f<T>`; checked first, as there.
@@ -2815,6 +3037,9 @@ impl Grammar {
             |g, p| {
                 let p = g.check(p, g.is_type(p, OpType::Infix))?;
                 let assignment = g.is(p, O::Eq);
+                if assignment && g.assignable != Some(p) {
+                    g.report(Message::AssignmentAsValue, p);
+                }
                 g.tree(p, Fin::Call, |g, p| {
                     let p = g.open(p)?;
                     let p = g.implied_builtin(p, Builtin::DesugarOperation)?;
@@ -2822,7 +3047,7 @@ impl Grammar {
                     let p = g.operator_name(p, OpType::Infix, &[O::CallJoin])?;
                     let p = g.shift_left(p)?;
                     let p = match assignment {
-                        true => g.operand(p, ";")?,
+                        true => g.statement(p, |g, p| g.operand(p, ";"))?,
                         false => g.expr(p)?,
                     };
                     g.close(p)
@@ -2897,7 +3122,7 @@ impl Grammar {
             let p = g.expr(p)?;
             let p = g.close(p)?;
             let p = g.tok(p, "(")?;
-            let p = g.opt(p, Grammar::args);
+            let p = g.with_declaring(false, |g| g.opt(p, Grammar::args));
             let p = g.tok(p, ")")?;
             g.close(p)
         })
@@ -3212,16 +3437,51 @@ impl Grammar {
                     return None;
                 }
                 let span = part.span;
+                // The pieces of a UTF-16 surrogate pair, `\u{D83D,DE00}`, are
+                // decoded together, so that the error names the pair.
                 let leaf = match code_point(text) {
                     Some(c) => Leaf::Value(Value::String(c.to_string())),
                     // Malformed, so an error when lifted.
-                    None => Leaf::Quoted(format!("\\u{{{text}}}")),
+                    None => match g
+                        .run_neighbor(p, true)
+                        .filter(|next| is_high(text) && is_low(next))
+                    {
+                        Some(next) => Leaf::Quoted(format!("\\u{{{text},{next}}}")),
+                        // The low half of a pair, which the high half reports.
+                        None if is_low(text)
+                            && g.run_neighbor(p, false).is_some_and(|prev| is_high(&prev)) =>
+                        {
+                            Leaf::Value(Value::String(String::new()))
+                        }
+                        None => Leaf::Quoted(format!("\\u{{{text}}}")),
+                    },
                 };
                 g.events.push(Event::Leaf(leaf, span, p as u32));
                 Some(p + 1)
             })
         })?;
         self.close(p)
+    }
+
+    /// The piece of a `\u{…}` run after or before the one at `p`, across
+    /// a comma, past brackets and space.
+    fn run_neighbor(&self, p: usize, forward: bool) -> Option<String> {
+        let step = |q: usize| -> Option<usize> {
+            let mut q = q;
+            loop {
+                q = if forward { q + 1 } else { q.checked_sub(1)? };
+                let part = self.parts.get(q)?;
+                if part.kind == PartKind::Token && !part.token.is_ignorable() {
+                    return Some(q);
+                }
+            }
+        };
+        let comma = step(p)?;
+        if self.part_text(&self.parts[comma]) != "," {
+            return None;
+        }
+        let piece = &self.parts[step(comma)?];
+        (piece.token == TokenKind::QuotedString).then(|| self.part_text(piece).to_string())
     }
 
     /// UnicodeRunRaw := UnicodeRun y ( y "\u{".asValue() y ((Comma y ( y any(UnicodeRunPartRaw) y ))
@@ -3341,10 +3601,20 @@ impl Grammar {
     /// `y`, so `declTree(LetArg)` is an alternative after the optional
     /// `\_complexArg_`, not instead of it.
     ///
+    /// An Arg's `=` is an assignment, as `(x = 2)`, and an error, since
+    /// Temper has no named arguments, where Kotlin reads `f(x = 2)` as one
+    /// (#698's R7).
+    ///
     /// As tempest's own recovery, before the Garbage, an Arg that's words
     /// side by side with no operator between them, as in `f(a b)`, is the
     /// first of them and an error ([`operand`](Self::operand)).
     fn arg(&mut self, p: usize, formal: bool) -> R {
+        // What's inside an Arg is no declaration's, but a decorated Arg's.
+        let declaring = self.declaring;
+        self.with_declaring(false, |g| g.arg_declaring(p, formal, declaring))
+    }
+
+    fn arg_declaring(&mut self, p: usize, formal: bool, declaring: bool) -> R {
         first!(
             self,
             p,
@@ -3353,7 +3623,17 @@ impl Grammar {
                     first!(
                         g,
                         p,
-                        |g, p| g.decorated_call(p, Grammar::arg_actual),
+                        |g, p| {
+                            let assigns = !formal && !declaring && g.is_assignment_arg(p);
+                            let p = g.check(p, assigns)?;
+                            g.report(Message::NoNamedArguments, p);
+                            g.statement(p, Grammar::expr)
+                        },
+                        |g, p| {
+                            g.with_declaring(declaring, |g| {
+                                g.decorated_call(p, Grammar::arg_actual)
+                            })
+                        },
                         |g, p| {
                             g.tree(p, Fin::SoftBlock, |g, p| {
                                 let p = g.opt(p, |g, p| {
@@ -3414,6 +3694,16 @@ impl Grammar {
             true => self.arg(p, true),
             false => self.with_strays(p, ",", |g, p| g.arg(p, false)),
         }
+    }
+
+    /// Whether the actual Arg at `p` is a bare `=` whose left side is no
+    /// declaration (typed, `let`, `...`, or `supports`), as `f(x = 2)`.
+    fn is_assignment_arg(&self, p: usize) -> bool {
+        let left = p + 1;
+        let declares = self.is_any(left, &[O::HighColon, O::LowColon, O::Ellipsis])
+            || self.is_any(left, SUPPORTS)
+            || (self.is(left, O::Leaf) && self.tok(left + 1, "let").is_some());
+        self.is(p, O::Eq) && !declares
     }
 
     /// Words side by side as an Arg, but not a Formal.
@@ -3599,29 +3889,36 @@ impl Grammar {
         let p = self.open(p)?;
         let p = before_at(self, p)?;
         let p = self.rename(p, "@", "@", false)?;
+        // The decorator is no declaration, though what it decorates may
+        // be ([`arg`](Self::arg)).
+        let declaring = self.declaring;
         // The first form needs two operands, and nothing takes none.
         let two = self
             .part(self.next_sibling(p))
             .is_some_and(|part| part.kind != PartKind::Close);
-        first!(
-            self,
-            p,
-            |g, p| {
-                let p = g.check(p, two)?;
-                let p = g.expr(p)?;
-                let p = target(g, p)?;
-                g.close(p)
-            },
-            |g, p| {
-                let p = g.open_op(p, O::Paren)?;
-                let p = g.expr(p)?;
-                let p = g.tok(p, "(")?;
-                let p = in_parens(g, p)?;
-                let p = g.tok(p, ")")?;
-                let p = g.close(p)?;
-                g.close(p)
-            },
-        )
+        self.with_declaring(false, |g| {
+            first!(
+                g,
+                p,
+                |g, p| {
+                    let p = g.check(p, two)?;
+                    let p = g.expr(p)?;
+                    let p = g.with_declaring(declaring, |g| target(g, p))?;
+                    g.close(p)
+                },
+                |g, p| {
+                    let p = g.open_op(p, O::Paren)?;
+                    let p = g.expr(p)?;
+                    g.with_declaring(declaring, |g| {
+                        let p = g.tok(p, "(")?;
+                        let p = in_parens(g, p)?;
+                        let p = g.tok(p, ")")?;
+                        let p = g.close(p)?;
+                        g.close(p)
+                    })
+                },
+            )
+        })
     }
 
     /// extendsLikeModifiers(target): for `extends` and `implements` (as
@@ -3827,6 +4124,15 @@ fn edge(at: u32) -> Span {
 
 /// A code point from hex digits, as Kotlin's `TokenToCodePoint`, whose
 /// 32-bit arithmetic wraps for long runs of digits.
+/// Whether hex digits are a UTF-16 high surrogate, or a low one.
+fn is_high(hex: &str) -> bool {
+    u32::from_str_radix(hex, 16).is_ok_and(|c| (0xD800..0xDC00).contains(&c))
+}
+
+fn is_low(hex: &str) -> bool {
+    u32::from_str_radix(hex, 16).is_ok_and(|c| (0xDC00..0xE000).contains(&c))
+}
+
 fn code_point(hex: &str) -> Option<char> {
     let mut code: u32 = 0;
     for c in hex.chars() {

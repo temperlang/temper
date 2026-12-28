@@ -75,9 +75,11 @@ def _empty() -> _deque[_T]:  # pyright: ignore[reportInvalidTypeVarUse]
 
 class _Factory:
     __slots__ = ()
+
     @staticmethod
     def fresh() -> _Holder[_U]:  # pyright: ignore[reportInvalidTypeVarUse]
         return _cast('_Holder[_U]', _Holder())
+
     def made(self, /) -> _Sequence[_V]:  # pyright: ignore[reportInvalidTypeVarUse]
         return ()
 

@@ -10,12 +10,12 @@
 
 use crate::builtins::{Builtin, Function, Macro};
 use crate::core::{
-    FN_LOOP_BODY, FN_NO_BODY, FN_OUT_TYPE, FN_SUPERS_SHIFT, LET_INIT, LET_TYPE, LET_VAR, LOOP_EACH,
-    LOOP_NEXT, MEMBER_CONNECTED, ROLE_TYPE_PARAM, TYPE_PARAM_VARIANT, TYPE_PARAMS_SHIFT,
+    BLOCK_STEP, FN_LOOP_BODY, FN_NO_BODY, FN_OUT_TYPE, FN_SUPERS_SHIFT, LET_INIT, LET_TYPE,
+    LET_VAR, LOOP_EACH, LOOP_NEXT, MEMBER_CONNECTED, ROLE_TYPE_PARAM, TYPE_PARAMS_SHIFT,
 };
 use crate::library::{Level, Message};
 use crate::scope::{Lookup, ScopeId, ScopeKind, SymbolKind};
-use crate::settle::Settle;
+use crate::settle::{LoweredCall, Settle};
 use temper_syntax::ast::{Builtin as SyntaxBuiltin, Value};
 use temper_syntax::names::NameId;
 use temper_syntax::tree::{NodeId, NodeKind, Span};
@@ -70,11 +70,22 @@ impl Settle {
             Macro::Await => self.expand_pause(call, scope, &args, NodeKind::Await),
             Macro::Break => self.expand_jump(call, scope, &args, true),
             Macro::Continue => self.expand_jump(call, scope, &args, false),
+            // docs: if-change(docs/language/builtins.md#fn-bubble)
             Macro::Bubble => {
                 self.rewrite(call, NodeKind::Fail, 0, &[]);
                 true
             }
+            // docs: next-if-change(docs/language/builtins.md#op-assign)
             Macro::Assign => match *args {
+                // `_ = x` drops `x`'s value: the hidden `Ignore` builtin's
+                // call, which source can't name.
+                [target, value] if self.is_underscore(target) => {
+                    let span = self.lib.tree.span(target);
+                    let ignore = self.scopes.hidden(Builtin::Function(Function::Ignore));
+                    let ignore = self.builtin_name(ignore, span, target);
+                    self.rewrite(call, NodeKind::Call, 0, &[ignore, value]);
+                    true
+                }
                 [target, value] if self.lib.tree.kind(target) == NodeKind::RightName => {
                     self.rewrite(call, NodeKind::Assign, 0, &[target, value]);
                     true
@@ -107,6 +118,7 @@ impl Settle {
                 }
                 _ => false,
             },
+            // docs: next-if-change(docs/language/builtins.md#op-and, #op-or)
             Macro::And | Macro::Or => match *args {
                 [a, b] => {
                     let span = self.lib.tree.span(call);
@@ -117,12 +129,16 @@ impl Settle {
                         [a, constant, b]
                     };
                     self.rewrite(call, NodeKind::If, 0, &parts);
+                    let op = if m == Macro::And { "&&" } else { "||" };
+                    self.lowered_calls.insert(call, LoweredCall::Operator(op));
                     true
                 }
                 _ => false,
             },
+            // docs: end
             Macro::Class | Macro::Interface => self.expand_class(call, &args, m),
             Macro::When => self.expand_when(call, &args),
+            // docs: if-change(docs/language/builtins.md#op-coalesce)
             Macro::Coalesce => match *args {
                 [a, b] => {
                     let span = self.lib.tree.span(call);
@@ -134,7 +150,9 @@ impl Settle {
                         self.subject(a, "subject", call)
                     };
                     let null_check = self.null_check(name, span, call);
-                    let reread = self.lib.add_name(NodeKind::RightName, name, span, a);
+                    // `a` again, where errors about it point.
+                    let a_span = self.lib.tree.span(a);
+                    let reread = self.lib.add_name(NodeKind::RightName, name, a_span, a);
                     statements.push(self.lib.add(
                         NodeKind::If,
                         span,
@@ -143,10 +161,12 @@ impl Settle {
                         call,
                     ));
                     self.rewrite(call, NodeKind::Block, 0, &statements);
+                    self.lowered_calls.insert(call, LoweredCall::Operator("??"));
                     true
                 }
                 _ => false,
             },
+            // docs: end
             // Expanded by `expand_chain_null`, as its callee isn't a name.
             Macro::ChainNull => false,
             // `let { … } = import(…)` is `Settle::import`'s; this is a
@@ -157,6 +177,7 @@ impl Settle {
             },
             Macro::Test => self.expand_test(call, scope, &args),
             Macro::Assert => self.expand_assert(call, scope, &args),
+            // docs: if-change(docs/language/builtins.md#op-orelse)
             Macro::Orelse => match *args {
                 [a, b] => {
                     self.rewrite(call, NodeKind::Orelse, 0, &[a, b]);
@@ -164,6 +185,7 @@ impl Settle {
                 }
                 _ => false,
             },
+            // docs: end
         };
         if !ok && self.lib.tree.kind(call) == NodeKind::Call {
             self.error(
@@ -383,6 +405,9 @@ impl Settle {
             self.lib.add(NodeKind::Call, end, 0, &[to_string], call)
         };
         self.rewrite(call, NodeKind::Block, 0, &[decl, body, result]);
+        if let Some(tag) = tag {
+            self.lowered_calls.insert(call, LoweredCall::Tag(tag));
+        }
     }
 
     /// `t.name`.
@@ -565,23 +590,29 @@ impl Settle {
     }
 
     /// `a + b` is `desugarOperation(+, a, b)`: a call of the operator's
-    /// name, or for `+=`, `++` and the like, an assignment.
+    /// name, or for `+=`, `++` and the like, an assignment. `===` and
+    /// `!==` are operators of their own, not assignments with `==` and
+    /// `!=`, so that `a === b` isn't `a = a == b`.
     fn desugar_operation(&mut self, call: NodeId, scope: ScopeId, op: NodeId, operands: &[NodeId]) {
         let Some(name) = self.lib.name(op) else {
             return self.error(call, Message::MalformedSpecial("desugarOperation".into()));
         };
         let text = self.lib.names.get(name).to_string();
         let span = self.lib.tree.span(call);
+        // docs: if-change(docs/language/builtins.md#op-increment, #op-decrement, #op-assign)
         let simple = match (text.as_str(), operands) {
             ("++" | "_++", [_]) => Some("+"),
             ("--" | "_--", [_]) => Some("-"),
             (t, [_, _])
-                if t.len() >= 2 && t.ends_with('=') && !matches!(t, "==" | "!=" | "<=" | ">=") =>
+                if t.len() >= 2
+                    && t.ends_with('=')
+                    && !matches!(t, "==" | "!=" | "<=" | ">=" | "===" | "!==") =>
             {
                 Some(&t[..t.len() - 1])
             }
             _ => None,
         };
+        // docs: end
         let Some(simple) = simple else {
             let mut children = vec![op];
             children.extend_from_slice(operands);
@@ -654,7 +685,12 @@ impl Settle {
             // The result is the old `x`, where type errors about it go.
             let x_span = self.lib.tree.span(target);
             let t_result = self.lib.add_name(NodeKind::RightName, t, x_span, call);
-            self.rewrite(call, NodeKind::Block, 0, &[t_let, assign, t_result]);
+            self.rewrite(
+                call,
+                NodeKind::Block,
+                BLOCK_STEP,
+                &[t_let, assign, t_result],
+            );
         } else {
             let sum = self
                 .lib
@@ -733,7 +769,7 @@ impl Settle {
             let t = self.lib.name(old).unwrap();
             statements.push(self.lib.add_name(NodeKind::RightName, t, span, call));
         }
-        self.rewrite(call, NodeKind::Block, 0, &statements);
+        self.rewrite(call, NodeKind::Block, BLOCK_STEP, &statements);
     }
 
     /// `ls[i] += v`, `ls[i]++`, `++ls[i]` and the like, evaluating `ls`
@@ -844,7 +880,7 @@ impl Settle {
         if let Some(t) = held_result {
             statements.push(self.lib.add_name(NodeKind::RightName, t, span, call));
         }
-        self.rewrite(call, NodeKind::Block, 0, &statements);
+        self.rewrite(call, NodeKind::Block, BLOCK_STEP, &statements);
     }
 
     /// The receiver of `obj.name += v` or `obj[i] += v`, or the index,
@@ -1337,14 +1373,9 @@ impl Settle {
 
     /// A type parameter, as `T`, `T extends Bound` or with decorators,
     /// becomes a `Let` whose type is its bound. Type parameters are
-    /// invariant, but `@out` and `@in` are kept as
-    /// [`TYPE_PARAM_VARIANT`], so checks can leave alone what only
-    /// variance accepts; other decorators are ignored.
+    /// invariant: `@out` and `@in`, Temper 0.6.0's variance markers, are
+    /// errors, and other decorators on them are ignored, as most are.
     pub(crate) fn lower_type_param(&mut self, node: NodeId) -> Option<NodeId> {
-        self.lower_type_param_marked(node, 0)
-    }
-
-    fn lower_type_param_marked(&mut self, node: NodeId, flags: u32) -> Option<NodeId> {
         let children = self.lib.tree.children(node).to_vec();
         let span = self.lib.tree.span(node);
         let (name, bound) = match (self.lib.tree.kind(node), &children[..]) {
@@ -1366,10 +1397,12 @@ impl Settle {
                     .name(*callee)
                     .is_some_and(|n| self.lib.names.get(n) == "@") =>
             {
-                let variant = (self.lib.name(*decorator))
-                    .is_some_and(|n| matches!(self.lib.names.get(n), "out" | "in"));
-                let flags = flags | if variant { TYPE_PARAM_VARIANT } else { 0 };
-                return self.lower_type_param_marked(*target, flags);
+                let name = self.lib.name(*decorator).map(|n| self.lib.names.get(n));
+                if let Some(marker @ ("in" | "out")) = name {
+                    let message = Message::VarianceGone(marker.to_string());
+                    self.lib.report(Level::Error, message, span);
+                }
+                return self.lower_type_param(*target);
             }
             _ => return None,
         };
@@ -1380,7 +1413,7 @@ impl Settle {
         let left = self
             .lib
             .add_name(NodeKind::LeftName, text, self.lib.tree.span(name), name);
-        Some(self.make_let(left, bound, None, ROLE_TYPE_PARAM | flags, span, node))
+        Some(self.make_let(left, bound, None, ROLE_TYPE_PARAM, span, node))
     }
 
     /// A grammar `Fun`, as a block argument `{ (x: Int): Int => body }`,
@@ -1505,6 +1538,25 @@ impl Settle {
                     let lowered = self.lower_param(*children.get(1)?)?;
                     self.lib.add_wrapped_docs(param, lowered);
                     return Some(lowered);
+                }
+                // `k = 3` where only a declaration's parameters take one
+                // untyped, as `constructor(k = 3)`: the grammar reports
+                // that arguments have no names (#698's R7), and it's still
+                // the parameter `k`, defaulting to 3.
+                if let (Some(Value::Builtin(SyntaxBuiltin::DesugarOperation)), [op, name, init]) =
+                    (self.lib.value(callee), &children[1..])
+                    && self
+                        .lib
+                        .name(*op)
+                        .is_some_and(|n| self.lib.names.get(n) == "=")
+                    && self.lib.tree.kind(*name) == NodeKind::RightName
+                {
+                    let span = self.lib.tree.span(*name);
+                    let left =
+                        self.lib
+                            .add_name(NodeKind::LeftName, self.lib.name(*name)?, span, *name);
+                    let span = self.lib.tree.span(param);
+                    return Some(self.make_let(left, None, Some(*init), 0, span, param));
                 }
                 let decorator = self.lib.name(callee).map(|n| self.lib.names.get(n));
                 match (decorator, &children[1..]) {
@@ -1852,10 +1904,14 @@ impl Settle {
         }
         // `@keep`, which keeps a declaration that only host code uses, and
         // `@keepTest`, only tests' host code; the `Let` or `Class` it
-        // becomes keeps this node's id.
+        // becomes keeps this node's id, as `@mayIgnoreResult`'s does. And
+        // a class's `@data` and `@imu`.
+        self.note_may_ignore_result(call, decorator, Some(call));
         match (self.lib.name(decorator)).map(|n| self.lib.names.get(n)) {
             Some("keep") => _ = self.lib.kept.insert(call),
             Some("keepTest") => _ = self.lib.kept_for_tests.insert(call),
+            Some("data") => _ = self.data_classes.insert(call, decorator),
+            Some("imu") => _ = self.imu.insert(call),
             _ => {}
         }
         if (self.lib.name(decorator)).is_some_and(|n| self.lib.names.get(n) == "json") {
@@ -1943,7 +1999,12 @@ impl Settle {
                     },
                     "else_if" => {
                         let parts = self.if_parts(&passed)?;
-                        let span = self.lib.tree.span(*delegate);
+                        // From `else if` on, as the delegate starts at
+                        // the condition.
+                        let span = Span {
+                            start: self.lib.tree.span(*key).start,
+                            end: self.lib.tree.span(*delegate).end,
+                        };
                         self.lib.add(NodeKind::If, span, 0, &parts, *delegate)
                     }
                     _ => return None,
@@ -2033,10 +2094,10 @@ impl Settle {
         let Some(body) = self.block_of(body) else {
             return false;
         };
-        if let [of] = *pairs {
-            if let Some([decl, group]) = self.of_parts(of) {
-                return self.expand_for_of(call, decl, group, body);
-            }
+        if let [of] = *pairs
+            && let Some([decl, group]) = self.of_parts(of)
+        {
+            return self.expand_for_of(call, decl, group, body);
         }
         let (mut init, mut condition, mut next) = (None, None, None);
         for pair in pairs.chunks(2) {

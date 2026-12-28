@@ -2,7 +2,6 @@ using ObjectLiterals.ExtraClass;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using TemperLang.Core;
 
 namespace ObjectLiterals;
@@ -37,7 +36,7 @@ public static class ObjectLiteralsGlobal
             console.Log(thing.ToString());
             return 0;
         }
-        Listed.ToReadOnlyList(Enumerable.Select(things, (Func<IStringable, int>)fn));
+        Listed.Map(things, (Func<IStringable, int>)fn);
         _ = new Whatever(456);
         _ = new Whatever(321);
         _ = new Rectangle(7, 8);

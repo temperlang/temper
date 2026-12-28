@@ -975,10 +975,10 @@ impl Settle {
             }
             for &c in &classes {
                 let (class_name, supers, _) = class_parts(tree, c);
-                if supers.iter().any(|&s| super_name(s) == Some(name)) {
-                    if let Some(n) = self.lib.name(class_name) {
-                        queue.push_back((c, n));
-                    }
+                if supers.iter().any(|&s| super_name(s) == Some(name))
+                    && let Some(n) = self.lib.name(class_name)
+                {
+                    queue.push_back((c, n));
                 }
             }
         }

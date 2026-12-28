@@ -44,7 +44,7 @@ We can also cast from AnyValue to either interface or class types.
 Also try null safety.
 
       x = null;
-      console.log(do { x as Apple; "Tasty nothing." } orelse "Was null!");
+      console.log(do { _ = x as Apple; "Tasty nothing." } orelse "Was null!");
     }
 
 prints

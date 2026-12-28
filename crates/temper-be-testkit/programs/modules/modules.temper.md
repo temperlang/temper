@@ -13,11 +13,11 @@ modules' classes of functions are `RegexGlobal`. This module's own
 
 Imports name functions, a `let`, and a `var`, which an import copies
 when it runs, as the interpreter and Kotlin's backends read it, so
-later writes don't show here; an alias; a module's own declaration
-with an imported one's name; and an instance extension, which
-`n.doubled()` calls.
+later writes don't show here; an alias, which lets a module declare
+its own name as another module exports; and an instance extension,
+which `n.doubled()` calls.
 
-    let { twice as double, base, bump, calls, intDoubled } = import("./helpers");
+    let { twice as double, bump, calls, intDoubled } = import("./helpers");
     let { greet } = import("./helpers/deep");
     let { share } = import("./core");
     let { describe } = import("./machine");
@@ -57,6 +57,22 @@ calls 0
 calls now 3
 ```
 
+`helpers`' `@fun` interface `Rule` types a local here and its
+`applied`'s parameter there.
+
+    let { Rule, applied } = import("./helpers");
+
+    export let ruled(n: Int): Int {
+      let rule: Rule = fn (x: Int): Int { x + 3 };
+      applied(rule, n)
+    }
+
+    console.log("ruled ${ruled(4).toString()}");
+
+```log
+ruled 7
+```
+
 `core`'s `Ratio` has an `@operator("==")` method, which `==` calls
 here too, with a nullable side or not.
 
@@ -66,4 +82,19 @@ here too, with a nullable side or not.
 
 ```log
 true true true
+```
+
+A spread of `state`'s `@data` classes, which Rust builds by their
+constructors, as their structs are private to `state`, and C++ copies.
+Host code copies them too (be-java's and be-js's `tests/host`).
+
+    let { Spot, Tag, Both } = import("./state");
+    let moved = { ...new Spot(1, 2), y: 5 };
+    let tag = { ...new Tag("t"), size: 3 };
+    let both: Both<String?> = { ...new Both<String?>(null, "b"), second: "c" };
+    let names = "${tag.name ?? "-"} ${both.first ?? "-"} ${both.second ?? "-"}";
+    console.log("spot ${moved.x} ${moved.y} ${names} ${tag.with(1)}");
+
+```log
+spot 1 5 t - c 4
 ```

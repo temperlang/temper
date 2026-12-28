@@ -15,13 +15,17 @@
 
 use crate::balance::BracketErrorKind;
 use crate::grammar::{Event, Fin, Grammar, Leaf, Part, PartKind};
-use crate::lex::TokenKind;
+use crate::lex::{LexError, TokenKind};
 use crate::module::Json;
 use crate::names::{NameId, Names};
+use crate::nfkc;
 use crate::operator::Operator;
 use crate::parse::Parsed;
 use crate::tree::{NodeId, NodeKind, Span, Tree};
-use crate::unpack::{Number, NumberWarning, decode_name, unpack_number, unpack_string};
+use crate::unpack::{
+    EscapeProblem, EscapeProblemKind, Number, NumberWarning, decode_name, unpack_number,
+    unpack_string_checked,
+};
 
 /// The grammar step's result: a tree with side tables for values, names,
 /// origins and diagnostics.
@@ -84,6 +88,17 @@ impl Ast {
 
     pub fn diagnostics(&self) -> &[Diagnostic] {
         &self.diagnostics
+    }
+
+    /// Where the `;`s that end no statement are, which the grammar step
+    /// reports as extra ([`Message::ExtraSemicolon`]), in order.
+    pub fn extra_semicolons(&self) -> Vec<usize> {
+        let mut extra: Vec<usize> = (self.diagnostics.iter())
+            .filter(|d| d.message == Message::ExtraSemicolon)
+            .map(|d| d.span.start as usize)
+            .collect();
+        extra.sort_unstable();
+        extra
     }
 
     pub(crate) fn add(
@@ -170,7 +185,7 @@ pub enum Level {
 }
 
 /// What a diagnostic says, named as Kotlin Temper's message templates.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Message {
     /// Expected a production, by its name.
     Unparsable(&'static str),
@@ -195,8 +210,12 @@ pub enum Message {
     },
     /// As Kotlin's lexer words it, for close brackets it marks as errors.
     UnmatchedCloseBracket,
-    /// Ours: a `<` with no `>`, and maybe the comparison likely meant.
-    UnclosedAngle(Option<String>),
+    /// Ours: a `<` or `</` with no `>`, which recovery closes, and maybe
+    /// the comparison it could be, spaced, like `a < b`.
+    UnclosedAngle {
+        open: &'static str,
+        less_than: Option<String>,
+    },
     /// Ours: operands side by side with no operator between them, as in
     /// `cents 100`; the text of the first one that's stray, and what else
     /// could have gone before it, `;` or `,`.
@@ -207,8 +226,22 @@ pub enum Message {
     /// a written `;` after it, which RFC 698 requires, last in a block
     /// and after a `}` too. Its template is `MissingSemicolon`'s.
     MissingSemicolonAfterAssignment,
+    /// Ours (#698's `no-empty-statements`): a `;` with no statement
+    /// before it, first in a block or module or after another `;`.
+    ExtraSemicolon,
     /// Ours: `new` without arguments, as in `new C` or `new { k: v }`.
     NewWithoutArguments,
+    /// Ours (#698's R7): a bare `=` as a value, as in `ls[i = 2]`.
+    AssignmentAsValue,
+    /// Ours (#698's R7): a bare `=` as an argument, as in `f(x = 2)`,
+    /// which Kotlin reads as a named argument.
+    NoNamedArguments,
+    /// Ours: a bad escape in a string, and what to say about it, as
+    /// [`crate::unpack::EscapeProblemKind::text`] words it.
+    BadEscape(String),
+    /// A word not in Unicode NFKC, and the first code point that keeps it
+    /// out: ours names it, where Kotlin's lexer only names the template.
+    UnnormalizedIdentifier(String, char),
     /// Ours (RFC 698): a `;` between or after `when` arms.
     SemicolonBetweenArms,
     /// Ours (RFC 698): `when` arms side by side, or with only the `;`
@@ -253,12 +286,17 @@ impl Message {
             Message::NestedTooDeeply => "NestedTooDeeply",
             Message::MissingCloseBracket { .. } => "MissingCloseBracket",
             Message::UnmatchedCloseBracket => "UnmatchedCloseBracket",
-            Message::UnclosedAngle(_) => "UnclosedAngle",
+            Message::UnclosedAngle { .. } => "UnclosedAngle",
             Message::MissingOperator(..) => "MissingOperator",
             Message::MissingSemicolon | Message::MissingSemicolonAfterAssignment => {
                 "MissingSemicolon"
             }
+            Message::ExtraSemicolon => "ExtraSemicolon",
             Message::NewWithoutArguments => "NewWithoutArguments",
+            Message::AssignmentAsValue => "AssignmentAsValue",
+            Message::NoNamedArguments => "NoNamedArguments",
+            Message::BadEscape(_) => "BadEscape",
+            Message::UnnormalizedIdentifier(..) => "UnnormalizedIdentifier",
             Message::SemicolonBetweenArms => "SemicolonBetweenArms",
             Message::MissingArmComma => "MissingArmComma",
             Message::ArrowInArm => "ArrowInArm",
@@ -276,6 +314,7 @@ impl Message {
             Message::Unparsable(production) => Some(production),
             Message::Int32OutOfBounds(n, _) | Message::Int64OutOfBounds(n) => Some(n),
             Message::MissingOperator(stray, _) => Some(stray),
+            Message::UnnormalizedIdentifier(word, _) => Some(word),
             _ => None,
         }
     }
@@ -308,9 +347,17 @@ impl Message {
                 format!("Expected `{close}` to close the `{open}` on line {line}")
             }
             Message::UnmatchedCloseBracket => "Close bracket matches no open bracket".into(),
-            Message::UnclosedAngle(None) => "Expected `>` to close `<`".into(),
-            Message::UnclosedAngle(Some(meant)) => {
-                format!("Expected `>` to close `<`, or did you mean `{meant}`?")
+            Message::UnclosedAngle {
+                open,
+                less_than: None,
+            } => format!("`{open}` isn't closed: add `>`"),
+            Message::UnclosedAngle {
+                open,
+                less_than: Some(meant),
+            } => {
+                format!(
+                    "`{open}` isn't closed: add `>`, or write `{meant}` with spaces for less-than"
+                )
             }
             Message::MissingOperator(stray, separator) => {
                 format!("Expected an operator or `{separator}` before `{stray}`")
@@ -319,8 +366,19 @@ impl Message {
             Message::MissingSemicolonAfterAssignment => {
                 "Expected `;` after an assignment or an initialized declaration".into()
             }
+            Message::ExtraSemicolon => "Extra `;`: remove it".into(),
             Message::NewWithoutArguments => {
                 "`new` takes a class then arguments, as `new C(x)`".into()
+            }
+            Message::AssignmentAsValue => {
+                "Use parentheses for an assignment as a value: `(x = y)`".into()
+            }
+            Message::NoNamedArguments => {
+                "Temper has no named arguments; to assign here, write `(x = 2)`".into()
+            }
+            Message::BadEscape(text) => text.clone(),
+            Message::UnnormalizedIdentifier(word, c) => {
+                format!("`{word}` isn't in NFKC form from U+{:04X} on", *c as u32)
             }
             Message::SemicolonBetweenArms => "Use `,` between `when` arms, not `;`".into(),
             Message::MissingArmComma => "Expected `,` between `when` arms".into(),
@@ -354,11 +412,40 @@ pub fn build(parsed: &Parsed) -> Ast {
                     line: *line,
                 },
                 BracketErrorKind::Unmatched => Message::UnmatchedCloseBracket,
-                BracketErrorKind::UnclosedAngle(meant) => Message::UnclosedAngle(meant.clone()),
+                BracketErrorKind::UnclosedAngle { less_than } => {
+                    let at = e.span.start as usize..e.span.end as usize;
+                    let open = if &parsed.source()[at] == "</" {
+                        "</"
+                    } else {
+                        "<"
+                    };
+                    Message::UnclosedAngle {
+                        open,
+                        less_than: less_than.clone(),
+                    }
+                }
             },
             span: e.span,
         })
         .collect();
+    let source = parsed.source();
+    for t in parsed.lexed() {
+        if t.error == Some(LexError::UnnormalizedIdentifier) {
+            // At the whole word, so code using it fails there, naming
+            // the first code point that keeps it out of NFKC.
+            let word = &source[t.start as usize..t.end as usize];
+            let at = nfkc::first_unnormalized(word).unwrap_or(0);
+            let c = word[at..].chars().next().unwrap_or('\u{fffd}');
+            diagnostics.push(Diagnostic {
+                level: Level::Error,
+                message: Message::UnnormalizedIdentifier(word.into(), c),
+                span: Span {
+                    start: t.start,
+                    end: t.end,
+                },
+            });
+        }
+    }
     let top = top(parsed);
     let (code, metadata) = split_metadata(parsed, top, &mut diagnostics);
     let mut lift = Lift {
@@ -366,6 +453,7 @@ pub fn build(parsed: &Parsed) -> Ast {
         origins: Vec::new(),
         values: Vec::new(),
         diagnostics,
+        escapes_reported_to: 0,
     };
     let root = run(&mut g, &mut lift, parsed, code, top, false);
     let metadata = metadata.map(|node| run(&mut g, &mut lift, parsed, Some(node), top, true));
@@ -408,11 +496,11 @@ fn split_metadata(
             .is_some_and(|t| parsed.token_text(t) == ";;;")
     };
     let (mut code, mut metadata, mut i) = (None, None, 0);
-    if let Some(&first) = children.first() {
-        if !is_separator(first) {
-            code = Some(first);
-            i += 1;
-        }
+    if let Some(&first) = children.first()
+        && !is_separator(first)
+    {
+        code = Some(first);
+        i += 1;
     }
     if i < children.len() && is_separator(children[i]) {
         i += 1;
@@ -443,6 +531,7 @@ fn run(
     json: bool,
 ) -> NodeId {
     g.parts.clear();
+    g.expr_failed.clear();
     g.events.clear();
     match node {
         Some(node) => flatten(parsed, node, &mut g.parts),
@@ -556,6 +645,9 @@ struct Lift {
     origins: Vec<NodeId>,
     values: Vec<Value>,
     diagnostics: Vec<Diagnostic>,
+    /// Where the last bad escape reported ends, so that the escapes it
+    /// covers, which are tokens of their own, aren't reported again.
+    escapes_reported_to: u32,
 }
 
 impl Lift {
@@ -693,25 +785,18 @@ impl Lift {
                 items.push(self.error(*at, node_of(g, *part)));
                 Some(i + 1)
             }
-            Event::Report(message, first, last) => {
+            Event::Error(message, first, last) | Event::Report(message, first, last) => {
                 let (first, last) = (&g.parts[*first as usize], &g.parts[*last as usize]);
                 let span = Span {
                     start: first.span.start,
                     end: last.span.end,
                 };
-                self.report(Level::Error, message.clone(), span);
-                Some(i + 1)
-            }
-            Event::Error(message, first, last) => {
-                let (first, last) = (&g.parts[*first as usize], &g.parts[*last as usize]);
-                let span = Span {
-                    start: first.span.start,
-                    end: last.span.end,
-                };
-                let origin = first.node;
-                let index = self.diagnostics.len() as u32;
-                self.add(NodeKind::Error, span, index, &[], origin);
-                items.push(NodeId(self.tree.len() as u32 - 1));
+                // An `Error` is a node too; a `Report`'s parts built their own.
+                if let Event::Error(..) = &events[i] {
+                    let index = self.diagnostics.len() as u32;
+                    self.add(NodeKind::Error, span, index, &[], first.node);
+                    items.push(NodeId(self.tree.len() as u32 - 1));
+                }
                 self.report(Level::Error, message.clone(), span);
                 Some(i + 1)
             }
@@ -768,11 +853,11 @@ impl Lift {
             Fin::Value => {
                 let value = match leaf {
                     Leaf::Value(value) => Some(value.clone()),
-                    Leaf::Quoted(text) => unpack_string(text, false).map(Value::String),
+                    Leaf::Quoted(text) => self.string_value(text, span, None),
                     Leaf::Token(part) => {
                         let part = g.parts[*part as usize];
                         let text = g.part_text(&part).to_string();
-                        self.token_value(g, part.token, &text, at, span)
+                        self.token_value(g, &part, &text, at, span)
                     }
                     Leaf::Name(..) => None,
                 };
@@ -785,16 +870,63 @@ impl Lift {
         }
     }
 
+    /// String content's value, escapes decoded, or `None` after reporting
+    /// a bad escape, where it is when `text` is the source's own. A bad
+    /// escape at the start of a token is described by decoding from there
+    /// through `following`, the text from the token on, so that the
+    /// escapes after it are seen too.
+    fn string_value(&mut self, text: &str, span: Span, following: Option<&str>) -> Option<Value> {
+        match unpack_string_checked(text, false) {
+            Ok(text) => Some(Value::String(text)),
+            Err(problem) => {
+                let EscapeProblem { start, end, kind } = match following {
+                    // Only for what runs on: `\x`s past `\x7F`, as UTF-8, and
+                    // surrogate pairs; others end within the token.
+                    Some(following)
+                        if problem.start == 0
+                            && following.starts_with(text)
+                            && matches!(
+                                problem.kind,
+                                EscapeProblemKind::NotAscii { .. }
+                                    | EscapeProblemKind::Surrogate { .. }
+                            ) =>
+                    {
+                        unpack_string_checked(following, false)
+                            .err()
+                            .filter(|p| p.start == 0 && p.kind != problem.kind)
+                            .unwrap_or(problem)
+                    }
+                    _ => problem,
+                };
+                if span.start < self.escapes_reported_to {
+                    return None;
+                }
+                let own = (span.end - span.start) as usize == text.len();
+                let at = if own {
+                    Span {
+                        start: span.start + start as u32,
+                        end: span.start + end as u32,
+                    }
+                } else {
+                    span
+                };
+                self.escapes_reported_to = at.end;
+                self.report(Level::Error, Message::BadEscape(kind.text()), at);
+                None
+            }
+        }
+    }
+
     /// A token's value, as Kotlin's `unpackValue`, reporting problems.
     fn token_value(
         &mut self,
         g: &mut Grammar,
-        kind: TokenKind,
+        part: &Part,
         text: &str,
         at: Span,
         span: Span,
     ) -> Option<Value> {
-        match kind {
+        match part.token {
             TokenKind::Number => {
                 let Some((number, warning)) = unpack_number(text) else {
                     self.report(Level::Error, Message::MalformedNumber, span);
@@ -816,8 +948,17 @@ impl Lift {
                 })
             }
             TokenKind::Word => decode_name(text).map(|name| Value::Symbol(g.names.intern(&name))),
-            // Bad escapes are reported later, in context.
-            TokenKind::QuotedString => unpack_string(text, false).map(Value::String),
+            TokenKind::QuotedString => {
+                // An escape is a token of its own, so a run of `\x`s or a
+                // surrogate pair is seen whole in the text that follows.
+                let from = part.text.0 as usize;
+                let mut to = (from + 256).min(g.text.len());
+                while !g.text.is_char_boundary(to) {
+                    to -= 1;
+                }
+                let following = g.text[from..to].to_string();
+                self.string_value(text, span, Some(&following))
+            }
             TokenKind::Punctuation => Some(Value::String(text.to_string())),
             _ => None,
         }

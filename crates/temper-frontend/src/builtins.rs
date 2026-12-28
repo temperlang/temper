@@ -68,6 +68,11 @@ pub enum Function {
     Ge,
     Eq,
     Ne,
+    /// `a === b`, reference identity. No type supports it yet, so typing
+    /// reports each use, suggesting `==`; types may opt into it later.
+    Same,
+    /// `a !== b`, as [`Function::Same`], negated.
+    NotSame,
     Not,
     BitAnd,
     BitOr,
@@ -107,7 +112,7 @@ pub enum Function {
     Is,
     /// `a <=> b`: -1, 0 or 1.
     Cmp,
-    /// `ignore(x)`: evaluates `x` for its effects.
+    /// `_ = x`: evaluates `x` for its effects. Source can't name it.
     Ignore,
     /// `char'a'`, a tagged string's tag: the one code point in it.
     Char,
@@ -146,12 +151,17 @@ pub enum Constant {
 
 /// Type names, resolved but not checked yet.
 pub const TYPES: &[&str] = &[
+    "Accumulator",
     "AnyValue",
     "Boolean",
     "Bubble",
+    "Comparator",
     "Console",
+    "Consumer",
     "DoneResult",
     "Empty",
+    "EntryConsumer",
+    "EntryMapper",
     "Equatable",
     "Float64",
     "Generator",
@@ -167,9 +177,11 @@ pub const TYPES: &[&str] = &[
     "MapBuilder",
     "MapKey",
     "Mapped",
+    "Mapper",
     "Never",
     "NoStringIndex",
     "Pair",
+    "Predicate",
     "Promise",
     "PromiseBuilder",
     "SafeGenerator",
@@ -177,6 +189,7 @@ pub const TYPES: &[&str] = &[
     "StringBuilder",
     "StringIndex",
     "StringIndexOption",
+    "Supplier",
     "Type",
     "ValueResult",
     "Void",
@@ -223,6 +236,8 @@ pub const BUILTINS: &[(&str, Builtin)] = {
         (">=", F(Function::Ge)),
         ("==", F(Function::Eq)),
         ("!=", F(Function::Ne)),
+        ("===", F(Function::Same)),
+        ("!==", F(Function::NotSame)),
         ("!", F(Function::Not)),
         ("&", F(Function::BitAnd)),
         ("|", F(Function::BitOr)),
@@ -240,7 +255,6 @@ pub const BUILTINS: &[(&str, Builtin)] = {
         ("as", F(Function::As)),
         ("is", F(Function::Is)),
         ("<=>", F(Function::Cmp)),
-        ("ignore", F(Function::Ignore)),
         ("char", F(Function::Char)),
         ("raw", F(Function::Raw)),
         ("empty", F(Function::Empty)),
@@ -284,6 +298,7 @@ impl Builtin {
             Builtin::Function(Function::FnType) => "FnType",
             Builtin::Function(Function::Angle) => "<>",
             Builtin::Function(Function::List) => "list",
+            Builtin::Function(Function::Ignore) => "ignore",
             Builtin::Value(Constant::TestServerPort(_)) => "testServerPort",
             b => BUILTINS
                 .iter()

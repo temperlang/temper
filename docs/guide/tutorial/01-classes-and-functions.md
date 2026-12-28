@@ -30,23 +30,29 @@ The Temper REPL evaluates arbitrary Temper code, including simple math:
 ```console
 $ 1 + 2
 interactive#0: 3
-$ 1 + 2;
+$ let three = 1 + 2;
 interactive#1: void
 ```
 
-Note, above, a trailing semicolon evaluates as `void`.
+Note, above, a declaration with a trailing semicolon evaluates as
+`void`. A bare `1 + 2;` is an error, as its result is unused (see
+[assignment](../../language/builtins.md#op-assign) for `_ = …`).
 
 Now that we've seen how the REPL works, copy and paste the following code into
 it:
 
 <!-- repl: paste -->
 ```temper
-class Rectangle(
+@data class Rectangle(
   // Currently, the only float type in Temper is Float64.
-  public width: Float64,
-  public height: Float64,
+  width: Float64,
+  height: Float64,
 ) {}
 ```
+
+`@data` promises that the class is plain data: its properties are just
+its constructor's, all public, so they need no `public`. We'll use that
+below.
 
 Hitting enter evaluates the class definition in the Temper interpreter, which
 is separate from any backend language (such as Java, JS, or Python). You should
@@ -144,14 +150,25 @@ $ [width, h] // `List` literal, a type we'll see more of later
 interactive#12: [1.5,0.5]
 ```
 
+To copy an object with a few properties changed, spread the old one first.
+It's an object literal like the others, so the constructor runs, with each
+property not given taken from the old object. Spreads need a `@data` class,
+as `Rectangle` is. For now, there's one spread, written first, of a value of
+the class being made.
+
+```console
+$ { ...box, height: 2.0 }
+interactive#13: {class: Rectangle, width: 1.5, height: 2.0}
+```
+
 Also, note that variables defined with `let` can't be reassigned.
 
 ```console
 $ h = 1.0;
-interactive#13:1:1: error: Cannot assign to h, which is not a var
+interactive#14:1:1: error: Cannot assign to h, which is not a var
     h = 1.0;
     ^
-interactive#13: void
+interactive#14: void
 ```
 
 The error is reported, and the assignment isn't done. To allow reassignment,

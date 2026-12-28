@@ -65,7 +65,7 @@ impl Default for Span {
 /// A source file that spans point into.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SourceFile {
-    /// Relative to the library's root.
+    /// Its name in its module's directory ([`Module::path`](crate::Module::path)).
     pub path: String,
     /// Of the text, to match it later.
     pub hash: [u8; 16],

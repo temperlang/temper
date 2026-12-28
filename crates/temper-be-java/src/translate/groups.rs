@@ -68,9 +68,10 @@ impl Translator<'_> {
                 let saved = (
                     std::mem::take(&mut self.loops),
                     std::mem::take(&mut self.labels),
+                    self.returns.take(),
                 );
                 let stmts = self.stmts(body);
-                (self.loops, self.labels) = saved;
+                (self.loops, self.labels, self.returns) = saved;
                 let mut stmts = stmts?;
                 if result == TypeId::VOID && stmts.last() == Some(&Stmt::Return(None)) {
                     stmts.pop();
@@ -96,10 +97,11 @@ impl Translator<'_> {
         let mut used = Vec::new();
         for &s in rest.iter().filter(|s| !group.lets.contains(s)) {
             walk(p, s, &mut |id| {
-                if let Node::Local { local } = p.nodes.get(id) {
-                    if group.members.contains(&local) && !used.contains(&local) {
-                        used.push(local);
-                    }
+                if let Node::Local { local } = p.nodes.get(id)
+                    && group.members.contains(&local)
+                    && !used.contains(&local)
+                {
+                    used.push(local);
                 }
             });
         }

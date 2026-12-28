@@ -121,7 +121,9 @@ namespace temper {
 
             template<class Elem, class F>
             void forEach(const std::shared_ptr<std::vector<Elem>>& list, F fn) {
-                for (const Elem& elem : *list) {
+                const std::shared_ptr<std::vector<Elem>> held = list;
+                for (std::size_t i = 0; i < held->size(); ++i) {
+                    const Elem elem = (*held)[i];
                     fn(elem);
                 }
             }
@@ -136,11 +138,14 @@ namespace temper {
                 return std::make_shared<std::vector<Elem>>(*list);
             }
 
-            // Those that call back (`map`, `filter`, `join` with a function,
-            // `reduce`, and `reduceFrom`) walk a copy of the items, as the
-            // interpreter walks a snapshot: the callback may change a
-            // builder it walks, which would free or shrink the storage a
-            // walk of the vector itself reads.
+            // Walks, which call back (`forEach`, `map`, `filter`, `join`
+            // with a function, and the `reduce`s), read item 0, 1, 2, …
+            // while the index is less than the list's size at that moment,
+            // so a callback that changes the builder it walks sees its
+            // changes as they happen. Each copies the item before the
+            // callback runs, and holds the vector itself (and `join` its
+            // separator), never a reference or iterator into its storage,
+            // which a change may free, nor to what a callback may reassign.
 
             template<class Elem, class F>
             auto map(
@@ -148,10 +153,11 @@ namespace temper {
                 F fn
             ) -> std::shared_ptr<std::vector<decltype(fn(std::declval<const Elem&>()))>> {
                 using R = decltype(fn(std::declval<const Elem&>()));
-                const std::vector<Elem> items(*list);
                 std::shared_ptr<std::vector<R>> result = std::make_shared<std::vector<R>>();
-                result->reserve(items.size());
-                for (const Elem& elem : items) {
+                result->reserve(list->size());
+                const std::shared_ptr<std::vector<Elem>> held = list;
+                for (std::size_t i = 0; i < held->size(); ++i) {
+                    const Elem elem = (*held)[i];
                     result->push_back(fn(elem));
                 }
                 return result;
@@ -159,9 +165,10 @@ namespace temper {
 
             template<class Elem, class F>
             std::shared_ptr<std::vector<Elem>> filter(const std::shared_ptr<std::vector<Elem>>& list, F fn) {
-                const std::vector<Elem> items(*list);
                 std::shared_ptr<std::vector<Elem>> result = std::make_shared<std::vector<Elem>>();
-                for (const Elem& elem : items) {
+                const std::shared_ptr<std::vector<Elem>> held = list;
+                for (std::size_t i = 0; i < held->size(); ++i) {
+                    const Elem elem = (*held)[i];
                     if (fn(elem)) {
                         result->push_back(elem);
                     }
@@ -185,12 +192,14 @@ namespace temper {
 
             template<class Elem, class F>
             Str join(const std::shared_ptr<std::vector<Elem>>& list, const Str& separator, F fn) {
-                const std::vector<Elem> items(*list);
                 std::ostringstream oss;
                 bool first = true;
-                for (const Elem& elem : items) {
+                const std::shared_ptr<std::vector<Elem>> held = list;
+                const Str between = separator;
+                for (std::size_t i = 0; i < held->size(); ++i) {
+                    const Elem elem = (*held)[i];
                     if (!first) {
-                        oss << separator;
+                        oss << between;
                     }
                     oss << fn(elem);
                     first = false;
@@ -244,28 +253,28 @@ namespace temper {
                 );
             }
 
+            // From `index`, defined below.
+            template<class Elem, class Acc, class F>
+            Acc reduceFromIndex(
+                const std::shared_ptr<std::vector<Elem>>& list,
+                Acc init,
+                int32_t index,
+                F fn
+            );
+
             template<class Elem, class F>
             Elem reduce(const std::shared_ptr<std::vector<Elem>>& list, F fn) {
-                const std::vector<Elem> items(*list);
-                if (items.empty()) {
+                if (list->empty()) {
                     // As reading its first value does.
                     index_out_of_bounds<Elem>(0, 0);
                 }
-                Elem acc = items[0];
-                for (std::size_t i = 1; i < items.size(); ++i) {
-                    acc = fn(acc, items[i]);
-                }
-                return acc;
+                Elem first = (*list)[0];
+                return reduceFromIndex(list, first, 1, fn);
             }
 
             template<class Elem, class Acc, class F>
             Acc reduceFrom(const std::shared_ptr<std::vector<Elem>>& list, Acc init, F fn) {
-                const std::vector<Elem> items(*list);
-                Acc acc = init;
-                for (const Elem& elem : items) {
-                    acc = fn(acc, elem);
-                }
-                return acc;
+                return reduceFromIndex(list, init, 0, fn);
             }
 
             // From `index`, none past the end; a negative index fails as
@@ -280,10 +289,11 @@ namespace temper {
                 if (index < 0) {
                     get(list, index);
                 }
-                const std::vector<Elem> items(*list);
+                const std::shared_ptr<std::vector<Elem>> held = list;
                 Acc acc = init;
-                for (size_t i = static_cast<size_t>(index); i < items.size(); ++i) {
-                    acc = fn(acc, items[i]);
+                for (std::size_t i = static_cast<std::size_t>(index); i < held->size(); ++i) {
+                    const Elem elem = (*held)[i];
+                    acc = fn(acc, elem);
                 }
                 return acc;
             }

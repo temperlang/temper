@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using TemperLang.Core;
 
 namespace BigLists;
@@ -46,7 +45,7 @@ public static class BigListsGlobal
         Listed.AddAll(own, values);
         IReadOnlyList<int> gone = Listed.Splice(own, 0, 1, Listed.AsReadOnly(own));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{own.Count} {gone.Count} {Listed.Get(own, 0)} {Listed.Get(own, n - 1)} {Listed.Get(own, n)} {Listed.Get(own, 2 * n - 2)}"));
-        IReadOnlyList<int> kept = Listed.ToReadOnlyList(Enumerable.Where(values, (int x) => x != 5));
+        IReadOnlyList<int> kept = Listed.Filter(values, (int x) => x != 5);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{kept.Count} {Listed.Get(kept, 4)} {Listed.Get(kept, 5)} {Listed.Get(kept, n - 2)}"));
         IList<int> codes = new List<int>();
         {

@@ -1,5 +1,9 @@
 # tmpl: the backend IR
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [rewrite plan](../README.md). tmpl is the one form between
 the frontend and every backend: a settled, typed, fully explicit
 program that a backend can translate without asking anything of the

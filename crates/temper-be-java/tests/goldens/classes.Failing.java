@@ -1,5 +1,7 @@
 package classes;
 
-interface Failing<T> {
+import temper.core.Nullable;
+
+interface Failing<T extends @Nullable Object> {
     T fail();
 }

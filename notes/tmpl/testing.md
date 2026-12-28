@@ -1,5 +1,9 @@
 # tmpl: testing
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [tmpl design](README.md).
 
 ## Level 1: Testing
@@ -78,6 +82,11 @@ As built with the Python backend (2026-10-30):
 - **Runs:** each generated program runs against its runtime library and
   must log what the functional test expects of that backend
   (`temper-funtests` honors the log blocks' backend selectors).
+- **No unexpected errors:** builds go on past errors, so matching
+  output alone could pass broken code. A case whose build reports an
+  error fails unless its metadata names that error's template
+  (`@meta:arg allowedErrors = setOf("NoMember", …)`, as Kotlin's), in
+  the testkit's `program` and `interpret` and in `to_tmpl.rs`.
 - **Type checkers** (the user's direction, 2026-10-30): every backend's
   generated code is checked by that language's checker in its tests,
   automatically, never as a separate manual step. Compiled languages get
@@ -89,11 +98,11 @@ As built with the Python backend (2026-10-30):
   missing checker with a message, except in CI, where
   `TEMPER_REQUIRE_CHECKERS` makes a missing one fail.
 - **Rust** (2026-10-30): the compiler, by building every generated
-  crate, and clippy, with `-D warnings` but for three lints that fire
-  on what the functional tests do on purpose (`self_assignment` for
-  `zero = zero` and `unnecessary_min_or_max` for `1.min(3)`, which
-  Kotlin's output trips too, and `disallowed_names` for a local named
-  `foo`, which Kotlin's output avoids only by numbering every name).
+  crate, and clippy, with `-D warnings` but for lints that fire on
+  what the functional tests do on purpose (`ALLOWED_LINTS`, such as
+  `unnecessary_min_or_max` for `1.min(3)`, which Kotlin's output trips
+  too, and `disallowed_names` for a local named `foo`, which Kotlin's
+  output avoids only by numbering every name).
   The crates build offline in one cargo workspace with one target
   directory, kept under `CARGO_TARGET_TMPDIR` so builds are
   incremental, against the runtime, `temper-core`, and its `Cargo.lock`;

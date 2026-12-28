@@ -8,7 +8,8 @@ setters show; and a constructor that reads fields it has set, then
 changes one and passes `this` on after it makes the instance. Then a
 generic class with a bound and optional constructor parameters, one of
 its type parameter's type, made with and without them, whose builder
-takes its type parameters. And a `var` that host threads update at
+takes its type parameters, and its statics, a generic one too, which
+Rust calls with no type for its type parameter. And a `var` that host threads update at
 once, through `this` and through a parameter, each update read and
 written under one lock, so none is lost.
 
@@ -64,11 +65,14 @@ written under one lock, so none is lost.
         let s = second;
         if (s == null) { first.name } else { "${first.name}${joiner}${s.name}" }
       }
+      public static none = "nobody";
+      public static pairUp<U extends Named>(a: U, b: U): Duo<U> { new Duo(a, b) }
     }
 
     console.log(new Duo<Person>(p).names());
     console.log(new Duo(p, new Person("Cy", "Mr")).names());
     console.log(new Duo<Person>(p, q, " + ").names());
+    console.log("${Duo.none} ${Duo.pairUp(p, new Person("Di", "Ms")).names()}");
 
     export class Tally {
       public var count: Int = 0;
@@ -107,4 +111,5 @@ Dr
 Bea
 Bea & Cy
 Bea + Bea
+nobody Bea & Di
 ```

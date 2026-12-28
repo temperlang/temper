@@ -38,10 +38,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     ("core.empty()", Connection::Static("Core", "Empty")),
     ("core.getConsole()", Connection::Translate(get_console)),
-    ("core.listedMap()", Connection::Translate(list_map)),
+    ("core.listedMap()", Connection::Static("Listed", "Map")),
     (
         "core.listedReduceFrom()",
-        Connection::Translate(listed_reduce),
+        Connection::Static("Listed", "ReduceFrom"),
     ),
     (
         "core.listedReduceFromIndex()",
@@ -244,7 +244,7 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     (
         "core.type Listed.filter()",
-        Connection::Translate(list_filter),
+        Connection::Static("Listed", "Filter"),
     ),
     (
         "core.type Listed.get isEmpty()",
@@ -290,6 +290,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Map.constructor()",
         Connection::Static("Mapped", "ConstructMap"),
     ),
+    (
+        "core.type Map.forEach()",
+        Connection::Static("Mapped", "ForEach"),
+    ),
     ("core.type MapBuilder.clear()", Connection::Method("Clear")),
     (
         "core.type MapBuilder.constructor()",
@@ -302,10 +306,6 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type MapBuilder.set()",
         Connection::Translate(set_index),
-    ),
-    (
-        "core.type Mapped.forEach()",
-        Connection::Static("Mapped", "ForEach"),
     ),
     (
         "core.type Mapped.get length()",
@@ -1124,29 +1124,6 @@ fn new_pair(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let k = t.expr(*k)?;
     let v = t.expr(*v)?;
     Ok(Expr::name(format!("new {ty}")).call(vec![k, v]))
-}
-
-/// `Listed.ToReadOnlyList(Enumerable.Select(ls, f))`, as Kotlin's.
-fn list_map(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    linq(t, args, "Select")
-}
-
-/// `Listed.ToReadOnlyList(Enumerable.Where(ls, f))`, as Kotlin's.
-fn list_filter(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    linq(t, args, "Where")
-}
-
-fn linq(t: &mut Translator<'_>, args: &[NodeId], method: &str) -> Result<Expr, NotYet> {
-    let exprs = t.connected_args(args)?;
-    let found = t.class("Enumerable").method(method, exprs);
-    Ok(t.class("Listed").method("ToReadOnlyList", vec![found]))
-}
-
-/// `Enumerable.Aggregate(ls, initial, f)`, as Kotlin's, for
-/// `reduceFrom`; `reduce` is `Listed.Reduce`, which panics if empty.
-fn listed_reduce(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let exprs = t.connected_args(args)?;
-    Ok(t.class("Enumerable").method("Aggregate", exprs))
 }
 
 /// `new T()`, or `new T(n)`, its type the call's: a `StringBuilder`, or

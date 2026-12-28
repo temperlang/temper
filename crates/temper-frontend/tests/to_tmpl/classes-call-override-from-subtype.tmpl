@@ -1,130 +1,130 @@
 tmpl 1 model 1 library `call-override-from-subtype` 0.0.0
 
-uses `temper-core`#40 0.0.0-alpha.0.0 {
-  interface Console#41 {
-    connected method log#42(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#44 {
-    connected method toString#45(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  class Boolean#46 {
-    connected method toString#47(): String;
+  class Boolean {
+    connected method toString~2(): String;
   }
-  connected fn getConsole#48(name?: String): Console#41;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `call-override-from-subtype`#0 {
-  let ~console#43: Console#41;
+module `call-override-from-subtype` {
+  let ~console: Console;
 
-  interface Slappy#1 {
-    abstract get thingums#18(): Int32;
+  interface Slappy {
+    abstract get thingums(): Int32;
   }
 
-  class Slippy#2 extends Slappy#1 {
-    constructor constructor#23(): Slippy#2 {}
-    method checkOverridden#19(): Boolean {
-      return %Int32.eq(this.thingums#21(), 1);
+  class Slippy extends Slappy {
+    constructor constructor(): Slippy {}
+    method checkOverridden(): Boolean {
+      return %Int32.eq(this.thingums~2(), 1);
     }
-    method checkOwn#20(): Boolean {
-      return %Int32.eq(this.thingumses#22(), 2);
+    method checkOwn(): Boolean {
+      return %Int32.eq(this.thingumses(), 2);
     }
-    get thingums#21(): Int32 {
+    get thingums~2(): Int32 {
       return 3;
     }
-    get thingumses#22(): Int32 {
+    get thingumses(): Int32 {
       return 4;
     }
   }
 
-  fn checkFromOutside#36(slipster#39: Slippy#2): Boolean {
-    return %Int32.eq(slipster#39.thingums#21(), 5);
+  fn checkFromOutside(slipster: Slippy): Boolean {
+    return %Int32.eq(slipster.thingums~2(), 5);
   }
 
-  let slippy#37: Slippy#2;
+  let slippy: Slippy;
 
-  let slappy#38: Slappy#1;
+  let slappy: Slappy;
 
-  interface A#3 {
-    method a#24(): String {
+  interface A {
+    method a(): String {
       return "A wins!";
     }
-    get thing#25(): String {
+    get thing(): String {
       return "A has thing!";
     }
   }
 
-  interface B#4 extends A#3 {}
+  interface B extends A {}
 
-  interface C#5 extends A#3 {
-    method a#26(): String {
+  interface C extends A {
+    method a~2(): String {
       return "C wins!";
     }
-    get thing#27(): String {
+    get thing~2(): String {
       return "C has thing!";
     }
   }
 
-  class D#6 extends B#4, C#5 {
-    constructor constructor#28(): D#6 {}
+  class D extends B, C {
+    constructor constructor~2(): D {}
   }
 
-  interface ASplit#7 {
-    method a#29(): String {
+  interface ASplit {
+    method a~3(): String {
       return "A wins!";
     }
   }
 
-  interface BSplit#8 extends ASplit#7 {}
+  interface BSplit extends ASplit {}
 
-  interface CSplit#9 {
-    method a#30(): String {
+  interface CSplit {
+    method a~4(): String {
       return "C wins!";
     }
   }
 
-  class DSplit#10 extends BSplit#8, CSplit#9 {
-    constructor constructor#31(): DSplit#10 {}
+  class DSplit extends BSplit, CSplit {
+    constructor constructor~3(): DSplit {}
   }
 
-  interface ADeep#11 {
-    method a#32(): String {
+  interface ADeep {
+    method a~5(): String {
       return "A wins!";
     }
   }
 
-  interface B1Deep#12 extends ADeep#11 {
-    method a#33(): String {
+  interface B1Deep extends ADeep {
+    method a~6(): String {
       return "B1 wins!";
     }
   }
 
-  interface B2Deep#13 extends B1Deep#12 {}
+  interface B2Deep extends B1Deep {}
 
-  interface B3Deep#14 extends B2Deep#13 {}
+  interface B3Deep extends B2Deep {}
 
-  interface CDeep#15 extends ADeep#11 {}
+  interface CDeep extends ADeep {}
 
-  class DDeep#16 extends B2Deep#13, CDeep#15 {
-    constructor constructor#34(): DDeep#16 {}
+  class DDeep extends B2Deep, CDeep {
+    constructor constructor~4(): DDeep {}
   }
 
-  class EDeep#17 extends CDeep#15, B2Deep#13 {
-    constructor constructor#35(): EDeep#17 {}
+  class EDeep extends CDeep, B2Deep {
+    constructor constructor~5(): EDeep {}
   }
 
   init {
-    init ~console#43 = getConsole#48(omitted);
-    init slippy#37 = new constructor#23();
-    init slappy#38 = (upcast(slippy#37)): Slappy#1;
-    ~console#43.log#42(slippy#37.thingums#21().toString#45(omitted));
-    ~console#43.log#42(slappy#38.thingums#18().toString#45(omitted));
-    ~console#43.log#42(slippy#37.thingumses#22().toString#45(omitted));
-    ~console#43.log#42(slippy#37.checkOverridden#19().toString#47());
-    ~console#43.log#42(slippy#37.checkOwn#20().toString#47());
-    ~console#43.log#42(((upcast(new constructor#28())): C#5).a#26());
-    ~console#43.log#42(((upcast(new constructor#28())): C#5).thing#27());
-    ~console#43.log#42(((upcast(new constructor#31())): CSplit#9).a#30());
-    ~console#43.log#42(((upcast(new constructor#34())): B1Deep#12).a#33());
-    ~console#43.log#42(((upcast(new constructor#35())): ADeep#11).a#32());
+    init ~console = getConsole(omitted);
+    init slippy = new constructor();
+    init slappy = (upcast(slippy)): Slappy;
+    ~console.log(slippy.thingums~2().toString(omitted));
+    ~console.log(slappy.thingums().toString(omitted));
+    ~console.log(slippy.thingumses().toString(omitted));
+    ~console.log(slippy.checkOverridden().toString~2());
+    ~console.log(slippy.checkOwn().toString~2());
+    ~console.log(((upcast(new constructor~2())): C).a~2());
+    ~console.log(((upcast(new constructor~2())): C).thing~2());
+    ~console.log(((upcast(new constructor~3())): CSplit).a~4());
+    ~console.log(((upcast(new constructor~4())): B1Deep).a~6());
+    ~console.log(((upcast(new constructor~5())): ADeep).a~5());
   }
 }

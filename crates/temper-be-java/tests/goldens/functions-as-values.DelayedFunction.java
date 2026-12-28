@@ -1,15 +1,13 @@
 package as_values;
 
-import java.util.function.Consumer;
-
 final class DelayedFunction {
-    private final Consumer<String> f;
+    private final StringSink f;
 
-    public DelayedFunction(Consumer<String> f) {
+    public DelayedFunction(StringSink f) {
         this.f = f;
     }
 
     public void callIt() {
-        this.f.accept("from a method");
+        this.f.apply("from a method");
     }
 }

@@ -283,6 +283,7 @@ impl ReplSession {
         }
         let round = self.settle.settle_input(file);
         let scope = round.input.scope;
+        self.settle.set_repl_prelude(scope);
         let runner = &mut self.runner;
         self.settle.view(|s| {
             runner.add_module(s, scope);
@@ -371,7 +372,7 @@ impl ReplSession {
     fn feed_input(&mut self, input: usize, text: &str) -> Option<String> {
         let path = format!("{DIR}/interactive#{input}");
         let library = self.settle.library_mut();
-        let diagnostics_before = library.diagnostics.len();
+        let diagnostics_before = library.diagnostics().len();
         let file = library.add_file(&path, text, SourceKind::Standalone);
         load_imports(&self.specials.borrow().sources, library);
         #[cfg(test)]
@@ -387,7 +388,7 @@ impl ReplSession {
         // An input with a syntax error doesn't run at all, so what it
         // declares has no value, whatever runs before the error.
         let lib = self.settle.library();
-        let unparsed = (lib.diagnostics[diagnostics_before..].iter()).any(|d| {
+        let unparsed = (lib.diagnostics()[diagnostics_before..].iter()).any(|d| {
             d.level == Level::Error
                 && matches!(d.message, Message::Syntax(_))
                 && lib.locate(d.span.start).0 == file
@@ -533,7 +534,7 @@ impl ReplSession {
         let scopes_before = self.settle.scopes().scopes.len();
         let settled = catch_unwind(AssertUnwindSafe(|| {
             let library = self.settle.library_mut();
-            let before = library.diagnostics.len();
+            let before = library.diagnostics().len();
             let path = format!("{DIR}/interactive#0");
             let file = library.add_file(&path, &source, SourceKind::Standalone);
             self.settle.allow_tests(true);
@@ -654,7 +655,7 @@ impl ReplSession {
         let mut undeclared = Vec::new();
         let mut seen = HashSet::new();
         let mut errors = HashSet::new();
-        for d in &lib.diagnostics[before..] {
+        for d in &lib.diagnostics()[before..] {
             if d.level == Level::Hint && !self.hints {
                 continue;
             }
@@ -1370,7 +1371,7 @@ mod tests {
                  while settling",
                 "interactive#1: fail",
                 "interactive#2: 3",
-                "// interactive#0\nlet x = 1;\n// interactive#2\nx + 2;",
+                "// interactive#0\nlet x = 1;\n// interactive#2\nx + 2",
                 "interactive#3: void",
                 "Failed: input 1 failed as it was settled, a bug in Temper, so it has nothing \
                  to show",

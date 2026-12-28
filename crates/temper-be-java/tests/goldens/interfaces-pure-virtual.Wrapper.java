@@ -1,5 +1,7 @@
 package pure_virtual;
 
-interface Wrapper<T> {
+import temper.core.Nullable;
+
+interface Wrapper<T extends @Nullable Object> {
     T wrap(T item);
 }

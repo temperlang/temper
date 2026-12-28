@@ -192,15 +192,15 @@ impl Settle {
         };
         match tree.kind(node) {
             NodeKind::RightName => {
-                if let Some(decl) = self.tracked_read(node) {
-                    if now.remove(&decl) {
-                        let name = self.lib.tree.children(decl)[0];
-                        let name = (self.lib.name(name))
-                            .map(|n| self.lib.names.get(n).to_string())
-                            .unwrap_or_default();
-                        let message = Message::UseBeforeInitialization(name);
-                        cx.errors.push((tree.span(node), message));
-                    }
+                if let Some(decl) = self.tracked_read(node)
+                    && now.remove(&decl)
+                {
+                    let name = self.lib.tree.children(decl)[0];
+                    let name = (self.lib.name(name))
+                        .map(|n| self.lib.names.get(n).to_string())
+                        .unwrap_or_default();
+                    let message = Message::UseBeforeInitialization(name);
+                    cx.errors.push((tree.span(node), message));
                 }
                 Some(now)
             }

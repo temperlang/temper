@@ -25,13 +25,31 @@ ok, err = pcall(function()
 end)
 print("outside a block: " .. tostring(not ok and tostring(err):find("await outside an async block") ~= nil))
 
--- `for … in` steps a generator.
+-- `for … in` steps a generator. Its callback's type, a library's fun
+-- interface, is a LuaCATS alias of its name, which LuaLS checks.
 local seen = {}
-for _ in turns.ticks(3, function(i)
+---@type async-turns.Tick
+local each = function(i)
   seen[#seen + 1] = i
-end) do
+end
+for _ in turns.ticks(3, each) do
 end
 print("for in " .. table.concat(seen, ","))
+
+-- A core role name is a plain `fun`, which a Lua function fits.
+local passed = turns.passing({ 1, 2, 3 }, function(i)
+  return i > 1
+end)
+print("passing " .. table.concat(passed, ","))
+
+-- An `orelse` around a callback that may bubble also catches what the
+-- host's function raises, as its own failure (RFC 667's F10
+-- `host-function-types`).
+print("guarded " .. turns.guarded(function(n)
+  return n * 3
+end, 2) .. " " .. turns.guarded(function(n)
+  error("host")
+end, 2))
 
 -- A generator stepped again after a failed step is done.
 local g = turns.ticks(3, function(i)

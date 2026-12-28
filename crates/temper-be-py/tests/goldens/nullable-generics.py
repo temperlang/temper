@@ -1,7 +1,9 @@
 from collections.abc import Sequence as _Sequence
 from temper_core import (
     LoggingConsole as _LoggingConsole,
+    Pair as _Pair,
     boolean_to_string as _boolean_to_string,
+    cast_none as _cast_none,
     list_get as _list_get,
     list_slice as _list_slice,
 )
@@ -10,6 +12,8 @@ from typing import Generic as _Generic, TypeVar as _TypeVar, cast as _cast
 __all__ = ('first_or_null', 'Slot', 'Named', 'with_default')
 
 _T = _TypeVar('_T')
+_A = _TypeVar('_A')
+_B = _TypeVar('_B', bound='Named')
 
 
 def first_or_null(ls: _Sequence[_T], /) -> _T | None:
@@ -55,6 +59,21 @@ def with_default(x: _T, y: _T | None = None, /) -> _T:
     return y
 
 
+def _half_named(a: _A, /) -> _Pair[_A, _B | None]:  # pyright: ignore[reportInvalidTypeVarUse]
+    return _Pair(a, None)
+
+
+def _known(x: _T | None, /) -> _T:
+    return _cast_none(x)
+
+
+def _positive(n: int, /) -> int | None:
+    if n > 0:
+        return n
+    else:
+        return None
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _strings: _Sequence[str | None] = (None, 'b')
 _no_strings: _Sequence[str | None] = ()
@@ -79,3 +98,17 @@ _console.log('null' if (_subject9 := with_default(_cast('str | None', 'a'), 'b')
 _console.log('null' if (_subject10 := with_default(_cast('str | None', 'a'))) is None else _subject10)
 _console.log(str(-1 if (_subject11 := with_default(_cast('int | None', 1), None)) is None else _subject11))
 _console.log(f"{with_default('c')} {with_default(4, 5)}")
+_half_three: _Pair[int, Named | None] = _cast('_Pair[int, Named | None]', _half_named(3))
+_half_made: _Pair[int, Named | None] = _cast('_Pair[int, Named | None]', _half_named(9))
+_console.log(f'{_half_three.key} {_boolean_to_string(_half_three.value is None)} {_boolean_to_string(_half_made.value is None)}')
+_got: Named
+try:
+    _got = _known(_half_three.value)
+except Exception:
+    _got = Named('bubbled')
+_minus: int
+try:
+    _minus = _known(_positive(0))
+except Exception:
+    _minus = -1
+_console.log(f"{_known(Named('n')).name} {_got.name} {_known(2)} {_minus}")

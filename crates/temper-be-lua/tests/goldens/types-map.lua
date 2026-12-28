@@ -46,7 +46,7 @@ end
 ---@param map table<string, string>
 local function printMapBuilder(name, map)
   temper.log("--- " .. name .. " ---")
-  temper.mapped_foreach(map, function(key, value) temper.log(key .. " = " .. value) end)
+  temper.mapped_foreach(temper.mapped_tomap(map), function(key, value) temper.log(key .. " = " .. value) end)
 end
 
 messages = temper.map_constructor({ temper.pair_constructor(200, "OK"), temper.pair_constructor(404, "Not Found"), temper.pair_constructor(500, "Internal Server Error") })
@@ -120,7 +120,7 @@ local function fn9(color, bits)
   end
 end
 
-temper.mapped_foreach(eightColors, fn9)
+temper.mapped_foreach(temper.mapped_tomap(eightColors), fn9)
 local map = temper.map_constructor({ temper.pair_constructor("key", "value"), temper.pair_constructor("other key", "other value") })
 printMap("map", map)
 local builder = temper.mapped_tomapbuilder(map)

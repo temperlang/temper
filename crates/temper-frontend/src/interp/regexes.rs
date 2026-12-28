@@ -47,13 +47,13 @@ impl Interp<'_> {
                     None => Err(Abrupt::Fail(None)),
                 }
             }
-            ("compiledReplace", [Val::Regex(regex), Val::Str(text), format, refs]) => {
+            ("compiledReplace", [Val::Regex(regex), Val::Str(text), replacer, refs]) => {
                 let mut out = String::with_capacity(text.len());
                 let mut last = 0;
                 for found in regex.find_all(text) {
                     out.push_str(&text[last..found.begin]);
                     let found_match = self.regex_match(s, regex, text, &found, refs)?;
-                    match self.apply(s, format.clone(), vec![found_match])? {
+                    match self.apply(s, replacer.clone(), vec![found_match])? {
                         Val::Str(ref replacement) => out.push_str(replacement),
                         _ => return Err(fail("A replacement must be a String")),
                     }

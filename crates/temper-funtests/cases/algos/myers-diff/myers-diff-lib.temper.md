@@ -45,11 +45,14 @@ It works through a breadth-first search, which takes std's `Queue` and
 The diff function compares two inputs, and computes a [Patch]: the changes
 from [left] required to derive [right].
 
+    /** Whether two items are the same. */
+    @fun export interface Equivalence<T>(a: T, b: T): Boolean;
+
     export let diff<T /*-| Change<T> | List<T> | Patch<T> */>(
       left: List<T>,
       right: List<T>,
       /** Are two items the same? */
-      eq: fn (T, T): Boolean,
+      eq: Equivalence<T>,
     ): Patch<T> throws Bubble {
 
 <details><summary>implementation of Myers's diff algorithm</summary>

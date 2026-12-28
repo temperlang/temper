@@ -1,70 +1,70 @@
 tmpl 1 model 1 library `generic-is` 0.0.0
 
-uses `temper-core`#13 0.0.0-alpha.0.0 {
-  class List#14<T#15> extends Listed#16<T#15> {
-    connected get length#27(): Int32;
-    connected method get#28(index: Int32): T#15;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class List<T> extends Listed<T> {
+    connected get length(): Int32;
+    connected method get(index: Int32): T;
   }
-  interface Listed#16<T#17> {}
-  class StringBuilder#24 {
-    connected constructor constructor#26(): StringBuilder#24;
-    connected method append#33(substring: String): Void;
-    connected method toString#34(): String;
+  interface Listed<T~2> {}
+  class StringBuilder {
+    connected constructor constructor(): StringBuilder;
+    connected method append(substring: String): Void;
+    connected method toString(): String;
   }
-  interface Console#36 {
-    connected method log#37(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#39(name?: String): Console#36;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `generic-is`#0 {
-  let ~console#38: Console#36;
+module `generic-is` {
+  let ~console: Console;
 
-  interface Effect#1<T#4> {}
+  interface Effect<T~3> {}
 
-  class Append#2<T#5> extends Effect#1<T#5> {
-    let text#7: String;
-    constructor constructor#8(text#21: String): Append#2<T#5> {
-      this.text#7 = text#21;
+  class Append<T~4> extends Effect<T~4> {
+    let text: String;
+    constructor constructor~2(text~2: String): Append<T~4> {
+      this.text = text~2;
     }
   }
 
-  class Mark#3<T#6> extends Effect#1<T#6> {
-    let value#9: T#6;
-    constructor constructor#10(value#22: T#6): Mark#3<T#6> {
-      this.value#9 = value#22;
+  class Mark<T~5> extends Effect<T~5> {
+    let value: T~5;
+    constructor constructor~3(value~2: T~5): Mark<T~5> {
+      this.value = value~2;
     }
   }
 
-  fn texts#11<T#12>(effects#23: List#14<Effect#1<T#12>>): String {
-    let out#25: StringBuilder#24 = new constructor#26();
+  fn texts<T~6>(effects: List<Effect<T~6>>): String {
+    let out: StringBuilder = new constructor();
     {
-      let ~length#29: Int32 = effects#23.length#27();
-      var ~i#30: Int32 = 0;
-      ~loop#31: while (%Int32.lt(~i#30, ~length#29)) {
-        let e#32: Effect#1<T#12> = effects#23.get#28(~i#30);
-        ~i#30 = %Int32.add(~i#30, 1);
-        if (is(e#32, Append#2<T#12>)) {
-          out#25.append#33(((downcast(e#32)): Append#2<T#12>).text#7);
+      let ~length: Int32 = effects.length();
+      var ~i: Int32 = 0;
+      ~loop: while (%Int32.lt(~i, ~length)) {
+        let e: Effect<T~6> = effects.get(~i);
+        ~i = %Int32.add(~i, 1);
+        if (is(e, Append<T~6>)) {
+          out.append(((downcast(e)): Append<T~6>).text);
         } else {
-          out#25.append#33("|");
+          out.append("|");
         }
       }
     }
-    return out#25.toString#34();
+    return out.toString();
   }
 
-  fn firstText#18<T#19>(effect#35: Effect#1<T#19>): String {
-    return (orelse(((as(effect#35)^): Append#2<T#19>).text#7, "none")): String;
+  fn firstText<T~7>(effect: Effect<T~7>): String {
+    return (orelse(((as(effect)^): Append<T~7>).text, "none")): String;
   }
 
-  let effects#20: List#14<Effect#1<Int32>>;
+  let effects~2: List<Effect<Int32>>;
 
   init {
-    init ~console#38 = getConsole#39(omitted);
-    init effects#20 = (list((upcast(new constructor#8<Int32>("a"))): Effect#1<Int32>, (upcast(new constructor#10<Int32>(1))): Effect#1<Int32>, (upcast(new constructor#8<Int32>("b"))): Effect#1<Int32>)): List#14<Effect#1<Int32>>;
-    ~console#38.log#37(texts#11<Int32>(effects#20));
-    ~console#38.log#37(firstText#18<Int32>(effects#20.get#28(0)));
-    ~console#38.log#37(firstText#18<Int32>(effects#20.get#28(1)));
+    init ~console = getConsole(omitted);
+    init effects~2 = (list((upcast(new constructor~2<Int32>("a"))): Effect<Int32>, (upcast(new constructor~3<Int32>(1))): Effect<Int32>, (upcast(new constructor~2<Int32>("b"))): Effect<Int32>)): List<Effect<Int32>>;
+    ~console.log(texts<Int32>(effects~2));
+    ~console.log(firstText<Int32>(effects~2.get(0)));
+    ~console.log(firstText<Int32>(effects~2.get(1)));
   }
 }

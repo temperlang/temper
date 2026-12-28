@@ -1,5 +1,7 @@
 package hello_world_object;
 
+import temper.core.Nullable;
+
 final class C {
     public final String x;
     public final String y;
@@ -22,14 +24,14 @@ final class C {
     }
 
     public static final class Builder {
-        String x;
+        @Nullable String x;
 
         public Builder x(String x) {
             this.x = x;
             return this;
         }
 
-        String y;
+        @Nullable String y;
 
         public Builder y(String y) {
             this.y = y;

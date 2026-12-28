@@ -1,76 +1,76 @@
 tmpl 1 model 1 library setters 0.0.0
 
-uses `temper-core`#23 0.0.0-alpha.0.0 {
-  interface Console#24 {
-    connected method log#25(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#32 {
-    connected method toString#33(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn getConsole#34(name?: String): Console#24;
+  connected fn getConsole(name?: String): Console;
 }
 
-module setters#0 {
-  let ~console#26: Console#24;
+module setters {
+  let ~console: Console;
 
-  class Foo#1 {
-    private var backing#5: String;
-    constructor constructor#8(backing#22: String): Foo#1 {
-      this.backing#5 = backing#22;
+  class Foo {
+    private var backing: String;
+    constructor constructor(backing~2: String): Foo {
+      this.backing = backing~2;
     }
-    get bar#6(): String {
-      return this.backing#5;
+    get bar(): String {
+      return this.backing;
     }
-    set bar#7(value#21: String): Void {
-      this.backing#5 = value#21;
+    set bar~2(value: String): Void {
+      this.backing = value;
     }
   }
 
-  let foo#18: Foo#1;
+  let foo: Foo;
 
-  class Bar#2 {
-    private var backing#9: String;
-    constructor constructor#13(backing#29: String): Bar#2 {
-      this.backing#9 = backing#29;
+  class Bar {
+    private var backing~3: String;
+    constructor constructor~2(backing~4: String): Bar {
+      this.backing~3 = backing~4;
     }
-    get bar#10(): String {
-      return this.backing#9;
+    get bar~3(): String {
+      return this.backing~3;
     }
-    private set bar#11(value#27: String): Void {
-      this.backing#9 = value#27;
+    private set bar~4(value~2: String): Void {
+      this.backing~3 = value~2;
     }
-    method usingSet#12(value#28: String): Void {
-      this.bar#11(value#28);
-    }
-  }
-
-  let bar#19: Bar#2;
-
-  export interface Whatever#3 {
-    abstract get something#14(): Int32;
-    abstract set something#15(blah#30: Int32): Void;
-  }
-
-  export class ConcreteWhatever#4 extends Whatever#3 {
-    var something#16: Int32;
-    constructor constructor#17(something#31: Int32): ConcreteWhatever#4 {
-      this.something#16 = something#31;
+    method usingSet(value~3: String): Void {
+      this.bar~4(value~3);
     }
   }
 
-  let what#20: Whatever#3;
+  let bar~5: Bar;
+
+  export interface Whatever {
+    abstract get something(): Int32;
+    abstract set something~2(blah: Int32): Void;
+  }
+
+  export class ConcreteWhatever extends Whatever {
+    var something~3: Int32;
+    constructor constructor~3(something~4: Int32): ConcreteWhatever {
+      this.something~3 = something~4;
+    }
+  }
+
+  let what: Whatever;
 
   init {
-    init ~console#26 = getConsole#34(omitted);
-    ~console#26.log#25(new constructor#8("initial").bar#6());
-    init foo#18 = new constructor#8("initial");
-    foo#18.bar#7("next");
-    ~console#26.log#25(foo#18.bar#6());
-    init bar#19 = new constructor#13("initial");
-    bar#19.usingSet#12("next");
-    ~console#26.log#25(bar#19.bar#10());
-    init what#20 = (upcast(new constructor#17(4))): Whatever#3;
-    what#20.something#15(5);
-    ~console#26.log#25(%String.cat("something set to ", what#20.something#14().toString#33(omitted)));
+    init ~console = getConsole(omitted);
+    ~console.log(new constructor("initial").bar());
+    init foo = new constructor("initial");
+    foo.bar~2("next");
+    ~console.log(foo.bar());
+    init bar~5 = new constructor~2("initial");
+    bar~5.usingSet("next");
+    ~console.log(bar~5.bar~3());
+    init what = (upcast(new constructor~3(4))): Whatever;
+    what.something~2(5);
+    ~console.log(%String.cat("something set to ", what.something().toString(omitted)));
   }
 }

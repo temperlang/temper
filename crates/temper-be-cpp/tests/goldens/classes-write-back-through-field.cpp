@@ -1,6 +1,7 @@
 // init.hpp
 #pragma once
 
+#include <temper-core/str.hpp>
 #include <cstdint>
 #include <memory>
 
@@ -32,6 +33,7 @@ struct Pong : public std::enable_shared_from_this<Pong> {
   static std::shared_ptr<Pong> make();
   void pong(std::shared_ptr<Ping> const & a) const;
   int32_t bump(std::shared_ptr<Ping> const & a, int32_t by) const;
+  temper::core::Str values(std::shared_ptr<Ping> const & a) const;
 };
 
 }  // namespace write_back_through_field
@@ -113,6 +115,19 @@ int32_t Pong::bump(std::shared_ptr<Ping> const & a, int32_t by) const {
   return a->n;
 }
 
+core::Str Pong::values(std::shared_ptr<Ping> const & a) const {
+  int32_t t2 = core::Int::add(a->n, 1);
+  a->n = t2;
+  int32_t doubled = core::Int::mul(t2, 2);
+  int32_t t = a->n;
+  a->n = core::Int::add(t, 1);
+  int32_t before = t;
+  int32_t t3 = core::Int::add(a->n, 1);
+  a->n = t3;
+  int32_t after = t3;
+  return std::to_string(doubled) + " " + std::to_string(before) + " " + std::to_string(after);
+}
+
 void global_init_init() {
   core::init_once([] {
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
@@ -123,6 +138,8 @@ void global_init_init() {
     core::Console::log(console, "record=" + core::Boolean::toString(boolean) + " most=" + std::to_string(p->most));
     int32_t int32 = p->around();
     core::Console::log(console, "around=" + std::to_string(int32) + " n=" + std::to_string(p->n));
+    core::Str string = p->peer->values(p);
+    core::Console::log(console, "values=" + string + " n=" + std::to_string(p->n));
   });
 }
 

@@ -1,6 +1,8 @@
 package libraries;
 
-public final class Plain<T> implements Effect<T> {
+import temper.core.Nullable;
+
+public final class Plain<T extends @Nullable Object> implements Effect<T> {
     public final String text;
 
     public Plain(String text) {

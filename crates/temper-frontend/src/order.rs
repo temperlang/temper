@@ -73,10 +73,10 @@ pub(crate) fn top_level_order(
     let mut assigned: Vec<Vec<SymbolId>> = Vec::with_capacity(statements.len());
     let mut stack = Vec::new();
     for (i, &statement) in statements.iter().enumerate() {
-        if matches!(tree.kind(statement), NodeKind::Let | NodeKind::Class) {
-            if let Some(b) = top(tree.children(statement)[0]) {
-                decls.entry(b).or_default().push(i);
-            }
+        if matches!(tree.kind(statement), NodeKind::Let | NodeKind::Class)
+            && let Some(b) = top(tree.children(statement)[0])
+        {
+            decls.entry(b).or_default().push(i);
         }
         let (mut reads, mut writes) = (Vec::new(), Vec::new());
         stack.push(statement);
@@ -84,18 +84,18 @@ pub(crate) fn top_level_order(
             let children = tree.children(node);
             match tree.kind(node) {
                 NodeKind::RightName => {
-                    if let Some(b) = top(node) {
-                        if !reads.contains(&b) {
-                            reads.push(b);
-                        }
+                    if let Some(b) = top(node)
+                        && !reads.contains(&b)
+                    {
+                        reads.push(b);
                     }
                 }
                 NodeKind::Assign if tree.kind(children[0]) == NodeKind::RightName => {
-                    if let Some(b) = top(children[0]) {
-                        if !writes.contains(&b) {
-                            writes.push(b);
-                            assigns.entry(b).or_default().push(i);
-                        }
+                    if let Some(b) = top(children[0])
+                        && !writes.contains(&b)
+                    {
+                        writes.push(b);
+                        assigns.entry(b).or_default().push(i);
                     }
                     stack.push(children[1]);
                     continue;

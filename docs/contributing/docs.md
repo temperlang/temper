@@ -114,6 +114,87 @@ before its fence (above any `<!-- known: … -->`, which must come right
 before it). Blocks that don't parse, as REPL transcripts, are left as
 written.
 
+### Code that docs describe
+
+Code can name the sections of the docs that describe it, so a change to
+the code prompts a look at them. In the docs, a section gets an anchor
+in its heading:
+
+    ### <a id="string-escapes"></a>Escapes
+
+It runs to the next heading at the same or a higher level, or ends
+sooner at `<!-- docs:end string-escapes -->`. An anchor on a line of
+its own starts a section in the middle of one, but prefer headings. An
+id is lowercase letters, digits, and `-`, and mustn't be an id the
+page's headings already get.
+
+In Rust or Temper, a region of code names one or more sections at its
+start, each by its file from the repository's root (no `./`, `..`, or
+`//`) and its id, so whoever reads the code sees which docs describe it:
+
+    // docs: if-change(docs/language/syntax.md#string-escapes)
+    fn escape_sequence(&mut self) -> Token { … }
+    // docs: end
+
+Later sections on the same page can be just `#id`, as in
+`if-change(docs/language/builtins.md#op-lt, #op-le)`. A region is
+whole items, statements, or arms: its markers are indented
+alike, and the brackets between them balance. To cover some of a
+function's cases, start the region among them, not before the function.
+
+Where one region ends and the next starts, one marker does both:
+
+    // docs: if-change(docs/language/builtins.md#op-add)
+    Add => …,
+    // docs: next-if-change(docs/language/builtins.md#op-sub)
+    Sub => …,
+    // docs: end
+
+Each region still names its own sections, and the last needs its
+`docs: end`.
+
+On a pull request, CI fails if a region changed and one of its
+sections didn't, saying which to review. Only code counts as a change:
+blank lines, re-indented lines, and whole-line `//` comments (`///` and
+`//!` too) don't, so neither does moving or retargeting markers (whose
+sections must still exist). Whitespace within a line does count, as do
+moving lines past each other, a comment after code on its line, a
+`/* */` block or Temper `/** */` doc comment, and in literate Temper,
+prose. Inside a multi-line string, as of Temper in a Rust raw string,
+re-indenting isn't caught, and a line starting with `//` is taken for a
+comment. A moved file counts as deleted and added, so its regions are
+flagged at both paths.
+
+If the change doesn't affect what a section says, as for most
+refactorings, waive the section with a trailer in any of the pull
+request's commits, naming it and giving the reason. Sections may share
+a reason, with the same `#id` shorthand as markers, and a commit may
+have several such lines. As git's trailers, they go in the message's
+last paragraph, and the key's case doesn't matter:
+
+    Docs-Unaffected: docs/language/builtins.md#op-add, #op-sub: renamed a local
+
+CI checks the pull request's commits together, against its base, so a
+waiver in any of them covers the whole change, and a squash merge's
+message doesn't matter. When sections go unreviewed, the checker prints
+these lines for them, with `<reason>` to fill in. A waiver without
+sections or a reason (`<reason>` isn't one) is an error, as is one
+naming a section that doesn't exist. Waiving a section that needed no
+review is harmless, and a mistyped waiver still leaves its real
+section unreviewed. There's no waiver for a whole page or a whole
+change.
+
+Keep regions small, about a function or a table of cases: a large one
+fires on every change, and gets waived out of habit. The checker warns
+of a region over 150 lines, and of a section over 200 without an end
+marker. Changing docs never needs a change to code.
+
+    uv run compat/check_doc_links.py [--base REV]
+
+Without `--base`, it checks that every region is closed, well nested,
+and names a section that exists, which CI checks on every push. See
+[RFC 689](https://github.com/temperlang/temper/issues/689).
+
 ## Where they came from
 
 Most of the guide, reference, and release notes were Temper's mkdocs

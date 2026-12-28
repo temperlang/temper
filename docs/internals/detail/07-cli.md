@@ -26,7 +26,7 @@ them, and what's weak or planned.
   - [A registry built at startup, from cargo features](#a-registry-built-at-startup-from-cargo-features)
   - [A backend is a struct of function pointers](#a-backend-is-a-struct-of-function-pointers)
   - [One compile path](#one-compile-path)
-  - [Each library settled on its own, with what it imports](#each-library-settled-on-its-own-with-what-it-imports)
+  - [Each library settled once, shared with what imports it](#each-library-settled-once-shared-with-what-imports-it)
   - [Kotlin's output layout](#kotlins-output-layout)
   - [Errors never stop a command](#errors-never-stop-a-command)
   - [Tests on the interpreter by default](#tests-on-the-interpreter-by-default)
@@ -214,7 +214,9 @@ memory without temporary directories.
 
 **Cons:** paths are `/`-joined strings, not `Path`s, so Windows paths
 are converted at the edges
-([`slashed`](../../../crates/temper-frontend/src/project.rs)), and
+([`slashed`](../../../crates/temper-os/src/path.rs), and
+`slashed_path` for the paths the CLI, tmpl, and the backends print, so
+their output agrees), and
 `work_root` still calls `std::path::absolute` on what it's given, which
 means little for a memory layer.
 
@@ -329,11 +331,14 @@ For backends, std is also a library of its own
 from [`MODULES`](../../../crates/temper-frontend/src/stdlib.rs) once per
 `build` and translated once per backend.
 
-**Pros:** one file to install; the wasm gets std the same way.
+**Pros:** one file to install; the wasm gets std the same way. std's
+own program is a round of the libraries' shared arena
+([`with_std`](../../../crates/temper-frontend/src/library_cache.rs),
+[below](#each-library-settled-once-shared-with-what-imports-it)), so
+the std modules they imported aren't settled again.
 
-**Cons:** a library's own imports of std's modules settle again inside
-it, every time, as any import does
-([below](#each-library-settled-on-its-own-with-what-it-imports)).
+**Cons:** the binary carries std's text, whether a build uses it or
+not.
 
 **Kotlin:** keeps std as resources inside its jar
 (`frontend/src/commonMain/resources/std/`), so it's built in there too.
@@ -419,42 +424,54 @@ std's first and then each dependency's, in dependency order. The
 effect is the same, but it's a second spelling of the step. A single
 `compile(program, backend, dependencies)` would serve all three.
 Validation runs on every library, every time, but not on std's program,
-which `build` takes from `stdlib::program` directly.
+which `build` takes from `stdlib::program_in` directly.
 
-### Each library settled on its own, with what it imports
+### Each library settled once, shared with what imports it
 
-**Chosen:** each library is loaded
-([`load_library`](../../../crates/temper-frontend/src/project.rs)) with
-the files of every module it imports, from std or from other libraries
-of its work root ([`load_imports`](../../../crates/temper-frontend/src/project.rs)),
-and settled as one. Its tmpl's `uses` sections then say what it uses of
-each other library, with that library's version from its config, and
-`build` orders the libraries by them (`dependency_order`), so each
-backend names a library with its dependencies' interfaces.
+**Chosen:** `build` and `test` settle a work root's libraries in the
+order found, then std's own program, through one
+[`LibraryCache`](../../../crates/temper-frontend/src/library_cache.rs):
+each library's files, and those of every module it imports, from std
+or from other libraries of its work root, are added to one growing
+arena unless already there, and only what's new settles. Each library
+then reads a view of its own modules and what they import, which gives
+the output that settling it alone
+([`load_library`](../../../crates/temper-frontend/src/project.rs)) would.
+Its tmpl's `uses` sections then say what it uses of each other library,
+with that library's version from its config, and `build` orders the
+libraries by them (`dependency_order`), so each backend names a library
+with its dependencies' interfaces.
 
-**Alternatives:** settle each library once and hand importers its
-exported interface; this is the plan
+**Alternatives:** settle each library apart, with the modules it
+imports, as before 2026-12-03 (and as the language server still
+does); or hand importers an exported interface
 ([notes/library-cache.md](../../../notes/library-cache.md)).
 
-**Pros:** simple, and correct for every library we test with; nothing
-is cached, so nothing can be stale.
+**Pros:** each module is parsed and settled once per command, std's
+included: Kelpto's ten libraries settled 962,530 steps before and
+327,044 after, and the frontend took about a quarter of the time, at
+the same peak memory (about 100 MiB). Its diagnostics are found once.
+A library that shares nothing with those before it starts a new arena,
+so unrelated libraries don't add up.
 
-**Cons:** the audit's top architecture finding. A library is settled
-again inside each library that imports it, so cost grows with import
-depth, and its diagnostics are found again in each. A command reports
-each once, under the library whose file it's in
-([`Reported`](../../../crates/temper-frontend/src/library_tests.rs),
-by file, span, and message), and a library's `N errors` line counts
-only its own; before 2026-11-09 each importer printed and counted them
-again under its own name. The interpreter's tests drop imported libraries' tests
-by matching module directories to library roots
-([`library_of`](../../../crates/temper-frontend/src/project.rs)), and
-`to_tmpl` works out which declarations belong to which library from
-paths too. Std's imported modules settle again in each library, the same
-way.
+**Cons:** a command still reports each diagnostic once by file, span,
+and message
+([`Reported`](../../../crates/temper-frontend/src/library_tests.rs)),
+and counts it under the library whose file it's in. The interpreter's
+tests drop imported libraries' tests by matching module directories to
+library roots ([`library_of`](../../../crates/temper-frontend/src/project.rs)),
+and `to_tmpl` works out which declarations belong to which library from
+paths too. Core or std as the library built, and a library with a
+module missing some of its directory's files (as an ignore file can
+make it), each take a session of their own, dropped with its view, as
+sharing would change how their files read; it's the same code, so
+`run`, which settles one library, uses it too.
 
-**Planned:** settle each library once (the library cache), which also
-lets the language server re-analyze less.
+**For `watch`:** a library's result depends on its name, root, config,
+files' text, and its dependencies' results, so those make its key. The
+arena only grows, so on a change `watch` would start a new cache, or,
+with rounds in dependency order, rewind to before the first changed
+library's round and settle the rest again.
 
 ### Kotlin's output layout
 
@@ -601,9 +618,10 @@ SIGINT, SIGTERM, or SIGHUP, with Linux's parent-death signal and
 memory limit (`process`); the REPL's Ctrl-C (`interrupt`); Windows'
 console (`console`); and the history file's `openat` and `geteuid`
 (`fs`). It calls `libc` on Unix and `windows-sys` on Windows, and
-nothing on wasm. Every other crate takes the workspace's lints, which
-forbid unsafe code; `temper-wasm` denies it but for its exports'
-`no_mangle`. In `temper-os`, clippy wants one unsafe operation per
+nothing on wasm. It also says how paths print (`path`, safe code), as
+every crate prints them and it's the one they all reach. Every other
+crate takes the workspace's lints, which forbid unsafe code;
+`temper-wasm` denies it but for its exports' `no_mangle`. In `temper-os`, clippy wants one unsafe operation per
 block, each with a `// SAFETY:` comment, and signal handlers sit
 beside the code that installs them.
 [`unsafe_inventory.rs`](../../../crates/temper-os/tests/unsafe_inventory.rs)
@@ -653,9 +671,11 @@ config's version, its dependencies' versions, and its host files, with
 ### test on the interpreter
 
 [`test_dir`](../../../crates/temper-frontend/src/library_tests.rs)
-finds libraries as `build` does, then for each,
-[`test_library`](../../../crates/temper-frontend/src/library_tests.rs)
-settles it, drops tests of imported libraries, and
+finds libraries as `build` does, then
+[`test_libraries`](../../../crates/temper-frontend/src/library_tests.rs)
+settles each through a
+[`LibraryCache`](../../../crates/temper-frontend/src/library_cache.rs),
+whose view drops tests of imported libraries, and
 [`run_settled_tests`](../../../crates/temper-frontend/src/library_tests.rs)
 runs them, each with `--fuel` steps, reading the JUnit report that std's `testing` writes back
 with [`parse_junit`](../../../crates/temper-frontend/src/library_tests.rs)
@@ -818,13 +838,13 @@ What has to change first, found while writing this:
   `errors_fail_only_where_they_run`.
 - **`licenses`' currency**, [`licenses.rs`](../../../crates/tempest/tests/licenses.rs):
   the list against `cargo metadata`.
+- **The layout of `temper.out`**, [`layout.rs`](../../../crates/tempest/tests/layout.rs):
+  every file's path, each backend's runtime, and the package files'
+  names and versions for the functional tests, against `layout.txt`
+  (`UPDATE_SNAPSHOTS=1` rewrites it).
 - **Unsafe code**, [`unsafe_inventory.rs`](../../../crates/temper-os/tests/unsafe_inventory.rs):
   where it is, and how much, against its list; every crate but two on
   the workspace's lints.
-- **Kotlin's layout**, [`kotlin_layout.rs`](../../../crates/tempest/tests/kotlin_layout.rs):
-  `temper.out` for the functional tests against a record of Kotlin's
-  (`kotlin-out.txt`), with every allowed difference listed with its
-  reason, and a check that each allowance is still used.
 - **The driver**, [`dependencies.rs`](../../../crates/temper-driver/tests/dependencies.rs):
   a dependency on another library in each backend's package files;
   [`runtimes.rs`](../../../crates/temper-driver/tests/runtimes.rs): each
@@ -848,10 +868,11 @@ and a panic's exit code (no input is known to panic).
 
 ## Known weaknesses and planned changes
 
-- **Imported libraries settle again in each importer.** Their
-  diagnostics are reported once, but found again in each; a diagnostic
-  that reads differently in an importer's settle would print twice. The
-  library cache fixes both.
+- **The language server** still settles a library with its
+  dependencies on each change, outside the
+  [`LibraryCache`](../../../crates/temper-frontend/src/library_cache.rs):
+  it reads files' comments, which the cache drops, and sharing across
+  changes needs the invalidation a `watch` would.
 - **Steps, not time:** `--fuel` bounds ops, not seconds, and backends'
   tests have no budget at all (see the next item).
 - **No timeouts** on test tools.

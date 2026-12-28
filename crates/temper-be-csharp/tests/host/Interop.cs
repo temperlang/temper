@@ -68,13 +68,41 @@ static class Interop
             TemperAsync.EndTopLevel();
         }
 
-        // `foreach` steps a generator.
+        // `foreach` steps a generator. Its callback's type, a library's
+        // fun interface, is its signature's `Action`.
         var seen = new List<int>();
-        foreach (var _ in AsyncTurnsGlobal.Ticks(3, seen.Add))
+        Action<int> each = seen.Add;
+        foreach (var _ in AsyncTurnsGlobal.Ticks(3, each))
         {
             // Each step reports through the callback.
         }
         Console.WriteLine($"foreach {string.Join(",", seen)}");
+
+        // A core role name, `Predicate`, is a `Func` too.
+        Func<int, bool> big = i => i > 1;
+        var bigOnes = AsyncTurnsGlobal.Passing(new List<int> { 1, 2, 3 }, big);
+        var twos = AsyncTurnsGlobal.Passing(new List<int> { 1, 2, 3 }, i => i == 2);
+        Console.WriteLine($"passing {string.Join(",", bigOnes)} {string.Join(",", twos)}");
+
+        // `Comparator<Int>` is a `Comparison<int>`; a `@fun` interface past
+        // `Func`'s 16 parameters is a delegate of its name, which a lambda
+        // converts to, and which host code calls too; a role Temper makes
+        // is a `Func` host code calls.
+        Comparison<int> down = (a, b) => b.CompareTo(a);
+        Wide ends = (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) => a1 + a17;
+        var summed = AsyncTurnsGlobal.WideSum(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
+        Func<int, bool> aboveOne = AsyncTurnsGlobal.Above(1);
+        var ordered = AsyncTurnsGlobal.OrderedBy(new List<int> { 2, 3, 1 }, down);
+        var tagged = AsyncTurnsGlobal.MappedAll(new List<int> { 1, 2 }, i => $"#{i}");
+        var kept = AsyncTurnsGlobal.KeptOr(new List<int> { 1, 2, 3 }, null);
+        Console.WriteLine($"shapes {string.Join(",", ordered)} {string.Join(",", tagged)} {kept.Count} {AsyncTurnsGlobal.WideApplied(ends)} {summed} {aboveOne(2)}");
+
+        // An `orelse` around a callback that may bubble also catches what
+        // the host's function throws, as its own failure (RFC 667's F10
+        // `host-function-types`).
+        var guarded = AsyncTurnsGlobal.Guarded(n => n * 3, 2);
+        var failed = AsyncTurnsGlobal.Guarded(n => throw new InvalidOperationException("host"), 2);
+        Console.WriteLine($"guarded {guarded} {failed}");
 
         // A generator stepped again after a failed step is done.
         using IEnumerator<Tuple<object?>> g = AsyncTurnsGlobal.Ticks(3, i =>

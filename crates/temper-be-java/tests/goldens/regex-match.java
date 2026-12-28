@@ -2,7 +2,6 @@ package match;
 
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -18,6 +17,7 @@ import temper.std.regex.Regex;
 import temper.std.regex.RegexGlobal;
 import temper.std.regex.RegexNode;
 import temper.std.regex.Repeat;
+import temper.std.regex.Replacer;
 import temper.std.regex.Sequence;
 
 public final class MatchGlobal {
@@ -64,7 +64,7 @@ public final class MatchGlobal {
         Match second = thing.find(multiText, first.full.end);
         console.log("Found both " + first.full.value + " and " + second.full.value + ".");
         moreText = "🌍aaabbcee🌎abcd🌏";
-        Function<Match, String> fn = match2 -> {
+        Replacer fn = match2 -> {
             Map<String, Group> groups = match2.groups;
             String option1_2;
             try {

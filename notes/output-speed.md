@@ -1,5 +1,9 @@
 # Speed of generated code
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 How to make the code Temper generates faster. Measured mostly on Kelpto's
 benchmarks (2026-11-02), where the same Temper source ran 1.7× to 100×
 slower than each language's usual Markdown parsers.

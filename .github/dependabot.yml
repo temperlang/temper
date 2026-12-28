@@ -21,6 +21,6 @@ updates:
         patterns: ["*"]
         update-types: [major, minor, patch]
     ignore:
-      # Pinned to the commit of its 1.85.0 branch (the toolchain is the
+      # Pinned to the commit of its 1.100.0 branch (the toolchain is the
       # branch's name; no version tags), so bumped by hand.
       - dependency-name: dtolnay/rust-toolchain

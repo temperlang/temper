@@ -19,19 +19,19 @@ impl AsStr for &&str {
 
 impl AsStr for String {
     fn as_str(&self) -> &str {
-        &self
+        self
     }
 }
 
 impl AsStr for Arc<String> {
     fn as_str(&self) -> &str {
-        &self
+        self
     }
 }
 
 impl AsStr for &Arc<String> {
     fn as_str(&self) -> &str {
-        &self
+        self
     }
 }
 
@@ -264,7 +264,7 @@ pub fn to_float64(text: impl AsStr) -> Result<f64> {
     // But less flexible in main content.
     let ok = match last {
         b'0'..=b'9' => match bytes.iter().position(|&b| b == b'.') {
-            Some(dot) => dot > 0 && (b'0'..=b'9').contains(&bytes[dot - 1]),
+            Some(dot) => dot > 0 && bytes[dot - 1].is_ascii_digit(),
             None => true,
         },
         b'N' => text.ends_with("NaN"),
@@ -280,7 +280,7 @@ pub fn to_float64(text: impl AsStr) -> Result<f64> {
 pub fn to_int(text: impl AsStr, radix: Option<i32>) -> Result<i32> {
     let text = text.as_str();
     let radix = radix.unwrap_or(10);
-    if radix < 2 || radix > 36 {
+    if !(2..=36).contains(&radix) {
         // This panics in Rust. TODO Should it panic in Temper?
         return Err(Error::new());
     }
@@ -291,7 +291,7 @@ pub fn to_int(text: impl AsStr, radix: Option<i32>) -> Result<i32> {
 pub fn to_int64(text: impl AsStr, radix: Option<i32>) -> Result<i64> {
     let text = text.as_str();
     let radix = radix.unwrap_or(10);
-    if radix < 2 || radix > 36 {
+    if !(2..=36).contains(&radix) {
         // This panics in Rust. TODO Should it panic in Temper?
         return Err(Error::new());
     }

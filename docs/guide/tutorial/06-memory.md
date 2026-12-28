@@ -86,9 +86,11 @@ during traversal, you can just pass it down as you go:
 
 <!-- repl: paste -->
 ```temper
+@fun interface NodeHandler<T>(node: Node<T>, parent: Node<T>?): Void;
+
 let walk<T>(
   node: Node<T>,
-  handler: fn (Node<T>, Node<T>?): Void,
+  handler: NodeHandler<T>,
   // Optional parameters must follow required ones.
   parent: Node<T>? = null,
 ): Void {
@@ -110,7 +112,7 @@ $ walk(parent) { node: Node<String>, parent: Node<String>? =>
   }
 parent
 kid under parent
-interactive#7: void
+interactive#8: void
 ```
 
 A list of all ancestors could also be passed in, or other recursive algorithms
@@ -141,7 +143,7 @@ class Graph<T>(
 
   // Here's an example higher level convenience method.
   public mapNeighbors<O>(
-    node: Node<T>, transform: fn (Node<T>): O
+    node: Node<T>, transform: Mapper<Node<T>, O>
   ): List<O> throws Bubble {
     let outputs = new ListBuilder<O>();
     for (var n = 0; n < node.neighbors.length; n += 1) {
@@ -169,12 +171,12 @@ $ let graph = {
         { value: "c", neighbors: [0, 1] },
       ]
   };
-interactive#11: void
+interactive#12: void
 $ graph.mapNeighbors(graph.nodes[0]) { (node): String =>
     // We could traverse the graph deeper here if we want.
     node.value
   }
-interactive#12: ["a","b","c"]
+interactive#13: ["a","b","c"]
 ```
 
 Other resources may exist on developing data structures and algorithms without

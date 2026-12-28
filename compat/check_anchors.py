@@ -8,7 +8,8 @@
 - Every relative link must lead to a file or directory that exists.
 - A link to a heading, `(page.md#some-heading)` or `(#some-heading)`, must
   match a heading in that Markdown file, by GitHub's anchors: lowercase,
-  spaces to `-`, most punctuation dropped, and `-1`, `-2`, … on repeats.
+  spaces to `-`, most punctuation dropped, and `-1`, `-2`, … on repeats;
+  or an anchor there, `<a id="some-id"></a>`.
 - A link to code names what it points at, ``[`name`](../path/file.rs)``,
   and links the file, not a line, since line numbers drift. The file must
   define the name (the last identifier in the label, so `Typing::expr`
@@ -49,7 +50,8 @@ def defines(text: str, name: str) -> bool:
 
 def slug(heading: str) -> str:
     """A heading's anchor, as GitHub makes it."""
-    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading.strip().lower())
+    text = re.sub(r"</?a\b[^>]*>", "", heading)  # an anchor, `<a id="x"></a>`, adds nothing
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text.strip().lower())
     text = re.sub(r"[^\w\- ]", "", text)
     return text.replace(" ", "-")
 
@@ -61,7 +63,11 @@ def anchors(page: Path) -> set[str]:
     for line in page.read_text().splitlines():
         if line.startswith("```"):
             fenced = not fenced
-        elif not fenced and (m := re.match(r"#{1,6}\s+(.*)", line)):
+        elif not fenced:
+            # `<a id="x"></a>` anchors, alone or in a heading (RFC 689).
+            found.update(re.findall(r'<a id="([^"]+)"></a>', line))
+            if not (m := re.match(r"#{1,6}\s+(.*)", line)):
+                continue
             base = slug(m.group(1))
             n = counts.get(base, 0)
             counts[base] = n + 1

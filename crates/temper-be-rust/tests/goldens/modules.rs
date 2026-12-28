@@ -23,6 +23,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             crate::helpers::bump();
             println!("calls {calls2}");
             println!("calls now {}", crate::helpers::bump());
+            println!("ruled {}", ruled(4));
             let half = crate::core::Ratio::new(1, 2);
             println!(
                 "{} {} {}",
@@ -45,6 +46,39 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     }
                 }
             );
+            let moved = {
+                let spread = crate::state::Spot::new(1, 2);
+                crate::state::Spot::new(spread.x(), 5)
+            };
+            let tag = {
+                let spread2 = crate::state::Tag::new(Some("t"), None);
+                crate::state::Tag::new(spread2.name(), Some(3))
+            };
+            let both: crate::state::Both<Option<Arc<String>>> = {
+                let spread3: crate::state::Both<Option<Arc<String>>> =
+                    crate::state::Both::new(None, Some(Arc::new("b".to_string())));
+                crate::state::Both::new(spread3.first(), Some(Arc::new("c".to_string())))
+            };
+            let names = Arc::new(format!(
+                "{} {} {}",
+                {
+                    let subject = tag.name();
+                    subject.clone().unwrap_or_else(|| Arc::new("-".to_string()))
+                },
+                {
+                    let subject2 = both.first();
+                    subject2
+                        .clone()
+                        .unwrap_or_else(|| Arc::new("-".to_string()))
+                },
+                {
+                    let subject3 = both.second();
+                    subject3
+                        .clone()
+                        .unwrap_or_else(|| Arc::new("-".to_string()))
+                }
+            ));
+            println!("spot {} {} {names} {}", moved.x(), moved.y(), tag.with(1));
             Ok(())
         })
         .clone()
@@ -76,4 +110,9 @@ pub fn sum(n: i32) -> i32 {
     crate::helpers::twice(n)
         .wrapping_add(crate::helpers::base())
         .wrapping_add(base2())
+}
+
+pub fn ruled(n: i32) -> i32 {
+    let rule = Arc::new(move |x: i32| x.wrapping_add(3));
+    crate::helpers::applied(rule.clone(), n)
 }

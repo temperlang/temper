@@ -64,10 +64,16 @@ fn main() {
     runner.run_all_blocking();
 
     // A `for` loop steps a generator: it's an `Iterator`.
+    // Its callback's type, a library's fun interface, is an alias of
+    // its `Arc<dyn Fn>`, which a closure in an `Arc` fits.
     let seen = Arc::new(Mutex::new(Vec::new()));
     let each = seen.clone();
-    for () in async_turns::ticks(3, Arc::new(move |i| each.lock().unwrap().push(i))) {}
+    let tick: async_turns::Tick = Arc::new(move |i| each.lock().unwrap().push(i));
+    for () in async_turns::ticks(3, tick) {}
     println!("for {:?}", seen.lock().unwrap());
+    // A core role name is its function type.
+    let passed = async_turns::passing([1, 2, 3], Arc::new(|i| i > 1));
+    println!("passing {}", passed.len());
 
     // A generator stepped again after a failed step is done.
     let mut g = async_turns::ticks(

@@ -1,5 +1,9 @@
 # tmpl: nodes
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [tmpl design](README.md).
 
 ## Level 1: Errors stay values
@@ -480,11 +484,12 @@ Types gain type arguments and type parameters ([types.md](types.md)).
   parameter's type nor the result's (`CONTEXT` in `combine<CONTEXT
   extends Context, T>(x: T): T`), its bound, `AnyValue` if it has none,
   as Kotlin binds it. Backends whose target infers only from arguments
-  (Rust, C#) write them where `analysis::infers_type_args` says it
+  (Rust, C#) write them where `analysis::infers_type_args_at` says it
   can't, all of them, as neither allows some; C++ writes them always.
-  They also write them where a parameter whose type mentions a type
-  parameter is given `null`, which tells them nothing, or misleads them
-  (`orElse<Int?>(null, 2)`; `analysis::infers_type_args_at`).
+  That includes where only a `null` or left-out argument would tell, and
+  where a parameter whose type mentions a type parameter is given
+  `null`, which tells them nothing, or misleads them (`orElse<Int?>(null,
+  2)`).
 - **Nullable type parameters:** a type parameter may be bound to a
   nullable type (`firstOrNull<String?>`), and tmpl's types never nest,
   so the call's `T?` is `String?`. Where a backend's `T?` wraps a `T`
@@ -626,10 +631,11 @@ in the core fixture, used by the nodes that already exist.
   indices call `StringIndexOption`'s `@operator` method (`compareTo`
   compared with 0, or `eq`), its receiver upcast to the interface, as
   for a class's own.
-- **Optional parameters left out before one given:** where named
-  arguments skip core's optional parameter, which isn't nullable
-  (`near(x, absTol = 0.1)`), its argument is `Omitted`, not null; a
-  backend's connection decides what to pass.
+- **Optional parameters left out before one given:** where `null`
+  skips core's optional parameter, which isn't nullable, to give a later
+  one (`near(x, y, null, 0.1)`, as Temper has no named arguments), its
+  argument is `Omitted`, not null; a backend's connection decides what
+  to pass.
 - **`char'a'`** is its code point, an `Int32` constant, as Kotlin makes
   it; **`empty()`** calls core's connected function.
 - **`for … of` a string, and `String.forEach`,** inline as core's body

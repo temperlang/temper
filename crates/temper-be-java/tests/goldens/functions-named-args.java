@@ -24,15 +24,15 @@ public final class NamedArgsGlobal {
         return repeat;
     }
 
-    static <T> T calc(int n, IntFunction<T> transform, @Nullable CalcOptions options) {
+    static <T extends @Nullable Object> T calc(int n, IntFunction<T> transform, @Nullable CalcOptions options) {
         CalcOptions options2 = options != null ? options : new CalcOptions();
         int origin = options2.origin;
         int scale = options2.scale;
         return transform.apply((n - origin) * scale);
     }
 
-    static <T> T calc(int n, IntFunction<T> transform) {
-        return calc(n, transform, null);
+    static <T extends @Nullable Object> T calc(int n, IntFunction<T> transform) {
+        return NamedArgsGlobal.<T>calc(n, transform, null);
     }
 
     static {

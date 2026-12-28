@@ -927,7 +927,7 @@ mod tests {
             .unwrap();
         let _ = std::fs::remove_file(&file);
         let err = String::from_utf8_lossy(&out.stderr);
-        assert_eq!(String::from_utf8_lossy(&out.stdout), "ok\n", "{err}");
+        assert_eq!(temper_be_testkit::printed(&out.stdout), "ok\n", "{err}");
     }
 
     #[test]

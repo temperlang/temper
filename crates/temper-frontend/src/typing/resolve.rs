@@ -30,7 +30,8 @@ use crate::core::{self, MEMBER_STATIC, ROLE_CONSTRUCTOR, ROLE_MASK};
 use crate::scope::SymbolKind;
 use crate::settle::Settle;
 use crate::types::{
-    ANY_VALUE, BOOLEAN, FLOAT64, INT32, INT64, NULL, STRING, TypeData, TypeId, builtin_supertype,
+    ANY_VALUE, BOOLEAN, FLOAT64, INT32, INT64, NULL, STRING, TypeData, TypeId, UNKNOWN,
+    builtin_supertype,
 };
 use temper_syntax::tree::{NodeId, NodeKind};
 
@@ -219,25 +220,30 @@ impl Settle {
                     }
                     SymbolKind::TopLevel | SymbolKind::Local => {
                         let decl = symbol.decl?;
+                        if core::declared_fn(tree, decl).is_some() {
+                            return Some(Resolved::Decl(decl));
+                        }
                         let init = core::let_parts(tree, decl).2;
                         match init.map(|i| (i, tree.kind(i))) {
-                            Some((_, NodeKind::Fn)) if !symbol.mutable => {
-                                return Some(Resolved::Decl(decl));
-                            }
                             // Another name for a function, as an import
                             // makes. Another name for a value (`let f =
                             // field`) is called as the value it holds,
                             // as its own type here gives it: a null check
                             // may have narrowed it, and what it was read
-                            // from may have changed since.
+                            // from may have changed since. So is a typed
+                            // name for a generic function, `let m:
+                            // Mapper<String, String> = id`, whose value
+                            // is `id` specialized, not `id` (F5
+                            // `target-typed-values`).
                             Some((other, NodeKind::RightName)) if !symbol.mutable && depth < 8 => {
+                                let typed = core::let_parts(tree, decl).1.is_some();
                                 let found = self.resolve_callee_in(other, depth + 1);
                                 if let Some(Resolved::Decl(d)) = found {
                                     let tree = &self.lib.tree;
-                                    let init = (tree.kind(d) == NodeKind::Let)
-                                        .then(|| core::let_parts(tree, d).2)
-                                        .flatten();
-                                    if init.is_some_and(|i| tree.kind(i) == NodeKind::Fn) {
+                                    let init = core::declared_fn(tree, d);
+                                    let generic = init
+                                        .is_some_and(|i| !core::type_params(tree, i).is_empty());
+                                    if init.is_some() && !(typed && generic) {
                                         return found;
                                     }
                                 }
@@ -262,12 +268,11 @@ impl Settle {
                     return self.core_key(object, &name, true);
                 }
                 // `f<T>(…)`: what `f` calls.
-                if let [angle, inner, ..] = *tree.children(callee) {
-                    if self.scopes.resolved_builtin(angle)
+                if let [angle, inner, ..] = *tree.children(callee)
+                    && self.scopes.resolved_builtin(angle)
                         == Some(Builtin::Function(Function::Angle))
-                    {
-                        return self.resolve_callee_in(inner, depth);
-                    }
+                {
+                    return self.resolve_callee_in(inner, depth);
                 }
             }
             _ => {}
@@ -352,8 +357,12 @@ impl Settle {
             TypeData::Unknown => Some("unknown type"),
             _ => None,
         };
-        // Mismatched final builtin types are an error already.
-        if final_name(a).is_some() && final_name(b).is_some() {
+        // Mismatched final builtin types are an error already, and a
+        // `@fun` interface's values have no `==` (F2 `only-apply`).
+        if (final_name(a).is_some() && final_name(b).is_some())
+            || types.is_fun_interface(a)
+            || types.is_fun_interface(b)
+        {
             return None;
         }
         match why(a) {
@@ -364,15 +373,23 @@ impl Settle {
 
     /// A builtin operator other than `==`: its operands' type's key, or a
     /// class's `@operator("<=>")` method for a comparison.
+    /// Whether an operator other than `==` and `!=` resolves to what it
+    /// calls ([`Settle::resolve_operator`]).
+    pub(super) fn operator_resolves(&mut self, f: Function, args: &[NodeId]) -> bool {
+        operator_name(f, args.len())
+            .is_some_and(|name| self.resolve_operator(f, name, args).is_some())
+    }
+
     fn resolve_operator(&mut self, f: Function, name: &str, args: &[NodeId]) -> Option<Resolved> {
-        let types: Vec<TypeId> = args.iter().map(|&a| self.known_type(a)).collect();
+        let types: Vec<TypeId> = (args.iter())
+            .map(|&a| self.operand_type(a, f, false).unwrap_or(UNKNOWN))
+            .collect();
         if matches!(
             f,
             Function::Cmp | Function::Lt | Function::Le | Function::Gt | Function::Ge
-        ) {
-            if let Some(OperatorMethod::Method { method, .. }) = self.class_operator(f, types[0]) {
-                return Some(Resolved::Decl(method));
-            }
+        ) && let Some(OperatorMethod::Method { method, .. }) = self.class_operator(f, types[0])
+        {
+            return Some(Resolved::Decl(method));
         }
         if matches!(
             f,

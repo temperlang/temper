@@ -163,15 +163,7 @@ pub fn template(message: &Message) -> String {
         .collect()
 }
 
-/// A settled library's diagnostics as JSON records, a line each.
-pub fn write_json_diagnostics(s: &Settled, out: &mut String) {
-    for d in &s.library.diagnostics {
-        write_json_diagnostic(s, d, out);
-    }
-}
-
-/// One diagnostic of a settled library's as a JSON record, as
-/// [`write_json_diagnostics`] writes each.
+/// One diagnostic of a settled library's as a JSON record.
 pub fn write_json_diagnostic(s: &Settled, d: &Diagnostic, out: &mut String) {
     let (file, start) = s.library.locate(d.span.start);
     let (_, end) = s.library.locate(d.span.end.max(d.span.start));

@@ -11,7 +11,7 @@ we don't include here:
 
 Should we testing mutable but non-reassignable things here?
 
-    let callIt(i: Int, f: fn (Int): Int): Int {
+    let callIt(i: Int, f: Mapper<Int, Int>): Int {
       3 * f(i)
     }
 

@@ -74,11 +74,11 @@ function regexCompiledFindEx(_, compiled, text, begin, regexRefs) {
  * @param {unknown} _
  * @param {unknown} compiled std's `AnyValue` field, a `RegExp`
  * @param {string} text
- * @param {(match: M) => string} format
+ * @param {(match: M) => string} replacer
  * @param {{ readonly match: M }} regexRefs
  * @returns {string}
  */
-export const regexCompiledReplace = (_, compiled, text, format, regexRefs) => {
+export const regexCompiledReplace = (_, compiled, text, replacer, regexRefs) => {
   // Simple string replace doesn't provide all match group details if we want to
   // make our interface consistent, so we have to do this manually here.
   // The hope is that we can optimize a bunch out when we have compile-time
@@ -98,7 +98,7 @@ export const regexCompiledReplace = (_, compiled, text, format, regexRefs) => {
       }
     }
     result += text.slice(keepBegin, match.full.begin);
-    result += format(match);
+    result += replacer(match);
     keepBegin = match.full.end;
     begin = Math.max(keepBegin, begin + 1);
   } while (begin <= text.length); // `<=` to see string end

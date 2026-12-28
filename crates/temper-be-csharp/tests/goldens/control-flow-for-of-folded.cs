@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using TemperLang.Core;
 
 namespace ForOfFolded;
@@ -48,7 +47,7 @@ public static class ForOfFoldedGlobal
             t = t + x;
             return true;
         }
-        Listed.ToReadOnlyList(Enumerable.Where(xs, (Func<int, bool>)fn));
+        Listed.Filter(xs, (Func<int, bool>)fn);
         return t;
     }
 

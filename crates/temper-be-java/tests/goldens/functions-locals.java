@@ -8,6 +8,7 @@ import java.util.logging.Logger;
 import locals.function.Int32ListBuilderProcedure;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.Nullable;
 
 public final class LocalsGlobal {
     private LocalsGlobal() {}
@@ -31,12 +32,12 @@ public final class LocalsGlobal {
         return Core.listJoinObj(s, "", v -> v);
     }
 
-    static <T> T nestBlock(Supplier<T> b) {
+    static <T extends @Nullable Object> T nestBlock(Supplier<T> b) {
         return b.get();
     }
 
-    static void nestBlockVoid(Runnable b) {
-        b.run();
+    static void nestBlockVoid(BlockBody b) {
+        b.apply();
     }
 
     static void constantCapture(List<Integer> x, int a) {
@@ -123,7 +124,7 @@ public final class LocalsGlobal {
     static void selfRecursionNested(List<Integer> x) {
         class MapperGroup {
             void mapper(int i, List<Integer> out) {
-                Runnable fn2 = () -> {
+                BlockBody fn2 = () -> {
                     if (i < x.size()) {
                         out.add(Core.listGet(x, i) * 2);
                         mapper(i + 1, out);

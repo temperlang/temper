@@ -1,55 +1,55 @@
 tmpl 1 model 1 library constness 0.0.0
 
-uses `temper-core`#2 0.0.0-alpha.0.0 {
-  interface Console#3 {
-    connected method log#4(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#6 {
-    connected method toString#7(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn getConsole#17(name?: String): Console#3;
+  connected fn getConsole(name?: String): Console;
 }
 
-module constness#0 {
-  let ~console#5: Console#3;
+module constness {
+  let ~console: Console;
 
   init {
-    init ~console#5 = getConsole#17(omitted);
+    init ~console = getConsole(omitted);
     {
-      var nci#1: Int32 = 1;
-      ~console#5.log#4(%String.cat("nci = ", nci#1.toString#7(omitted)));
-      (value { nci#1 = 2; void }): Void;
-      ~console#5.log#4(%String.cat("nci = ", nci#1.toString#7(omitted)));
-      var nc#8: Int32;
-      nc#8 = 1;
-      ~console#5.log#4(%String.cat("nc = ", nc#8.toString#7(omitted)));
-      (value { nc#8 = 2; void }): Void;
-      ~console#5.log#4(%String.cat("nc = ", nc#8.toString#7(omitted)));
+      var nci: Int32 = 1;
+      ~console.log(%String.cat("nci = ", nci.toString(omitted)));
+      (value { nci = 2; void }): Void;
+      ~console.log(%String.cat("nci = ", nci.toString(omitted)));
+      var nc: Int32;
+      nc = 1;
+      ~console.log(%String.cat("nc = ", nc.toString(omitted)));
+      (value { nc = 2; void }): Void;
+      ~console.log(%String.cat("nc = ", nc.toString(omitted)));
       {
-        var i#9: Int32 = 0;
-        ~loop#10: while (%Int32.lt(i#9, 3)) {
-          var ncl#11: Int32;
-          (value { ncl#11 = i#9; void }): Void;
-          ~console#5.log#4(%String.cat("ncl = ", ncl#11.toString#7(omitted)));
-          i#9 = %Int32.add(i#9, 1);
+        var i: Int32 = 0;
+        ~loop: while (%Int32.lt(i, 3)) {
+          var ncl: Int32;
+          (value { ncl = i; void }): Void;
+          ~console.log(%String.cat("ncl = ", ncl.toString(omitted)));
+          i = %Int32.add(i, 1);
         }
       }
-      let ci#12: Int32 = 1;
-      ~console#5.log#4(%String.cat("ci = ", ci#12.toString#7(omitted)));
-      ~console#5.log#4("failed to set ci");
-      ~console#5.log#4(%String.cat("ci = ", ci#12.toString#7(omitted)));
-      let c#13: Int32;
-      c#13 = 1;
-      ~console#5.log#4(%String.cat("c = ", c#13.toString#7(omitted)));
-      ~console#5.log#4("failed to set c");
-      ~console#5.log#4(%String.cat("c = ", c#13.toString#7(omitted)));
+      let ci: Int32 = 1;
+      ~console.log(%String.cat("ci = ", ci.toString(omitted)));
+      ~console.log("failed to set ci");
+      ~console.log(%String.cat("ci = ", ci.toString(omitted)));
+      let c: Int32;
+      c = 1;
+      ~console.log(%String.cat("c = ", c.toString(omitted)));
+      ~console.log("failed to set c");
+      ~console.log(%String.cat("c = ", c.toString(omitted)));
       {
-        var i#14: Int32 = 0;
-        ~loop#15: while (%Int32.lt(i#14, 3)) {
-          let cl#16: Int32;
-          (value { cl#16 = i#14; void }): Void;
-          ~console#5.log#4(%String.cat("cl = ", cl#16.toString#7(omitted)));
-          i#14 = %Int32.add(i#14, 1);
+        var i~2: Int32 = 0;
+        ~loop~2: while (%Int32.lt(i~2, 3)) {
+          let cl: Int32;
+          (value { cl = i~2; void }): Void;
+          ~console.log(%String.cat("cl = ", cl.toString(omitted)));
+          i~2 = %Int32.add(i~2, 1);
         }
       }
     }

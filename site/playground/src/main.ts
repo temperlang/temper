@@ -797,7 +797,10 @@ async function hover(_view: EditorView, at: number, side: -1 | 1) {
   return { pos: value.from, end: value.to, above: true, create: () => ({ dom: hoverDom(value) }) };
 }
 
-/** A hover's tooltip: the kind, the name and type or signature, and docs. */
+/**
+ * A hover's tooltip: the kind, the name and type or signature, a `@fun`
+ * interface's shape on a line of its own, and docs.
+ */
 function hoverDom(value: HoverInfo): HTMLElement {
   const dom = document.createElement("div");
   dom.className = "cm-hover";
@@ -815,6 +818,12 @@ function hoverDom(value: HoverInfo): HTMLElement {
   const isSignature = rest !== null && (rest === "" || rest.startsWith("(") || rest.startsWith("<"));
   type.append(value.name && !isSignature ? `${value.name}: ${value.type}` : (value.type ?? ""));
   dom.append(type);
+  if (value.shape) {
+    const shape = document.createElement("div");
+    shape.className = "cm-hover-type cm-hover-shape";
+    shape.textContent = value.shape;
+    dom.append(shape);
+  }
   if (value.doc) {
     const doc = document.createElement("div");
     doc.className = "cm-hover-doc";

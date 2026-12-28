@@ -121,7 +121,9 @@ namespace temper {
             }
 
             template<class Elem, class F>
-            void sort(const std::shared_ptr<std::vector<Elem>>& list, F comparator) {
+            void sort(const std::shared_ptr<std::vector<Elem>>& given, F comparator) {
+                // Held, as the comparison may reassign what `given` refers to.
+                const std::shared_ptr<std::vector<Elem>> list = given;
                 // stable_sort (matching List::sorted) keeps sorting stable and cross-backend
                 // consistent with Java/JS/Python, and avoids the undefined behaviour std::sort
                 // exhibits if the user comparator is not a strict weak ordering. It sorts a

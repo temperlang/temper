@@ -6,6 +6,15 @@ local function twice(n)
   return temper.int32_mul(n, 2)
 end
 
-temper.log("init " .. twice(1))
+---@alias testing.Step fun(n: integer): integer
 
-return { twice = twice, ["$test"] = { twice = twice } }
+---@param f testing.Step
+---@param n integer
+---@return integer
+local function stepped(f, n)
+  return f(n)
+end
+
+temper.log("init " .. stepped(twice, 1))
+
+return { twice = twice, ["$test"] = { twice = twice, stepped = stepped } }

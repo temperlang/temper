@@ -76,10 +76,12 @@ impl Settle {
         }
         let (_, ty, init) = core::let_parts(tree, node);
         match (ty, init) {
-            (_, Some(f)) if tree.kind(f) == NodeKind::Fn => {
+            // A typed `let`'s literal, as `let p: Pred = fn (x) { … }`,
+            // shows only its type.
+            (Some(ty), _) => self.check_type_expr(module, ty, errors),
+            (None, Some(f)) if tree.kind(f) == NodeKind::Fn => {
                 self.check_exported_fn(module, f, None, errors);
             }
-            (Some(ty), _) => self.check_type_expr(module, ty, errors),
             (None, Some(_)) => {
                 if let Some(&t) = self.typing.decls.get(&node) {
                     self.check_inferred(module, t, tree.span(name), errors, 0);
@@ -213,10 +215,11 @@ impl Settle {
             (members.iter()).any(|&m| role(self, m) == ROLE_CONSTRUCTOR && !is_static(self, m));
         if !has_ctor {
             for &m in &members {
-                if role(self, m) == ROLE_PARAM && !public(self, m) {
-                    if let Some(ty) = core::let_parts(&self.lib.tree, m).1 {
-                        self.check_type_expr(module, ty, errors);
-                    }
+                if role(self, m) == ROLE_PARAM
+                    && !public(self, m)
+                    && let Some(ty) = core::let_parts(&self.lib.tree, m).1
+                {
+                    self.check_type_expr(module, ty, errors);
                 }
             }
         }
@@ -227,10 +230,10 @@ impl Settle {
     fn check_type_expr(&self, module: ScopeId, node: NodeId, errors: &mut Vec<(Span, String)>) {
         let tree = &self.lib.tree;
         if tree.kind(node) == NodeKind::RightName {
-            if let Some(b) = self.scopes.resolved(node) {
-                if let Some(name) = self.hidden_type(module, b) {
-                    errors.push((tree.span(node), name));
-                }
+            if let Some(b) = self.scopes.resolved(node)
+                && let Some(name) = self.hidden_type(module, b)
+            {
+                errors.push((tree.span(node), name));
             }
             return;
         }

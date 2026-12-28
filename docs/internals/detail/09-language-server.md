@@ -165,8 +165,7 @@ a declaration's name, or a member after `.`. Then:
   `if`, `orelse`, or a `for` whose expansion's `forEach` covers it, is
   found by its token
   ([`syntax_at`](../../../crates/temper-analysis/src/builtins.rs)).
-  Where typing has no type for a builtin, hover shows core's signature,
-  as `ignore(value: AnyValue): Void`.
+  Where typing has no type for a builtin, hover shows core's signature.
 - [`completions`](../../../crates/temper-analysis/src/lib.rs) lists
   names in scope at the position, innermost first, builtins last; after
   `.`, the members of the expression's type

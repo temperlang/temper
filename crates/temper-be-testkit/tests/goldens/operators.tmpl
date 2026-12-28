@@ -1,104 +1,104 @@
 tmpl 1 model 1 library operators 0.0.0
 
-uses `temper-core`#14 0.0.0-alpha.0.0 {
-  interface Console#15 {
-    connected method log#16(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#18 {
-    connected method toString#19(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  class Boolean#22 {
-    connected method toString#23(): String;
+  class Boolean {
+    connected method toString~2(): String;
   }
-  class String#34 {
-    connected get isEmpty#35(): Boolean;
+  class String {
+    connected get isEmpty(): Boolean;
   }
-  connected fn getConsole#36(name?: String): Console#15;
+  connected fn getConsole(name?: String): Console;
 }
 
-module operators#0 {
-  let ~console#17: Console#15;
+module operators {
+  let ~console: Console;
 
-  let one#1: Int32;
+  let one: Int32;
 
-  let big#2: Int32;
+  let big: Int32;
 
-  let small#3: Int32;
+  let small: Int32;
 
-  fn same#4(a#20: Boolean, b#21: Boolean): String {
-    return %String.cat(%String.cat(%String.cat(%String.cat(%Boolean.eq(a#20, b#21).toString#23(), " "), %Boolean.not(%Boolean.eq(a#20, b#21)).toString#23()), " "), %Boolean.cmp(a#20, b#21).toString#19(omitted));
+  fn same(a: Boolean, b: Boolean): String {
+    return %String.cat(%String.cat(%String.cat(%String.cat(%Boolean.eq(a, b).toString~2(), " "), %Boolean.not(%Boolean.eq(a, b)).toString~2()), " "), %Boolean.cmp(a, b).toString(omitted));
   }
 
-  fn quot#5(a#24: Int32, b#25: Int32): Int32 throws Bubble {
-    return %Int32.div(a#24, b#25)^;
+  fn quot(a~2: Int32, b~2: Int32): Int32 throws Bubble {
+    return %Int32.div(a~2, b~2)^;
   }
 
-  fn rem#6(a#26: Int32, b#27: Int32): Int32 throws Bubble {
-    return %Int32.mod(a#26, b#27)^;
+  fn rem(a~3: Int32, b~3: Int32): Int32 throws Bubble {
+    return %Int32.mod(a~3, b~3)^;
   }
 
-  fn words#7(a#28: String, b#29: String): String {
-    if (%String.lt(a#28, b#29)) {
-      return %String.cat(%String.cat(a#28, " < "), b#29);
+  fn words(a~4: String, b~4: String): String {
+    if (%String.lt(a~4, b~4)) {
+      return %String.cat(%String.cat(a~4, " < "), b~4);
     }
-    if (%String.le(a#28, b#29)) {
-      return %String.cat(%String.cat(a#28, " == "), b#29);
+    if (%String.le(a~4, b~4)) {
+      return %String.cat(%String.cat(a~4, " == "), b~4);
     } else {
-      return %String.cat(%String.cat(a#28, " > "), b#29);
+      return %String.cat(%String.cat(a~4, " > "), b~4);
     }
   }
 
-  var n#8: Int32;
+  var n: Int32;
 
-  var odd#9: Int32;
+  var odd: Int32;
 
-  var found#10: Int32;
+  var found: Int32;
 
-  var i#11: Int32;
+  var i: Int32;
 
-  let empty#12: String;
+  let empty: String;
 
-  let x#13: String;
+  let x: String;
 
   init {
-    init ~console#17 = getConsole#36(omitted);
-    init one#1 = 1;
-    init big#2 = %Int32.mul(2147483647, one#1);
-    init small#3 = %Int32.mul(%Int32.neg(-2147483648), one#1);
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%Int32.add(big#2, 1).toString#19(omitted), " "), %Int32.sub(small#3, 1).toString#19(omitted)), " "), %Int32.mul(big#2, 4).toString#19(omitted)), " "), %Int32.neg(small#3).toString#19(omitted)));
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%Int32.shr(%Int32.mul(%Int32.neg(7), one#1), 1).toString#19(omitted), " "), %Int32.ushr(%Int32.mul(%Int32.neg(7), one#1), 28).toString#19(omitted)), " "), %Int32.shl(one#1, 33).toString#19(omitted)), " "), %Int32.bitNot(one#1).toString#19(omitted)), " "), %Int32.bitAnd(5, 3).toString#19(omitted)), " "), %Int32.bitOr(5, 3).toString#19(omitted)), " "), %Int32.bitXor(5, 3).toString#19(omitted)));
-    ~console#17.log#16(%String.cat(%String.cat(%Int32.cmp(3, 5).toString#19(omitted), " "), %String.cmp("b", "a").toString#19(omitted)));
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(same#4(true, true), " "), same#4(true, false)), " "), same#4(false, true)));
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(quot#5(%Int32.neg(7), 2)^.toString#19(omitted), " "), rem#6(%Int32.neg(7), 2)^.toString#19(omitted)), " "), quot#5(small#3, %Int32.neg(1))^.toString#19(omitted)));
-    ~console#17.log#16(words#7("apple", "banana"));
-    ~console#17.log#16(words#7("pear", "pear"));
-    ~console#17.log#16(words#7("zoo", "yak"));
-    ~console#17.log#16(%String.eq(words#7("a", "b"), "a < b").toString#23());
-    init n#8 = 0;
-    init odd#9 = 0;
-    ~loop#30: do {
-      n#8 = %Int32.add(n#8, 1);
-      if (%Boolean.not(%Int32.eq(%Int32.modSafe(n#8, 2), 0))) {
-        odd#9 = %Int32.add(odd#9, n#8);
+    init ~console = getConsole(omitted);
+    init one = 1;
+    init big = %Int32.mul(2147483647, one);
+    init small = %Int32.mul(%Int32.neg(-2147483648), one);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%Int32.add(big, 1).toString(omitted), " "), %Int32.sub(small, 1).toString(omitted)), " "), %Int32.mul(big, 4).toString(omitted)), " "), %Int32.neg(small).toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%Int32.shr(%Int32.mul(%Int32.neg(7), one), 1).toString(omitted), " "), %Int32.ushr(%Int32.mul(%Int32.neg(7), one), 28).toString(omitted)), " "), %Int32.shl(one, 33).toString(omitted)), " "), %Int32.bitNot(one).toString(omitted)), " "), %Int32.bitAnd(5, 3).toString(omitted)), " "), %Int32.bitOr(5, 3).toString(omitted)), " "), %Int32.bitXor(5, 3).toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%Int32.cmp(3, 5).toString(omitted), " "), %String.cmp("b", "a").toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(same(true, true), " "), same(true, false)), " "), same(false, true)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(quot(%Int32.neg(7), 2)^.toString(omitted), " "), rem(%Int32.neg(7), 2)^.toString(omitted)), " "), quot(small, %Int32.neg(1))^.toString(omitted)));
+    ~console.log(words("apple", "banana"));
+    ~console.log(words("pear", "pear"));
+    ~console.log(words("zoo", "yak"));
+    ~console.log(%String.eq(words("a", "b"), "a < b").toString~2());
+    init n = 0;
+    init odd = 0;
+    ~loop: do {
+      n = %Int32.add(n, 1);
+      if (%Boolean.not(%Int32.eq(%Int32.modSafe(n, 2), 0))) {
+        odd = %Int32.add(odd, n);
       }
-    } while (%Int32.lt(n#8, 9));
-    ~console#17.log#16(%String.cat("odd ", odd#9.toString#19(omitted)));
-    init found#10 = %Int32.neg(1);
-    init i#11 = 0;
-    ~loop#31: while (%Int32.lt(i#11, 5) && %Int32.lt(found#10, 0)) {
-      var j#32: Int32 = 0;
-      ~loop#33: while (%Int32.lt(j#32, 5)) {
-        if (%Int32.eq(%Int32.mul(i#11, j#32), 6)) {
-          found#10 = %Int32.add(%Int32.mul(i#11, 10), j#32);
-          break ~loop#33;
+    } while (%Int32.lt(n, 9));
+    ~console.log(%String.cat("odd ", odd.toString(omitted)));
+    init found = %Int32.neg(1);
+    init i = 0;
+    ~loop~2: while (%Int32.lt(i, 5) && %Int32.lt(found, 0)) {
+      var j: Int32 = 0;
+      ~loop~3: while (%Int32.lt(j, 5)) {
+        if (%Int32.eq(%Int32.mul(i, j), 6)) {
+          found = %Int32.add(%Int32.mul(i, 10), j);
+          break ~loop~3;
         }
-        j#32 = %Int32.add(j#32, 1);
+        j = %Int32.add(j, 1);
       }
-      i#11 = %Int32.add(i#11, 1);
+      i = %Int32.add(i, 1);
     }
-    ~console#17.log#16(%String.cat("found ", found#10.toString#19(omitted)));
-    init empty#12 = "";
-    init x#13 = "x";
-    ~console#17.log#16((empty#12.isEmpty#35() && %Boolean.not(x#13.isEmpty#35())).toString#23());
+    ~console.log(%String.cat("found ", found.toString(omitted)));
+    init empty = "";
+    init x = "x";
+    ~console.log((empty.isEmpty() && %Boolean.not(x.isEmpty())).toString~2());
   }
 }

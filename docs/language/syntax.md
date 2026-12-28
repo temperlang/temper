@@ -77,6 +77,11 @@ next, are an error: "Expected `;` between statements". In a
 `.temper.md` file, the prose between code blocks doesn't end a
 statement either.
 
+A `;` with no statement before it is an error too: "Extra `;`: remove
+it", as in `a;; b;` or `do { ; a; }`. A `;` after a `}` ends the
+statement before it, as in `if (c) { f() };`, and a `for` header's `;`s
+aren't statements' (`for (;;)`).
+
 Anything with `=` ends in a written `;`: an assignment (`x = 1`, `i +=
 1`, `i++`, `_ = f()`) or a declaration with an initializer (`let x =
 1`, or a property's), also as a block's or module's last statement,
@@ -115,7 +120,7 @@ TopLevelNoGarbage := EmbeddedComment? TopLevelNoGarbageNoComment
 TrailingSemi := ";"? Nop*
 ```
 
-Semicolons (`;`) are allowed at the end of a block or module body.
+A semicolon (`;`) is allowed at the end of a block or module body.
 An expression followed by a semicolon is not implicitly the result of
 the containing block or module.
 
@@ -142,7 +147,8 @@ Besides those, any expression may appear in statement position.
 Nop := ";"
 ```
 
-A semicolon used to separate statements.
+A semicolon used to separate statements; one with no statement before
+it is an error (see [TopLevels](#syntax-for-toplevels)).
 Since our parser is built around an operator precedence parser, and semicolon is a
 low-precedence operator, this grammar consumes semicolons without requiring them,
 but Temper reports a missing one between statements (see [TopLevels](#syntax-for-toplevels)).
@@ -183,10 +189,11 @@ foo(x) {
 // ⏸️
 ```
 
-which de-sugars to a single statement
+which de-sugars to a single statement, where the symbol `\bar` names the
+continuer, and the function after it applies `bar` to its arguments
 
 ```temper
-foo(x, fn { ... }, bar = fn (f) { f(y, fn { ... }) });
+foo(x, fn { ... }, \bar, fn (f) { f(y, fn { ... }) });
 // ⏸️
 ```
 
@@ -458,15 +465,11 @@ The `extends` clause may be left off entirely if no super-types
 are desired, or multiple super-types may be specified:
 `extends First & Second`.
 
-Unlike in a function type, when a name is specified for a
-block lambda argument, it is the name of the argument,
-not its type.
+When a name is specified for a block lambda argument, it is
+the name of the argument, not its type.
 
 ```temper
-let f: fn (Int): Void;
-//         ⇧⇧⇧ word is a type
-
-let g(myLambda: fn (Int): Void): Void { myLambda(1); }
+let g(myLambda: Consumer<Int>): Void { myLambda(1); }
 
 g { (x): Void =>
   // ⇧ word is an argument name.
@@ -738,11 +741,19 @@ Temper tries to preserve them when translating documentation, and
 they are available to backends; for example, the Python backend turns
 autodoc comments before declarations into Python doc strings.
 
-#### Syntax for *EscapeSequence*
+#### <a id="escape-sequences"></a>Syntax for *EscapeSequence*
 
 ```ebnf
-EscapeSequence := "\\0" | "\\\\" | "\\/" | "\\\u0022" | "\\\" | "\\`" | "\\{" | "\\}" | "\\\u0024" | "\\b" | "\\t" | "\\n" | "\\f" | "\\r" | "\\"
+EscapeSequence := "\\0" | "\\\\" | "\\/" | "\\\u0022" | "\\'" | "\\`" | "\\{" | "\\}" | "\\\u0024" | "\\b" | "\\t" | "\\n" | "\\v" | "\\f" | "\\r" | (ASCII hex escape: "\\x" ("0"…"7") Hex)
 ```
+
+A backslash before anything else is an error, as is `\x80` or more:
+`\x` is ASCII only, so that UTF-8 bytes, as `\xC3\xA9`, can't be taken
+for the character they encode; write `\u{E9}`. A `\u` escape can't
+be a UTF-16 surrogate, from `\uD800` to `\uDFFF`, alone or in a pair:
+write `\u{1F600}`, not `\uD83D\uDE00`. The `\u` escapes are
+in *StringExpr* above, and [types](types.md#escape-sequences) has a
+table of what each means.
 
 #### Syntax for *ForArgs*
 
@@ -1009,7 +1020,7 @@ PrefixOp := (Prefix operators but not `new`, `case`: PrefixOperators)
 #### Syntax for *Prop*
 
 ```ebnf
-Prop := PropName ":" Expr | PropName
+Prop := PropName ":" Expr | Spread | PropName
 ```
 
 #### Syntax for *PropClass*

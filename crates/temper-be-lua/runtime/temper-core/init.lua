@@ -1096,11 +1096,24 @@ function temper.empty()
     return {}
 end
 
+-- Walks (`map`, `filter`, `join`, `forEach`, and the `reduce`s) read
+-- item 1, 2, 3, ... while the index is at most the list's length at that
+-- moment, so a callback that changes the builder it walks sees its
+-- changes as they happen. A list never holds nil (Temper's null is
+-- `temper.null`), so each reads the next item ahead and ends at the
+-- first nil, past the end, rather than reading `#list` for each item,
+-- which LuaJIT doesn't hoist and finds by binary search where the
+-- table's array part isn't full.
+
 do
     local function temper_reduce_from_index(list, initial, index, accumulate)
         local result = initial
-        for i = index, #list do
-            result = accumulate(result, list[i])
+        local i = index
+        local item = list[i]
+        while item ~= nil do
+            result = accumulate(result, item)
+            i = i + 1
+            item = list[i]
         end
         return result
     end
@@ -1140,12 +1153,6 @@ function temper.listed_slice(list, start, stop)
         ret[head] = list[i]
         head = head + 1
     end
-    return ret
-end
-
-function temper.listed_sorted(list, compare)
-    local ret = temper.list_tolistbuilder(list)
-    temper.listbuilder_sort(ret, compare)
     return ret
 end
 
@@ -1191,8 +1198,12 @@ end
 
 do
     local function temper_foreach(l, f)
-        for i=1, #l do
-            f(l[i])
+        local i = 1
+        local item = l[1]
+        while item ~= nil do
+            f(item)
+            i = i + 1
+            item = l[i]
         end
     end
 
@@ -1203,8 +1214,12 @@ end
 
 function temper.listed_map(l, f)
     local r = {}
-    for i = 1, #l do
-        r[i] = f(l[i])
+    local i = 1
+    local item = l[1]
+    while item ~= nil do
+        r[i] = f(item)
+        i = i + 1
+        item = l[i]
     end
     return r
 end
@@ -1212,20 +1227,27 @@ end
 function temper.listed_filter(l, f)
     local ret = {}
     local head = 1
-    for i = 1, #l do
-        local cur = l[i]
+    local i = 1
+    local cur = l[1]
+    while cur ~= nil do
         if f(cur) then
             ret[head] = cur
             head = head + 1
         end
+        i = i + 1
+        cur = l[i]
     end
     return ret
 end
 
 function temper.listed_join(list, join, cb)
     local newlist = {}
-    for i = 1, #list do
-        newlist[i] = tostring(cb(list[i]))
+    local i = 1
+    local item = list[1]
+    while item ~= nil do
+        newlist[i] = tostring(cb(item))
+        i = i + 1
+        item = list[i]
     end
     return table_concat(newlist, join)
 end
@@ -1308,12 +1330,14 @@ function temper.mapped_values(mapped)
 end
 
 do
+    -- One pass over the key order, with no iterator closure.
     local function temper_tolist(mapped)
+        local key_order = rawget(mapped, map_key_order)
+        local pair = temper.pair_constructor
         local list = {}
-        local i = 1
-        for k, v in temper.pairs(mapped) do
-            list[i] = temper.pair_constructor(k, v)
-            i = i + 1
+        for i = 1, #key_order do
+            local k = key_order[i]
+            list[i] = pair(k, rawget(mapped, k))
         end
         return list
     end
@@ -1357,25 +1381,145 @@ function temper.listbuilder_set(list, index, value)
     list[index + 1] = value
 end
 
--- Defer loading powersort, because it also loads temper-core.
-local powersort
--- Sorts a copy, as other backends do, so a comparison may read the
--- builder and change it: the sorted copy replaces a change that keeps its
--- length, and one that changes its length panics.
-function temper.listbuilder_sort(list, compare)
-    if powersort == nil then
-        powersort = require("temper-core/powersort").powersort
+-- `ListBuilder.sort`, and so `sorted`: a stable merge sort. Not
+-- `table.sort`, which isn't stable, may raise "invalid order function"
+-- for a comparison that isn't consistent, and on LuaJIT calls back from C
+-- for every comparison, which is slow: in a benchmark of 100 to 100,000
+-- items, a stable `table.sort` over indices took 2.6 to 200 times as long
+-- as this on LuaJIT (1.1 to 65 on Lua 5.4). Run back to back on 1,000
+-- to 100,000 items, the earlier, generated powersort took LuaJIT 0.6–5×
+-- as long as this (about the same on input in a few long runs), and
+-- Lua 5.4 1.9–12×.
+--
+-- Sorted input takes one pass, and strictly descending input is reversed
+-- (no two equal, so that's stable). Other input keeps a long run at the
+-- start, sorts the rest, and merges the two once.
+--
+-- A builder sorts a copy, as other backends do, written back once every
+-- comparison has succeeded: a comparison that fails leaves the builder
+-- as it was, and one may read the builder and change it. The sorted copy
+-- replaces a change that keeps its length, and one that changes its
+-- length panics.
+do
+    -- Ranges this short get insertion sort.
+    local LEAF = 12
+
+    -- Merges sorted `items[lo, mid)` and `items[mid, hi)`, through `buf`.
+    -- A merge, not a partition: the first check only skips halves already
+    -- in order (the left's last no greater than the right's first).
+    local function merge(items, buf, compare, lo, mid, hi)
+        if compare(items[mid - 1], items[mid]) <= 0 then
+            return -- Already in order.
+        end
+        -- Merge the left half, from `buf`, with the right, in place.
+        local n = mid - lo
+        for i = 1, n do
+            buf[i] = items[lo + i - 1]
+        end
+        local i, j, k = 1, mid, lo
+        while i <= n and j < hi do
+            local left, right = buf[i], items[j]
+            if compare(right, left) < 0 then
+                items[k] = right
+                j = j + 1
+            else -- Ties take the left, for stability.
+                items[k] = left
+                i = i + 1
+            end
+            k = k + 1
+        end
+        -- What's left of the right half is already in place.
+        while i <= n do
+            items[k] = buf[i]
+            i = i + 1
+            k = k + 1
+        end
     end
-    local items = {}
-    for i = 1, #list do
-        items[i] = list[i]
+
+    -- Sorts `items[lo, hi)`, through `buf` for merging.
+    local function merge_sort(items, buf, compare, lo, hi)
+        if hi - lo <= LEAF then
+            for i = lo + 1, hi - 1 do
+                local v = items[i]
+                local j = i
+                while j > lo and compare(v, items[j - 1]) < 0 do
+                    items[j] = items[j - 1]
+                    j = j - 1
+                end
+                items[j] = v
+            end
+            return
+        end
+        local mid = math_floor((lo + hi) / 2)
+        merge_sort(items, buf, compare, lo, mid)
+        merge_sort(items, buf, compare, mid, hi)
+        merge(items, buf, compare, lo, mid, hi)
     end
-    powersort(items, compare)
-    if #list ~= #items then
-        error("ListBuilder changed length during sort")
+
+    -- Reverses `items[lo, hi)`.
+    local function reverse(items, lo, hi)
+        for j = 0, math_floor((hi - lo) / 2) - 1 do
+            items[lo + j], items[hi - 1 - j] = items[hi - 1 - j], items[lo + j]
+        end
     end
-    for i = 1, #items do
-        list[i] = items[i]
+
+    -- Sorts `items` in place.
+    local function sort(items, compare)
+        local n = #items
+        if n < 2 then
+            return
+        end
+        -- Find the run at the start, ascending or strictly descending.
+        local i = 3
+        local descending = compare(items[1], items[2]) > 0
+        if descending then
+            while i <= n and compare(items[i - 1], items[i]) > 0 do
+                i = i + 1
+            end
+        else
+            while i <= n and compare(items[i - 1], items[i]) <= 0 do
+                i = i + 1
+            end
+        end
+        if i > n then
+            if descending then
+                reverse(items, 1, n + 1)
+            end
+            return
+        end
+        local buf = {}
+        if i - 1 > LEAF then
+            -- Keep a long run, sorting only the rest.
+            if descending then
+                reverse(items, 1, i)
+            end
+            merge_sort(items, buf, compare, i, n + 1)
+            merge(items, buf, compare, 1, i, n + 1)
+        else
+            merge_sort(items, buf, compare, 1, n + 1)
+        end
+    end
+
+    function temper.listbuilder_sort(list, compare)
+        local n = #list
+        local items = {}
+        for j = 1, n do
+            items[j] = list[j]
+        end
+        sort(items, compare)
+        if #list ~= n then
+            error("ListBuilder changed length during sort")
+        end
+        for j = 1, n do
+            list[j] = items[j]
+        end
+    end
+
+    function temper.listed_sorted(list, compare)
+        local ret = temper.list_tolistbuilder(list)
+        -- No one else sees `ret` yet, so it needs no copy.
+        sort(ret, compare)
+        return ret
     end
 end
 
@@ -2515,6 +2659,13 @@ function temper.cast_to_map(thing)
     return thing
 end
 
+function temper.cast_to_not_null(thing)
+    if thing == temper.null or thing == nil then
+        return temper.bubble("cast to a non-null value")
+    end
+    return thing
+end
+
 function temper.cast_to_null(thing)
     if thing ~= temper.null then
         return temper.bubble("cast to null")
@@ -2632,8 +2783,8 @@ do
         return regex
     end
 
-    function temper.regex_compiledreplace(self, pat, text, format, refs)
-        return pat:replace(text, format)
+    function temper.regex_compiledreplace(self, pat, text, replacer, refs)
+        return pat:replace(text, replacer)
     end
 
     function temper.regex_compiledsplit(self, pat, text)

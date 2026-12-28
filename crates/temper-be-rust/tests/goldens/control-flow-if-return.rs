@@ -4,8 +4,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
     static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
     INIT_ONCE
         .get_or_init(|| {
-            let mut t = true;
-            t = t;
+            let t = true;
             let f = !t;
             println!("explicit    true  -> {}", explicit(t));
             println!("explicit    false -> {}", explicit(f));

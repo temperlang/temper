@@ -1,113 +1,113 @@
 tmpl 1 model 1 library namespaces 0.0.0
 
-uses `temper-core`#25 0.0.0-alpha.0.0 {
-  class List#26<T#27> extends Listed#28<T#27> {
-    connected get length#38(): Int32;
-    connected method get#39(index: Int32): T#27;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class List<T> extends Listed<T> {
+    connected get length(): Int32;
+    connected method get(index: Int32): T;
   }
-  interface Listed#28<T#29> {}
-  interface Console#33 {
-    connected method log#34(message: String): Void;
+  interface Listed<T~2> {}
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#36 {
-    connected method toString#37(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn getConsole#50(name?: String): Console#33;
+  connected fn getConsole(name?: String): Console;
 }
 
-module shapes#0 in "shapes" {
-  export let unit#17: Int32;
+module shapes in "shapes" {
+  export let unit: Int32;
 
-  export fn twice#18(x#20: Int32): Int32 {
-    return %Int32.mul(x#20, 2);
+  export fn twice(x: Int32): Int32 {
+    return %Int32.mul(x, 2);
   }
 
-  export class Box#2<T#5> {
-    let value#7: T#5;
-    constructor constructor#8(value#21: T#5): Box#2<T#5> {
-      this.value#7 = value#21;
+  export class Box<T~3> {
+    let value: T~3;
+    constructor constructor(value~2: T~3): Box<T~3> {
+      this.value = value~2;
     }
   }
 
-  export interface Shape#3 {
-    abstract method area#9(): Int32;
+  export interface Shape {
+    abstract method area(): Int32;
   }
 
-  export class Square#4 extends Shape#3 {
-    let side#10: Int32;
-    constructor constructor#13(side#23: Int32): Square#4 {
-      this.side#10 = side#23;
+  export class Square extends Shape {
+    let side: Int32;
+    constructor constructor~2(side~2: Int32): Square {
+      this.side = side~2;
     }
-    method area#11(): Int32 {
-      return %Int32.mul(this.side#10, this.side#10);
+    method area~2(): Int32 {
+      return %Int32.mul(this.side, this.side);
     }
-    static fn sized#12(side#22: Int32): Square#4 {
-      return new constructor#13(side#22);
+    static fn sized(side~3: Int32): Square {
+      return new constructor~2(side~3);
     }
   }
 
-  let hidden#19: Int32;
+  let hidden: Int32;
 
   init {
-    init unit#17 = 1;
-    init hidden#19 = 2;
+    init unit = 1;
+    init hidden = 2;
   }
 }
 
-module namespaces#1 {
-  let ~console#35: Console#33;
+module namespaces {
+  let ~console: Console;
 
-  let box#24: Box#2<Int32>;
+  let box: Box<Int32>;
 
-  let squares#30: List#26<Shape#3>;
+  let squares: List<Shape>;
 
-  class Circle#6 extends Shape#3 {
-    let r#14: Int32;
-    constructor constructor#16(r#44: Int32): Circle#6 {
-      this.r#14 = r#44;
+  class Circle extends Shape {
+    let r: Int32;
+    constructor constructor~3(r~2: Int32): Circle {
+      this.r = r~2;
     }
-    method area#15(): Int32 {
-      return %Int32.mul(%Int32.mul(3, this.r#14), this.r#14);
+    method area~3(): Int32 {
+      return %Int32.mul(%Int32.mul(3, this.r), this.r);
     }
   }
 
-  let mixed#31: List#26<Shape#3>;
+  let mixed: List<Shape>;
 
-  fn bump#32(shapes#49: Int32): Int32 {
-    return %Int32.add(shapes#49, 1);
+  fn bump(shapes~2: Int32): Int32 {
+    return %Int32.add(shapes~2, 1);
   }
 
   init {
-    init ~console#35 = getConsole#50(omitted);
-    ~console#35.log#34(unit#17.toString#37(omitted));
-    ~console#35.log#34(twice#18(21).toString#37(omitted));
-    init box#24 = new constructor#8<Int32>(3);
-    init squares#30 = (list((upcast(new constructor#13(4))): Shape#3, (upcast(new constructor#13(unit#17))): Shape#3, (upcast(sized#12(5))): Shape#3)): List#26<Shape#3>;
+    init ~console = getConsole(omitted);
+    ~console.log(unit.toString(omitted));
+    ~console.log(twice(21).toString(omitted));
+    init box = new constructor<Int32>(3);
+    init squares = (list((upcast(new constructor~2(4))): Shape, (upcast(new constructor~2(unit))): Shape, (upcast(sized(5))): Shape)): List<Shape>;
     {
-      let ~length#40: Int32 = squares#30.length#38();
-      var ~i#41: Int32 = 0;
-      ~loop#42: while (%Int32.lt(~i#41, ~length#40)) {
-        let s#43: Shape#3 = squares#30.get#39(~i#41);
-        ~i#41 = %Int32.add(~i#41, 1);
-        ~console#35.log#34(%String.cat("area ", s#43.area#9().toString#37(omitted)));
+      let ~length: Int32 = squares.length();
+      var ~i: Int32 = 0;
+      ~loop: while (%Int32.lt(~i, ~length)) {
+        let s: Shape = squares.get(~i);
+        ~i = %Int32.add(~i, 1);
+        ~console.log(%String.cat("area ", s.area().toString(omitted)));
       }
     }
-    init mixed#31 = (list((upcast(new constructor#16(2))): Shape#3, (upcast(new constructor#13(2))): Shape#3)): List#26<Shape#3>;
+    init mixed = (list((upcast(new constructor~3(2))): Shape, (upcast(new constructor~2(2))): Shape)): List<Shape>;
     {
-      let ~length#45: Int32 = mixed#31.length#38();
-      var ~i#46: Int32 = 0;
-      ~loop#47: while (%Int32.lt(~i#46, ~length#45)) {
-        let s#48: Shape#3 = mixed#31.get#39(~i#46);
-        ~i#46 = %Int32.add(~i#46, 1);
+      let ~length~2: Int32 = mixed.length();
+      var ~i~2: Int32 = 0;
+      ~loop~2: while (%Int32.lt(~i~2, ~length~2)) {
+        let s~2: Shape = mixed.get(~i~2);
+        ~i~2 = %Int32.add(~i~2, 1);
         {
-          if (is(s#48, Square#4)) {
-            ~console#35.log#34(%String.cat("a square of ", ((downcast(s#48)): Square#4).area#11().toString#37(omitted)));
+          if (is(s~2, Square)) {
+            ~console.log(%String.cat("a square of ", ((downcast(s~2)): Square).area~2().toString(omitted)));
           } else {
-            ~console#35.log#34(%String.cat("something else of ", s#48.area#9().toString#37(omitted)));
+            ~console.log(%String.cat("something else of ", s~2.area().toString(omitted)));
           }
         }
       }
     }
-    ~console#35.log#34(bump#32(box#24.value#7).toString#37(omitted));
+    ~console.log(bump(box.value).toString(omitted));
   }
 }

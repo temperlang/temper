@@ -74,12 +74,12 @@ We can define predicates for *as* and *is* by checking whether
 
     let has3(s: String, c: Int): Boolean {
       let i = indexOfChar(s, c);
-      do { i as StringIndex; true } orelse false
+      do { _ = i as StringIndex; true } orelse false
     }
 
     let has4(s: String, c: Int): Boolean {
       let i = indexOfChar(s, c);
-      do { i as NoStringIndex; false } orelse true
+      do { _ = i as NoStringIndex; false } orelse true
     }
 
 Now, we'll build a table of outputs by looking for several characters

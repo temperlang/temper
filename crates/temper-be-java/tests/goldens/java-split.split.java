@@ -8,16 +8,17 @@ import java.util.Map.Entry;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.LateInit;
 
 public final class JavaSplitGlobal {
     private JavaSplitGlobal() {}
 
     public static final int count;
-    static Console console;
-    static List<String> words;
-    static Map<String, Integer> pairs;
-    static String note;
-    static List<String> built;
+    @LateInit static Console console;
+    @LateInit static List<String> words;
+    @LateInit static Map<String, Integer> pairs;
+    @LateInit static String note;
+    @LateInit static List<String> built;
 
     public static List<String> numbers(int n) {
         if (n > 0) {

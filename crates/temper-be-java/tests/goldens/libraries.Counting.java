@@ -2,8 +2,9 @@ package libraries;
 
 import java.util.List;
 import temper.core.Core;
+import temper.core.Nullable;
 
-public interface Counting<T> extends Stepper<T> {
+public interface Counting<T extends @Nullable Object> extends Stepper<T> {
     int getCount();
 
     void setCount(int c);

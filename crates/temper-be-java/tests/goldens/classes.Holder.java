@@ -1,5 +1,7 @@
 package classes;
 
+import temper.core.Nullable;
+
 final class Holder {
     public final Loose loose;
     public final String tag;
@@ -26,14 +28,14 @@ final class Holder {
     }
 
     public static final class Builder {
-        Loose loose;
+        @Nullable Loose loose;
 
         public Builder loose(Loose loose) {
             this.loose = loose;
             return this;
         }
 
-        String tag;
+        @Nullable String tag;
 
         public Builder tag(String tag) {
             this.tag = tag;

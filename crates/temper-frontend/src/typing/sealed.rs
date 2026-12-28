@@ -136,10 +136,10 @@ impl Settle {
             }
             let mut out: HashMap<SymbolId, Vec<SymbolId>> = HashMap::new();
             for &c in &classes {
-                if self.lib.tree.data(c) & CLASS_SEALED != 0 {
-                    if let Some(s) = self.scopes.resolved(core::class_parts(&self.lib.tree, c).0) {
-                        out.entry(s).or_default();
-                    }
+                if self.lib.tree.data(c) & CLASS_SEALED != 0
+                    && let Some(s) = self.scopes.resolved(core::class_parts(&self.lib.tree, c).0)
+                {
+                    out.entry(s).or_default();
                 }
             }
             for &c in &classes {
@@ -149,10 +149,10 @@ impl Settle {
                 let supers = core::class_parts(&self.lib.tree, c).1.to_vec();
                 for s in supers {
                     let t = self.eval_type(s);
-                    if let Some(sup) = self.class_symbol_of(t) {
-                        if let Some(subs) = out.get_mut(&sup) {
-                            subs.push(own);
-                        }
+                    if let Some(sup) = self.class_symbol_of(t)
+                        && let Some(subs) = out.get_mut(&sup)
+                    {
+                        subs.push(own);
                     }
                 }
             }

@@ -1,8 +1,10 @@
 package java_statics;
 
+import temper.core.LateInit;
+
 public final class Policy {
     public final String names;
-    static Policy standard;
+    @LateInit static Policy standard;
     static boolean strict;
     private static final Policy textOnly = new Policy("");
     private static final int limit = 3;

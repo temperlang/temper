@@ -1,5 +1,6 @@
 using Modules.Helpers.Deep;
 using TemperLang.Core;
+using Rule = System.Func<int, int>;
 
 namespace Modules.Helpers;
 
@@ -17,6 +18,18 @@ public static class HelpersGlobal
     public static int IntDoubled(int x)
     {
         return Twice(x);
+    }
+
+    /// <param name="rule"><c>int Rule(int x)</c></param>
+    public static int Applied(Rule rule, int x)
+    {
+        return rule(x);
+    }
+
+    /// <returns><c>int Rule(int x)</c></returns>
+    public static Rule RuleOf(int k)
+    {
+        return (int x) => x + k;
     }
 
     public static int Bump()

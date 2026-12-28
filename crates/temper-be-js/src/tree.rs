@@ -333,6 +333,16 @@ pub enum Stmt {
         extends: Option<Expr>,
         members: Vec<Member>,
     },
+    /// A `@fun` interface's JSDoc `@callback`, its type parameters'
+    /// `@template`s first, then its parameters' names and types, and its
+    /// result's unless it's `void`: a type, not a value, so only the
+    /// comment.
+    Callback {
+        name: String,
+        templates: Vec<String>,
+        params: Vec<(String, String)>,
+        result: Option<String>,
+    },
     /// A test, as Mocha runs it: `it(name, function () { … })`, making
     /// `test`, a new `class`, and running `body`, then, even if it threw,
     /// `test.softFailToHard()`.
@@ -390,11 +400,14 @@ pub enum MethodKind {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Member {
     /// `/** @type {T} */ name;`, `static` first if `is_static`, with
-    /// `= value` if given.
+    /// `= value` if given, and its name's span and source name, if it
+    /// maps one.
     Field {
         span: Span,
         is_static: bool,
         name: String,
+        name_span: Span,
+        source_name: String,
         ty: String,
         value: Option<Expr>,
     },
@@ -645,7 +658,7 @@ pub fn module_mapped(m: &Module) -> MappedText {
     for (i, s) in m.body.iter().enumerate() {
         let function = matches!(
             s.bare(),
-            Stmt::Function { .. } | Stmt::Test { .. } | Stmt::Class { .. }
+            Stmt::Function { .. } | Stmt::Test { .. } | Stmt::Class { .. } | Stmt::Callback { .. }
         );
         let blank = if i == 0 {
             imported
@@ -815,6 +828,25 @@ fn stmt_at(out: &mut MappedText, s: &Stmt, depth: usize, span: Option<Span>) {
         Stmt::Return(Some(e)) => {
             let _ = writeln!(out, "return {};", expr(e, TOP));
         }
+        Stmt::Callback {
+            name,
+            templates,
+            params,
+            result,
+        } => {
+            out.push_str("/**\n");
+            let tags = (templates.iter())
+                .map(|t| format!("@template {t}"))
+                .chain([format!("@callback {name}")])
+                .chain(params.iter().map(|(n, t)| format!("@param {{{t}}} {n}")))
+                .chain(result.iter().map(|r| format!("@returns {{{r}}}")));
+            for t in tags {
+                indent(out, depth);
+                let _ = writeln!(out, " * {t}");
+            }
+            indent(out, depth);
+            out.push_str(" */\n");
+        }
         Stmt::Function {
             export,
             generator,
@@ -978,6 +1010,8 @@ fn member(out: &mut MappedText, m: &Member, depth: usize) {
             span,
             is_static,
             name,
+            name_span,
+            source_name,
             ty,
             value,
         } => {
@@ -988,6 +1022,7 @@ fn member(out: &mut MappedText, m: &Member, depth: usize) {
             if *is_static {
                 out.push_str("static ");
             }
+            out.mark_name(*name_span, source_name);
             out.push_str(name);
             if let Some(v) = value {
                 let _ = write!(out, " = {}", expr(v, ARROW));

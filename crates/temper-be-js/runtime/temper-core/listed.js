@@ -1,5 +1,9 @@
 import {indexOutOfBounds} from "./core.js";
 
+// Walks (`map`, `filter`, `join`, and the `reduce`s) read item 0, 1, 2,
+// … while the index is less than the list's length at that moment, so a
+// callback that changes the builder it walks sees its changes as they
+// happen.
 
 /**
  * Implements extension method core.type Listed.map()
@@ -11,9 +15,8 @@ import {indexOutOfBounds} from "./core.js";
  */
 export const listedMap = (ls, transform) => {
   let mapped = [];
-  let { length } = ls;
-  for (let i = 0; i < length; ++i) {
-    mapped[i] = transform(ls[i]);
+  for (let i = 0; i < ls.length; ++i) {
+    mapped.push(transform(ls[i]));
   }
   return Object.freeze(mapped);
 }
@@ -31,7 +34,7 @@ export const listedReduce = (ls, accumulate) => {
   if (!ls.length) {
     indexOutOfBounds(0, 0);
   }
-  return ls.reduce(accumulate);
+  return reduceFrom(ls, ls[0], 1, accumulate);
 }
 
 /**
@@ -43,7 +46,7 @@ export const listedReduce = (ls, accumulate) => {
  * @returns {R}
  */
 export const listedReduceFrom = (ls, initial, accumulate) => {
-  return ls.reduce(accumulate, initial);
+  return reduceFrom(ls, initial, 0, accumulate);
 }
 
 /**
@@ -60,7 +63,24 @@ export const listedReduceFromIndex = (ls, initial, index, accumulate) => {
   if (index < 0) {
     listedGet(ls, index);
   }
-  return ls.slice(index).reduce(accumulate, initial);
+  return reduceFrom(ls, initial, index, accumulate);
+}
+
+/**
+ * Reduces from `index`, a walk as `listedMap`'s.
+ * @template T, R
+ * @param {readonly T[]} ls
+ * @param {R} initial
+ * @param {number} index
+ * @param {(prev: R, cur: T) => R} accumulate
+ * @returns {R}
+ */
+const reduceFrom = (ls, initial, index, accumulate) => {
+  let result = initial;
+  for (let i = index; i < ls.length; ++i) {
+    result = accumulate(result, ls[i]);
+  }
+  return result;
 }
 
 /**
@@ -167,32 +187,18 @@ export const listBuilderAddAll = (ls, newItems, at) => {
  * @returns {Readonly<T[]>}
  */
 export const listedFilter = (ls, predicate) => {
-  let filtered = null;
-  let nFiltered = 0; // Just past index of last element of ls filtered onto filtered
-  let { length } = ls;
-  for (let i = 0; i < length; ++i) {
+  let filtered = [];
+  for (let i = 0; i < ls.length; ++i) {
     let element = ls[i];
-    let ok = predicate(element);
-    if (!ok) {
-      if (!filtered) {
-        filtered = [];
-      }
-      pushAll(filtered, ls, nFiltered, i);
-      nFiltered = i + 1;
+    if (predicate(element)) {
+      filtered.push(element);
     }
   }
-  let fullyFiltered;
-  if (filtered) {
-    pushAll(filtered, ls, nFiltered, length);
-    fullyFiltered = filtered;
-  } else if (Object.isFrozen(ls)) {
-    // An immutable list, kept as is.
-    fullyFiltered = ls;
-  } else {
-    // A builder, which freezing would make immutable.
-    fullyFiltered = ls.slice();
+  // An immutable list, all kept, is kept as is.
+  if (filtered.length === ls.length && Object.isFrozen(ls)) {
+    return ls;
   }
-  return Object.freeze(fullyFiltered);
+  return Object.freeze(filtered);
 }
 
 /**
@@ -243,8 +249,7 @@ export const listIsEmpty = (ls) => {
  */
 export const listedJoin = (ls, separator, elementStringifier) => {
   let joined = "";
-  let { length } = ls;
-  for (let i = 0; i < length; ++i) {
+  for (let i = 0; i < ls.length; ++i) {
     if (i) {
       joined += separator;
     }

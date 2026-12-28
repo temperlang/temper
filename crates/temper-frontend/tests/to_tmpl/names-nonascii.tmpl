@@ -1,21 +1,21 @@
 tmpl 1 model 1 library nonascii 0.0.0
 
-uses `temper-core`#3 0.0.0-alpha.0.0 {
-  interface Console#4 {
-    connected method log#5(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#7(name?: String): Console#4;
+  connected fn getConsole(name?: String): Console;
 }
 
-module nonascii#0 {
-  let ~console#6: Console#4;
+module nonascii {
+  let ~console: Console;
 
-  fn sayHello#1(`όνομα`#2: String): Void {
-    ~console#6.log#5(%String.cat(%String.cat("Hello, ", `όνομα`#2), "!"));
+  fn sayHello(`όνομα`: String): Void {
+    ~console.log(%String.cat(%String.cat("Hello, ", `όνομα`), "!"));
   }
 
   init {
-    init ~console#6 = getConsole#7(omitted);
-    sayHello#1("World");
+    init ~console = getConsole(omitted);
+    sayHello("World");
   }
 }

@@ -86,10 +86,10 @@ pub fn read_message(input: &mut impl BufRead) -> io::Result<Option<String>> {
             }
             continue;
         }
-        if let Some((name, value)) = header.split_once(':') {
-            if name.trim().eq_ignore_ascii_case("content-length") {
-                length = value.trim().parse::<usize>().ok();
-            }
+        if let Some((name, value)) = header.split_once(':')
+            && name.trim().eq_ignore_ascii_case("content-length")
+        {
+            length = value.trim().parse::<usize>().ok();
         }
     }
     let mut body = vec![0; length.unwrap_or(0)];
@@ -939,12 +939,12 @@ fn write_std() -> PathBuf {
         if let Some(parent) = file.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
-        if std::fs::write(&file, text).is_ok() {
-            if let Ok(meta) = std::fs::metadata(&file) {
-                let mut permissions = meta.permissions();
-                permissions.set_readonly(true);
-                let _ = std::fs::set_permissions(&file, permissions);
-            }
+        if std::fs::write(&file, text).is_ok()
+            && let Ok(meta) = std::fs::metadata(&file)
+        {
+            let mut permissions = meta.permissions();
+            permissions.set_readonly(true);
+            let _ = std::fs::set_permissions(&file, permissions);
         }
     }
     dir
@@ -1034,8 +1034,9 @@ fn error_response(id: Value, code: i32, message: &str) -> Value {
     json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}})
 }
 
-/// Hover's answer: a Markdown code block with what the name is and its
-/// type, then its doc comment.
+/// Hover's answer: [`Hover::markdown`](temper_analysis::Hover::markdown),
+/// a code block with what the name is and its type, and for a `@fun`
+/// interface or a value of one, its `apply`'s shape, then its doc comment.
 fn hover(a: &Analysis, file: FileId, offset: u32) -> Option<lsp::Hover> {
     let h = a.hover(file, offset)?;
     let source = a
@@ -1045,11 +1046,7 @@ fn hover(a: &Analysis, file: FileId, offset: u32) -> Option<lsp::Hover> {
         .get(file.0 as usize)?
         .parsed
         .source();
-    let mut value = format!("```temper\n{}\n```", h.headline());
-    if let Some(doc) = &h.doc {
-        value.push_str("\n\n");
-        value.push_str(doc);
-    }
+    let value = h.markdown();
     Some(lsp::Hover {
         contents: lsp::HoverContents::Markup(lsp::MarkupContent {
             kind: lsp::MarkupKind::Markdown,
@@ -1301,7 +1298,7 @@ pub fn uri_to_path(uri: &str) -> String {
     // frontend keeps paths (VS Code sends it lower).
     let windows = path.len() > 2 && path.as_bytes()[2] == b':';
     let path = if windows {
-        temper_frontend::project::upper_drive(&path[1..])
+        temper_os::path::upper_drive(&path[1..])
     } else {
         path
     };

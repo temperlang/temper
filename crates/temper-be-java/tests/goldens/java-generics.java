@@ -10,7 +10,7 @@ import temper.core.Nullable;
 public final class JavaGenericsGlobal {
     private JavaGenericsGlobal() {}
 
-    static <T> T id(T x) {
+    static <T extends @Nullable Object> T id(T x) {
         return x;
     }
 

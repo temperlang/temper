@@ -31,7 +31,7 @@ Reductions: 9 432
 This exercises a case where we failed to adapt function types properly in Java.
 We might get a built-in `all` method later, but this can still work as a test.
 
-    let all<T>(items: Listed<T>, check: fn (T): Boolean): Boolean {
+    let all<T>(items: Listed<T>, check: Predicate<T>): Boolean {
 
 One key difference from above is that this is a local closure. Beyond that, it
 also (1) calls a captured function which (2) references type parameter `T`, both

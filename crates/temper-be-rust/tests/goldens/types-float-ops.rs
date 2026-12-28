@@ -5,8 +5,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
     static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
     INIT_ONCE
         .get_or_init(|| {
-            let mut one: f64 = 1.0;
-            one = one;
+            let one: f64 = 1.0;
             TWO.set(one + one).unwrap_or_else(|_| panic!());
             let half = temper_core::float64::div(one, two())?;
             near("half.abs()", half.abs(), half);

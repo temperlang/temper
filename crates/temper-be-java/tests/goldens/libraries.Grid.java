@@ -43,7 +43,7 @@ public final class Grid {
             return this;
         }
 
-        List<Double> values;
+        @Nullable List<Double> values;
 
         public Builder values(List<Double> values) {
             this.values = values;

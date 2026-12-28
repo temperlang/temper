@@ -151,10 +151,10 @@ impl Analysis<'_> {
                 NodeKind::Call => tree.children(s).first().copied().unwrap_or(s),
                 _ => s,
             };
-            if let Some(symbol) = self.settled.scopes.resolved(s) {
-                if let Some(decl) = self.settled.scopes.symbol(symbol).decl {
-                    self.class_members(decl, &Subst::new(), false, out, seen);
-                }
+            if let Some(symbol) = self.settled.scopes.resolved(s)
+                && let Some(decl) = self.settled.scopes.symbol(symbol).decl
+            {
+                self.class_members(decl, &Subst::new(), false, out, seen);
             }
         }
     }

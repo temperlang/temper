@@ -124,7 +124,7 @@ impl Settle {
 
     /// A class's supertypes, theirs and so on, depth-first in `extends`
     /// order, each once, as Kotlin Temper's `TypeDeclChecker` walks them.
-    fn lineage(&self, class: NodeId) -> Vec<NodeId> {
+    pub(super) fn lineage(&self, class: NodeId) -> Vec<NodeId> {
         let mut found = Vec::new();
         let mut stack = vec![class];
         while let Some(c) = stack.pop() {
@@ -140,7 +140,7 @@ impl Settle {
 
     /// A member's name and kind, as overrides match them, a field being a
     /// getter; none for what doesn't override, as a static member.
-    fn overriding_key(&self, member: NodeId) -> Option<(Option<NameId>, u32)> {
+    pub(super) fn overriding_key(&self, member: NodeId) -> Option<(Option<NameId>, u32)> {
         let tree = &self.lib.tree;
         let data = tree.data(member);
         if data & MEMBER_STATIC != 0 {

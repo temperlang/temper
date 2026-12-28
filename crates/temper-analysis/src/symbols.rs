@@ -65,10 +65,10 @@ impl Analysis<'_> {
                 }
                 // Not into functions' bodies, but a class may be in an
                 // initializer.
-                if let Some(init) = core::let_parts(tree, node).2 {
-                    if tree.kind(init) != NodeKind::Fn {
-                        self.outline(init, out, seen);
-                    }
+                if let Some(init) = core::let_parts(tree, node).2
+                    && tree.kind(init) != NodeKind::Fn
+                {
+                    self.outline(init, out, seen);
                 }
             }
             NodeKind::Fn => {}

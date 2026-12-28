@@ -351,6 +351,13 @@ function temper.instance_of(thing, ...) end
 ---@return any
 function temper.cast_to(thing, type) end
 
+---The value, if it isn't null; else it bubbles: `x as T` for a type
+---parameter `T`.
+---@generic T
+---@param thing T|temper.Null
+---@return T
+function temper.cast_to_not_null(thing) end
+
 ---A list's item; it bubbles out of bounds.
 ---@generic T
 ---@param list T[]
@@ -512,7 +519,8 @@ function temper.listed_reducefrom(list, initial, accumulate) end
 ---@return O
 function temper.listed_reducefromindex(list, initial, index, accumulate) end
 
----Sorts a list builder in place, by a comparator, stably.
+---Sorts a list builder in place, by a comparator, stably; a comparison
+---that fails leaves it as it was.
 ---@generic T
 ---@param list T[]
 ---@param compare fun(arg0: T, arg1: T): integer

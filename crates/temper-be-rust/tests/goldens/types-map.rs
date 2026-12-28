@@ -213,7 +213,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 temper_core::MappedTrait::len(&eight_colors())
             );
             temper_core::MappedTrait::for_each(
-                &eight_colors(),
+                &temper_core::MappedTrait::to_map(&eight_colors()),
                 &(|color: Arc<String>, bits: temper_core::List<bool>| {
                     let found_by_get_or: temper_core::List<bool> = temper_core::MappedTrait::get_or(
                         &eight_colors(),
@@ -372,7 +372,7 @@ pub(crate) fn print_map_builder(
     let name = name.to_arc_string();
     println!("--- {name} ---");
     temper_core::MappedTrait::for_each(
-        &map,
+        &temper_core::MappedTrait::to_map(&map),
         &(|key: Arc<String>, value: Arc<String>| {
             println!("{key} = {value}");
         }),

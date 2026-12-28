@@ -1,5 +1,7 @@
 package work;
 
+import temper.core.Nullable;
+
 class WorkConnected {
     static int sum(int i, int j, int bonus) {
         return WorkGlobal.sumOf3(i, j, bonus);
@@ -9,7 +11,7 @@ class WorkConnected {
         return new Support().prod(hidden.i, j);
     }
 
-    public static int length(String s) {
+    public static int length(@Nullable String s) {
         return s == null ? -1 : s.length();
     }
 

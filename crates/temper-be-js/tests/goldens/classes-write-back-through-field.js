@@ -86,6 +86,38 @@ class Pong extends type() {
     }
     return a.n;
   }
+
+  /**
+   * @param {Ping} a
+   * @returns {string}
+   */
+  values(a) {
+    /** @type {number} */
+    let t$0;
+    {
+      const t2 = (a.n + 1) | 0;
+      a.n = t2;
+      t$0 = t2;
+    }
+    const doubled = Math.imul(t$0, 2);
+    /** @type {number} */
+    let t$1;
+    {
+      const t = a.n;
+      a.n = (t + 1) | 0;
+      t$1 = t;
+    }
+    const before = t$1;
+    /** @type {number} */
+    let t$2;
+    {
+      const t3 = (a.n + 1) | 0;
+      a.n = t3;
+      t$2 = t3;
+    }
+    const after = t$2;
+    return `${doubled} ${before} ${after}`;
+  }
 }
 
 const p = new Ping(new Pong());
@@ -93,3 +125,4 @@ console.log(`ping=${p.ping()}`);
 console.log(`pass=${p.pass()}`);
 console.log(`record=${p.record()} most=${p.most}`);
 console.log(`around=${p.around()} n=${p.n}`);
+console.log(`values=${p.peer.values(p)} n=${p.n}`);

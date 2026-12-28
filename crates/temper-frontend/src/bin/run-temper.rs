@@ -2,7 +2,7 @@
 //! interpreter, printing what it logs.
 //!
 //!     run-temper [--tree] [--untyped] [--tmpl] [--steps] [--test] [--fuel none|STEPS] [--std DIR]
-//!                [--test-server-port PORT] FILE...
+//!                [--test-server-port PORT] [--timings] FILE...
 //!     run-temper --bench ROUNDS FILE...
 //!
 //! `--tree` prints the settled tree and diagnostics instead of running.
@@ -29,6 +29,9 @@
 //! such as Kotlin Temper's `frontend/src/commonMain/resources/std`.
 //! `--test-server-port` declares `testServerPort`, for std `net`'s
 //! functional tests, as Kotlin Temper does.
+//! `--timings` prints each phase's time to stderr at the end, as `temper
+//! build --timings` does ([`temper_frontend::timings`]), the library
+//! named for its first file.
 //! Diagnostics and a run's failure go to stderr. With `--bench`, it reads
 //! all files, then per round builds each as its own library and settles
 //! it, printing milliseconds per round.
@@ -46,6 +49,7 @@ use temper_frontend::print::{write_diagnostics, write_settled};
 use temper_frontend::project::load_imports;
 use temper_frontend::settle::{Settled, settle};
 use temper_frontend::sources::Sources;
+use temper_frontend::timings;
 use temper_frontend::to_tmpl::to_tmpl;
 use temper_frontend::typing::coverage;
 use temper_syntax::lex::SourceKind;
@@ -62,6 +66,14 @@ fn main() -> ExitCode {
 }
 
 fn run_main() -> ExitCode {
+    let code = run_args();
+    if let Some(table) = timings::report() {
+        eprint!("{table}");
+    }
+    code
+}
+
+fn run_args() -> ExitCode {
     let mut args: Vec<String> = env::args().skip(1).collect();
     let (mut tree, mut steps, mut test, mut rounds, mut fuel, mut std_dir) =
         (false, false, false, None, None, None);
@@ -74,6 +86,7 @@ fn run_main() -> ExitCode {
             "--tmpl" => tmpl = true,
             "--steps" => steps = true,
             "--test" => test = true,
+            "--timings" => timings::enable(),
             "--bench" => match args.get(1).and_then(|n| n.parse::<usize>().ok()) {
                 Some(n) => {
                     rounds = Some(n);
@@ -143,12 +156,15 @@ fn run_main() -> ExitCode {
         }
         return ExitCode::SUCCESS;
     }
+    let _name = timings::library(&library_name(args.first().map_or("main", |p| p.as_str())));
+    let timer = timings::Timer::start();
     let mut library = Library::new();
     library.test_server_port = test_server_port;
     for (path, text) in &texts {
         library.add_file(path, text, kind_of(path));
     }
     load_imports(&sources, &mut library);
+    timer.stop("load");
     let settled = settle(library);
     let mut text = String::new();
     if untyped {
@@ -265,7 +281,7 @@ fn library_name(path: &str) -> String {
 /// any, as the status line gives them.
 fn tmpl_text(settled: &Settled, name: &str) -> Result<(String, String), String> {
     let mut program = to_tmpl(settled, name).map_err(|e| e.to_string())?;
-    let problems = validate(&program, &Profile::full());
+    let problems = timings::time("validate", || validate(&program, &Profile::full()));
     let mut why = String::new();
     if !problems.is_empty() {
         why = format!("invalid, {} problems", problems.len());

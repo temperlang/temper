@@ -21,7 +21,7 @@ this form exercises more constructs, unless we optimize it out at some point.
 
     let report(x: String?): Void {
       let message = something(x) orelse "null";
-      let suffix = more(do { x as String; 1 } orelse 0).toString() orelse "";
+      let suffix = more(do { _ = x as String; 1 } orelse 0).toString() orelse "";
       console.log("${message}${suffix}");
     }
 
@@ -164,6 +164,81 @@ it, and a null check that leaves through one narrows.
 2 -1 -1
 chosen
 3 hey!
+```
+
+## Dropped values still run and fail
+
+`_ = e` keeps nothing of `e`'s value, and translation may run only the
+parts of `e` that do something, so `_ = noisy(2) + 1;` runs `noisy(2)`.
+What does something, or may fail, still runs, in order: a call, an
+`orelse`'s sides, a map's `[]`, and an `Int`'s `/` and `%`.
+
+    let noisy(n: Int): Int throws Bubble {
+      console.log("noisy ${n}");
+      if (n < 0) { bubble() }
+      n
+    }
+    let dropAll(): Void throws Bubble {
+      _ = noisy(1) orelse 0;
+      _ = noisy(-1) orelse 0;
+      _ = noisy(2) + 1;
+      _ = [noisy(3), 4];
+      _ = (noisy(-4) * 2) orelse noisy(5) + 1;
+      _ = noisy(-2) * 2;
+      console.log("not reached");
+    }
+    let dropGet(m: Map<String, Int>, k: String): Void throws Bubble {
+      _ = m[k];
+      console.log("got ${k}");
+    }
+    let dropDiv(x: Int, y: Int): Void throws Bubble {
+      _ = x / y;
+      _ = x % y;
+      console.log("divided by ${y}");
+    }
+    let m = new Map([new Pair("a", 1)]);
+    dropAll() orelse console.log("dropAll bubbled");
+    dropGet(m, "a") orelse console.log("get a bubbled");
+    dropGet(m, "b") orelse console.log("get b bubbled");
+    dropDiv(6, 3) orelse console.log("divide by 3 bubbled");
+    dropDiv(6, 0) orelse console.log("divide by 0 bubbled");
+
+```log
+noisy 1
+noisy -1
+noisy 2
+noisy 3
+noisy -4
+noisy 5
+noisy -2
+dropAll bubbled
+got a
+get b bubbled
+divided by 3
+divide by 0 bubbled
+```
+
+Inside a block that `orelse` guards, each `_ = …` runs in order, up to
+the first that bubbles, and `_ = noisy(7) * 2` still runs its call.
+
+    let dropInBlocks(): Void {
+      do {
+        _ = noisy(6);
+        console.log("a");
+        _ = noisy(-6);
+        console.log("b");
+      } orelse console.log("block bubbled");
+      do { _ = noisy(7) * 2; console.log("doubled"); } orelse console.log("not doubled");
+    }
+    dropInBlocks();
+
+```log
+noisy 6
+a
+noisy -6
+block bubbled
+noisy 7
+doubled
 ```
 
 ## Match miscellany

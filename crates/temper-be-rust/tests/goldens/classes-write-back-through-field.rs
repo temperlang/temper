@@ -9,6 +9,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!("pass={}", p.pass());
             println!("record={} most={}", p.record(), p.most());
             println!("around={} n={}", p.around(), p.n());
+            println!("values={} n={}", p.0.peer.values(p.clone()), p.n());
             Ok(())
         })
         .clone()
@@ -94,6 +95,26 @@ impl Pong {
             }
         }
         a.n()
+    }
+
+    pub fn values(&self, a: Ping) -> Arc<String> {
+        let doubled = {
+            let t = a.n().wrapping_add(1);
+            *a.0.n.write().unwrap() = t;
+            t
+        }
+        .wrapping_mul(2);
+        let before = {
+            let t = a.n();
+            *a.0.n.write().unwrap() = t.wrapping_add(1);
+            t
+        };
+        let after = {
+            let t = a.n().wrapping_add(1);
+            *a.0.n.write().unwrap() = t;
+            t
+        };
+        Arc::new(format!("{doubled} {before} {after}"))
     }
 }
 

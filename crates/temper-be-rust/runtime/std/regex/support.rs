@@ -78,14 +78,14 @@ mod with_regex {
         _regex: &Regex,
         compiled: AnyValue,
         text: Arc<String>,
-        format: &dyn Fn(Match) -> Arc<String>,
+        replacer: &dyn Fn(Match) -> Arc<String>,
         _regex_refs: RegexRefs,
     ) -> Arc<String> {
         let compiled = cast::<Compiled>(compiled).unwrap().0;
         let result = compiled.replace_all(&text, |captures: &Captures| {
-            let formatted = format(captures_to_match(&compiled, captures));
+            let replacement = replacer(captures_to_match(&compiled, captures));
             // Common case of only one ref means we can avoid clone here.
-            Arc::try_unwrap(formatted).unwrap_or_else(|formatted| (*formatted).clone())
+            Arc::try_unwrap(replacement).unwrap_or_else(|replacement| (*replacement).clone())
         });
         match result {
             // No changes here means we can avoid new allocation.
@@ -151,7 +151,7 @@ mod without_regex {
         _regex: &Regex,
         compiled: AnyValue,
         text: Arc<String>,
-        format: &dyn Fn(Match) -> Arc<String>,
+        replacer: &dyn Fn(Match) -> Arc<String>,
         _regex_refs: RegexRefs,
     ) -> Arc<String> {
         panic!()

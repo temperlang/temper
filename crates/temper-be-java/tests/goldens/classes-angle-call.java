@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.Nullable;
 
 public final class AngleCallGlobal {
     private AngleCallGlobal() {}
@@ -17,7 +18,7 @@ public final class AngleCallGlobal {
         return Void.class;
     }
 
-    static <T> T lastOf(List<T> things) {
+    static <T extends @Nullable Object> T lastOf(List<T> things) {
         T thing = Core.listGet(things, things.size() - 1);
         return thing;
     }

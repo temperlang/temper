@@ -243,6 +243,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(new_map),
     ),
     (
+        "core.type Map.forEach()",
+        Connection::Helper("mappedForEach"),
+    ),
+    (
         "core.type MapBuilder.clear()",
         Connection::Translate(map_clear),
     ),
@@ -255,10 +259,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Helper("mapBuilderRemove"),
     ),
     ("core.type MapBuilder.set()", Connection::Translate(map_set)),
-    (
-        "core.type Mapped.forEach()",
-        Connection::Helper("mappedForEach"),
-    ),
     ("core.type Mapped.get length()", Connection::Translate(size)),
     ("core.type Mapped.get()", Connection::Helper("mappedGet")),
     (
@@ -975,20 +975,53 @@ fn built(b: Expr) -> Expr {
     Expr::Index(Box::new(b), Box::new(Expr::Int(0)))
 }
 
-/// `b[0] += s`.
+/// `b[0] += s`. JS reads `b[0]` before it evaluates `s`, so unless
+/// evaluating `s` can't append to `b`, both are evaluated first, in
+/// order, into temporaries ([`appended`]), lest what `s` appends be lost.
 fn builder_append(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let [b, s] = two(t, args, "append")?;
-    Ok(Expr::Assign("+=", Box::new(built(b)), Box::new(s)))
+    let settled = reads_nothing(&s);
+    Ok(appended(t, b, s, settled))
 }
 
-/// `b[0] += s.substring(begin, end)`, as Kotlin's.
+/// `b[0] += s.substring(begin, end)`, as Kotlin's, ordered as
+/// [`builder_append`]'s.
 fn builder_append_between(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let v = t.in_order(args)?;
     let [b, s, begin, end] = <[Expr; 4]>::try_from(v).map_err(|_| NotYet {
         what: "`appendBetween` without its source and indices".into(),
     })?;
+    let settled = [&s, &begin, &end].into_iter().all(reads_nothing);
     let part = s.method("substring", vec![begin, end]);
-    Ok(Expr::Assign("+=", Box::new(built(b)), Box::new(part)))
+    Ok(appended(t, b, part, settled))
+}
+
+/// Whether evaluating `e` can't append to a builder: it's a constant or
+/// a name.
+fn reads_nothing(e: &Expr) -> bool {
+    matches!(
+        e,
+        Expr::Name(_)
+            | Expr::Int(_)
+            | Expr::Float(_)
+            | Expr::BigInt(_)
+            | Expr::Str(_)
+            | Expr::Bool(_)
+            | Expr::Undefined
+            | Expr::Null
+    )
+}
+
+/// `b[0] += s`; unless `settled`, `s` being something whose evaluation
+/// can't append to `b`, with `b` and then `s` evaluated first.
+fn appended(t: &mut Translator<'_>, b: Expr, s: Expr, settled: bool) -> Expr {
+    let (b, s) = if settled {
+        (b, s)
+    } else {
+        let b = t.evaluated_first(b);
+        (b, t.evaluated_first(s))
+    };
+    Expr::Assign("+=", Box::new(built(b)), Box::new(s))
 }
 
 /// `b[0] = ""`.

@@ -11,6 +11,7 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
+import temper.core.LateInit;
 import temper.core.Nullable;
 import temper.core.net.NetResponse;
 import temper.std.net.NetRequest;
@@ -31,17 +32,15 @@ public final class NetresponseGlobal {
             final CaseIndexCell caseIndex = new CaseIndexCell();
             caseIndex.value = 0;
             class ReqCell {
-                @Nullable NetRequest value;
+                @LateInit NetRequest value;
             }
             final ReqCell req = new ReqCell();
-            req.value = null;
             class RespCell {
-                @Nullable NetResponse value;
+                @LateInit NetResponse value;
             }
             final RespCell resp = new RespCell();
-            resp.value = null;
             class BodyCell {
-                String value;
+                @LateInit String value;
             }
             final BodyCell body = new BodyCell();
             body.value = "";
@@ -51,15 +50,13 @@ public final class NetresponseGlobal {
             final SubjectCell subject = new SubjectCell();
             subject.value = null;
             class AwaitedCell {
-                @Nullable CompletableFuture<NetResponse> value;
+                @LateInit CompletableFuture<NetResponse> value;
             }
             final AwaitedCell awaited = new AwaitedCell();
-            awaited.value = null;
             class Awaited2Cell {
-                @Nullable CompletableFuture<@Nullable String> value;
+                @LateInit CompletableFuture<@Nullable String> value;
             }
             final Awaited2Cell awaited2 = new Awaited2Cell();
-            awaited2.value = null;
             Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;

@@ -14,14 +14,42 @@ from temper_core import (
     int_add as _int_add,
     int_div as _int_div,
     int_mul as _int_mul,
+    int_sub as _int_sub,
+    list_filter as _list_filter,
+    list_get as _list_get,
     list_join as _list_join,
+    list_map as _list_map,
+    listed_sorted as _listed_sorted,
     new_unbound_promise as _new_unbound_promise,
 )
-from typing import Any as _Any, Generator as _Generator, TypeVar as _TypeVar
+from typing import (
+    Any as _Any,
+    Generator as _Generator,
+    TypeAlias as _TypeAlias,
+    TypeVar as _TypeVar,
+)
 
-__all__ = ('later', 'ticks', 'fibonacci', 'collatz')
+__all__ = (
+    'later',
+    'Tick',
+    'ticks',
+    'passing',
+    'kept_or',
+    'ordered_by',
+    'mapped_all',
+    'above',
+    'Risky',
+    'guarded',
+    'Wide',
+    'wide_sum',
+    'wide_applied',
+    'fibonacci',
+    'collatz',
+)
 
 _T = _TypeVar('_T')
+_TIn = _TypeVar('_TIn')
+_TOut = _TypeVar('_TOut')
 
 
 def later(n: int, /) -> _TemperFuture[int]:
@@ -35,11 +63,15 @@ def later(n: int, /) -> _TemperFuture[int]:
     return pb
 
 
+Tick: _TypeAlias = _Callable[[int], None]
+'Parameters: `i`.'
+
+
 def _generated(make: _Callable[[], _Generator[_Any, _Any, None]], /) -> _Generator[_Any, _Any, None]:
     return make()
 
 
-def ticks(n: int, each: _Callable[[int], None], /) -> _Generator[_Any, _Any, None]:
+def ticks(n: int, each: Tick, /) -> _Generator[_Any, _Any, None]:
     @_adapt_generator_factory
     def fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
         i = 0
@@ -48,6 +80,48 @@ def ticks(n: int, each: _Callable[[int], None], /) -> _Generator[_Any, _Any, Non
             yield
             i = _int_add(i, 1)
     return _generated(fn)
+
+
+def passing(items: _Sequence[int], test: _Callable[[int], bool], /) -> _Sequence[int]:
+    return _list_filter(items, test)
+
+
+def kept_or(items: _Sequence[int], test: _Callable[[int], bool] | None, /) -> _Sequence[int]:
+    if test is not None:
+        return _list_filter(items, test)
+    else:
+        return items
+
+
+def ordered_by(items: _Sequence[int], order: _Callable[[int, int], int], /) -> _Sequence[int]:
+    return _listed_sorted(items, order)
+
+
+def mapped_all(items: _Sequence[_TIn], f: _Callable[[_TIn], _TOut], /) -> _Sequence[_TOut]:
+    return _list_map(items, f)
+
+
+def above(n: int, /) -> _Callable[[int], bool]:
+    return lambda i: i > n
+
+
+Risky: _TypeAlias = _Callable[[int], int]
+'Parameters: `n`.'
+
+
+def guarded(f: Risky, n: int, /) -> int:
+    try:
+        return f(n)
+    except Exception:
+        return -1
+
+
+Wide: _TypeAlias = _Callable[[int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int], int]
+'Parameters: `a1`, `a2`, `a3`, `a4`, `a5`, `a6`, `a7`, `a8`, `a9`, `a10`, `a11`, `a12`, `a13`, `a14`, `a15`, `a16`, `a17`.'
+
+
+def wide_applied(f: Wide, /) -> int:
+    return f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
 
 
 def _started_at(start: int, make: _Callable[[int], _Generator[_Any, _Any, None]], /) -> _Generator[_Any, _Any, None]:
@@ -133,6 +207,22 @@ _t: _Generator[_Any, _Any, None] = ticks(2, _fn)
 next(_t, None)
 next(_t, None)
 next(_t, None)
+_passed: _Sequence[int] = passing((1, 2, 3), lambda i: i != 2)
+_console.log(f'passing {len(_passed)}')
+wide_sum: Wide = lambda a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17: _int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(a1, a2), a3), a4), a5), a6), a7), a8), a9), a10), a11), a12), a13), a14), a15), a16), a17)
+
+
+def _fn4(n: int, /) -> int:
+    if n > 0:
+        return _int_mul(n, 2)
+    else:
+        raise RuntimeError()
+
+
+_risky: Risky = _fn4
+_down: _Sequence[int] = ordered_by((2, 3, 1), lambda a, b: _int_sub(b, a))
+_tagged: _Sequence[str] = mapped_all((1, 2), lambda i: f'#{i}')
+_console.log(f'shapes {len(kept_or((1, 2, 3), None))} {len(kept_or((1, 2, 3), above(1)))} {_list_get(_down, 0)} {_list_get(_tagged, 1)} {guarded(_risky, 0)} {guarded(_risky, 4)} {wide_applied(wide_sum)}')
 _console.log(f'fibonacci {_shown(_take(fibonacci(), 10))}')
 _console.log(f'collatz {_shown(_take(collatz(6), 100))}')
 _fib: _Generator[_Any, _Any, None] = fibonacci()
@@ -144,7 +234,7 @@ _gate_b: _TemperFuture[int] = _new_unbound_promise()
 
 
 @_adapt_generator_factory
-def _fn2(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+def _fn7(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
     _c.bump('A', 10000)
     try:
         k = yield do_await(_gate_a)
@@ -153,11 +243,11 @@ def _fn2(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any
     _c.bump(f'A{k}', 10000)
 
 
-_async_launch(_fn2)
+_async_launch(_fn7)
 
 
 @_adapt_generator_factory
-def _fn3(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+def _fn8(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
     _c.bump('B', 10000)
     try:
         k = yield do_await(_gate_b)
@@ -166,11 +256,11 @@ def _fn3(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any
     _c.bump(f'B{k}', 10000)
 
 
-_async_launch(_fn3)
+_async_launch(_fn8)
 
 
 @_adapt_generator_factory
-def _fn4(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+def _fn9(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
     if False:
         yield
     _console.log('opener: calling complete')
@@ -179,4 +269,4 @@ def _fn4(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any
     _console.log('opener: complete returned')
 
 
-_async_launch(_fn4)
+_async_launch(_fn9)

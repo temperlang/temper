@@ -1,5 +1,9 @@
 # Code style and dependencies
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [rewrite plan](README.md). The goal is code that people can read
 and change easily, so these rules favor clarity over cleverness.
 
@@ -44,9 +48,9 @@ then prefer:
 1. Widely used crates with good maintenance.
 2. Among those, ones that compile fast and pull in few transitive crates.
 
-Today tempest has four. The language server (`temper-lsp`, native
+Today tempest has seven. The language server (`temper-lsp`, native
 only) uses `lsp-types`, `serde`, and `serde_json` (approved 2026-11-07).
-The other is `ureq` (approved 2026-10-26), the interpreter's
+Another is `ureq` (approved 2026-10-26), the interpreter's
 web client for std `net` (`temper-frontend/src/web_client.rs`), pinned to
 3.1.2 as Kotlin Temper's Rust backend has it. It's behind the cargo
 feature `net`, on by default and off in `temper-wasm`, where requests fail
@@ -57,6 +61,9 @@ is left out, as nothing asks for compressed responses. TLS is most of the
 cost: the small binary grows by ~1,220 KiB with it, ~230 KiB without
 (size-and-speed.md). `native-tls` would be smaller but links the system's
 OpenSSL on Linux, needing its headers to build and its library to run.
+`temper bundle`'s format (`temper-bundle`) uses `sha2` for SHA-256,
+`flate2` (with its pure-Rust `miniz_oxide`) for gzip, and `tar` without
+its `xattr` feature (all approved 2026-12-15).
 Likely future candidates: a file-watching crate for `watch`, and possibly
 an LSP protocol crate. Avoid large frameworks (async runtimes,
 proc-macro-heavy libraries) unless a specific feature truly needs them.
@@ -69,7 +76,7 @@ projects.
 Helper and compatibility scripts are Python, run with `uv run`, with inline
 metadata declaring `requires-python = ">=3.11"` (the version Temper's Python
 backend targets), and no third-party packages unless needed. Example:
-`compat/check_literate.py`.
+`compat/check_anchors.py`.
 
 If scripts ever need third-party packages, the repo gets one uv project,
 shared by all its scripts, at the top level (`pyproject.toml` with

@@ -1,37 +1,37 @@
 tmpl 1 model 1 library `bit-vector-negative-false` 0.0.0
 
-uses std#1 0.0.0-alpha.0.0 {
-  module collections#2 {
-    connected class BitVector#3 {
-      connected constructor constructor#5(capacity: Int32): BitVector#3;
-      connected method set#6(index: Int32, newValue: Boolean): Void;
-      connected method get#11(index: Int32): Boolean;
+uses std 0.0.0-alpha.0.0 {
+  module collections {
+    connected class BitVector {
+      connected constructor constructor(capacity: Int32): BitVector;
+      connected method set(index: Int32, newValue: Boolean): Void;
+      connected method get(index: Int32): Boolean;
     }
   }
 }
 
-uses `temper-core`#7 0.0.0-alpha.0.0 {
-  interface Console#8 {
-    connected method log#9(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Boolean#12 {
-    connected method toString#13(): String;
+  class Boolean {
+    connected method toString(): String;
   }
-  connected fn getConsole#14(name?: String): Console#8;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `bit-vector-negative-false`#0 {
-  let ~console#10: Console#8;
+module `bit-vector-negative-false` {
+  let ~console: Console;
 
-  let v#4: BitVector#3;
+  let v: BitVector;
 
   init {
-    init ~console#10 = getConsole#14(omitted);
-    init v#4 = new constructor#5(2);
-    v#4.set#6(5, false);
-    ~console#10.log#9(%String.cat("v[5]=", v#4.get#11(5).toString#13()));
-    ~console#10.log#9("before");
-    v#4.set#6(%Int32.neg(1), false);
-    ~console#10.log#9("not reached");
+    init ~console = getConsole(omitted);
+    init v = new constructor(2);
+    v.set(5, false);
+    ~console.log(%String.cat("v[5]=", v.get(5).toString()));
+    ~console.log("before");
+    v.set(%Int32.neg(1), false);
+    ~console.log("not reached");
   }
 }

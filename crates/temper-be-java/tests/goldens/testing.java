@@ -11,10 +11,14 @@ public final class TestingGlobal {
         return n * 2;
     }
 
+    static int stepped(Step f, int n) {
+        return f.apply(n);
+    }
+
     static void initStatics() {}
 
     static {
         Console console = Core.getConsole(Logger.getLogger("testing"));
-        console.log("init " + twice(1));
+        console.log("init " + stepped(TestingGlobal::twice, 1));
     }
 }

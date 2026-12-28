@@ -12,8 +12,8 @@
 //!   text. Set `PARSE_FUZZ_SEED` and `PARSE_FUZZ_ROUNDS` (edits per case) to
 //!   vary it.
 //!
-//! `compat/check_parse.py` checks the same inputs against Kotlin Temper, and
-//! `compat/fuzz_parse.py` compares edited copies against it.
+//! `tests/linear_time.rs` times parsing, in a binary of its own, apart
+//! from these.
 
 mod common;
 
@@ -34,8 +34,7 @@ fn cases_parse_as_expected() {
     });
 }
 
-/// Pieces that matter to the parser, on top of the lexer's. Keep in sync
-/// with `PARSE_PIECES` in `compat/fuzz_parse.py`.
+/// Pieces that matter to the parser, on top of the lexer's.
 #[rustfmt::skip]
 const PARSE_PIECES: &[&str] = &[
     "\n{", "}\n", "} else {", ";", ",", ":", "=", "@", "var ", "const ", "public ", "let ",
@@ -126,10 +125,10 @@ fn check_properties(text: &str, kind: SourceKind, parsed: &Parsed) -> Result<(),
     let mut last: Option<Span> = None;
     for &leaf in &leaves {
         let span = tree.span(leaf);
-        if let Some(last) = last {
-            if span.start < last.end || (span.start == last.start && span.end < last.end) {
-                return Err(format!("token at {span:?} out of order after {last:?}"));
-            }
+        if let Some(last) = last
+            && (span.start < last.end || (span.start == last.start && span.end < last.end))
+        {
+            return Err(format!("token at {span:?} out of order after {last:?}"));
         }
         last = Some(span);
     }

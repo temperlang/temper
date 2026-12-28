@@ -96,12 +96,13 @@ Recall the tree from [syntax](01-syntax.md):
    step 1, since the scope is complete.
 
 After 20 steps in all, nothing is left. The settled tree, as
-`run-temper --tree` prints it (`:0` and `:1` are resolved symbols):
+`run-temper --tree` prints it (a resolved local goes by its name, as
+`^triple` where it's declared; only same-named ones take a `~2`):
 
 ```text
 (Block
-  (Let ^triple:0 (Fn (Let ^n:1 Int) Int (Block (Call * n:1 3))))
-  (Call (Call . console \log) (Call cat "triple(14) = " (Call triple:0 14)))
+  (Let ^triple (Fn (Let ^n Int) Int (Block (Call * n 3))))
+  (Call (Call . console \log) (Call cat "triple(14) = " (Call triple 14)))
   #void)
 ```
 
@@ -130,10 +131,10 @@ console.log("x = ${x}");
 
 ```text
 (Block
-  (Let ^triple:2 (Fn (Let ^n:3 Int) Int (Block (Call * n:3 3))))
-  (Let ^y:1 (Call triple:2 14))
-  (Let ^x:0 y:1)
-  (Call (Call . console \log) (Call cat "x = " x:0))
+  (Let ^triple (Fn (Let ^n Int) Int (Block (Call * n 3))))
+  (Let ^y (Call triple 14))
+  (Let ^x y)
+  (Call (Call . console \log) (Call cat "x = " x))
   #void)
 ```
 

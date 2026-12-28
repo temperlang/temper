@@ -1,4 +1,4 @@
-import { twice } from "../testing.internal.js";
+import { stepped, twice } from "../testing.internal.js";
 import { Test } from "@temperlang/std/testing";
 
 let runs = 0;
@@ -18,6 +18,8 @@ it("names: punctuation, 'quotes', and ünïcode", function () {
   const t = new Test();
   try {
     twice(runs);
+    const step = twice;
+    runs = stepped(step, runs);
   } finally {
     t.softFailToHard();
   }

@@ -15,7 +15,7 @@ import java.util.Objects;
  *
  * A generator is also {@link Iterable}, once, so a for-each loop steps it.
  */
-public abstract class Generator<T> implements AutoCloseable, Iterable<T>, Supplier<Generator.Result<T>> {
+public abstract class Generator<T extends @Nullable Object> implements AutoCloseable, Iterable<T>, Supplier<Generator.Result<T>> {
     private boolean done;
 
     protected abstract Result<T> getNext();
@@ -82,17 +82,18 @@ public abstract class Generator<T> implements AutoCloseable, Iterable<T>, Suppli
 
             @Override
             public T next() {
-                if (!hasNext()) {
+                hasNext();
+                Result<T> result = pending;
+                if (!(result instanceof ValueResult)) {
                     throw new NoSuchElementException();
                 }
-                T value = ((ValueResult<T>) pending).value;
                 pending = null;
-                return value;
+                return ((ValueResult<T>) result).value;
             }
         };
     }
 
-    public static abstract class Result<T> {
+    public static abstract class Result<T extends @Nullable Object> {
         Result() {}
     }
 
@@ -100,7 +101,7 @@ public abstract class Generator<T> implements AutoCloseable, Iterable<T>, Suppli
      * A result from {@link Generator#getNext} that holds a value and indicates
      * that getting another result might yield more.
      */
-    public static final class ValueResult<T> extends Result<T> {
+    public static final class ValueResult<T extends @Nullable Object> extends Result<T> {
         public final T value;
         public ValueResult(T value) { this.value = value; }
         @Override public String toString() { return "ValueResult(" + value + ")"; }
@@ -118,7 +119,7 @@ public abstract class Generator<T> implements AutoCloseable, Iterable<T>, Suppli
     public static final class DoneResult extends Result<@Nullable Object> {
         private DoneResult() {}
         private static final DoneResult singleton = new DoneResult();
-        public static <T> Result<T> get() {
+        public static <T extends @Nullable Object> Result<T> get() {
             // DoneResult does not depend on its super types's type parameter,
             // and there can exist no subclasses of it which could.
             @SuppressWarnings("unchecked")

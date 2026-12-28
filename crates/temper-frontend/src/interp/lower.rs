@@ -30,8 +30,8 @@
 use super::{Val, builtin_value, is_dot, literal};
 use crate::builtins::{Builtin, Function, TYPES};
 use crate::core::{
-    self, LET_VAR, LOOP_NEXT, MEMBER_CONNECTED, ROLE_CONSTRUCTOR, ROLE_GETTER, ROLE_MASK,
-    ROLE_METHOD, ROLE_SETTER,
+    self, LOOP_NEXT, MEMBER_CONNECTED, ROLE_CONSTRUCTOR, ROLE_GETTER, ROLE_MASK, ROLE_METHOD,
+    ROLE_SETTER,
 };
 use crate::scope::{ScopeId, ScopeKind, SymbolId, SymbolKind};
 use crate::settle::Settled;
@@ -754,22 +754,25 @@ impl Lowering {
         self.b.max = self.b.max.max(self.b.depth);
     }
 
-    /// The message of an error reported at a value, a name, or a call
-    /// (a member that isn't there, the wrong number of arguments), if
-    /// there is one that isn't type-only.
+    /// The message of an error reported at a value, a name, a call (a
+    /// member that isn't there, the wrong number of arguments), or an
+    /// assignment (one as a value without parentheses), if there is one
+    /// that isn't type-only.
     fn error_at(&mut self, s: &Settled, node: NodeId) -> Option<Rc<str>> {
         let lib = &s.library;
         if !matches!(
             lib.tree.kind(node),
-            NodeKind::Call | NodeKind::RightName | NodeKind::Value
+            NodeKind::Call | NodeKind::RightName | NodeKind::Value | NodeKind::Assign
         ) {
             return None;
         }
         let errors = self.errors.get_or_insert_with(|| {
             // Not type-only ones: ill-typed code runs on as written, as
-            // in Kotlin's interpreter and dynamically typed backends.
-            (lib.diagnostics.iter())
+            // in Kotlin's interpreter and dynamically typed backends; nor
+            // a dropped value's, which changes nothing.
+            (s.diagnostics())
                 .filter(|d| d.level == crate::library::Level::Error && !d.message.type_only())
+                .filter(|d| !d.message.runs_as_written())
                 .map(|d| ((d.span.start, d.span.end), d.message.text().into()))
                 .collect()
         });
@@ -1037,9 +1040,9 @@ impl Lowering {
                 }),
                 // Not a bodiless `@connected` function, whose `Fn` is only
                 // its signature.
-                NodeKind::Let if tree.data(statement) & (LET_VAR | MEMBER_CONNECTED) == 0 => {
-                    let (name, _, init) = core::let_parts(tree, statement);
-                    if let Some(init) = init.filter(|&i| tree.kind(i) == NodeKind::Fn) {
+                NodeKind::Let if tree.data(statement) & MEMBER_CONNECTED == 0 => {
+                    if let Some(init) = core::declared_fn(tree, statement) {
+                        let name = tree.children(statement)[0];
                         self.store(s, name, false, |me| me.make_fn(s, init));
                     }
                 }
@@ -1154,6 +1157,8 @@ impl Lowering {
             }
             return self.dead(base, keep);
         }
+        // `p.apply(…)` of a `@fun` interface's value is `p(…)`.
+        let callee = s.applied_fun(node).unwrap_or(callee);
         let method = tree.kind(callee) == NodeKind::Call
             && tree.children(callee).first().is_some_and(|&c| is_dot(s, c));
         // A method with an error reported at it, as `c.secret()` outside

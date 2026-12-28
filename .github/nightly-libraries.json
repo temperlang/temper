@@ -1,8 +1,8 @@
 [
-  {"name": "hrefine", "repository": "temperlang/hrefine", "ref": "main", "backends": "interp cpp csharp java js lua py rust"},
-  {"name": "chromarite", "repository": "temperlang/chromarite", "ref": "main", "backends": "interp cpp csharp java js lua py rust"},
-  {"name": "ordable", "repository": "temperlang/ordable", "ref": "main", "backends": "interp cpp csharp java js lua py rust"},
-  {"name": "kelpto", "repository": "temperlang/kelpto", "ref": "main", "backends": "interp cpp csharp java js lua py rust"},
-  {"name": "wherewith", "repository": "temperlang/wherewith", "ref": "main", "backends": "interp cpp csharp java js lua py rust"},
-  {"name": "argmas", "repository": "temperlang/argmas", "ref": "main", "backends": "interp cpp csharp java js lua py rust"}
+  {"name": "hrefine", "repository": "temperlang/hrefine", "ref": "b611e83d484b50bc3c7a4530a2aa7fbb9c59f4ac", "backends": "interp cpp csharp java js lua py rust"},
+  {"name": "chromarite", "repository": "temperlang/chromarite", "ref": "9ac4b6b2f3175a81d8b7b41f01ad62c2767a84fe", "backends": "interp cpp csharp java js lua py rust"},
+  {"name": "ordable", "repository": "temperlang/ordable", "ref": "39a587d64fd41499939acc97f3b3f33b3a13991e", "backends": "interp cpp csharp java js lua py rust"},
+  {"name": "kelpto", "repository": "temperlang/kelpto", "ref": "758daa38d0e5461404bac697d93db9ad080bdc9a", "backends": "interp cpp csharp java js lua py rust"},
+  {"name": "wherewith", "repository": "temperlang/wherewith", "ref": "44c96225eab3df43d6701ed7e8f1de34a6be247f", "backends": "interp cpp csharp java js lua py rust"},
+  {"name": "argmas", "repository": "temperlang/argmas", "ref": "4bd22d479407fa3cd53ea1755fcf12ee65cce756", "backends": "interp cpp csharp java js lua py rust"}
 ]

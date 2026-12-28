@@ -1,5 +1,9 @@
 package bubble;
 
+import java.util.AbstractMap.SimpleImmutableEntry;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.logging.Logger;
 import temper.core.Core;
@@ -134,7 +138,7 @@ public final class BubbleGlobal {
         throw new AssertionError("panic");
     }
 
-    static <T> T failAs(T fallback) {
+    static <T extends @Nullable Object> T failAs(T fallback) {
         throw Core.bubble();
     }
 
@@ -199,6 +203,62 @@ public final class BubbleGlobal {
         return t + "!";
     }
 
+    static int noisy(int n) {
+        console.log("noisy " + n);
+        if (n < 0) {
+            throw Core.bubble();
+        }
+        return n;
+    }
+
+    static void dropAll() {
+        try {
+            noisy(1);
+        } catch (RuntimeException ignored) {
+        }
+        try {
+            noisy(-1);
+        } catch (RuntimeException ignored2) {
+        }
+        noisy(2);
+        noisy(3);
+        try {
+            noisy(-4);
+        } catch (RuntimeException ignored3) {
+            noisy(5);
+        }
+        noisy(-2);
+        console.log("not reached");
+    }
+
+    static void dropGet(Map<String, Integer> m, String k) {
+        Core.mappedGet(m, k);
+        console.log("got " + k);
+    }
+
+    static void dropDiv(int x, int y) {
+        Core.divIntInt(x, y);
+        Core.modIntInt(x, y);
+        console.log("divided by " + y);
+    }
+
+    static void dropInBlocks() {
+        try {
+            noisy(6);
+            console.log("a");
+            noisy(-6);
+            console.log("b");
+        } catch (RuntimeException ignored) {
+            console.log("block bubbled");
+        }
+        try {
+            noisy(7);
+            console.log("doubled");
+        } catch (RuntimeException ignored2) {
+            console.log("not doubled");
+        }
+    }
+
     static void branch(int a, int b) {
         String c = a == 0 ? (b == 0 ? "00" : b == 1 ? "01" : b == 2 ? "02" : "0x") : a == 1 ? "1x" : a == 2 ? "2x" : a == 3 ? "3x" : "xx";
         console.log("branch(" + a + ", " + b + ") -> " + c);
@@ -259,6 +319,33 @@ public final class BubbleGlobal {
         }
         console.log(t10 + t11);
         console.log(chosen(true) + " " + shout("hey"));
+        Map<String, Integer> m = Core.mapConstructor(List.<Entry<String, Integer>>of(new SimpleImmutableEntry<String, Integer>("a", 1)));
+        try {
+            dropAll();
+        } catch (RuntimeException ignored7) {
+            console.log("dropAll bubbled");
+        }
+        try {
+            dropGet(m, "a");
+        } catch (RuntimeException ignored8) {
+            console.log("get a bubbled");
+        }
+        try {
+            dropGet(m, "b");
+        } catch (RuntimeException ignored9) {
+            console.log("get b bubbled");
+        }
+        try {
+            dropDiv(6, 3);
+        } catch (RuntimeException ignored10) {
+            console.log("divide by 3 bubbled");
+        }
+        try {
+            dropDiv(6, 0);
+        } catch (RuntimeException ignored11) {
+            console.log("divide by 0 bubbled");
+        }
+        dropInBlocks();
         branch(0, 2);
         branch(2, 0);
     }

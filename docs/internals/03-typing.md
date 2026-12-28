@@ -60,10 +60,10 @@ console.log(s);
 ```
 
 `run-temper --tree` prints the same kind of settled tree as before,
-then the error, with its byte span:
+then the error, at the source text it spans:
 
 ```text
-error 50..60: Cannot assign to String from Int32
+error `triple(14)`: Cannot assign to String from Int32
 ```
 
 The error is a value in the library's diagnostics, and the tree still
@@ -94,6 +94,7 @@ values in [`Types`](../../crates/temper-frontend/src/types.rs).
 | `bubbles.rs` | What may fail where it can't, and constant folding for divisions |
 | `sealed.rs`, `rtti.rs` | Sealed types and `when`, and run-time type checks |
 | `exprs.rs`, `resolve.rs` | Recording every expression's type and every call's target |
+| `unused.rs` | Values dropped that may not be: unused results, values with no effect, and misplaced `@mayIgnoreResult` marks (RFC 698) |
 
 Some of these change which programs compile, on purpose; their status
 is in [language changes typing makes](detail/03-typing.md#language-changes-typing-makes).

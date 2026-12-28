@@ -6,14 +6,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
     INIT_ONCE
         .get_or_init(|| {
             let negative_zero = -0.0;
-            let mut zero: f64 = 0.0;
-            zero = zero;
-            let mut one: f64 = 1.0;
-            one = one;
-            let mut two: f64 = 2.0;
-            two = two;
-            let mut three: f64 = 3.0;
-            three = three;
+            let zero: f64 = 0.0;
+            let one: f64 = 1.0;
+            let two: f64 = 2.0;
+            let three: f64 = 3.0;
             if gt(one, zero) {
                 println!("greater than");
             }
@@ -58,12 +54,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 println!("negative zero plus negative zero is negative zero");
             }
             println!("{}", temper_core::float64::to_string(negative_zero));
-            let mut third = temper_core::float64::div(one, three)?;
-            third = third;
-            let mut half = temper_core::float64::div(one, two)?;
-            half = half;
-            let mut two_thirds = temper_core::float64::div(two, three)?;
-            two_thirds = two_thirds;
+            let third = temper_core::float64::div(one, three)?;
+            let half = temper_core::float64::div(one, two)?;
+            let two_thirds = temper_core::float64::div(two, three)?;
             if gt(third, half) {
                 println!("oops third > half");
             }
@@ -83,11 +76,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!("{}", temper_core::float64::to_string(one));
             let almost_big = 1e25 * one;
             println!("{}", temper_core::float64::to_string(almost_big));
-            let mut big = 99999999999999.0 * 999999999999.0;
-            big = big;
+            let big = 99999999999999.0 * 999999999999.0;
             println!("{}", temper_core::float64::to_string(big));
-            let mut bigger = big * big * big * big * big * big * big * big;
-            bigger = bigger;
+            let bigger = big * big * big * big * big * big * big * big;
             println!("{}", temper_core::float64::to_string(bigger));
             let middling = -1500.0 * one;
             println!(
@@ -103,24 +94,19 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 temper_core::float64::to_string(1.5e-10 * one),
                 temper_core::float64::to_string(2e23 * one)
             );
-            let mut biggest = bigger * bigger * bigger * bigger * bigger * bigger;
-            biggest = biggest;
+            let biggest = bigger * bigger * bigger * bigger * bigger * bigger;
             println!("biggest {}", temper_core::float64::to_string(biggest));
-            let mut tiniest = temper_core::float64::div(one, biggest)?;
-            tiniest = tiniest;
+            let tiniest = temper_core::float64::div(one, biggest)?;
             println!("tiniest {}", temper_core::float64::to_string(tiniest));
-            let mut negative_infinity = biggest * -1.0;
-            negative_infinity = negative_infinity;
+            let negative_infinity = biggest * -1.0;
             println!(
                 "negative infinity {}",
                 temper_core::float64::to_string(negative_infinity)
             );
-            let mut infinity = f64::INFINITY;
-            infinity = infinity;
+            let infinity = f64::INFINITY;
             println!("{}", temper_core::float64::to_string(infinity));
             println!("processed an infinity");
-            let mut nan = f64::NAN;
-            nan = nan;
+            let nan = f64::NAN;
             println!("{}", temper_core::float64::to_string(nan));
             if temper_core::float64::cmp(nan, infinity) > 0 {
                 println!("NaN is biggest");

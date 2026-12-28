@@ -22,7 +22,7 @@
 //! order, so the class names its pick (`a = C.a`).
 
 use crate::translate::{R, Translator, present};
-use crate::tree::{Bin, Expr, Stmt};
+use crate::tree::{self, Bin, Expr, Stmt};
 use std::collections::BTreeSet;
 use temper_tmpl::analysis::{ancestors, as_super, is_plain_to_string, nominal_decl};
 use temper_tmpl::qname::{is_external, library_of};
@@ -482,7 +482,7 @@ impl Translator<'_> {
                     _ => {
                         let name = self.member_name(d);
                         let def = self.def(m, d, params, Some(block), name.clone(), Vec::new())?;
-                        body.push(self.result_only_def(d, def));
+                        body.push(def);
                         if is_plain_to_string(p, d) {
                             body.push(self.str_hook(&name));
                         }
@@ -500,20 +500,14 @@ impl Translator<'_> {
                         let decorators = vec![self.import("abc", "abstractmethod")];
                         let name = self.member_name(d);
                         let def = self.def(m, d, params, None, name, decorators)?;
-                        body.push(self.result_only_def(d, def));
+                        body.push(def);
                     }
                 },
                 Node::Function { decl: d, .. } => {
                     let name = self.member_name(d);
                     let def = self.function(m, name, vec!["staticmethod".into()])?;
                     body.push(if self.static_clash(d) {
-                        // `type: ignore` hides pyright's other reports on
-                        // the line too ([`Translator::result_only_def`]).
-                        let def = match def {
-                            Stmt::Commented(def, _) => *def,
-                            def => def,
-                        };
-                        Stmt::Commented(Box::new(def), STATIC_OVERRIDE.into())
+                        tree::commented(def, STATIC_OVERRIDE)
                     } else {
                         def
                     });

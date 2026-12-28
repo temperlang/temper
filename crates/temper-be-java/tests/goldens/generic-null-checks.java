@@ -8,11 +8,11 @@ import temper.core.Nullable;
 public final class GenericNullChecksGlobal {
     private GenericNullChecksGlobal() {}
 
-    public static <T> boolean isNull(T x) {
+    public static <T extends @Nullable Object> boolean isNull(T x) {
         return x == null;
     }
 
-    public static <T> T orElse(T x, T y) {
+    public static <T extends @Nullable Object> T orElse(T x, T y) {
         if (x == null) {
             return y;
         } else {

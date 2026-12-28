@@ -91,7 +91,7 @@ final class Record {
     }
 
     public static final class Builder {
-        String name;
+        @Nullable String name;
 
         public Builder name(String name) {
             this.name = name;
@@ -134,7 +134,7 @@ final class Record {
             return this;
         }
 
-        List<Point> points;
+        @Nullable List<Point> points;
 
         public Builder points(List<Point> points) {
             this.points = points;

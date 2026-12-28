@@ -1,8 +1,7 @@
 # Inputs from Kotlin Temper's BuildTreeTest (astbuild), named by test
 # function, with the tree our grammar step builds, in the form of
 # print::write_ast. Tests that start from a production other than Root say
-# so; here they're built from Root like any module. compat/check_ast.py
-# checks these inputs against Kotlin Temper.
+# so; here they're built from Root like any module.
 === annotatedFn
 @(A..T) fn f(a) {}
 --- ast
@@ -45,10 +44,9 @@ do { 789 };
 (Call #desugarOperation + 1 2)
 
 === prefixExpr (from Expr)
-++x
+++x;
 --- ast
-(Call #desugarOperation ++ x)
-error 2..3: Expected `;` after an assignment or an initialized declaration
+(Block (Call #desugarOperation ++ x) #void)
 
 === noPrefixInfixAmbiguityExpr (from Expr)
 x - -y
@@ -56,14 +54,15 @@ x - -y
 (Call #desugarOperation - x (Call #desugarOperation - y))
 
 === mixedPrecedenceInfix
-x = a + b * c
+x = a + b * c;
 --- ast
-(Call
-  #desugarOperation
-  =
-  x
-  (Call #desugarOperation + a (Call #desugarOperation * b c)))
-error 12..13: Expected `;` after an assignment or an initialized declaration
+(Block
+  (Call
+    #desugarOperation
+    =
+    x
+    (Call #desugarOperation + a (Call #desugarOperation * b c)))
+  #void)
 
 === bracketsContainingThings
 do { foo(1); bar(); baz(x,++y); }
@@ -178,31 +177,31 @@ for (x = 0; x < 10; ++x) { f(x); }
 do { ! /* MISSING OPERAND */ } while (cond)
 --- ast
 (Call do (Fun (Block (Error))) \callJoin: \while cond)
-error 5..6: Expected a TopLevel here
+error `!`: Expected a TopLevel here
 
 === infixOperatorMissingRightOperand
 x += (y * ) + 3
 --- ast
 (Call #desugarOperation += x (Call #desugarOperation + (Error) 3))
-error 6..9: Expected a Expression here
+error `y *`: Expected a Expression here
 
 === errorDoesNotEscapeFunctionBody
 function f(x) { return x + ; }
 --- ast
 (Call function \word ^f x (Fun (Block (Call return (Error)) #void)))
-error 23..26: Expected a Argument here
+error `x +`: Expected a Argument here
 
 === errorDoesNotEscapeActualArgument
 f(x, y +, z)
 --- ast
 (Call f x (Error) z)
-error 5..8: Expected a Argument here
+error `y +`: Expected a Argument here
 
 === statementLevelErrorStopsAtSemi
 do { ++; f(); }
 --- ast
 (Call do (Fun (Block (Error) (Call f) #void)))
-error 5..7: Expected a TopLevel here
+error `++`: Expected a TopLevel here
 
 === declarationNoFluff
 let x;
@@ -210,10 +209,9 @@ let x;
 (Block (Decl ^x) #void)
 
 === declarationWithInitializer
-let x = 1
+let x = 1;
 --- ast
-(Decl ^x \init 1)
-error 8..9: Expected `;` after an assignment or an initialized declaration
+(Block (Decl ^x \init 1) #void)
 
 === declarationWithType
 let x : number
@@ -221,10 +219,9 @@ let x : number
 (Decl ^x \type number)
 
 === declarationWithBellsAndWhistles
-let x : number = 1
+let x : number = 1;
 --- ast
-(Decl ^x \type number \init 1)
-error 17..18: Expected `;` after an assignment or an initialized declaration
+(Block (Decl ^x \type number \init 1) #void)
 
 === multiDeclaration
 let x : number, y = 1;
@@ -237,29 +234,31 @@ let x, y: T, z;
 (Block (Decl ^x) (Decl ^y \type T) (Decl ^z) #void)
 
 === complexTypeInDeclaration
-let x : T<A, B> | false = a < b && new T()
+let x : T<A, B> | false = a < b && new T();
 --- ast
-(Decl
-  ^x
-  \type
-  (Call #desugarOperation | (Call #<> T A B) false)
-  \init
-  (Call #desugarOperation && (Call #desugarOperation < a b) (Call new T)))
-error 41..42: Expected `;` after an assignment or an initialized declaration
+(Block
+  (Decl
+    ^x
+    \type
+    (Call #desugarOperation | (Call #<> T A B) false)
+    \init
+    (Call #desugarOperation && (Call #desugarOperation < a b) (Call new T)))
+  #void)
 
 === constructorExpressionOfParameterizedType
-x = new T<u>(a < b, (c > d))
+x = new T<u>(a < b, (c > d));
 --- ast
-(Call
-  #desugarOperation
-  =
-  x
+(Block
   (Call
-    new
-    (Call #<> T u)
-    (Call #desugarOperation < a b)
-    (Call #desugarOperation > c d)))
-error 27..28: Expected `;` after an assignment or an initialized declaration
+    #desugarOperation
+    =
+    x
+    (Call
+      new
+      (Call #<> T u)
+      (Call #desugarOperation < a b)
+      (Call #desugarOperation > c d)))
+  #void)
 
 === declarationInForHeader
 for (var i = 0; cond; incr) { body }
@@ -511,7 +510,7 @@ tag$${"\"\"\""}
       foo)
     (Call f))
   (Call #stringExpr #null #false "bar" x "baz"))
-error 0..4: Expected a TopLevel here
+error `tag$`: Expected a TopLevel here
 
 === longerTaggedTemplateString (from Expr)
 f"foo${ x() }bar" 
@@ -531,12 +530,15 @@ f"foo\bar"
 === blockOfNop
 do {;}
 --- ast
-(Call do (Fun (Block #void)))
+(Call do (Fun (Block)))
+error `;`: Extra `;`: remove it
 
 === blockOfNopNop
 do {; ;}
 --- ast
-(Call do (Fun (Block #void)))
+(Call do (Fun (Block)))
+error `;`#1: Extra `;`: remove it
+error `;`#2: Extra `;`: remove it
 
 === minimalWhileLoop
 while (b) {}
@@ -604,34 +606,36 @@ f<T> {}
   (Call do (Fun (Block))))
 
 === curlyQuasi
-let blockParseTreeData = \{ f(${ x }); }
+let blockParseTreeData = \{ f(${ x }); };
 --- ast
-(Decl
-  ^blockParseTreeData
-  \init
-  (Call
-    %quasiInner
+(Block
+  (Decl
+    ^blockParseTreeData
+    \init
     (Call
       %quasiInner
-      (Call %quasiInner (Call %quasiLeaf \f))
-      (Call %quasiLeaf "(")
-      (Call %unhole (Fun x))
-      (Call %quasiLeaf ")"))
-    (Call %quasiLeaf ";")))
-error 39..40: Expected `;` after an assignment or an initialized declaration
+      (Call
+        %quasiInner
+        (Call %quasiInner (Call %quasiLeaf \f))
+        (Call %quasiLeaf "(")
+        (Call %unhole (Fun x))
+        (Call %quasiLeaf ")"))
+      (Call %quasiLeaf ";")))
+  #void)
 
 === parenthesizedQuasi
-let ifAst = \( if (${ x }) { f(${ x }) } )
+let ifAst = \( if (${ x }) { f(${ x }) } );
 --- ast
-(Decl
-  ^ifAst
-  \init
-  (Esc
-    (Call
-      if
-      (Call %unhole (Fun x))
-      (Fun (Block (Call f (Call %unhole (Fun x))))))))
-error 41..42: Expected `;` after an assignment or an initialized declaration
+(Block
+  (Decl
+    ^ifAst
+    \init
+    (Esc
+      (Call
+        if
+        (Call %unhole (Fun x))
+        (Fun (Block (Call f (Call %unhole (Fun x))))))))
+  #void)
 
 === expressionCanMissSemisAtEndOfBlockOrFile
 do {foo()}
@@ -647,12 +651,14 @@ let gpp3co : D7
 === generatedTest2
 do { do { ; } ; }
 --- ast
-(Call do (Fun (Block (Call do (Fun (Block #void))) #void)))
+(Call do (Fun (Block (Call do (Fun (Block))) #void)))
+error `;`#1: Extra `;`: remove it
 
 === generatedTest3
 ; 1
 --- ast
 1
+error `;`: Extra `;`: remove it
 
 === generatedTest4
 let DMdS : vZ< hkKNZ9x , dzW , YrMi >
@@ -698,7 +704,7 @@ do{ do { } while (b) } while (a)
 { Ajg : nagEm = { } }
 --- ast
 (Error)
-error 0..21: Expected a TopLevel here
+error `{ Ajg : nagEm = { } }`: Expected a TopLevel here
 
 === generatedTest7
 if ( x , y ) { }
@@ -714,7 +720,7 @@ if ( x , y ) { }
 0xD48f0F134
 --- ast
 1223749940
-warn 0..11: Int32 value, 57058324788, out of representable bounds; add i64 at the end for an Int64
+warn `0xD48f0F134`: Int32 value, 57058324788, out of representable bounds; add i64 at the end for an Int64
 
 === orElse
 do { f() } orelse do { if (x) { g(); } }
@@ -768,10 +774,9 @@ do { f() }
 (Call #list \type Foo a (Call %hole) c)
 
 === quotedIdentifiers
-let nym`=` = "="
+let nym`=` = "=";
 --- ast
-(Decl ^= \init "=")
-error 15..16: Expected `;` after an assignment or an initialized declaration
+(Block (Decl ^= \init "=") #void)
 
 === emptyQuotedIdentifierDisallowed
  nym`` 
@@ -779,10 +784,11 @@ error 15..16: Expected `;` after an assignment or an initialized declaration
 (Error)
 
 === letDeclWithLifespan
-@(S..T) let x : T = 123
+@(S..T) let x : T = 123;
 --- ast
-(Call @ (Call #desugarOperation .. S T) (Decl ^x \type T \init 123))
-error 20..23: Expected `;` after an assignment or an initialized declaration
+(Block
+  (Call @ (Call #desugarOperation .. S T) (Decl ^x \type T \init 123))
+  #void)
 
 === controlFlowWithLifespan
 @(S..T) fn () { }
@@ -825,40 +831,34 @@ foo: until (x) { stuff(); }
 (Block \label ^foo (Call until x (Fun (Block (Call stuff) #void))))
 
 === multiAssign
-[a, b] = f()
+[a, b] = f();
 --- ast
-(Call #desugarOperation = (Call #list a b) (Call f))
-error 11..12: Expected `;` after an assignment or an initialized declaration
+(Block (Call #desugarOperation = (Call #list a b) (Call f)) #void)
 
 === multiLet
-let [a, b, c is T] = f()
+let [a, b, c is T] = f();
 --- ast
-(Decl (Call #, ^a ^b ^c \type T) \init (Call f))
-error 23..24: Expected `;` after an assignment or an initialized declaration
+(Block (Decl (Call #, ^a ^b ^c \type T) \init (Call f)) #void)
 
 === multiLetInFirstPosition
-let [a] = f(), b = g()
+let [a] = f(), b = g();
 --- ast
-(Block (Decl (Call #, ^a) \init (Call f)) (Decl ^b \init (Call g)))
-error 21..22: Expected `;` after an assignment or an initialized declaration
+(Block (Decl (Call #, ^a) \init (Call f)) (Decl ^b \init (Call g)) #void)
 
 === multiLetInSecondPosition
-let a: T, [b] = f()
+let a: T, [b] = f();
 --- ast
-(Block (Decl ^a \type T) (Decl (Call #, ^b) \init (Call f)))
-error 18..19: Expected `;` after an assignment or an initialized declaration
+(Block (Decl ^a \type T) (Decl (Call #, ^b) \init (Call f)) #void)
 
 === letDotDotDot
-let [...] = import("thing")
+let [...] = import("thing");
 --- ast
-(Decl (Call #, \...) \init (Call import "thing"))
-error 26..27: Expected `;` after an assignment or an initialized declaration
+(Block (Decl (Call #, \...) \init (Call import "thing")) #void)
 
 === multiLetNamed
-let { a is S, b, c as d is T } = f()
+let { a is S, b, c as d is T } = f();
 --- ast
-(Decl (Call %{} ^a \type S ^b ^c \as ^d \type T) \init (Call f))
-error 35..36: Expected `;` after an assignment or an initialized declaration
+(Block (Decl (Call %{} ^a \type S ^b ^c \as ^d \type T) \init (Call f)) #void)
 
 === multiLetNamedTrailingCommaMultiPos
 let { a } = o, { b, } = p;
@@ -866,10 +866,11 @@ let { a } = o, { b, } = p;
 (Block (Decl (Call %{} ^a) \init o) (Decl (Call %{} ^b) \init p) #void)
 
 === multiLetNamedNested
-let { a: { b }, c: { d, e } } = f()
+let { a: { b }, c: { d, e } } = f();
 --- ast
-(Decl (Call %{} ^a \as (Call %{} ^b) ^c \as (Call %{} ^d ^e)) \init (Call f))
-error 34..35: Expected `;` after an assignment or an initialized declaration
+(Block
+  (Decl (Call %{} ^a \as (Call %{} ^b) ^c \as (Call %{} ^d ^e)) \init (Call f))
+  #void)
 
 === blockLambdaEmptyArgumentListNoInit
 f { () =>
@@ -1098,7 +1099,7 @@ macroCall(),
 (a, b, c)
 --- ast
 (Error)
-error 1..8: `(...,...)` syntax is reserved for tuples.  Use `do {...}` to group statements
+error `a, b, c`: `(...,...)` syntax is reserved for tuples.  Use `do {...}` to group statements
 
 === usesOfThis
 this.foo, this, nym`this`
@@ -1118,7 +1119,7 @@ builtins.foo, builtins.nym`bar-baz`, nym`builtins`.boo
 super.f(nym`super`)
 --- ast
 (Call (Call %. (Error) \f) super)
-error 0..5: Expected a Word (not "super") here
+error `super`#1: Expected a Word (not "super") here
 
 === slashIdMeansSymbolEvenWhenItIsAlsoAUnicodeEscapeSequence
  \u0061 
@@ -1179,7 +1180,7 @@ new Thing<T>(x)
 { x: y, class: C }
 --- ast
 (Call new #void \x y (Error) C)
-error 8..13: In {...} object syntax, any `class` property must appear first
+error `class`: In {...} object syntax, any `class` property must appear first
 
 === newViaObjectSyntaxWithOnlyExplicitType
 { class: C<T> }
@@ -1197,10 +1198,9 @@ public static let x
 (Call @ public (Call @ static (Decl ^x)))
 
 === exportDeclaration
-export let x = 1
+export let x = 1;
 --- ast
-(Call @ export (Decl ^x \init 1))
-error 15..16: Expected `;` after an assignment or an initialized declaration
+(Block (Call @ export (Decl ^x \init 1)) #void)
 
 === explicitPublicStaticAnnotation
 @public @static let x
@@ -1213,16 +1213,14 @@ let f(@Foo bar: T) {}
 (Call let \word ^f (Call @ Foo (Block \_complexArg_ bar \type T)) (Fun (Block)))
 
 === constDecl
-const one = 1
+const one = 1;
 --- ast
-(Call @ const (Decl ^one \init 1))
-error 12..13: Expected `;` after an assignment or an initialized declaration
+(Block (Call @ const (Decl ^one \init 1)) #void)
 
 === varDecl
-var x = 1
+var x = 1;
 --- ast
-(Call @ var (Decl ^x \init 1))
-error 8..9: Expected `;` after an assignment or an initialized declaration
+(Block (Call @ var (Decl ^x \init 1)) #void)
 
 === varMultiDecl
 var x, y
@@ -1262,10 +1260,9 @@ f(@D() (fn {}))
 (Call f (Call @ (Call D) (Call fn (Fun (Block)))))
 
 === decorationWithArgumentOverComplicatedLet
-@Decorator(arg) let [x, y] = 1
+@Decorator(arg) let [x, y] = 1;
 --- ast
-(Call @ (Call Decorator arg) (Decl (Call #, ^x ^y) \init 1))
-error 29..30: Expected `;` after an assignment or an initialized declaration
+(Block (Call @ (Call Decorator arg) (Decl (Call #, ^x ^y) \init 1)) #void)
 
 === arrowWithExprBody
 hi { x: T => x + x }
@@ -1275,18 +1272,18 @@ hi { x: T => x + x }
   (Fun (Block \_complexArg_ x \type T) (Block (Call #desugarOperation + x x))))
 
 === labeledDoWhile
-label : do { a = b } while ( c = d )
+label : do { a = b; } while ( c = d )
 --- ast
 (Block
   \label
   ^label
   (Call
     do
-    (Fun (Block (Call #desugarOperation = a b)))
+    (Fun (Block (Call #desugarOperation = a b) #void))
     \callJoin:
     \while
-    (Block \_complexArg_ c \default d)))
-error 17..18: Expected `;` after an assignment or an initialized declaration
+    (Call #desugarOperation = c d)))
+error `c = d`: Temper has no named arguments; to assign here, write `(x = 2)`
 
 === multilineStringIndentation
 /* some stuff */ $${"\"\"\""}
@@ -1300,8 +1297,8 @@ error 17..18: Expected `;` after an assignment or an initialized declaration
     "Fifth line
 --- ast
 (Block (Error) (Error))
-error 17..18: Expected a TopLevel here
-error 18..233: Expected a TopLevel here
+error `$`#1: Expected a TopLevel here
+error `${"\\"\\"\\""}\n    "First l… "Fifth line`: Expected a TopLevel here
 
 === untaggedComplexStringExpression
 $${"\"\"\""}
@@ -1323,8 +1320,8 @@ $${"\"\"\""}
     (Call for (Call %of (Decl ^item) items))
     (Fun (Block (Error))))
   "</ul>")
-error 0..1: Expected a TopLevel here
-error 53..76: Expected a TopLevel here
+error `$`#1: Expected a TopLevel here
+error `"  <li>${item}</li>\n  :`: Expected a TopLevel here
 
 === runOfQuotesInQuadrupleQuotedString
 $q3
@@ -1332,7 +1329,7 @@ $q3
 "a run of 3 embedded quotes( $q3 )
 --- ast
 (Error)
-error 0..66: Expected a TopLevel here
+error `$q3\n"A multi-quoted stri…uotes( $q3 )`: Expected a TopLevel here
 
 === json (from Json)
 {
@@ -1345,7 +1342,7 @@ error 0..66: Expected a TopLevel here
 }
 --- ast
 (Error)
-error 0..175: Expected a TopLevel here
+error `{\n  "array": [1, -2, 3.0…lse, true]\n}`: Expected a TopLevel here
 
 === typeParamWithAnnotationAndBound
 let f<@imu T extends Foo>() {}
@@ -1453,6 +1450,7 @@ f();
 // Baz
 --- ast
 (Block (Call #REM "Foo" #null #false) (Call f) #void)
+error `;`#2: Extra `;`: remove it
 
 === commentsDoNotInterruptTopLevels
 public /*annotations*/ f()
@@ -1463,7 +1461,7 @@ public /*annotations*/ f()
 or(a< 2, a > 0)
 --- ast
 (Error)
-error 0..15: Expected a TopLevel here
+error `or(a< 2, a > 0)`: Expected a TopLevel here
 
 === decoratedLetOfParameter
 for (@D let x of elements) {}

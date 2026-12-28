@@ -209,10 +209,10 @@ fn matching_brackets(
             .is_some_and(|t| t.starts_with([')', ']', '}']))
     };
     // On a bracket, or just past a closing one.
-    if open(pos) || close(pos) {
-        if let Some(pair) = at(pos) {
-            return Some(pair);
-        }
+    if (open(pos) || close(pos))
+        && let Some(pair) = at(pos)
+    {
+        return Some(pair);
     }
     let back = line[..pos.min(line.len())].char_indices().next_back();
     match back {

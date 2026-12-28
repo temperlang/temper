@@ -1,310 +1,310 @@
 tmpl 1 model 1 library shifty 0.0.0
 
-uses `temper-core`#17 0.0.0-alpha.0.0 {
-  class StringBuilder#18 {
-    connected constructor constructor#20(): StringBuilder#18;
-    connected method appendBetween#32(source: String, begin: StringIndex#21, end: StringIndex#21): Void;
-    connected method append#42(substring: String): Void;
-    connected method toString#43(): String;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class StringBuilder {
+    connected constructor constructor(): StringBuilder;
+    connected method appendBetween(source: String, begin: StringIndex, end: StringIndex): Void;
+    connected method append(substring: String): Void;
+    connected method toString(): String;
   }
-  class StringIndex#21 extends StringIndexOption#22 {}
-  interface StringIndexOption#22 {
-    connected operator("<=>") method compareTo#28(other: StringIndexOption#22): Int32;
+  class StringIndex extends StringIndexOption {}
+  interface StringIndexOption {
+    connected operator("<=>") method compareTo(other: StringIndexOption): Int32;
   }
-  class String#24 {
-    connected static let begin#25: StringIndex#21;
-    connected get end#27(): StringIndex#21;
-    connected method get#30(index: StringIndex#21): Int32;
-    connected method next#31(index: StringIndex#21): StringIndex#21;
-    connected method countBetween#34(begin: StringIndex#21, end: StringIndex#21): Int32;
-    connected method step#41(index: StringIndex#21, by: Int32): StringIndex#21;
+  class String {
+    connected static let begin: StringIndex;
+    connected get end(): StringIndex;
+    connected method get(index: StringIndex): Int32;
+    connected method next(index: StringIndex): StringIndex;
+    connected method countBetween(begin: StringIndex, end: StringIndex): Int32;
+    connected method step(index: StringIndex, by: Int32): StringIndex;
   }
-  class Int32#45 {
-    connected method toString#46(radix?: Int32): String;
+  class Int32 {
+    connected method toString~2(radix?: Int32): String;
   }
-  class Int64#48 {
-    connected method toString#49(radix?: Int32): String;
+  class Int64 {
+    connected method toString~3(radix?: Int32): String;
   }
-  interface Console#53 {
-    connected method log#54(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#85(name?: String): Console#53;
+  connected fn getConsole(name?: String): Console;
 }
 
-module shifty#0 {
-  let ~console#55: Console#53;
+module shifty {
+  let ~console: Console;
 
-  fn insertUnderscores#1(hexString#16: String): String {
-    let sb#19: StringBuilder#18 = new constructor#20();
-    var idx#23: StringIndex#21 = begin#25;
-    let end#26: StringIndex#21 = hexString#16.end#27();
-    if (%Int32.lt(((upcast(idx#23)): StringIndexOption#22).compareTo#28((upcast(end#26)): StringIndexOption#22), 0)) {
-      let possibleSign#29: Int32 = hexString#16.get#30(idx#23);
-      if (%Int32.eq(possibleSign#29, 43) || %Int32.eq(possibleSign#29, 45)) {
-        idx#23 = hexString#16.next#31(idx#23);
-        sb#19.appendBetween#32(hexString#16, begin#25, idx#23);
+  fn insertUnderscores(hexString: String): String {
+    let sb: StringBuilder = new constructor();
+    var idx: StringIndex = begin;
+    let end~2: StringIndex = hexString.end();
+    if (%Int32.lt(((upcast(idx)): StringIndexOption).compareTo((upcast(end~2)): StringIndexOption), 0)) {
+      let possibleSign: Int32 = hexString.get(idx);
+      if (%Int32.eq(possibleSign, 43) || %Int32.eq(possibleSign, 45)) {
+        idx = hexString.next(idx);
+        sb.appendBetween(hexString, begin, idx);
       }
     }
-    let nFirstGroup#33: Int32 = %Int32.modSafe(hexString#16.countBetween#34(idx#23, end#26), 4);
-    var needsUnderscore#35: Boolean = false;
-    if (%Boolean.not(%Int32.eq(nFirstGroup#33, 0))) {
-      let groupStart#36: StringIndex#21 = idx#23;
+    let nFirstGroup: Int32 = %Int32.modSafe(hexString.countBetween(idx, end~2), 4);
+    var needsUnderscore: Boolean = false;
+    if (%Boolean.not(%Int32.eq(nFirstGroup, 0))) {
+      let groupStart: StringIndex = idx;
       {
-        var i#37: Int32 = 0;
-        ~loop#38: while (%Int32.lt(i#37, nFirstGroup#33)) {
-          idx#23 = hexString#16.next#31(idx#23);
-          i#37 = %Int32.add(i#37, 1);
+        var i: Int32 = 0;
+        ~loop: while (%Int32.lt(i, nFirstGroup)) {
+          idx = hexString.next(idx);
+          i = %Int32.add(i, 1);
         }
       }
-      sb#19.appendBetween#32(hexString#16, groupStart#36, idx#23);
-      needsUnderscore#35 = true;
+      sb.appendBetween(hexString, groupStart, idx);
+      needsUnderscore = true;
     }
-    ~loop#39: while (%Int32.lt(((upcast(idx#23)): StringIndexOption#22).compareTo#28((upcast(end#26)): StringIndexOption#22), 0)) {
-      let groupStart#40: StringIndex#21 = idx#23;
-      idx#23 = hexString#16.step#41(idx#23, 4);
-      if (needsUnderscore#35) {
-        sb#19.append#42("_");
+    ~loop~2: while (%Int32.lt(((upcast(idx)): StringIndexOption).compareTo((upcast(end~2)): StringIndexOption), 0)) {
+      let groupStart~2: StringIndex = idx;
+      idx = hexString.step(idx, 4);
+      if (needsUnderscore) {
+        sb.append("_");
       }
-      sb#19.appendBetween#32(hexString#16, groupStart#40, idx#23);
-      needsUnderscore#35 = true;
+      sb.appendBetween(hexString, groupStart~2, idx);
+      needsUnderscore = true;
     }
-    return sb#19.toString#43();
+    return sb.toString();
   }
 
-  fn fmt32#2(n#44: Int32): String {
-    return insertUnderscores#1(n#44.toString#46(16));
+  fn fmt32(n: Int32): String {
+    return insertUnderscores(n.toString~2(16));
   }
 
-  fn fmt64#3(n#47: Int64): String {
-    return insertUnderscores#1(n#47.toString#49(16));
+  fn fmt64(n~2: Int64): String {
+    return insertUnderscores(n~2.toString~3(16));
   }
 
-  fn and32#4(a#50: Int32, b#51: Int32): Void {
-    let c#52: Int32 = %Int32.bitAnd(a#50, b#51);
-    ~console#55.log#54(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt32#2(a#50)), " & "), fmt32#2(b#51)), " == "), fmt32#2(c#52)));
+  fn and32(a: Int32, b: Int32): Void {
+    let c: Int32 = %Int32.bitAnd(a, b);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt32(a)), " & "), fmt32(b)), " == "), fmt32(c)));
   }
 
-  fn and64#5(a#56: Int64, b#57: Int64): Void {
-    let c#58: Int64 = %Int64.bitAnd(a#56, b#57);
-    ~console#55.log#54(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64#3(a#56)), " & "), fmt64#3(b#57)), " == "), fmt64#3(c#58)));
+  fn and64(a~2: Int64, b~2: Int64): Void {
+    let c~2: Int64 = %Int64.bitAnd(a~2, b~2);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64(a~2)), " & "), fmt64(b~2)), " == "), fmt64(c~2)));
   }
 
-  fn or32#6(a#59: Int32, b#60: Int32): Void {
-    let c#61: Int32 = %Int32.bitOr(a#59, b#60);
-    ~console#55.log#54(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt32#2(a#59)), " | "), fmt32#2(b#60)), " == "), fmt32#2(c#61)));
+  fn or32(a~3: Int32, b~3: Int32): Void {
+    let c~3: Int32 = %Int32.bitOr(a~3, b~3);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt32(a~3)), " | "), fmt32(b~3)), " == "), fmt32(c~3)));
   }
 
-  fn or64#7(a#62: Int64, b#63: Int64): Void {
-    let c#64: Int64 = %Int64.bitOr(a#62, b#63);
-    ~console#55.log#54(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64#3(a#62)), " | "), fmt64#3(b#63)), " == "), fmt64#3(c#64)));
+  fn or64(a~4: Int64, b~4: Int64): Void {
+    let c~4: Int64 = %Int64.bitOr(a~4, b~4);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64(a~4)), " | "), fmt64(b~4)), " == "), fmt64(c~4)));
   }
 
-  fn bComp32#8(n#65: Int32): Void {
-    ~console#55.log#54(%String.cat(%String.cat(%String.cat("0x:~", fmt32#2(n#65)), " == "), fmt32#2(%Int32.bitNot(n#65))));
+  fn bComp32(n~3: Int32): Void {
+    ~console.log(%String.cat(%String.cat(%String.cat("0x:~", fmt32(n~3)), " == "), fmt32(%Int32.bitNot(n~3))));
   }
 
-  fn bComp64#9(n#66: Int64): Void {
-    ~console#55.log#54(%String.cat(%String.cat(%String.cat("0x:~", fmt64#3(n#66)), " == "), fmt64#3(%Int64.bitNot(n#66))));
+  fn bComp64(n~4: Int64): Void {
+    ~console.log(%String.cat(%String.cat(%String.cat("0x:~", fmt64(n~4)), " == "), fmt64(%Int64.bitNot(n~4))));
   }
 
-  fn shl32#10(a#67: Int32, b#68: Int32): Void {
-    let c#69: Int32 = %Int32.shl(a#67, b#68);
-    ~console#55.log#54(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt32#2(a#67)), " << "), b#68.toString#46(omitted)), " == "), fmt32#2(c#69)));
+  fn shl32(a~5: Int32, b~5: Int32): Void {
+    let c~5: Int32 = %Int32.shl(a~5, b~5);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt32(a~5)), " << "), b~5.toString~2(omitted)), " == "), fmt32(c~5)));
   }
 
-  fn shl64#11(a#70: Int64, b#71: Int32): Void {
-    let c#72: Int64 = %Int64.shl(a#70, b#71);
-    ~console#55.log#54(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64#3(a#70)), " << "), b#71.toString#46(omitted)), " == "), fmt64#3(c#72)));
+  fn shl64(a~6: Int64, b~6: Int32): Void {
+    let c~6: Int64 = %Int64.shl(a~6, b~6);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64(a~6)), " << "), b~6.toString~2(omitted)), " == "), fmt64(c~6)));
   }
 
-  fn shr32#12(a#73: Int32, b#74: Int32): Void {
-    let c#75: Int32 = %Int32.shr(a#73, b#74);
-    ~console#55.log#54(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt32#2(a#73)), " >> "), b#74.toString#46(omitted)), " == "), fmt32#2(c#75)));
+  fn shr32(a~7: Int32, b~7: Int32): Void {
+    let c~7: Int32 = %Int32.shr(a~7, b~7);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt32(a~7)), " >> "), b~7.toString~2(omitted)), " == "), fmt32(c~7)));
   }
 
-  fn shr64#13(a#76: Int64, b#77: Int32): Void {
-    let c#78: Int64 = %Int64.shr(a#76, b#77);
-    ~console#55.log#54(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64#3(a#76)), " >> "), b#77.toString#46(omitted)), " == "), fmt64#3(c#78)));
+  fn shr64(a~8: Int64, b~8: Int32): Void {
+    let c~8: Int64 = %Int64.shr(a~8, b~8);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64(a~8)), " >> "), b~8.toString~2(omitted)), " == "), fmt64(c~8)));
   }
 
-  fn uShr32#14(a#79: Int32, b#80: Int32): Void {
-    let c#81: Int32 = %Int32.ushr(a#79, b#80);
-    ~console#55.log#54(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt32#2(a#79)), " >>> "), b#80.toString#46(omitted)), " == "), fmt32#2(c#81)));
+  fn uShr32(a~9: Int32, b~9: Int32): Void {
+    let c~9: Int32 = %Int32.ushr(a~9, b~9);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt32(a~9)), " >>> "), b~9.toString~2(omitted)), " == "), fmt32(c~9)));
   }
 
-  fn uShr64#15(a#82: Int64, b#83: Int32): Void {
-    let c#84: Int64 = %Int64.ushr(a#82, b#83);
-    ~console#55.log#54(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64#3(a#82)), " >>> "), b#83.toString#46(omitted)), " == "), fmt64#3(c#84)));
+  fn uShr64(a~10: Int64, b~10: Int32): Void {
+    let c~10: Int64 = %Int64.ushr(a~10, b~10);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("0x:", fmt64(a~10)), " >>> "), b~10.toString~2(omitted)), " == "), fmt64(c~10)));
   }
 
   init {
-    init ~console#55 = getConsole#85(omitted);
-    ~console#55.log#54("and32");
-    and32#4(0, 0);
-    and32#4(3, 1);
-    and32#4(2, 3);
-    and32#4(%Int32.neg(2), 7);
-    and32#4(%Int32.neg(809434545), 901070595);
-    ~console#55.log#54("and64");
-    and64#5(0i64, 0i64);
-    and64#5(3i64, 1i64);
-    and64#5(2i64, 3i64);
-    and64#5(%Int64.neg(2i64), 7i64);
-    and64#5(297421889964898413i64, %Int64.neg(3505189831424144594i64));
-    ~console#55.log#54("or32");
-    or32#6(0, 0);
-    or32#6(0, 1);
-    or32#6(2, 1);
-    or32#6(2, 2);
-    or32#6(3, 1);
-    or32#6(2, 3);
-    or32#6(%Int32.neg(2), 7);
-    or32#6(%Int32.neg(809434545), 901070595);
-    ~console#55.log#54("or64");
-    or64#7(0i64, 0i64);
-    or64#7(0i64, 1i64);
-    or64#7(2i64, 1i64);
-    or64#7(2i64, 2i64);
-    or64#7(3i64, 1i64);
-    or64#7(2i64, 3i64);
-    or64#7(%Int64.neg(2i64), 7i64);
-    or64#7(297421889964898413i64, %Int64.neg(3505189831424144594i64));
-    ~console#55.log#54("bComp32");
-    bComp32#8(0);
-    bComp32#8(1);
-    bComp32#8(%Int32.neg(1));
-    bComp32#8(2);
-    bComp32#8(%Int32.neg(2));
-    bComp32#8(%Int32.neg(809434545));
-    bComp32#8(901070595);
-    ~console#55.log#54("bComp64");
-    bComp64#9(0i64);
-    bComp64#9(1i64);
-    bComp64#9(%Int64.neg(1i64));
-    bComp64#9(2i64);
-    bComp64#9(%Int64.neg(2i64));
-    bComp64#9(297421889964898413i64);
-    bComp64#9(%Int64.neg(3505189831424144594i64));
-    ~console#55.log#54("shl32");
-    shl32#10(5, 0);
-    shl32#10(5, 1);
-    shl32#10(5, 2);
-    shl32#10(5, 3);
-    shl32#10(5, 4);
-    shl32#10(5, 5);
-    shl32#10(5, 20);
-    shl32#10(5, 28);
-    shl32#10(5, 29);
-    shl32#10(5, 30);
-    shl32#10(5, 31);
-    shl32#10(5, 32);
-    shl32#10(5, 33);
-    shl32#10(5, %Int32.neg(1));
-    shl32#10(5, %Int32.neg(30));
-    shl32#10(%Int32.neg(1), 0);
-    shl32#10(%Int32.neg(1), 1);
-    shl32#10(%Int32.neg(1), 2);
-    ~console#55.log#54("shl64");
-    shl64#11(5i64, 0);
-    shl64#11(5i64, 1);
-    shl64#11(5i64, 2);
-    shl64#11(5i64, 3);
-    shl64#11(5i64, 4);
-    shl64#11(5i64, 5);
-    shl64#11(5i64, 33);
-    shl64#11(5i64, 62);
-    shl64#11(5i64, 63);
-    shl64#11(5i64, 64);
-    shl64#11(5i64, %Int32.neg(1));
-    shl64#11(5i64, %Int32.neg(60));
-    shl64#11(%Int64.neg(1i64), 0);
-    shl64#11(%Int64.neg(1i64), 1);
-    shl64#11(%Int64.neg(1i64), 2);
-    ~console#55.log#54("shr32");
-    shr32#12(128, 0);
-    shr32#12(128, 1);
-    shr32#12(128, 2);
-    shr32#12(128, 3);
-    shr32#12(128, 4);
-    shr32#12(128, 5);
-    shr32#12(128, 6);
-    shr32#12(128, 7);
-    shr32#12(128, 8);
-    shr32#12(128, 9);
-    shr32#12(128, 31);
-    shr32#12(128, 32);
-    shr32#12(128, 33);
-    shr32#12(128, %Int32.neg(1));
-    shr32#12(128, %Int32.neg(30));
-    shr32#12(%Int32.neg(128), 0);
-    shr32#12(%Int32.neg(128), 1);
-    shr32#12(%Int32.neg(128), 2);
-    shr32#12(%Int32.neg(128), 3);
-    shr32#12(%Int32.neg(128), 4);
-    ~console#55.log#54("shr64");
-    shr64#13(128i64, 0);
-    shr64#13(128i64, 1);
-    shr64#13(128i64, 2);
-    shr64#13(128i64, 3);
-    shr64#13(128i64, 4);
-    shr64#13(128i64, 5);
-    shr64#13(128i64, 6);
-    shr64#13(128i64, 7);
-    shr64#13(128i64, 8);
-    shr64#13(128i64, 9);
-    shr64#13(128i64, 32);
-    shr64#13(128i64, 63);
-    shr64#13(128i64, 64);
-    shr64#13(128i64, 65);
-    shr64#13(128i64, %Int32.neg(1));
-    shr64#13(128i64, %Int32.neg(62));
-    shr64#13(%Int64.neg(128i64), 0);
-    shr64#13(%Int64.neg(128i64), 1);
-    shr64#13(%Int64.neg(128i64), 2);
-    shr64#13(%Int64.neg(128i64), 3);
-    shr64#13(%Int64.neg(128i64), 4);
-    ~console#55.log#54("uShr32");
-    uShr32#14(128, 0);
-    uShr32#14(128, 1);
-    uShr32#14(128, 2);
-    uShr32#14(128, 3);
-    uShr32#14(128, 4);
-    uShr32#14(128, 5);
-    uShr32#14(128, 6);
-    uShr32#14(128, 7);
-    uShr32#14(128, 8);
-    uShr32#14(128, 9);
-    uShr32#14(128, 31);
-    uShr32#14(128, 32);
-    uShr32#14(128, 33);
-    uShr32#14(128, %Int32.neg(1));
-    uShr32#14(128, %Int32.neg(30));
-    uShr32#14(%Int32.neg(128), 0);
-    uShr32#14(%Int32.neg(128), 1);
-    uShr32#14(%Int32.neg(128), 2);
-    uShr32#14(%Int32.neg(128), 3);
-    uShr32#14(%Int32.neg(128), 4);
-    ~console#55.log#54("uShr64");
-    uShr64#15(128i64, 0);
-    uShr64#15(128i64, 1);
-    uShr64#15(128i64, 2);
-    uShr64#15(128i64, 3);
-    uShr64#15(128i64, 4);
-    uShr64#15(128i64, 5);
-    uShr64#15(128i64, 6);
-    uShr64#15(128i64, 7);
-    uShr64#15(128i64, 8);
-    uShr64#15(128i64, 9);
-    uShr64#15(128i64, 32);
-    uShr64#15(128i64, 63);
-    uShr64#15(128i64, 64);
-    uShr64#15(128i64, 65);
-    uShr64#15(128i64, %Int32.neg(1));
-    uShr64#15(128i64, %Int32.neg(62));
-    uShr64#15(%Int64.neg(128i64), 0);
-    uShr64#15(%Int64.neg(128i64), 1);
-    uShr64#15(%Int64.neg(128i64), 2);
-    uShr64#15(%Int64.neg(128i64), 3);
-    uShr64#15(%Int64.neg(128i64), 4);
+    init ~console = getConsole(omitted);
+    ~console.log("and32");
+    and32(0, 0);
+    and32(3, 1);
+    and32(2, 3);
+    and32(%Int32.neg(2), 7);
+    and32(%Int32.neg(809434545), 901070595);
+    ~console.log("and64");
+    and64(0i64, 0i64);
+    and64(3i64, 1i64);
+    and64(2i64, 3i64);
+    and64(%Int64.neg(2i64), 7i64);
+    and64(297421889964898413i64, %Int64.neg(3505189831424144594i64));
+    ~console.log("or32");
+    or32(0, 0);
+    or32(0, 1);
+    or32(2, 1);
+    or32(2, 2);
+    or32(3, 1);
+    or32(2, 3);
+    or32(%Int32.neg(2), 7);
+    or32(%Int32.neg(809434545), 901070595);
+    ~console.log("or64");
+    or64(0i64, 0i64);
+    or64(0i64, 1i64);
+    or64(2i64, 1i64);
+    or64(2i64, 2i64);
+    or64(3i64, 1i64);
+    or64(2i64, 3i64);
+    or64(%Int64.neg(2i64), 7i64);
+    or64(297421889964898413i64, %Int64.neg(3505189831424144594i64));
+    ~console.log("bComp32");
+    bComp32(0);
+    bComp32(1);
+    bComp32(%Int32.neg(1));
+    bComp32(2);
+    bComp32(%Int32.neg(2));
+    bComp32(%Int32.neg(809434545));
+    bComp32(901070595);
+    ~console.log("bComp64");
+    bComp64(0i64);
+    bComp64(1i64);
+    bComp64(%Int64.neg(1i64));
+    bComp64(2i64);
+    bComp64(%Int64.neg(2i64));
+    bComp64(297421889964898413i64);
+    bComp64(%Int64.neg(3505189831424144594i64));
+    ~console.log("shl32");
+    shl32(5, 0);
+    shl32(5, 1);
+    shl32(5, 2);
+    shl32(5, 3);
+    shl32(5, 4);
+    shl32(5, 5);
+    shl32(5, 20);
+    shl32(5, 28);
+    shl32(5, 29);
+    shl32(5, 30);
+    shl32(5, 31);
+    shl32(5, 32);
+    shl32(5, 33);
+    shl32(5, %Int32.neg(1));
+    shl32(5, %Int32.neg(30));
+    shl32(%Int32.neg(1), 0);
+    shl32(%Int32.neg(1), 1);
+    shl32(%Int32.neg(1), 2);
+    ~console.log("shl64");
+    shl64(5i64, 0);
+    shl64(5i64, 1);
+    shl64(5i64, 2);
+    shl64(5i64, 3);
+    shl64(5i64, 4);
+    shl64(5i64, 5);
+    shl64(5i64, 33);
+    shl64(5i64, 62);
+    shl64(5i64, 63);
+    shl64(5i64, 64);
+    shl64(5i64, %Int32.neg(1));
+    shl64(5i64, %Int32.neg(60));
+    shl64(%Int64.neg(1i64), 0);
+    shl64(%Int64.neg(1i64), 1);
+    shl64(%Int64.neg(1i64), 2);
+    ~console.log("shr32");
+    shr32(128, 0);
+    shr32(128, 1);
+    shr32(128, 2);
+    shr32(128, 3);
+    shr32(128, 4);
+    shr32(128, 5);
+    shr32(128, 6);
+    shr32(128, 7);
+    shr32(128, 8);
+    shr32(128, 9);
+    shr32(128, 31);
+    shr32(128, 32);
+    shr32(128, 33);
+    shr32(128, %Int32.neg(1));
+    shr32(128, %Int32.neg(30));
+    shr32(%Int32.neg(128), 0);
+    shr32(%Int32.neg(128), 1);
+    shr32(%Int32.neg(128), 2);
+    shr32(%Int32.neg(128), 3);
+    shr32(%Int32.neg(128), 4);
+    ~console.log("shr64");
+    shr64(128i64, 0);
+    shr64(128i64, 1);
+    shr64(128i64, 2);
+    shr64(128i64, 3);
+    shr64(128i64, 4);
+    shr64(128i64, 5);
+    shr64(128i64, 6);
+    shr64(128i64, 7);
+    shr64(128i64, 8);
+    shr64(128i64, 9);
+    shr64(128i64, 32);
+    shr64(128i64, 63);
+    shr64(128i64, 64);
+    shr64(128i64, 65);
+    shr64(128i64, %Int32.neg(1));
+    shr64(128i64, %Int32.neg(62));
+    shr64(%Int64.neg(128i64), 0);
+    shr64(%Int64.neg(128i64), 1);
+    shr64(%Int64.neg(128i64), 2);
+    shr64(%Int64.neg(128i64), 3);
+    shr64(%Int64.neg(128i64), 4);
+    ~console.log("uShr32");
+    uShr32(128, 0);
+    uShr32(128, 1);
+    uShr32(128, 2);
+    uShr32(128, 3);
+    uShr32(128, 4);
+    uShr32(128, 5);
+    uShr32(128, 6);
+    uShr32(128, 7);
+    uShr32(128, 8);
+    uShr32(128, 9);
+    uShr32(128, 31);
+    uShr32(128, 32);
+    uShr32(128, 33);
+    uShr32(128, %Int32.neg(1));
+    uShr32(128, %Int32.neg(30));
+    uShr32(%Int32.neg(128), 0);
+    uShr32(%Int32.neg(128), 1);
+    uShr32(%Int32.neg(128), 2);
+    uShr32(%Int32.neg(128), 3);
+    uShr32(%Int32.neg(128), 4);
+    ~console.log("uShr64");
+    uShr64(128i64, 0);
+    uShr64(128i64, 1);
+    uShr64(128i64, 2);
+    uShr64(128i64, 3);
+    uShr64(128i64, 4);
+    uShr64(128i64, 5);
+    uShr64(128i64, 6);
+    uShr64(128i64, 7);
+    uShr64(128i64, 8);
+    uShr64(128i64, 9);
+    uShr64(128i64, 32);
+    uShr64(128i64, 63);
+    uShr64(128i64, 64);
+    uShr64(128i64, 65);
+    uShr64(128i64, %Int32.neg(1));
+    uShr64(128i64, %Int32.neg(62));
+    uShr64(%Int64.neg(128i64), 0);
+    uShr64(%Int64.neg(128i64), 1);
+    uShr64(%Int64.neg(128i64), 2);
+    uShr64(%Int64.neg(128i64), 3);
+    uShr64(%Int64.neg(128i64), 4);
   }
 }

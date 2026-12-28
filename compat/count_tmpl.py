@@ -4,17 +4,15 @@
 """Counts the functional tests that translate cleanly to tmpl, and why the
 rest don't.
 
-Builds each of Kotlin Temper's functional tests as check_functional.py
-builds it and runs `run-temper --tmpl` on it, which translates the library
-to tmpl and validates it. Each test is either ok (translated, with no
+Builds each functional test (crates/temper-funtests/cases/) as
+check_functional.py builds it and runs `run-temper --tmpl` on it, which
+translates the library to tmpl and validates it. Each test is either ok (translated, with no
 validator problems), not yet (it uses something tmpl's translation doesn't
 cover yet, or has errors), or invalid (translated, but the validator found
 problems: a bug to fix). Lists the ok tests, the invalid ones with their
-problems, and the most common reasons for not yet. The tests and std come
-from this repository's crates/temper-funtests/cases/ and lib/std/, or, with
---temper, from a Kotlin Temper checkout.
+problems, and the most common reasons for not yet.
 
-    uv run compat/count_tmpl.py [--verbose] [--temper DIR]
+    uv run compat/count_tmpl.py [--verbose]
 
 --verbose lists each test with its status and where it stopped.
 """
@@ -61,12 +59,7 @@ def status(runner: Path, files: list[str]) -> tuple[str, str, list[str]]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--verbose", action="store_true")
-    parser.add_argument("--temper", type=Path, help="use this Temper checkout's tests and std")
     args = parser.parse_args()
-    if args.temper:
-        global SUITE, STD
-        SUITE = args.temper / "functional-test-suite/src/commonMain/resources"
-        STD = args.temper / "frontend/src/commonMain/resources/std"
 
     subprocess.run(["cargo", "build", "-q", "--locked", "--release", "-p", "temper-frontend"], cwd=ROOT, check=True)
     runner = ROOT / "target/release/run-temper"

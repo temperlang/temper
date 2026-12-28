@@ -10,6 +10,7 @@ import java.util.function.Function;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.Nullable;
 
 public final class MapGlobal {
     private MapGlobal() {}
@@ -18,7 +19,7 @@ public final class MapGlobal {
     static final Map<Integer, String> messages;
     static final Map<String, List<Boolean>> eightColors;
 
-    static <K, V> List<K> listKeys(Map<K, V> mapped) {
+    static <K, V extends @Nullable Object> List<K> listKeys(Map<K, V> mapped) {
         return Core.listMapObjToObj(Core.mappedToList(mapped), entry -> entry.getKey());
     }
 
@@ -45,7 +46,7 @@ public final class MapGlobal {
 
     static void printMapBuilder(String name, Map<String, String> map) {
         console.log("--- " + name + " ---");
-        Core.mappedForEach(map, (key, value) -> console.log(key + " = " + value));
+        Core.mappedForEach(Core.mappedToMap(map), (key, value) -> console.log(key + " = " + value));
     }
 
     static {
@@ -115,7 +116,7 @@ public final class MapGlobal {
                 console.log("getOr(\"" + color + "\") found " + got + " but wanted " + want);
             }
         };
-        Core.mappedForEach(eightColors, fn9);
+        Core.mappedForEach(Core.mappedToMap(eightColors), fn9);
         Map<String, String> map = Core.mapConstructor(List.<Entry<String, String>>of(new SimpleImmutableEntry<String, String>("key", "value"), new SimpleImmutableEntry<String, String>("other key", "other value")));
         printMap("map", map);
         Map<String, String> builder = new LinkedHashMap<>(map);

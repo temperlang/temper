@@ -636,8 +636,8 @@ valid JSON, but if given a string that is not valid JSON, it has a syntax error.
 
         let multis = multis; // lock it in down here for inference
         if (multis != null) {
-          multis.forEach { k: String, vs: ListBuilder<JsonSyntaxTree> =>
-            m[k] = vs.toList();
+          for (let entry of multis.toList()) {
+            m[entry.key] = entry.value.toList();
           }
         }
 
@@ -1237,7 +1237,6 @@ or *Float64*, then we use the lossless numeric syntax tree variant.
           doubleValue = numericTokenString.toFloat64();
         } orelse do {
           // Fall back to numeric token below
-          ;
         }
       }
 

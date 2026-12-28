@@ -5,6 +5,7 @@
 #include <temper-core/str.hpp>
 #include <memory>
 #include <vector>
+#include <std/regex.hpp>
 
 namespace lifetimes {
 
@@ -70,12 +71,21 @@ struct Names : public std::enable_shared_from_this<Names> {
 
 #include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
+#include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
+#include <temper-core/list_builder.hpp>
+#include <cstdint>
 #include <string>
 
 namespace lifetimes {
 
 namespace core = temper::core;
+
+namespace temper_globals {
+
+static core::GlobalSlot<core::Str> text;
+
+}  // namespace temper_globals
 
 std::shared_ptr<Box> Box::make(std::shared_ptr<Item> const & item) {
   std::shared_ptr<Box> self = std::make_shared<Box>();
@@ -107,14 +117,14 @@ core::Str Holder::replaceItem(std::shared_ptr<Item> const & old) {
 
 core::Str Holder::run() {
   std::shared_ptr<Holder> self = shared_from_this();
-  std::shared_ptr<Box> value = self->box;
-  return self->replace(value);
+  std::shared_ptr<Box> value2 = self->box;
+  return self->replace(value2);
 }
 
 core::Str Holder::runItem() {
   std::shared_ptr<Holder> self = shared_from_this();
-  std::shared_ptr<Item> value = self->box->item;
-  return self->replaceItem(value);
+  std::shared_ptr<Item> value2 = self->box->item;
+  return self->replaceItem(value2);
 }
 
 core::Str Holder::drop() {
@@ -161,8 +171,8 @@ core::Str Slot::swap(std::shared_ptr<Item> const & old) {
 
 core::Str Slot::run() {
   std::shared_ptr<Slot> self = shared_from_this();
-  std::shared_ptr<Item> value = self->item;
-  return self->swap(value);
+  std::shared_ptr<Item> value2 = self->item;
+  return self->swap(value2);
 }
 
 core::Str Slot::relabel() {
@@ -207,8 +217,8 @@ core::Str Names::swap(std::shared_ptr<std::vector<core::Str>> const & old) {
 
 core::Str Names::run() {
   std::shared_ptr<Names> self = shared_from_this();
-  std::shared_ptr<std::vector<core::Str>> value = self->list;
-  return self->swap(value);
+  std::shared_ptr<std::vector<core::Str>> value2 = self->list;
+  return self->swap(value2);
 }
 
 core::Str Names::firstThen() {
@@ -226,8 +236,22 @@ static std::shared_ptr<std::vector<core::Str>> made() {
   return core::List::make<core::Str>(TEMPER_STR("made"), TEMPER_STR("list"));
 }
 
+static core::Str joined(int32_t n) {
+  std::shared_ptr<std::vector<core::Str>> b = core::ListBuilder::make<core::Str>();
+  {
+    int32_t i = 0;
+    while (i < n) {
+      core::ListBuilder::add<core::Str>(b, "w" + std::to_string(i));
+      i = core::Int::add(i, 1);
+    }
+  }
+  return core::List::join(b, TEMPER_STR(","), [](core::Str s) -> core::Str { return s; });
+}
+
 void global_init_init() {
   core::init_once([] {
+    temper_globals::text.construct();
+    temper_std::global_init_regex();
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
     std::shared_ptr<Holder> h = Holder::make(Box::make(Item::make(TEMPER_STR("old"))));
     core::Console::log(console, h->run());
@@ -257,6 +281,14 @@ void global_init_init() {
     core::Str second = core::List::get<core::Str>(made(), 1);
     core::Console::log(console, second);
     core::Console::log(console, std::to_string(core::List::length<core::Str>(made())));
+    temper_globals::text.value = joined(20);
+    std::shared_ptr<temper_std::Regex> regex = temper_std::CodePoints::make(TEMPER_STR("w"))->compiled();
+    auto fn = [](std::shared_ptr<temper_std::Match>) -> core::Str {
+      temper_globals::text.value = joined(1);
+      return TEMPER_STR("W");
+    };
+    core::Str replaced = regex->replace(temper_globals::text.value, fn);
+    core::Console::log(console, replaced + " " + temper_globals::text.value);
   });
 }
 

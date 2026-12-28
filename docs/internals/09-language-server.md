@@ -65,7 +65,7 @@ server goes on
   [`position`](../../crates/temper-lsp/src/lib.rs)); everything inside
   counts bytes in a file.
 - **std and core** are built into the binary, so they have no files to
-  open. Go to definition into std, or to a builtin (`String`, `ignore`,
+  open. Go to definition into std, or to a builtin (`String`, `getConsole`,
   a `ListBuilder`'s `add`), writes std's sources and core's once,
   read-only, to a directory in the system's temporary directory, and
   points there; core's are under `core/`. Hover and signature help on

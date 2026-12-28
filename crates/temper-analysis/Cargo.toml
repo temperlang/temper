@@ -15,4 +15,6 @@ workspace = true
 # turn it on through their own temper-frontend dependency if they like.
 temper-frontend = { path = "../temper-frontend", default-features = false }
 temper-syntax = { path = "../temper-syntax" }
+# For `json_string`, as hover's JSON quotes its text.
+temper-tmpl = { path = "../temper-tmpl" }
 

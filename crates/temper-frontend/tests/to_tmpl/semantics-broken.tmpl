@@ -1,24 +1,24 @@
 tmpl 1 model 1 library broken 0.0.0
 
-uses `temper-core`#7 0.0.0-alpha.0.0 {
-  class String#8 {
-    connected method countBetween#9(begin: StringIndex#10, end: StringIndex#10): Int32;
-    connected static let begin#12: StringIndex#10;
-    connected get end#13(): StringIndex#10;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class String {
+    connected method countBetween(begin: StringIndex, end: StringIndex): Int32;
+    connected static let begin: StringIndex;
+    connected get end(): StringIndex;
   }
-  class StringIndex#10 extends StringIndexOption#11 {}
-  interface StringIndexOption#11 {}
+  class StringIndex extends StringIndexOption {}
+  interface StringIndexOption {}
 }
 
-module broken#0 {
-  fn undefinedPlusArgInside#1(): Int32 {
+module broken {
+  fn undefinedPlusArgInside(): Int32 {
     return (error("missing has not been declared")): Int32;
   }
 
-  fn padLeft#2(string#3: String, minSize#4: Int32, pad#5: String): String {
-    let needed#6: Int32 = %Int32.sub(minSize#4, string#3.countBetween#9(begin#12, string#3.end#13()));
-    if (%Int32.le(needed#6, 0)) {
-      return string#3;
+  fn padLeft(string: String, minSize: Int32, pad: String): String {
+    let needed: Int32 = %Int32.sub(minSize, string.countBetween(begin, string.end()));
+    if (%Int32.le(needed, 0)) {
+      return string;
     } else {}
     (error("Cannot assign to String from Void")): Void;
   }

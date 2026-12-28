@@ -20,8 +20,8 @@ On one runner, one step after another, with no build cache:
   test built, clippy, each crate's tests with every backend's toolchain
   (as [CI](ci.md) runs them), and the small wasm build; wall and CPU
   seconds each.
-- **Sizes** ([measure_size.py](../../compat/measure_size.py)
-  `--no-kotlin`): `temper` as released (the `small` profile) and as a
+- **Sizes** ([measure_size.py](../../compat/measure_size.py)):
+  `temper` as released (the `small` profile) and as a
   plain release build, the other binaries, and the playground's wasm,
   raw and gzipped; on Sundays and when run by hand, each backend's
   share too (`--shares`).
@@ -43,7 +43,9 @@ once old Temper code keeps compiling.
 Each row names the runner's CPU and core count. Sizes are exact; times
 on shared runners vary by tens of percent from night to night, so read
 the timing charts as a trend, and measure a change's speed by
-alternating runs on one quiet machine (`compat/bench_*.py`). The
+alternating runs on one quiet machine (`compat/bench_*.py`);
+`temper build --timings` (or `run-temper --timings`) says which of the
+compiler's phases the time goes to ([the command line](../tools/cli.md#timings)). The
 workflow commits through GitHub's API, so GitHub signs each commit
 ([CI](ci.md#nightly-size-and-speed)).
 
@@ -70,7 +72,7 @@ Each step runs locally too, writing its rows wherever `--csv` says
 (appending, with a header if the file is new):
 
     uv run compat/record_times.py --steps --record --csv /tmp/stats/size-and-speed.csv
-    uv run compat/measure_size.py --no-kotlin --record --csv /tmp/stats/size-and-speed.csv lib crates
+    uv run compat/measure_size.py --record --csv /tmp/stats/size-and-speed.csv lib crates
     uv run compat/bench_settle.py --runs 5 --rounds 10 --record --csv /tmp/stats/size-and-speed.csv lib crates
     uv run compat/size_speed_table.py --csv /tmp/stats/size-and-speed.csv
 

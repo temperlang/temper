@@ -48,9 +48,15 @@ pub struct Version {
 /// An ecosystem's spelling of a version ([`Version::spell`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Spelling {
-    /// SemVer 2.0, as npm, Cargo, NuGet, Maven, Gradle, vcpkg, and Conan
-    /// take it, and the canonical text: `0.7.0-alpha.0.123`.
+    /// SemVer 2.0, as npm, Cargo, NuGet, Gradle, vcpkg, and Conan take
+    /// it, and the canonical text: `0.7.0-alpha.0.123`.
     SemVer,
+    /// Maven's: Temper's own versions as SemVer spells them, which
+    /// Maven sorts the same way; a library's, as [`crate::spell_version`]
+    /// spells them for Maven, without build identifiers, which Maven
+    /// sorts by, and with any pre-release as `-SNAPSHOT`, which Maven
+    /// Central won't take as a release.
+    Maven,
     /// Go's module versions: SemVer with `v`.
     Go,
     /// PEP 440: `0.7.0.dev123`, `0.7.0a1`, `0.7.0a2.dev5`.
@@ -109,6 +115,7 @@ impl Version {
                 None => numbers,
             },
             Spelling::Go => format!("v{}", self.spell(Spelling::SemVer)),
+            Spelling::Maven => self.spell(Spelling::SemVer),
             Spelling::LuaRocks => match self.pre_release() {
                 Some(pre) => format!("{numbers}.{pre}"),
                 None => numbers,
@@ -248,16 +255,6 @@ impl PartialOrd for Version {
 impl fmt::Display for Version {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.spell(Spelling::SemVer))
-    }
-}
-
-/// A version's text, as a library's config or tmpl gives it, in an
-/// ecosystem's spelling: respelled where it's in the SemVer spelling
-/// [`Version::parse`] reads, and as it is otherwise.
-pub fn respell(text: &str, spelling: Spelling) -> String {
-    match Version::parse(text) {
-        Some(v) => v.spell(spelling),
-        None => text.to_string(),
     }
 }
 
@@ -572,9 +569,6 @@ mod tests {
         ] {
             assert_eq!(Version::parse(text), None, "{text}");
         }
-        assert_eq!(respell("0.7.0-beta.1", Spelling::Python), "0.7.0b1");
-        assert_eq!(respell("1.2.0", Spelling::Rockspec), "1.2.0-1");
-        assert_eq!(respell("1.0.0-pre", Spelling::Python), "1.0.0-pre");
     }
 
     #[test]
