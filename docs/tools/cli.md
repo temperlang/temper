@@ -265,6 +265,12 @@ What `test -b` and `run -b` start (`lua`, `python3`, Node and Mocha,
   `TEMPER_TIMEOUT`'s, 600 by default; `none` lifts it. One that runs
   over is killed and fails, "timed out after S s", with the end of what
   it printed.
+- **Why a tool failed.** Where a step's output is captured, as a
+  build's or a test run's, and it fails, `temper` says how it ended
+  (its exit status or code, or a signal) and quotes the end of what it
+  printed, up to 30 lines, indented, with control characters, as
+  color codes, shown as replacement characters (`�`). A program's own output, as `run` streams
+  it, isn't repeated.
 - **Nothing left behind.** Each command runs in a process group of its
   own, which is killed when it ends or times out, and if `temper` gets
   SIGINT (Ctrl-C), SIGTERM, or SIGHUP; so what it started, such as

@@ -286,8 +286,15 @@ fn with_library(test: &str, files: &[(&str, &str)], f: impl FnOnce(&str)) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, text).unwrap();
     }
-    f(&dir.to_string_lossy());
-    let _ = fs::remove_dir_all(&dir);
+    // Removed even if the test fails.
+    struct Removed(PathBuf);
+    impl Drop for Removed {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    let dir = Removed(dir);
+    f(&dir.0.to_string_lossy());
 }
 
 /// `name`, `/`-separated, under `dir`, as the CLI shows it, in
@@ -2410,7 +2417,7 @@ fn library_without_root_module(backend: &str) {
                 "1 of 2",
             ),
             "lua" => (
-                Some("  failed  a/tests/y-test.lua - no test results: "),
+                Some("  failed  a/tests/y-test.lua - no test results ("),
                 "1 of 2",
             ),
             "java" => (Some("  failed  y - panic"), "1 of 2"),
@@ -2839,6 +2846,84 @@ fn run_a_library() {
         assert!(out.starts_with("before\n"), "{out}");
         assert!(err.contains("nope has not been declared"), "{err}");
         assert_eq!(code, 1);
+    });
+}
+
+/// Where a backend's tool fails, its output captured, as a build's, what
+/// tempest says quotes the end of what it printed, after how it ended,
+/// so a CI log shows why. Every tool here is a fake one, named by its
+/// variable (`CARGO`, `DOTNET`, ...), that prints a line on each stream
+/// and exits 3; a run's program, whose output streams, isn't quoted.
+#[cfg(unix)]
+#[test]
+fn failing_tools_say_why() {
+    use std::os::unix::fs::PermissionsExt;
+    let files = [(
+        "a.temper",
+        "test(\"a\") { assert(true) }\nconsole.log(\"hi\");\n",
+    )];
+    with_library("failing-tools", &files, |dir| {
+        let fake = Path::new(dir).join("fake-tool");
+        fs::write(
+            &fake,
+            "#!/bin/sh\necho out tail\necho err tail >&2\nexit 3\n",
+        )
+        .unwrap();
+        fs::set_permissions(&fake, fs::Permissions::from_mode(0o755)).unwrap();
+        let tools = [
+            "CARGO", "CMAKE", "DOTNET", "JAVA", "JAVAC", "LUA", "MOCHA", "MVN", "NODE", "NPM",
+            "PYTHON",
+        ];
+        let quoted = "(exit status: 3)\n    out tail\n    err tail\n";
+        let temper = |args: &[&str]| {
+            let mut command = Command::new(env!("CARGO_BIN_EXE_temper"));
+            command.args(args).env_remove("TEMPER_STRICT_WARNINGS");
+            for var in tools {
+                command.env(var, &fake);
+            }
+            let output = command.output().unwrap();
+            let text = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
+            (
+                output.status.code(),
+                text(&output.stdout) + &text(&output.stderr),
+            )
+        };
+        for backend in ["py", "js", "lua", "rust", "java", "cpp", "csharp"] {
+            if !built_in(backend) {
+                continue;
+            }
+            let (code, said) = temper(&["test", "-b", backend, dir]);
+            assert_eq!(code, Some(1), "{backend}: {said}");
+            // Lua's says what it first printed first, for reports that
+            // show only a failure's first line.
+            let quoted = match backend {
+                "lua" => format!("(exit status: 3): out tail\n{}", &quoted[17..]),
+                _ => quoted.to_string(),
+            };
+            assert!(said.contains(&quoted), "{backend} test:\n{said}");
+            let (code, said) = temper(&["run", "-w", dir, "--library", "a", "-b", backend]);
+            assert_eq!(code, Some(1), "{backend}: {said}");
+            match backend {
+                // Those that build before running the program.
+                "rust" | "java" | "cpp" | "csharp" => {
+                    assert!(said.contains(&quoted), "{backend} run:\n{said}");
+                }
+                // The program, here the interpreter, whose output streams
+                // as it runs, and isn't repeated.
+                _ => {
+                    assert_eq!(
+                        said.matches("out tail").count(),
+                        1,
+                        "{backend} run:\n{said}"
+                    );
+                    assert_eq!(
+                        said.matches("err tail").count(),
+                        1,
+                        "{backend} run:\n{said}"
+                    );
+                }
+            }
+        }
     });
 }
 

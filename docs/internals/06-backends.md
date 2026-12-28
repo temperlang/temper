@@ -29,7 +29,7 @@ Every backend crate has much the same files:
 | `connected.rs` | How each of core's `connected` declarations maps to the language's runtime, `temper-core` |
 | `tree.rs` | The output tree and its printer, which adds parentheses only where precedence needs them, and lays out code in the language's usual style |
 | `runtime.rs` | The runtime's files, copied beside the output by `temper build` |
-| `tools.rs` | Natively, how the language runs built libraries' tests, for `temper test -b`, and a library's top level, for `temper run -b`: finding its tools, their command lines, and reading their results |
+| `tools.rs` | Natively, how the language runs built libraries' tests, for `temper test -b`, and a library's top level, for `temper run -b`: finding its tools, their command lines, and reading their results; a captured step that fails says so with `tools::tool_failed` (how it ended and the end of its output) |
 | `config.temper` | Its config class, as Temper (`export class RustConfig(public name: String? = null, …) {}`), which `lib.rs`'s `CONFIG` gives |
 
 Which lowerings each backend runs, in what order, and how the seven
