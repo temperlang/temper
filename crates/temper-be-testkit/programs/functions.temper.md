@@ -143,7 +143,7 @@ and in one that's a function's.
           let up(n: Int): Int { if (n >= top) { n } else { up(n + 1) } }
           up(d)
         },
-        else -> d
+        else -> d,
       }
     }
     console.log("climb ${climb(0)} ${climb(1)}");

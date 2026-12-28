@@ -268,7 +268,7 @@ a substring index.
         else -> do {
           console.log("${label}: (nope)");
           String.begin // presumed unused
-        }
+        },
       }
     }
 

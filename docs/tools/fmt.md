@@ -196,12 +196,19 @@ item, as is an index in brackets, as in `items[i]`. Your line breaks and trailin
  ];
 ```
 
-A `when` body's arms are a list too, but one written over several
-lines, with or without a trailing comma, gets one arm per line, rather
-than keeping its line breaks or putting the arms together on one line.
-An arm's cases (`1 or 2 or 3 -> "few",`) stay together on its line, or,
-if written over lines, indented under the arm's start. With comments between arms, it keeps
-its line breaks, as other lists do.
+A `when` body's arms are a list too, with the same rules, so a `when`
+over several lines wants a trailing comma after its last arm, even one
+ending in `}`, for one arm per line. An arm's cases (`1 or 2 or 3 ->
+"few",`) stay together on its line, or, if written over lines,
+indented under the arm's start.
+
+```diff
+-when (x) { 0 -> a, else -> b, }
++when (x) {
++  0 -> a,
++  else -> b,
++}
+```
 
 Blank lines between items go when the items join onto one line; those
 before the first item and after the last stay. An empty list keeps its

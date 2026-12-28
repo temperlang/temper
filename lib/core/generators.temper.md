@@ -157,7 +157,7 @@ its generator's body, run to its next pause, which may bubble.
         let result: GeneratorResult<YIELD> = generatorFn();
         when (result) {
           is ValueResult<YIELD> -> do { this._done = false; },
-          is DoneResult<YIELD> -> void
+          is DoneResult<YIELD> -> void,
         }
         return result;
       }
@@ -191,7 +191,7 @@ its generator's body, run to its next pause, which may bubble.
         let result: GeneratorResult<YIELD> = generatorFn();
         when (result) {
           is ValueResult<YIELD> -> do { this._done = false; },
-          is DoneResult<YIELD> -> void
+          is DoneResult<YIELD> -> void,
         }
         return result;
       }

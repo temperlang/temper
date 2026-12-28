@@ -504,7 +504,7 @@ console.log(stringBuilder.toString()); //!outputs "Goodbye."
             substrings.clear();
             substrings.add(s);
             s.end
-          }
+          },
         }
       }
 

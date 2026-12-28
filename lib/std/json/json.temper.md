@@ -402,7 +402,7 @@ JSON source text.
           JSON_STATE_NO_VALUE ->
             do { stack[stack.length - 1] = JSON_STATE_ONE_VALUE; },
           JSON_STATE_ONE_VALUE or JSON_STATE_AFTER_PROPERTY ->
-            do { wellFormed = false; }
+            do { wellFormed = false; },
         }
       }
 
@@ -959,7 +959,7 @@ where such a distinction is not possible to represent.
             else -> do {
               expectedTokenError(sourceText, iNext, errOut, "escape sequence");
               return StringIndex.none;
-            }
+            },
           }
         };
 

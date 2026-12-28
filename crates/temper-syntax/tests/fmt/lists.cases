@@ -1,6 +1,6 @@
 # `temper fmt` cases for bracketed lists (arguments, parameters, list and
-# object literals, type arguments): input, then `--- formatted` and the
-# expected output. The author's line breaks decide, with no line width:
+# object literals, type arguments, a `when` body's arms): input, then
+# `--- formatted` and the expected output. The author's line breaks decide, with no line width:
 # no line break after the open bracket joins the list onto one line; a
 # line break there and no trailing comma puts its items together on one
 # line between the brackets' lines; a trailing comma puts one item per
@@ -697,51 +697,101 @@ g(
   a, b
 );
 
-=== a `when` body over lines puts one arm per line, and never hugs, but with comments between arms keeps its lines, as lists do
-when (x) {
-  0 -> a, 1 -> b,
-  else -> c }
-when (y) {
-  0 -> a, else -> b
-}
-when (z) { 0 -> a, else -> b }
-when (w) { 0 -> a, // first
-  else -> b }
-when (v) {
-  0 -> a, 1 -> b }
-when (u) { 0 -> a,
-  1 -> do {
-    f()
-  }, }
---- formatted
-when (x) {
-  0 -> a,
-  1 -> b,
-  else -> c
-}
+=== a `when` body's arms follow the list rules: a trailing comma puts one arm per line, a line break after the `{` and none puts them together
+when (x) { 0 -> a, 1 -> b, else -> c, }
 when (y) {
   0 -> a,
   else -> b
 }
 when (z) { 0 -> a, else -> b }
-when (w) { 0 -> a, // first
-  else -> b }
-when (v) {
-  0 -> a,
-  1 -> b
-}
+when (v) { 0 -> a,
+  1 -> b }
 when (u) {
+  0 -> a, 1 -> b,
+  else -> c,
+}
+--- formatted
+when (x) {
+  0 -> a,
+  1 -> b,
+  else -> c,
+}
+when (y) {
+  0 -> a, else -> b
+}
+when (z) { 0 -> a, else -> b }
+when (v) { 0 -> a, 1 -> b }
+when (u) {
+  0 -> a, 1 -> b,
+  else -> c,
+}
+
+=== `when` arms with block bodies follow the list rules too, `},` ending an arm
+when (x) { 0 -> a, 1 -> do {
+    f()
+  }, }
+when (y) {
+  0 -> a,
+  else -> do {
+    f()
+  }
+}
+when (z) { 0 -> do {
+    f()
+  }, else -> b,
+}
+--- formatted
+when (x) {
   0 -> a,
   1 -> do {
     f()
   },
 }
+when (y) {
+  0 -> a, else -> do {
+    f()
+  }
+}
+when (z) {
+  0 -> do {
+    f()
+  },
+  else -> b,
+}
+
+=== comments between or after `when` arms keep its line breaks, as in lists
+when (w) { 0 -> a, // first
+  else -> b }
+when (v) {
+  0 -> a,
+  // the rest
+  else -> b
+}
+when (u) {
+  0 -> a,
+  else -> b, // last
+}
+when (t) { 0 -> a, else -> b, /* last */ }
+--- formatted
+when (w) { 0 -> a, // first
+  else -> b }
+when (v) {
+  0 -> a,
+  // the rest
+  else -> b
+}
+when (u) {
+  0 -> a,
+  else -> b, // last
+}
+when (t) { 0 -> a, else -> b, /* last */ }
 
 === a `when` arm's alternatives stay on its line, and lines starting or ending with `or` indent under the arm
 let f(x: Int): String {
   when (x) {
     1
-    or 2 or 3 -> "few", 4 or 5 -> "more",
+    or 2 or 3 -> "few",
+      4 or 5 -> "more",
       6 or 7 or
         8 -> do {
           "lots"
@@ -772,9 +822,9 @@ when (x) { 1 or 2 -> a, is A or (b) -> c }
 
 === a nested `when` over lines in an arm indents under its arm
 when (x) {
-  0 -> when (y) {
-  1 -> a,
-  else -> b
+  0 -> when (y) { 1 -> a, else -> b, },
+  1 -> when (z) {
+  2 -> a, else -> b
   },
   else -> c,
 }
@@ -782,7 +832,10 @@ when (x) {
 when (x) {
   0 -> when (y) {
     1 -> a,
-    else -> b
+    else -> b,
+  },
+  1 -> when (z) {
+    2 -> a, else -> b
   },
   else -> c,
 }

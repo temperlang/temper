@@ -14,8 +14,8 @@ use std::collections::HashMap;
 /// type arguments, of two or more items or with a trailing comma; or a
 /// single item in `( )`, `[ ]` or `< >` (in `{ }`, it may be a block's
 /// statement); quasi-quotes' `\( )` and `\{ }` as `( )` and `{ }`; and
-/// a `when` body's arms, whose commas are those that end an arm. Its
-/// fields are indices in [`Formatter`]'s tokens.
+/// a `when` body's arms, whose commas are those that end an arm, laid
+/// out as any list. Its fields are indices in [`Formatter`]'s tokens.
 #[derive(Debug)]
 pub(super) struct List {
     open: usize,
@@ -24,9 +24,6 @@ pub(super) struct List {
     /// Whether a comma ends it, which puts one item per line, or keeps
     /// items written over several lines as written.
     trailing_comma: bool,
-    /// Whether it's a `when` body's arms, which never hug and go one per
-    /// line when written over lines.
-    arms: bool,
 }
 
 /// Where a list may break: the gap after its open bracket, before or
@@ -76,21 +73,18 @@ fn find_lists(parsed: &Parsed, index: &HashMap<u32, usize>) -> Vec<List> {
     let mut lists = Vec::new();
     for id in nodes(parsed) {
         let children = tree.children(id);
-        let arms = arm_list(parsed, id).is_some();
         let NodeKind::Op(
             Paren | ParenGroup | EscParen | Square | SquareGroup | CurlyGroup | EscCurly | Angle,
         ) = tree.kind(id)
         else {
-            if !arms {
+            if arm_list(parsed, id).is_none() {
                 continue;
             }
             // A `when` body: the `{ }` after its header.
             let open = children
                 .iter()
                 .position(|&c| parsed.token(c).is_some_and(|t| parsed.token_text(t) == "{"));
-            if let Some(list) = open.and_then(|o| find_list(parsed, index, &children[o..])) {
-                lists.push(List { arms, ..list });
-            }
+            lists.extend(open.and_then(|o| find_list(parsed, index, &children[o..])));
             continue;
         };
         for w in children.windows(3) {
@@ -131,7 +125,6 @@ fn find_list(parsed: &Parsed, index: &HashMap<u32, usize>, w: &[NodeId]) -> Opti
         close,
         trailing_comma: commas.last() == Some(&(close - 1)),
         commas,
-        arms: false,
     })
 }
 
@@ -219,12 +212,7 @@ impl Formatter<'_> {
             // line break around a comma between them) stay as written.
             let between = list.commas.split_last().map_or(&[][..], |(_, c)| c);
             let spread = || between.iter().any(|&c| newlines[c] || newlines[c + 1]);
-            let layout = if kept {
-                Layout::Kept
-            } else if list.arms && (list.trailing_comma || newlines[list.open + 1] || spread()) {
-                // Arms written over lines go one per line, never hugging.
-                Layout::Tall
-            } else if list.trailing_comma && spread() {
+            let layout = if kept || (list.trailing_comma && spread()) {
                 Layout::Kept
             } else if list.trailing_comma {
                 Layout::Tall

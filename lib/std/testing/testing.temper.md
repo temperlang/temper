@@ -214,7 +214,7 @@ XML text node or attribute value.
             "[0x${c.toString(16)}]"
           } else {
             continue;
-          }
+          },
         };
         sb.appendBetween(s, emitted, i);
         sb.append(esc);
