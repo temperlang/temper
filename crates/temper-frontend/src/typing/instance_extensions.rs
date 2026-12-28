@@ -157,6 +157,7 @@ impl Settle {
                 return Ok(false);
             }
         };
+        self.report_ambiguous(chosen, key);
         let span = self.lib.tree.span(key);
         let symbol_name = self.scopes.symbol(chosen).name;
         let new_callee = self

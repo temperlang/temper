@@ -1836,6 +1836,17 @@ a local of the same name shadows it, as any name. A class is constructed
 through one as `new temporal.Date(2024, 2, 29)`; only a namespace may
 qualify the class after `new`.
 
+`let { ... } = import(PATH);` imports every export under its own name,
+and `...` beside named ones, as `let { a as b, ... }`, every export not
+named. A wildcard's names give way: any explicit name at the module's
+top level, in any of its files, wins without an error, whether it's a
+declaration of the module's own, a named import, or a namespace. Two
+wildcards that bring different exports under one name are an error only
+where the name is used; import the one you mean by name, or declare it.
+Explicit names that clash, as two named imports of different exports, or
+a declaration and a named import, are errors, as is any top-level name
+declared twice.
+
 A bare `import("./tests");` statement, with nothing destructured, only
 makes that module part of the library, as for a module of tests that
 nothing else imports. It brings in no names, so the module it names may

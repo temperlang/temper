@@ -8,6 +8,7 @@
         "./state": "./state.js",
         "./parts/regex": "./parts/regex.js",
         "./machine": "./machine.js",
+        "./garage": "./garage.js",
         "./modules": "./modules.js",
         "./client": "./client.js",
         ".": "./index.js"
