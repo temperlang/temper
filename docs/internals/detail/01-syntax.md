@@ -270,7 +270,10 @@ grammar can't match become an `Error` node with a
 [`Diagnostic`](../../../crates/temper-syntax/src/ast.rs). Operands nested
 more than [`MAX_DEPTH`](../../../crates/temper-syntax/src/grammar.rs)
 (1000) deep are an error too, and the parse tree is flattened without
-recursion ([`flatten`](../../../crates/temper-syntax/src/ast.rs)).
+recursion ([`flatten`](../../../crates/temper-syntax/src/ast.rs)). A
+bare `=` used as a value (RFC 698's R7, [below](#known-weaknesses-and-planned-changes))
+still parses as an assignment, so it types on, its error reported, and
+fails only where it runs.
 
 **Pros:** every file gives a tree, so later stages always have something
 to check and run. No input overflows the stack, in wasm either, where
@@ -518,3 +521,17 @@ output, to be reviewed as a diff.
     the first is, so a value may hold looser operators:
     `{ ...p, x: f() orelse -1 }`. Kotlin makes later ones `HighColon`,
     so `(x: f()) orelse -1` isn't a property and fails to parse.
+  RFC 698 adds one, with cases in `ast/edge-cases.cases`:
+  - **A bare `=` as a value needs parentheses** (R7;
+    [`statement`](../../../crates/temper-syntax/src/grammar.rs) and
+    [`arg`](../../../crates/temper-syntax/src/grammar.rs)): `ls[i = 2]`,
+    `return x = 1`, and `if (x = y)` are "Use parentheses for an
+    assignment as a value: `(x = y)`". Statements, the right operand of
+    another `=` (`a = b = 42`, `let y = x = 5`), and a `for` header's
+    first and last parts need none. An argument `f(x = 2)`, which Kotlin
+    reads as a named argument, is an assignment here, with "Temper has
+    no named arguments; to assign here, write `(x = 2)`". A parameter
+    keeps its default where the declaration says so: a word before its
+    name (`let f(y = 1)`, `class C(public n = 0)`) or an out type
+    (`m(y = 1): Int`), so an untyped default in `constructor(…)` needs
+    its type. A `when` arm's body is left to R12.

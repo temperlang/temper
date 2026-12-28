@@ -29,6 +29,10 @@ language's own semantics in the [language reference](../../language/README.md).
 - [Object spread and `@data` classes](#object-spread-and-data-classes)
   - [Object spread](#object-spread)
   - [`@data` classes](#data-classes)
+- [Assignments and dropped values (RFC 698)](#assignments-and-dropped-values-rfc-698)
+  - [An assignment in statement position is `Void`](#an-assignment-in-statement-position-is-void)
+  - [A function literal's `Void` result](#a-function-literals-void-result)
+  - [The drop form](#the-drop-form)
 - [The main types and functions](#the-main-types-and-functions)
 - [Tests](#tests)
 - [Known weaknesses and planned changes](#known-weaknesses-and-planned-changes)
@@ -277,6 +281,8 @@ Kotlin Temper on purpose, each with tests. Where they stand
 | Invariance, without `@out` and `@in` | Decided by the Temper team, 2026-10-28; reported since 2026-11-26 |
 | Object spread, `{ ...old, x: 2 }`, of a `@data` class ([below](#object-spread)) | Proposed (#694); Kotlin doesn't parse it |
 | `@data` classes, a checked promise of plain data ([below](#data-classes)) | Proposed (#694); Kotlin has no `@data` |
+| An assignment in statement position is `Void` ([below](#an-assignment-in-statement-position-is-void)) | Proposed (RFC 698's R6); Kotlin uses the assigned value |
+| `_ = e` drops a value, and core has no `ignore` ([below](#the-drop-form)) | Proposed (RFC 698's R10); Kotlin fails `_ = e` |
 
 The ones that reject what Kotlin accepts (nominal `@fun` interfaces,
 fields first) mean a library can pass one compiler and fail the other
@@ -472,6 +478,53 @@ compiler doesn't otherwise check it yet.
 Tests: settle/types.cases, "@data classes keep to their rules", "a
 @data property that can hold null may default only to null", and "@data
 properties are public by default".
+
+## Assignments and dropped values (RFC 698)
+
+### An assignment in statement position is `Void`
+
+An assignment (plain, compound, `++` or `--`, parenthesized or not) is
+a statement, typed `Void`, where it's a block's statement, the last
+included, a `for` header's last part, or a side of a dropped `orelse`
+([`is_assignment_statement`](../../../crates/temper-frontend/src/typing.rs);
+an operator's lowering, as `x++`'s `{ let t = x; x = t + 1; t }`, is
+marked `BLOCK_STEP` and keeps its value). Anywhere else its value is
+the one assigned (R7: `a = b = 42`, `f((x = 2))`, `ls[i++]`, and a used
+`orelse`'s body, `(x = 2) orelse 0`). `when` arms keep their values
+until R12.
+
+So `let count(): Void { n += 1; }` is fine, where Kotlin reports
+"Cannot assign to Void from Int32", and `do { x = 1; }`, an `if` used
+as a value whose branches end in assignments, and `let c(): Int { x =
+2; }` are "Void expressions cannot be used as values", where Kotlin
+uses the assigned value.
+
+Tests: settle/types.cases, "function results" and "an assignment in
+statement position is a Void statement".
+
+### A function literal's `Void` result
+
+A function literal without a result type whose place wants a value,
+as `apply { x => n = x; }` where `apply` takes a `@fun` interface
+returning `Int`, or `gen { b() }`, whose result binds to the type
+parameter's bound, is "Void expressions cannot be used as values" at
+its body's last statement, as a non-`Void` function's `Void` result is.
+
+Tests: settle/types.cases, "a block lambda's Void body where a value is
+wanted".
+
+### The drop form
+
+`_ = e` evaluates `e` and keeps nothing (R10). It parses as an
+assignment, and settling makes it the internal `Ignore` call that
+Kotlin's `ignore(e)` is, so trees and backends are unchanged. Kotlin
+fails it ("Missing type info for _") and accepts `let _ = 2`. Here
+reading `_`, declaring it (`let _`, a parameter `_`), or `_ += 1` is an
+error, and core has no `ignore`, so `ignore(e)` is "ignore has not been
+declared" unless a module declares its own.
+
+Tests: settle/types.cases, the `_ = …` and `_` cases and "`ignore`
+isn't declared"; settle.rs, `core_keeps_the_rules_it_sets`.
 
 ## The main types and functions
 
