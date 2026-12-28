@@ -510,6 +510,7 @@ The allowed margin characters are:
 - A colon (`:`) which allows embedding a statement fragment (see below)
   instead of literal character data.
 
+<!-- known: I25 -->
 ```temper
 "3 quotes" ==
   """

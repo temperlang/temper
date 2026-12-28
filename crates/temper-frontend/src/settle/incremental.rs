@@ -125,6 +125,7 @@ impl Incremental {
         let s = &mut self.s;
         let repl = s.lib.files[input.0 as usize].module;
         let root = s.lib.files[input.0 as usize].root;
+        s.lib.repl_inputs.insert(input);
         let first_new = s.modules.len();
         let tests_before = s.tests.len();
         self.round_start = Some((first_new, self.last_segment));

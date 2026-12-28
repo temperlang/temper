@@ -1093,6 +1093,10 @@ pub struct Library {
     /// Whether every top-level declaration is kept, as if marked
     /// `@keep`: the REPL's, since any later input may use one.
     pub keep_all: bool,
+    /// REPL inputs' files, whose last top-level values are their
+    /// results, so used, where other modules drop theirs
+    /// ([`crate::typing`]'s `unused`).
+    pub repl_inputs: std::collections::HashSet<FileId>,
     /// Regex literals without interpolations, as the calls that compile
     /// them, which the interpreter compiles once and keeps
     /// ([`crate::interp`]): a compiled `Regex` can't change, so each run

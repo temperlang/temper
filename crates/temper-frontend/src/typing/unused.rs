@@ -3,10 +3,11 @@
 //! where it's a block's statement but the last, or the last of a block
 //! whose own value is dropped, as a loop's body, an `if`'s branch, an
 //! `orelse`'s side, or the body of a function whose result is `Void` or
-//! of a generator, whose call makes the generator. A file's last
-//! top-level expression is its value, as the REPL shows, so it's used.
-//! Anything else uses it: an initializer, an argument, an operand, an
-//! assigned or returned value, a condition.
+//! of a generator, whose call makes the generator. A file's top-level
+//! statements are dropped too, its last as well, but in a REPL input,
+//! whose last value is its result. Anything else uses it: an
+//! initializer, an argument, an operand, an assigned or returned value,
+//! a condition.
 //!
 //! A dropped call whose result isn't `Void`, and that doesn't return
 //! `Never`, is an error unless the declaration it calls is marked
@@ -31,7 +32,7 @@ use super::Resolved;
 use super::core_members::{core_is_getter, core_may_ignore_result};
 use crate::builtins::{Builtin, Function};
 use crate::core::{self, CLASS_FUN, ROLE_GETTER, ROLE_MASK, ROLE_METHOD, class_parts};
-use crate::library::{Level, Message};
+use crate::library::{FileId, Level, Message};
 use crate::scope::ScopeKind;
 use crate::settle::{LoweredCall, Settle};
 use crate::types::{TypeData, TypeId, UNKNOWN, VOID};
@@ -50,9 +51,6 @@ enum Place {
     /// Void"), so it isn't checked again, though what it drops is.
     VoidResult,
 }
-
-/// Where a module's last value goes: the REPL shows it.
-const MODULE_VALUE: Place = Place::Used;
 
 /// Where a node's children's values go.
 #[derive(Clone, Copy)]
@@ -88,11 +86,16 @@ impl Settle {
     /// Reports each dropped value under the round's roots that isn't
     /// `Void` and that may not be dropped, once calls are resolved, and
     /// each misplaced `@mayIgnoreResult`. A file's root is a block, so
-    /// its statements but the last are dropped.
+    /// its statements are dropped, all but a REPL input's last, which
+    /// the REPL shows as its result.
     pub(super) fn check_unused_values(&mut self) {
-        let mut stack: Vec<(NodeId, Place)> = (self.round_roots().into_iter().rev())
-            .map(|r| (r, MODULE_VALUE))
-            .collect();
+        let first = self.round_files();
+        let place = |i: usize| match self.lib.repl_inputs.contains(&FileId(i as u32)) {
+            true => Place::Used,
+            false => Place::Dropped,
+        };
+        let files = self.lib.files.iter().enumerate().skip(first).rev();
+        let mut stack: Vec<(NodeId, Place)> = files.map(|(i, f)| (f.root, place(i))).collect();
         while let Some((node, place)) = stack.pop() {
             if place == Place::Dropped {
                 self.check_dropped(node);

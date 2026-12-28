@@ -160,7 +160,8 @@ sides of an `orelse` statement, a loop's body, a generator's body, and
 a function literal's body where `Void` is wanted drop their last values
 too, so
 `f() orelse log()` for a non-`Void` `f` needs `do { _ = f(); } orelse
-log()`. Functions and methods marked `@mayIgnoreResult`, and overrides
+log()`. So does a module, but in the REPL, which shows each input's
+last value as its result. Functions and methods marked `@mayIgnoreResult`, and overrides
 of them, may be called for their effect alone; core's
 `ListBuilder.removeLast`, `ListBuilder.splice`, and
 `MapBuilder.remove`, and std's `Queue.removeFirst`, are

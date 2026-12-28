@@ -234,3 +234,17 @@ interactive#1:1:1: error: This value is unused
     ^
 interactive#1: void
 interactive#2: 1
+
+=== each input's last value is its result, a call's or a literal's
+let n(): Int { 1 }
+n()
+5
+n(); n()
+--- transcript
+interactive#0: void
+interactive#1: 1
+interactive#2: 5
+interactive#3:1:1: error: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+    n(); n()
+    ^^^
+interactive#3: 1

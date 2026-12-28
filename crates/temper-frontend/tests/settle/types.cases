@@ -8381,7 +8381,7 @@ Failed: Actual arguments do not match signature: (Int32, Int32) -> Int32 expecte
 // return Never, is an error unless its callee is @mayIgnoreResult or
 // it's written `_ = …`. Dropped: a block's statements, but the last of
 // a block whose value is used, as a loop's body's or a Void function
-// literal's; a module's statements, but its last. Operators, `as` and
+// literal's; a module's statements, its last too. Operators, `as` and
 // `is`, indexing, and `new` count as calls; only a declaration's author
 // can mark it. A `?.` call's lowered `null` is no dropped value. After
 // `p()`, which never returns, a value typing can't know isn't checked.
@@ -8429,7 +8429,7 @@ let e(): Void { n() }
 let g(a: AnyValue): Void throws Bubble { a as C; }
 // Used: an initializer, an assigned value, `_ = …`, an argument, a
 // condition, a returned value, a used `if`'s branch, a used block's
-// last, a non-Void function's result, and a module's last statement.
+// last, and a non-Void function's result.
 let u(c: C): Int {
   let a = n();
   var z = 0;
@@ -8449,7 +8449,6 @@ let w(c: Boolean): Int {
   if (c) { 1 } else { n() }
 }
 let l(): Int { get { n() } }
-n()
 --- settled
 (Block
   (Let ^n (Fn Int (Block 1)))
@@ -8551,8 +8550,7 @@ n()
   (Let
     ^w
     (Fn (Let ^c~3 Boolean) Int (Block (If c~3 (Block 1) (Block (Call n))))))
-  (Let ^l (Fn Int (Block (Call get (Fn (Block (Call n)))))))
-  (Call n))
+  (Let ^l (Fn Int (Block (Call get (Fn (Block (Call n))))))))
 error `n()`#8: Cannot assign to Void from Int32
 error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `b()`#2: The result of b is unused; use it or write `_ = …`; b's author can mark it `@mayIgnoreResult`
@@ -8609,6 +8607,24 @@ error `"s"`: This value is unused
 error `null`: This value is unused
 error `[1, 2]`: This value is unused
 error `p.x`: This value is unused
+
+=== a module's last value is unused, as a call's result
+// R8 (#698): only the REPL uses a module's last value, as each input's
+// result; a library's or a program's drops it, as a block drops all its
+// statements but the last when its own value is dropped.
+let n(): Int { 1 }
+n()
+--- settled
+(Block (Let ^n (Fn Int (Block 1))) (Call n))
+error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+
+=== a module's last value is unused, as a literal
+// R8 (#698): as above, for a value that isn't a call.
+let x = 1;
+5
+--- settled
+(Block (Let ^x 1) 5)
+error `5`: This value is unused
 
 === a dropped if passes unused to each branch: a non-Void call errs at the call
 // R1 and R8 (#698): a dropped `if`'s value isn't checked, but each

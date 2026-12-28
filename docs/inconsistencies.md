@@ -303,7 +303,6 @@ what it accepts in the tutorial.
   gave those values.
 - **This compiler:** every `"` line ends with a line feed, the last one
   too, so the raw string's value is `"quo\ted"` and a line feed, and the
-  `"3 quotes"` comparison is `false` (its marker has no value, so the
-  checker doesn't see it yet).
+  `"3 quotes"` comparison is `false`.
 - **Suggested:** pin down Kotlin's rule (maybe it drops the last line
   feed only in some cases), then fix the compiler, or the docs.

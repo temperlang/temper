@@ -263,10 +263,12 @@ last of a block whose own value is dropped: an `if` or `when` statement's
 branch, either side of an `orelse` statement, a loop's body, or the body
 of a function literal where `Void` is wanted or of a generator, whose
 call makes the generator (a declared `Void` function's last expression
-is already an error unless it's `Void`).
+is already an error unless it's `Void`). A file's top-level statements
+are dropped too, its last one as well; only the REPL uses an input's last
+value, which it shows as the input's result.
 Anything else uses it: initializers, arguments, operands, assigned and
-returned values, conditions, and a file's last top-level expression, the
-REPL's value. The error changes nothing the code does: it runs as written.
+returned values, and conditions. The error changes nothing the code
+does: it runs as written.
 
 Assignment to a property with a setter is really a method call, under the hood.
 
@@ -3047,7 +3049,7 @@ class C {
   public say(): Void { console.log(this.s); }
 }
 
-new C().say() //!outputs "Hello, World!"
+new C().say(); //!outputs "Hello, World!"
 // ✅
 ```
 
@@ -3316,7 +3318,7 @@ class C(public who: String) {
   }
 }
 let c = new C("World");
-c.sayHello() //!outputs "Hello, World!"
+c.sayHello(); //!outputs "Hello, World!"
 // ✅
 ```
 
