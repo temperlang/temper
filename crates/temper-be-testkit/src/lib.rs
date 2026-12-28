@@ -1320,7 +1320,10 @@ pub use tools::files_with;
 /// `build` runs once and no call empties `root` while another builds.
 /// The lock is released on return: callers then use `output` unguarded,
 /// so a later call with other inputs for the same root may rebuild it
-/// under them.
+/// under them. Failures panic, as tests do: if `build` panics, unwinding
+/// drops the lock's handle, which releases it (as the process ending
+/// does), and the stamp, removed before `build`, isn't written, so the
+/// next call clears what `build` left and builds again.
 pub fn cached(
     root: &Path,
     key: impl Hash,
