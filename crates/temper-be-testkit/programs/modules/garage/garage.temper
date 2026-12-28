@@ -1,0 +1,14 @@
+// Every export of `state`, but `Engine`, this module's own, and
+// `Parts`, which a named import gives `core`'s `Ratio`.
+let { ... } = import("../state");
+let { Ratio as Parts } = import("../core");
+
+let kind(engine: Engine): String {
+  if (engine is Diesel) { "diesel ${engine.n.toString()}" } else { "other" }
+}
+
+export let garage(): String {
+  let parts = new Parts(1, 2);
+  let state = new State(3);
+  "${kind(new Diesel(firstId + 1))} parts ${parts.d.toString()} state ${state.id.toString()}"
+}

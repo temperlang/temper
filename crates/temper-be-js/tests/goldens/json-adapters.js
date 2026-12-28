@@ -60,6 +60,36 @@ function roundTrip(adapter, value) {
   console.log(again === text ? text : `${text} became ${again}`);
 }
 
+/** @returns {number} */
+function shadowsImport() {
+  let t = 0;
+  const parseJson2 = 2;
+  t = (t + parseJson2) | 0;
+  /** @type {JsonSyntaxTree} */
+  let tree;
+  try {
+    tree = parseJson("3");
+  } catch {
+    tree = panic();
+  }
+  /** @type {JsonNumeric} */
+  let numeric;
+  try {
+    numeric = requireInstanceOf(tree, JsonNumeric);
+  } catch {
+    numeric = panic();
+  }
+  const t$1 = t;
+  /** @type {number} */
+  let t$0;
+  try {
+    t$0 = numeric.asInt32();
+  } catch {
+    t$0 = -1;
+  }
+  return (t$1 + t$0) | 0;
+}
+
 class PointJsonAdapter extends type(JsonAdapter) {
   /**
    * @param {Point} x
@@ -306,19 +336,15 @@ class Shape extends type() {
    * @returns {Shape}
    */
   static decodeFromJson(t, ic) {
-    {
-      const obj = requireInstanceOf(t, JsonObject);
-      const valueForRadius = obj.propertyValueOrNull("radius");
-      {
-        if (valueForRadius != null) {
-          return Circle.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic);
-        }
-        if (valueForRadius == null) {
-          return Rect.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic);
-        }
-      }
-      bubble();
+    const obj = requireInstanceOf(t, JsonObject);
+    const valueForRadius = obj.propertyValueOrNull("radius");
+    if (valueForRadius != null) {
+      return Circle.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic);
     }
+    if (valueForRadius == null) {
+      return Rect.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic);
+    }
+    bubble();
   }
 
   /** @returns {JsonAdapter<Shape>} */
@@ -499,21 +525,17 @@ class Message extends type() {
    * @returns {Message}
    */
   static decodeFromJson(t, ic) {
-    {
-      const obj = requireInstanceOf(t, JsonObject);
-      const valueForKind = obj.propertyValueOrNull("kind");
-      {
-        if (valueForKind != null && valueForKind instanceof JsonString) {
-          const subject = /** @type {JsonString} */ (/** @type {unknown} */ (valueForKind)).content;
-          if (subject === "hello") {
-            return Hello.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic);
-          } else if (subject === "bye") {
-            return Bye.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic);
-          }
-        }
+    const obj = requireInstanceOf(t, JsonObject);
+    const valueForKind = obj.propertyValueOrNull("kind");
+    if (valueForKind != null && valueForKind instanceof JsonString) {
+      const subject = /** @type {JsonString} */ (/** @type {unknown} */ (valueForKind)).content;
+      if (subject === "hello") {
+        return Hello.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic);
+      } else if (subject === "bye") {
+        return Bye.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic);
       }
-      bubble();
     }
+    bubble();
   }
 
   /** @returns {JsonAdapter<Message>} */
@@ -716,12 +738,10 @@ try {
 } catch {
   shape = panic();
 }
-{
-  if (shape instanceof Rect) {
-    console.log(`rect ${/** @type {Rect} */ (/** @type {unknown} */ (shape)).width}x${/** @type {Rect} */ (/** @type {unknown} */ (shape)).height}`);
-  } else {
-    console.log("not a rect");
-  }
+if (shape instanceof Rect) {
+  console.log(`rect ${/** @type {Rect} */ (/** @type {unknown} */ (shape)).width}x${/** @type {Rect} */ (/** @type {unknown} */ (shape)).height}`);
+} else {
+  console.log("not a rect");
 }
 /** @type {Record} */
 let record;
@@ -732,20 +752,21 @@ try {
 }
 console.log(`${record.name} ${record.active} ${record.nickname ?? "none"} ${record.points.length}`);
 /** @type {string} */
-let t$0;
+let t$2;
 try {
   decode(Point.jsonAdapter(), '{"x": 1}');
-  t$0 = "decoded";
+  t$2 = "decoded";
 } catch {
-  t$0 = "no y";
+  t$2 = "no y";
 }
-console.log(t$0);
+console.log(t$2);
 /** @type {string} */
-let t$1;
+let t$3;
 try {
   decode(Message.jsonAdapter(), '{"kind": "what", "text": "?"}');
-  t$1 = "decoded";
+  t$3 = "decoded";
 } catch {
-  t$1 = "no such kind";
+  t$3 = "no such kind";
 }
-console.log(t$1);
+console.log(t$3);
+console.log(`shadows ${shadowsImport()}`);

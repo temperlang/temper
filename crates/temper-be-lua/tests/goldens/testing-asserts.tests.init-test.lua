@@ -23,28 +23,26 @@ end
 ---@param helper asserts.TestHelper
 ---@param strings string[][]
 local function assertMoreThings(t, helper, strings)
-  do
-    local i = 0
-    while i < temper.list_length(strings) do
-      do
-        local j = 0
-        while j < temper.list_length(temper.list_get(strings, i)) do
-          do
-            local actual = helper.i
-            local expected = helper.j
-            temper.test_assert(t, actual == expected, function() return "expected helper.i == (" .. expected .. ") not (" .. actual .. ")" end)
-          end
-          local s = temper.list_get(temper.list_get(strings, i), j)
-          do
-            local actual = s
-            local expected = "hi"
-            temper.test_assert(t, actual == expected, function() return "expected s == (" .. expected .. ") not (" .. actual .. ")" end)
-          end
-          j = temper.int32_add(j, 1)
+  local i = 0
+  while i < temper.list_length(strings) do
+    do
+      local j = 0
+      while j < temper.list_length(temper.list_get(strings, i)) do
+        do
+          local actual = helper.i
+          local expected = helper.j
+          temper.test_assert(t, actual == expected, function() return "expected helper.i == (" .. expected .. ") not (" .. actual .. ")" end)
         end
+        local s = temper.list_get(temper.list_get(strings, i), j)
+        do
+          local actual = s
+          local expected = "hi"
+          temper.test_assert(t, actual == expected, function() return "expected s == (" .. expected .. ") not (" .. actual .. ")" end)
+        end
+        j = temper.int32_add(j, 1)
       end
-      i = temper.int32_add(i, 1)
     end
+    i = temper.int32_add(i, 1)
   end
 end
 
@@ -89,17 +87,15 @@ end
 
 function Test_.test_module_values()
   temper.test("module values", function(test)
-    do
-      local length = temper.list_length(tested.unitVecs)
-      local i = 0
-      while i < length do
-        local vec = temper.list_get(tested.unitVecs, i)
-        i = temper.int32_add(i, 1)
-        do
-          local actual = tested.normSquared(vec)
-          local expected = 1.0
-          temper.test_assert(test, temper.float_eq(actual, expected), function() return "expected normSquared(vec) == (" .. temper.float64_tostring(expected) .. ") not (" .. temper.float64_tostring(actual) .. ")" end)
-        end
+    local length = temper.list_length(tested.unitVecs)
+    local i = 0
+    while i < length do
+      local vec = temper.list_get(tested.unitVecs, i)
+      i = temper.int32_add(i, 1)
+      do
+        local actual = tested.normSquared(vec)
+        local expected = 1.0
+        temper.test_assert(test, temper.float_eq(actual, expected), function() return "expected normSquared(vec) == (" .. temper.float64_tostring(expected) .. ") not (" .. temper.float64_tostring(actual) .. ")" end)
       end
     end
   end)

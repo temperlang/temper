@@ -56,13 +56,11 @@ public class TestingTests
         try
         {
             int n = 0;
+            int i = 0;
+            while (i < 3)
             {
-                int i = 0;
-                while (i < 3)
-                {
-                    n = n + TestingGlobal.Twice(i);
-                    i = i + 1;
-                }
+                n = n + TestingGlobal.Twice(i);
+                i = i + 1;
             }
             runs = n;
         }

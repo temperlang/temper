@@ -97,6 +97,13 @@ pub enum Message {
     /// A second declaration of a name at a module's top level, outside the
     /// REPL, where it would be unclear which one a use means.
     Redeclared(String),
+    /// A name that wildcard imports, `let { ... } = import(…)`, of two or
+    /// more modules each bring, with no explicit declaration to say which
+    /// one a use means: the name and the paths imported.
+    AmbiguousWildcard {
+        name: String,
+        paths: Vec<String>,
+    },
     /// In a `when` block, something that's not a case.
     InvalidBlockContent,
     /// A `when` case without `->` and a value.
@@ -550,6 +557,20 @@ impl Message {
                 "Initializer not allowed on `of` declaration".into()
             }
             Message::Redeclared(n) => format!("{n} is already declared in this module"),
+            Message::AmbiguousWildcard { name, paths } => {
+                // Only names two or more modules bring are ambiguous.
+                debug_assert!(paths.len() >= 2, "{paths:?}");
+                let (last, rest) = paths.split_last().unwrap_or((name, &[]));
+                let rest = rest.join(", ");
+                let paths = match paths.len() {
+                    2 => format!("both {rest} and {last}"),
+                    _ => format!("{rest}, and {last}"),
+                };
+                format!(
+                    "{name} is imported by `let {{ ... }}` from {paths}; \
+                     import it by name, or declare it, to say which"
+                )
+            }
             Message::DeclaredAfterUse(n) => {
                 format!("{n} is declared after a use that it would shadow")
             }

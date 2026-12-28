@@ -3,6 +3,7 @@ package modules;
 import java.util.logging.Logger;
 import modules.core.CoreGlobal;
 import modules.core.Ratio;
+import modules.garage.GarageGlobal;
 import modules.helpers.HelpersGlobal;
 import modules.helpers.Rule;
 import modules.helpers.deep.DeepGlobal;
@@ -61,5 +62,6 @@ public final class ModulesGlobal {
         @Nullable String subject3 = both.second;
         String names = t4 + (subject3 == null ? "-" : subject3);
         console.log("spot " + moved.x + " " + moved.y + " " + names + " " + tag.with_(1));
+        console.log(GarageGlobal.garage());
     }
 }

@@ -1,7 +1,10 @@
 # Unreleased
 
+- [🆕 `temper bundle`](#-temper-bundle)
+- [🚨Breaking change: file names every system can hold](#breaking-change-file-names-every-system-can-hold)
 - [A library's `version` may be any semantic version](#a-librarys-version-may-be-any-semantic-version)
 - [🚨Breaking change: a module's top-level names are declared once](#breaking-change-a-modules-top-level-names-are-declared-once)
+- [Explicit names beat wildcard imports](#explicit-names-beat-wildcard-imports)
 - [🚨Breaking change: map walks are a `Map`'s; list walks see changes](#breaking-change-map-walks-are-a-maps-list-walks-see-changes)
 - [🚨Breaking change: Rest parameter syntax removed.](#breaking-change-rest-parameter-syntax-removed)
 - [Auto operator implementation](#auto-operator-implementation)
@@ -33,6 +36,7 @@
 - [Fixes for code Temper 0.6.0 accepted](#fixes-for-code-temper-060-accepted)
 - [🚨Breaking change: stricter checks of generic types and arguments](#breaking-change-stricter-checks-of-generic-types-and-arguments)
 - [Classes' `==`](#classes-)
+- [Fewer nested blocks in generated code](#fewer-nested-blocks-in-generated-code)
 - [Lua: `Int64` on LuaJIT and Lua 5.1](#lua-int64-on-luajit-and-lua-51)
 - [Lua: faster sorting](#lua-faster-sorting)
 - [Faster `parseJson`](#faster-parsejson)
@@ -44,6 +48,27 @@
 - [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
 - [🆕 `temper fmt`](#-temper-fmt)
 - [🚨Breaking change: `\x` escapes are ASCII](#breaking-change-x-escapes-are-ascii)
+
+## 🆕 `temper bundle`
+
+`temper bundle` builds the work root and makes a bundle of each of its
+libraries for publishing.
+[Temper RFC 719](https://github.com/temperlang/rfcs/blob/main/rfcs/719-library-bundles/README.md)
+describes bundles and publishing, and `temper help bundle`, or
+[`bundle`](../tools/cli.md#bundle), its options.
+
+## 🚨Breaking change: file names every system can hold
+
+Every name in a library's files and directories must be one Windows,
+macOS, and Linux can all hold, or it's an error, as a parse error is,
+whatever the command, `FileNameError` in JSON logs
+([file names](../tools/cli.md#file-names)). A library that built before
+may not now if it has, say, `aux.temper.md` (a Windows device name),
+`foo~1.js` (which looks like a Windows short name), a name with a
+zero-width space or not in Unicode NFC, or `Readme.md` beside
+`README.md`, which macOS and Windows make one file: a tarball of both
+made on Linux would unpack wrong on a Mac. Rename the file, or list it
+in a `.temperignore` if the library doesn't need it.
 
 ## A library's `version` may be any semantic version
 
@@ -68,7 +93,8 @@ silently won, even for uses that came before it. A module's top-level
 declarations are reordered, and merged across all the module's
 `.temper` and `.temper.md` files, test files included, so there's no
 order a reader could follow to tell which declaration a use means.
-Declaring a name that the module also imports is the same error, and so
+Declaring a name that the module also imports by name is the same error
+(a wildcard import's names give way instead; see below), and so
 is setting a config class, such as `export let java`, twice in
 `config.temper.md`. A module namespace, as `let rx =
 import("std/regex")`, counts as a top-level name too. Two files may
@@ -94,6 +120,18 @@ export let letters = do {
   builder.toList()
 };
 ```
+
+## Explicit names beat wildcard imports
+
+A module's explicit top-level names now always beat the names a
+wildcard import, `let { ... } = import("../m")`, brings, without an
+error, in any of the module's files and in any order: a declaration of
+the module's own, a named import, or a namespace. So a module may
+declare a name that a module it imports whole also exports, where
+before whichever declaration was read last won, even across files. Two
+wildcard imports that bring different exports under one name are an
+error where the name is used, naming both modules; unused, the name is
+harmless.
 
 ## 🚨Breaking change: map walks are a `Map`'s; list walks see changes
 
@@ -851,6 +889,13 @@ as in Temper 0.6.0, where the backends failed on it.
   interface's value that has no method marked `@operator` for them, say
   so: "P does not support infix `==`; give it a method marked
   `@operator("==")`", instead of a mismatch with `Int32`'s signature.
+
+## Fewer nested blocks in generated code
+
+Generated code no longer wraps statements in braces (or Lua's
+`do … end`) that scope nothing: a block whose locals can't clash with
+the code around it is written as plain statements in its parent, in
+every backend that writes blocks. Behavior is unchanged.
 
 ## Lua: `Int64` on LuaJIT and Lua 5.1
 

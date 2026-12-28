@@ -11,6 +11,19 @@ export function tick() {
   ticks = (ticks + 1) | 0;
 }
 
+/** @returns {number} */
+function stepTwice() {
+  steps = (steps + 1) | 0;
+  const stepped = step();
+  return (stepped + steps) | 0;
+}
+
+/** @returns {number} */
+function step() {
+  steps = (steps + 1) | 0;
+  return steps;
+}
+
 /** @returns {string} */
 export function report() {
   return `${greeting} ${bump()} of ${limit} ${total}`;
@@ -58,8 +71,10 @@ let local = 1;
 const prefixes = Object.freeze(["p-"]);
 Palette$warm = Palette.named("warm");
 export const favorite = Palette.warm;
+let steps = 0;
 local = (local + limit) | 0;
 console.log(report());
 console.log(report());
 console.log(`local ${local}`);
 console.log(`${Palette.warm.name} ${favorite.name}`);
+console.log(`then ${stepTwice()}`);

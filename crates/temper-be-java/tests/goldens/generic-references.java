@@ -107,14 +107,12 @@ public final class GenericReferencesGlobal {
         Supplier<Function<Integer, Integer>> give = () -> plus::applyAsInt;
         List<Integer> ones = Core.listMapObjToInt(ops, f3 -> f3.apply(1));
         int total = 0;
-        {
-            int length = ops.size();
-            int i = 0;
-            while (i < length) {
-                IntUnaryOperator f4 = Core.listGet(ops, i)::apply;
-                i = i + 1;
-                total = total + f4.applyAsInt(2);
-            }
+        int length = ops.size();
+        int i = 0;
+        while (i < length) {
+            IntUnaryOperator f4 = Core.listGet(ops, i)::apply;
+            i = i + 1;
+            total = total + f4.applyAsInt(2);
         }
         console.log("nested " + Core.listGet(ops, 1).apply(20) + " " + first.applyAsInt(21) + " " + lifted(Core.listGet(ops, 2)::apply, 22) + " " + byName.getOrDefault("plus", ofInt::applyAsInt).apply(23) + " " + fallback.applyAsInt(24) + " " + Core.listGet(fromList, 0).apply(25));
         console.log("nested " + orLess(maybeInt, 26) + " " + orLess(noneInt, 27) + " " + orLess(mine, 28) + " " + Core.listGet(pack.fs, 0).apply(29) + " " + orLess(pack.last, 30) + " " + held.value.apply(33) + " " + lifted(held.value::apply, 34));

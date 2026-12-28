@@ -6,14 +6,12 @@ import { listedFilter, listedGet } from "@temperlang/core";
  */
 function total(xs) {
   let t = 0;
-  {
-    const length = xs.length;
-    let i = 0;
-    while (i < length) {
-      const x = listedGet(/** @type {number[]} */ (xs), i);
-      i = (i + 1) | 0;
-      t = (t + x) | 0;
-    }
+  const length = xs.length;
+  let i = 0;
+  while (i < length) {
+    const x = listedGet(/** @type {number[]} */ (xs), i);
+    i = (i + 1) | 0;
+    t = (t + x) | 0;
   }
   return t;
 }
@@ -24,14 +22,12 @@ function total(xs) {
  */
 function totalForEach(xs) {
   let t = 0;
-  {
-    const length = xs.length;
-    let i = 0;
-    while (i < length) {
-      const x = listedGet(/** @type {number[]} */ (xs), i);
-      i = (i + 1) | 0;
-      t = (t + x) | 0;
-    }
+  const length = xs.length;
+  let i = 0;
+  while (i < length) {
+    const x = listedGet(/** @type {number[]} */ (xs), i);
+    i = (i + 1) | 0;
+    t = (t + x) | 0;
   }
   return t;
 }
@@ -60,22 +56,18 @@ function totalFiltered(xs) {
  */
 function totalNested(xss) {
   let t = 0;
-  {
-    const length = xss.length;
-    let i = 0;
-    while (i < length) {
-      /** @type {readonly number[]} */
-      const xs = listedGet(/** @type {(readonly number[])[]} */ (xss), i);
-      i = (i + 1) | 0;
-      {
-        const length2 = xs.length;
-        let i2 = 0;
-        while (i2 < length2) {
-          const x = listedGet(/** @type {number[]} */ (xs), i2);
-          i2 = (i2 + 1) | 0;
-          t = (t + x) | 0;
-        }
-      }
+  const length = xss.length;
+  let i = 0;
+  while (i < length) {
+    /** @type {readonly number[]} */
+    const xs = listedGet(/** @type {(readonly number[])[]} */ (xss), i);
+    i = (i + 1) | 0;
+    const length2 = xs.length;
+    let i2 = 0;
+    while (i2 < length2) {
+      const x = listedGet(/** @type {number[]} */ (xs), i2);
+      i2 = (i2 + 1) | 0;
+      t = (t + x) | 0;
     }
   }
   return t;
@@ -87,15 +79,13 @@ function totalNested(xss) {
  * @returns {number}
  */
 function firstOver(xs, n) {
-  {
-    const length = xs.length;
-    let i = 0;
-    while (i < length) {
-      const x = listedGet(/** @type {number[]} */ (xs), i);
-      i = (i + 1) | 0;
-      if (x > n) {
-        return x;
-      }
+  const length = xs.length;
+  let i = 0;
+  while (i < length) {
+    const x = listedGet(/** @type {number[]} */ (xs), i);
+    i = (i + 1) | 0;
+    if (x > n) {
+      return x;
     }
   }
   return -1;

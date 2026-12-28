@@ -10,7 +10,9 @@
 //! each: its version, license, and repository. A crate that may be used
 //! under MIT or Apache-2.0, whose texts `temper license` prints, gets
 //! the copyright lines of its license files; any other gets its license
-//! files in full.
+//! files in full. One under MIT or Apache-2.0 AND another license gets
+//! both: the copyright lines, and its files other than MIT's and
+//! Apache's in full, as the other license may need its notice kept.
 
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -104,8 +106,10 @@ fn licenses(workspace: &Path) -> String {
          (crates/tempest/tests/licenses.rs; do not edit). Each may be used under\n\
          the license named. Where that offers MIT or Apache-2.0, whose texts\n\
          `temper license` prints, its copyright lines follow; otherwise, its\n\
-         license files in full. \"Some platforms only\" marks crates that only\n\
-         some platforms' builds have.\n",
+         license files in full. Where it adds another license with AND, both:\n\
+         the copyright lines, then its files other than MIT's and Apache's.\n\
+         \"Some platforms only\" marks crates that only some platforms' builds\n\
+         have.\n",
     );
     for (name, version, package, some) in crates {
         out.push('\n');
@@ -122,7 +126,9 @@ fn licenses(workspace: &Path) -> String {
             .parent()
             .unwrap();
         let files = license_files(dir);
-        if offers_mit_or_apache(license) {
+        let parts: Vec<&str> = license.split(" AND ").collect();
+        let covered = parts.iter().filter(|p| offers_mit_or_apache(p)).count();
+        if covered > 0 {
             let mut lines: Vec<String> = Vec::new();
             for (_, text) in &files {
                 for line in text.lines().map(str::trim) {
@@ -136,7 +142,15 @@ fn licenses(workspace: &Path) -> String {
             for line in lines {
                 out.push_str(&format!("{line}\n"));
             }
-        } else {
+        }
+        if covered > 0 && covered < parts.len() {
+            for (file, text) in &files {
+                let upper = file.to_uppercase();
+                if !upper.contains("MIT") && !upper.contains("APACHE") {
+                    out.push_str(&format!("\n{file}:\n\n{}\n", text.trim_end()));
+                }
+            }
+        } else if covered == 0 {
             for (file, text) in &files {
                 out.push_str(&format!("\n{file}:\n\n{}\n", text.trim_end()));
             }
@@ -145,8 +159,9 @@ fn licenses(workspace: &Path) -> String {
     out
 }
 
-/// Whether a license expression lets the crate be used under MIT or
-/// Apache-2.0 alone (`MIT OR Apache-2.0`, or the old `MIT/Apache-2.0`).
+/// Whether a license expression, or one part of an `AND`, lets the
+/// crate be used under MIT or Apache-2.0 alone (`MIT OR Apache-2.0`, or
+/// the old `MIT/Apache-2.0`).
 fn offers_mit_or_apache(license: &str) -> bool {
     (license.split(" OR ").flat_map(|l| l.split('/')))
         .map(|l| l.trim().trim_matches(['(', ')']))

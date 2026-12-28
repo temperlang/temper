@@ -147,13 +147,11 @@ public static class SortingGlobal
     internal static IReadOnlyList<Item> ShapeItems(string name, int n, Random random)
     {
         IList<Item> items = new List<Item>();
+        int i = 0;
+        while (i < n)
         {
-            int i = 0;
-            while (i < n)
-            {
-                items.Add(new Item(ShapeKey(name, n, i, random), i));
-                i = i + 1;
-            }
+            items.Add(new Item(ShapeKey(name, n, i, random), i));
+            i = i + 1;
         }
         return Listed.ToReadOnlyList(items);
     }
@@ -219,16 +217,14 @@ public static class SortingGlobal
         {
             return false;
         }
+        int i = 0;
+        while (i < want.Count)
         {
-            int i = 0;
-            while (i < want.Count)
+            if (Listed.Get(got, i).Index != Listed.Get(want, i).Index)
             {
-                if (Listed.Get(got, i).Index != Listed.Get(want, i).Index)
-                {
-                    return false;
-                }
-                i = i + 1;
+                return false;
             }
+            i = i + 1;
         }
         return true;
     }
@@ -267,26 +263,22 @@ public static class SortingGlobal
     internal static void BySign(string label, Comparison<Item> compare)
     {
         bool ok = true;
+        int length = shapeNames.Count;
+        int i = 0;
+        while (i < length)
         {
-            int length = shapeNames.Count;
-            int i = 0;
-            while (i < length)
+            string name = Listed.Get(shapeNames, i);
+            i = i + 1;
+            IReadOnlyList<int> list = Listed.CreateReadOnlyList<int>(2, 13, 100, 1000);
+            int length2 = list.Count;
+            int i2 = 0;
+            while (i2 < length2)
             {
-                string name = Listed.Get(shapeNames, i);
-                i = i + 1;
+                int n = Listed.Get(list, i2);
+                i2 = i2 + 1;
+                if (!CheckSorts(name + " " + n.ToString(CultureInfo.InvariantCulture) + " by " + label, ShapeItems(name, n, random), compare))
                 {
-                    IReadOnlyList<int> list = Listed.CreateReadOnlyList<int>(2, 13, 100, 1000);
-                    int length2 = list.Count;
-                    int i2 = 0;
-                    while (i2 < length2)
-                    {
-                        int n = Listed.Get(list, i2);
-                        i2 = i2 + 1;
-                        if (!CheckSorts(name + " " + n.ToString(CultureInfo.InvariantCulture) + " by " + label, ShapeItems(name, n, random), compare))
-                        {
-                            ok = false;
-                        }
-                    }
+                    ok = false;
                 }
             }
         }
@@ -332,52 +324,44 @@ public static class SortingGlobal
         MungeFloats(Listed.CreateReadOnlyList<double>(3.4, 1.2));
         Random first = new Random(1172L);
         IList<int> firstValues = new List<int>();
+        int i = 0;
+        while (i < 5)
         {
-            int i = 0;
-            while (i < 5)
-            {
-                firstValues.Add(first.Next(1000));
-                i = i + 1;
-            }
+            firstValues.Add(first.Next(1000));
+            i = i + 1;
         }
         console.Log("prng " + Listed.Join(firstValues, ", ", (int a) => a.ToString(CultureInfo.InvariantCulture)));
         shapeNames = Listed.CreateReadOnlyList<string>("descending_big", "descending_rest", "dups", "equal", "nearly", "random", "reversed", "reversed_dups", "sawtooth", "sorted", "sorted_tail", "swapped");
         IList<int> sizes = new List<int>();
+        int n = 0;
+        while (n <= 40)
         {
-            int n = 0;
-            while (n <= 40)
-            {
-                sizes.Add(n);
-                n = n + 1;
-            }
+            sizes.Add(n);
+            n = n + 1;
         }
         Listed.AddAll(sizes, Listed.CreateReadOnlyList<int>(63, 64, 65, 100, 257, 1000, 3001));
         random = new Random(1172L);
+        int length = shapeNames.Count;
+        int i2 = 0;
+        while (i2 < length)
         {
-            int length = shapeNames.Count;
-            int i2 = 0;
-            while (i2 < length)
+            string name = Listed.Get(shapeNames, i2);
+            i2 = i2 + 1;
+            int passed = 0;
+            IReadOnlyList<int> list = Listed.ToReadOnlyList(sizes);
+            int length2 = list.Count;
+            int i3 = 0;
+            while (i3 < length2)
             {
-                string name = Listed.Get(shapeNames, i2);
-                i2 = i2 + 1;
-                int passed = 0;
+                int n2 = Listed.Get(list, i3);
+                i3 = i3 + 1;
+                bool ok = CheckSorts(name + " " + n2.ToString(CultureInfo.InvariantCulture), ShapeItems(name, n2, random), (Item a, Item b) => a.Key - b.Key);
+                if (ok)
                 {
-                    IReadOnlyList<int> list = Listed.ToReadOnlyList(sizes);
-                    int length2 = list.Count;
-                    int i3 = 0;
-                    while (i3 < length2)
-                    {
-                        int n2 = Listed.Get(list, i3);
-                        i3 = i3 + 1;
-                        bool ok = CheckSorts(name + " " + n2.ToString(CultureInfo.InvariantCulture), ShapeItems(name, n2, random), (Item a, Item b) => a.Key - b.Key);
-                        if (ok)
-                        {
-                            passed = passed + 1;
-                        }
-                    }
+                    passed = passed + 1;
                 }
-                console.Log(name + ": " + passed.ToString(CultureInfo.InvariantCulture) + " sizes ok");
             }
+            console.Log(name + ": " + passed.ToString(CultureInfo.InvariantCulture) + " sizes ok");
         }
         BySign("Int difference * 1", (Item a, Item b) => a.Key - b.Key);
         BySign("Int difference * 1000000", MillionsApart);

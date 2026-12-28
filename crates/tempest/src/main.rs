@@ -78,7 +78,7 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::process::ExitCode;
 use std::sync::OnceLock;
-use temper_driver::{NOT_YET, Registry, build, init, run, test_run};
+use temper_driver::{NOT_YET, Registry, build, bundle, init, run, test_run};
 use temper_frontend::ignore::IgnoreFile;
 use temper_frontend::interp::TEST_FUEL;
 use temper_frontend::library_tests::{Tally, TestOptions, test_libraries};
@@ -141,6 +141,7 @@ fn run_command(args: &[String]) -> u8 {
     // docs: if-change(docs/tools/cli.md#command-table)
     let code = match name.as_str() {
         "build" => build_command(rest),
+        "bundle" => bundle_command(rest),
         "test" => test_command(rest),
         "run" => run_library(rest),
         "init" => init_command(rest),
@@ -197,6 +198,12 @@ struct Flags {
     backends: Vec<String>,
     library: Option<String>,
     no_connected: bool,
+    prod: bool,
+    exclude_libraries: Vec<String>,
+    /// `bundle`'s `--library`s.
+    libraries: Vec<String>,
+    bundle_extras: Option<String>,
+    strict_rev: bool,
     clean: bool,
     verbose: bool,
     log: LogFormat,
@@ -216,7 +223,7 @@ struct Flags {
 
 /// Each option: its long name, its short one if any, and whether it
 /// takes a value; the REPL's own last.
-const OPTIONS: [(&str, Option<&str>, bool); 22] = [
+const OPTIONS: &[(&str, Option<&str>, bool)] = &[
     // docs: if-change(docs/tools/cli.md#option-table)
     ("std", None, true),
     ("workroot", Some("w"), true),
@@ -225,6 +232,10 @@ const OPTIONS: [(&str, Option<&str>, bool); 22] = [
     ("backend", Some("b"), true),
     ("library", None, true),
     ("no-connected", None, false),
+    ("prod", None, false),
+    ("exclude-library", None, true),
+    ("bundle-extras", None, true),
+    ("strict-rev", None, false),
     ("clean", None, false),
     ("verbose", Some("v"), false),
     ("logformat", None, true),
@@ -295,6 +306,8 @@ fn parse(command: &str, args: &[String], allowed: &[&str], positional: usize) ->
             "workroot" => once(&mut flags.workroot)?,
             "ignorefile" => once(&mut flags.ignorefile)?,
             "output-directory" => once(&mut flags.output)?,
+            // `bundle` takes any number; the others, one.
+            "library" if command == "bundle" => flags.libraries.push(value),
             "library" => once(&mut flags.library)?,
             "port" => once(&mut flags.port)?,
             "tokens" => once(&mut flags.tokens)?,
@@ -304,12 +317,16 @@ fn parse(command: &str, args: &[String], allowed: &[&str], positional: usize) ->
             "prompt" => once(&mut flags.prompt)?,
             "color" => once(&mut flags.color)?,
             "exec-before" => flags.exec.push(value),
+            "exclude-library" => flags.exclude_libraries.push(value),
+            "bundle-extras" => once(&mut flags.bundle_extras)?,
+            "strict-rev" => flags.strict_rev = true,
             "backend" => {
                 if !flags.backends.contains(&value) {
                     flags.backends.push(value);
                 }
             }
             "no-connected" => flags.no_connected = true,
+            "prod" => flags.prod = true,
             "clean" => flags.clean = true,
             "no-history" => flags.no_history = true,
             "no-workroot" => flags.no_workroot = true,
@@ -414,6 +431,7 @@ fn build_command(args: &[String]) -> u8 {
         "output-directory",
         "backend",
         "no-connected",
+        "prod",
         "timings",
         "verbose",
         "logformat",
@@ -444,6 +462,7 @@ fn build_command(args: &[String]) -> u8 {
         log: flags.log,
         hints: flags.verbose,
         clean: flags.clean,
+        keep_written: false,
     };
     let mut out = io::BufWriter::new(io::stdout().lock());
     let built = build::build(
@@ -522,6 +541,7 @@ fn test_command(args: &[String]) -> u8 {
         log: flags.log,
         hints: flags.verbose,
         clean: flags.clean,
+        keep_written: false,
     };
     let json = flags.log == LogFormat::Json;
     let several = chosen.len() > 1;
@@ -567,6 +587,87 @@ fn test_command(args: &[String]) -> u8 {
     }
     let _ = out.flush();
     finish(flags.log, "Test", all_ok)
+}
+
+/// `temper bundle`: a library's published bundle (temper_driver::bundle).
+fn bundle_command(args: &[String]) -> u8 {
+    let allowed = [
+        "std",
+        "workroot",
+        "library",
+        "exclude-library",
+        "bundle-extras",
+        "strict-rev",
+        "backend",
+        "output-directory",
+        "prod",
+        "timings",
+        "logformat",
+    ];
+    let flags = match parse("bundle", args, &allowed, 0) {
+        Ok(flags) => flags,
+        Err(code) => return code,
+    };
+    if let Err(code) = set_limits("bundle", &flags) {
+        return code;
+    }
+    // No default: the current directory is often the work root, where the
+    // next run would scan the bundles, so the caller chooses.
+    let Some(out_dir) = flags.output.as_deref() else {
+        eprintln!("temper bundle: -o DIR is required: where to write the bundles");
+        eprintln!("`temper help bundle` shows its options.");
+        return USAGE;
+    };
+    let chosen: Vec<&Backend> = match backends(&flags.backends, false) {
+        Ok(chosen) => chosen.into_iter().flatten().collect(),
+        Err(code) => return code,
+    };
+    let chosen = match chosen.is_empty() {
+        true => registry().defaults(),
+        false => chosen,
+    };
+    // Every file the build reads, kept as read, for the snapshot.
+    let sources = flags.sources().keeping_reads();
+    let root = flags.root(&sources, ".");
+    let mut err = io::stderr();
+    let mut problems = bundle::Problems::new(flags.log, &mut err);
+    let extras = match flags.bundle_extras.as_deref() {
+        None => Some(bundle::Extras::default()),
+        Some(json) => bundle::parse_extras(json, &mut problems),
+    };
+    let made = extras.and_then(|extras| {
+        let request = bundle::Request {
+            only: &flags.libraries,
+            exclude: &flags.exclude_libraries,
+            extras: &extras,
+            backends: &chosen,
+            prod: flags.prod,
+            strict_rev: flags.strict_rev,
+            out_dir: Path::new(out_dir),
+            git: &temper_driver::git::Git,
+        };
+        // What the build says goes to stderr, so stdout has only the
+        // bundles' lines.
+        bundle::bundle(&sources, &root, &request, &mut io::stderr(), &mut problems)
+    });
+    match made {
+        Some(made) => {
+            for made in made {
+                println!("{}  {}", made.sha256, slashed_path(&made.path));
+            }
+            finish(flags.log, "Bundle", true)
+        }
+        None => {
+            if flags.log == LogFormat::Text {
+                let some = match problems.count {
+                    1 => "a problem".to_string(),
+                    n => format!("{n} problems"),
+                };
+                eprintln!("temper bundle: {some}, so no bundle was written");
+            }
+            finish(flags.log, "Bundle", false)
+        }
+    }
 }
 
 /// `--fuel`'s value: a number of steps above 0, with `_` or `,` between
@@ -664,6 +765,7 @@ fn run_library(args: &[String]) -> u8 {
         log: flags.log,
         hints: flags.verbose,
         clean: flags.clean,
+        keep_written: false,
     };
     let mut out = io::stdout();
     let ok = run::run(

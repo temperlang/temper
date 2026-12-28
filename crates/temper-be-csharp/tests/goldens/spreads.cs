@@ -80,10 +80,8 @@ public static class SpreadsGlobal
 
     internal static Two<T> Swapped<T>(Two<T> t)
     {
-        {
-            Two<T> spread = t;
-            return new Two<T>(t.Second, t.First);
-        }
+        Two<T> spread = t;
+        return new Two<T>(t.Second, t.First);
     }
 
     internal static IShape Doubled(IShape x)
@@ -223,33 +221,31 @@ public static class SpreadsGlobal
     internal static int Looped(int n)
     {
         int sum = 0;
+        int i = 0;
+        while (i < n)
         {
-            int i = 0;
-            while (i < n)
+            Box x;
+            if (i < 2)
             {
-                Box x;
-                if (i < 2)
-                {
-                    x = a;
-                }
-                else
-                {
-                    break;
-                }
-                Box y;
-                Box spread;
-                if (i < 2)
-                {
-                    spread = a;
-                }
-                else
-                {
-                    break;
-                }
-                y = new Box(spread.W, i, spread.Label);
-                sum = sum + (new Box(i, x.H, x.Label).Area() + y.Area());
-                i = i + 1;
+                x = a;
             }
+            else
+            {
+                break;
+            }
+            Box y;
+            Box spread;
+            if (i < 2)
+            {
+                spread = a;
+            }
+            else
+            {
+                break;
+            }
+            y = new Box(spread.W, i, spread.Label);
+            sum = sum + (new Box(i, x.H, x.Label).Area() + y.Area());
+            i = i + 1;
         }
         return sum;
     }

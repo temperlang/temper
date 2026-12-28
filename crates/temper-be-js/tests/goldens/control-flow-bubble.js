@@ -20,12 +20,10 @@ function more(x) {
  * @returns {string}
  */
 function something(x) {
-  {
-    if (x != null) {
-      return x;
-    } else {
-      bubble();
-    }
+  if (x != null) {
+    return x;
+  } else {
+    bubble();
   }
 }
 
@@ -102,18 +100,14 @@ function firstOver(n) {
  */
 function sumSkipping(n) {
   let sum = 0;
-  {
-    let i = 0;
-    while (i < 5) {
-      if (i === n) {
-        {
-          i = (i + 1) | 0;
-          continue;
-        }
-      }
-      sum = (sum + i) | 0;
+  let i = 0;
+  while (i < 5) {
+    if (i === n) {
       i = (i + 1) | 0;
+      continue;
     }
+    sum = (sum + i) | 0;
+    i = (i + 1) | 0;
   }
   return sum;
 }
@@ -123,14 +117,12 @@ function sumSkipping(n) {
  * @returns {number}
  */
 function tenTimes(n) {
-  {
-    let i = 0;
-    while (i < 9) {
-      if (i === n) {
-        return Math.imul(i, 10);
-      }
-      i = (i + 1) | 0;
+  let i = 0;
+  while (i < 9) {
+    if (i === n) {
+      return Math.imul(i, 10);
     }
+    i = (i + 1) | 0;
   }
   bubble();
 }

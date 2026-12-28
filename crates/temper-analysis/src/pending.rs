@@ -264,11 +264,10 @@ impl Analysis<'_> {
         let scopes = &self.settled.scopes;
         let mut at = Some(scope);
         while let Some(id) = at {
-            let s = scopes.get(id);
-            if let Some(&(_, symbol)) = s.names.iter().rev().find(|(n, _)| *n == name) {
+            if let Some(symbol) = scopes.named(id, name).next() {
                 return Some(symbol);
             }
-            at = s.parent;
+            at = scopes.get(id).parent;
         }
         None
     }
@@ -283,7 +282,7 @@ impl Analysis<'_> {
         let mut at = Some(scope);
         while let Some(id) = at {
             let s = scopes.get(id);
-            for &(name, symbol) in s.names.iter().rev() {
+            for (name, symbol) in scopes.listed(id) {
                 let text = names.get(name);
                 if names.is_temporary(name)
                     || !text.starts_with(|c: char| c.is_alphabetic() || c == '_')

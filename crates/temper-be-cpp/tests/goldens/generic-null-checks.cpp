@@ -29,12 +29,10 @@ bool isNull(T x) {
 template <class T>
 T orElse(T x, T y) {
   global_init_init();
-  {
-    if (temper::core::is_null(x)) {
-      return y;
-    } else {
-      return x;
-    }
+  if (temper::core::is_null(x)) {
+    return y;
+  } else {
+    return x;
   }
 }
 

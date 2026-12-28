@@ -80,14 +80,12 @@ public static class OperationsGlobal
             }
         }
         Listed.Reverse(triangleOfFooBar);
+        int j2 = 0;
+        while (j2 < triangleOfFooBar.Count)
         {
-            int j2 = 0;
-            while (j2 < triangleOfFooBar.Count)
-            {
-                IList<string> row2 = Listed.Get(triangleOfFooBar, j2);
-                console.Log("Back [" + Listed.Join(row2, " ", (string x) => x) + "]");
-                j2 = j2 + 1;
-            }
+            IList<string> row2 = Listed.Get(triangleOfFooBar, j2);
+            console.Log("Back [" + Listed.Join(row2, " ", (string x) => x) + "]");
+            j2 = j2 + 1;
         }
         IList<string> messageBuilder = new List<string>();
         messageBuilder.Add("hello");
@@ -112,13 +110,11 @@ public static class OperationsGlobal
         messageBuilder.Clear();
         messageBuilder.Add("Bye");
         console.Log(Listed.Join(messageBuilder, " ", (string x) => x));
+        int i2 = -2;
+        while (i2 <= 10)
         {
-            int i2 = -2;
-            while (i2 <= 10)
-            {
-                console.Log(string.Create(CultureInfo.InvariantCulture, $"Slice({i2}, {i2 + 2}): [{Listed.Join(Listed.Slice(ls, i2, i2 + 2), ", ", (int x) => x.ToString(CultureInfo.InvariantCulture))}]"));
-                i2 = i2 + 1;
-            }
+            console.Log(string.Create(CultureInfo.InvariantCulture, $"Slice({i2}, {i2 + 2}): [{Listed.Join(Listed.Slice(ls, i2, i2 + 2), ", ", (int x) => x.ToString(CultureInfo.InvariantCulture))}]"));
+            i2 = i2 + 1;
         }
         console.Log("Outside fallback: " + Listed.GetOr(ls, ls.Count, 123).ToString(CultureInfo.InvariantCulture));
         {

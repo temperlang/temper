@@ -360,13 +360,11 @@ end
 ---@param n integer
 ---@return integer
 local function orLess(m, n)
-  do
-    local subject = m(n)
-    if temper.is_null(subject) then
-      return -1
-    else
-      return subject --[[@as integer]]
-    end
+  local subject = m(n)
+  if temper.is_null(subject) then
+    return -1
+  else
+    return subject --[[@as integer]]
   end
 end
 

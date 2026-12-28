@@ -13,6 +13,7 @@ build = {
         ['modules.state'] = 'state.lua',
         ['modules.parts.regex'] = 'parts/regex.lua',
         ['modules.machine'] = 'machine.lua',
+        ['modules.garage'] = 'garage.lua',
         ['modules.client'] = 'client.lua',
     },
 }

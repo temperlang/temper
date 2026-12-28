@@ -17,16 +17,14 @@ public static class DateGlobal
         DateTime yonksAgo = new DateTime(12, 11, 10);
         console.Log("ISO 8601 yonks: " + yonksAgo.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         console.Log("yonksAgo.year = " + yonksAgo.Year.ToString(CultureInfo.InvariantCulture));
+        IReadOnlyList<int> list = Listed.CreateReadOnlyList<int>(1700, 1800, 1900, 2000, 2100, 2400);
+        int length = list.Count;
+        int i = 0;
+        while (i < length)
         {
-            IReadOnlyList<int> list = Listed.CreateReadOnlyList<int>(1700, 1800, 1900, 2000, 2100, 2400);
-            int length = list.Count;
-            int i = 0;
-            while (i < length)
-            {
-                int y = Listed.Get(list, i);
-                i = i + 1;
-                console.Log(string.Create(CultureInfo.InvariantCulture, $"{y}: Jan 1 weekday {(((int)new DateTime(y, 1, 1).DayOfWeek + 6) % 7) + 1}, Mar 1 weekday {(((int)new DateTime(y, 3, 1).DayOfWeek + 6) % 7) + 1}"));
-            }
+            int y = Listed.Get(list, i);
+            i = i + 1;
+            console.Log(string.Create(CultureInfo.InvariantCulture, $"{y}: Jan 1 weekday {(((int)new DateTime(y, 1, 1).DayOfWeek + 6) % 7) + 1}, Mar 1 weekday {(((int)new DateTime(y, 3, 1).DayOfWeek + 6) % 7) + 1}"));
         }
         TemporalSupport.Today();
         DateTime start = new DateTime(2010, 3, 21);

@@ -36,16 +36,14 @@ public class Dot : IShape
     {
         get
         {
+            Dot? subject = this.Bigger;
+            if (subject == null)
             {
-                Dot? subject = this.Bigger;
-                if (subject == null)
-                {
-                    return null;
-                }
-                else
-                {
-                    return subject.Scaled(10);
-                }
+                return null;
+            }
+            else
+            {
+                return subject.Scaled(10);
             }
         }
     }

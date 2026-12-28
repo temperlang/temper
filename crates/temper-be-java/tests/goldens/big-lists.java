@@ -13,12 +13,10 @@ public final class BigListsGlobal {
         Console console = Core.getConsole(Logger.getLogger("big_lists"));
         int n = 200000;
         List<Integer> source = new ArrayList<>();
-        {
-            int i = 0;
-            while (i < n) {
-                source.add(i);
-                i = i + 1;
-            }
+        int i = 0;
+        while (i < n) {
+            source.add(i);
+            i = i + 1;
         }
         List<Integer> values = List.copyOf(source);
         List<Integer> b = new ArrayList<>();
@@ -49,12 +47,10 @@ public final class BigListsGlobal {
         List<Integer> kept = Core.listFilterInt(values, x -> x != 5);
         console.log(kept.size() + " " + Core.listGet(kept, 4) + " " + Core.listGet(kept, 5) + " " + Core.listGet(kept, n - 2));
         List<Integer> codes = new ArrayList<>();
-        {
-            int i2 = 0;
-            while (i2 < n) {
-                codes.add(97 + (i2 % 3));
-                i2 = i2 + 1;
-            }
+        int i2 = 0;
+        while (i2 < n) {
+            codes.add(97 + (i2 % 3));
+            i2 = i2 + 1;
         }
         String text;
         try {

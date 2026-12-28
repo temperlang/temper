@@ -124,15 +124,13 @@ public static class GenericReferencesGlobal
         Func<Func<int, int>> give = () => plus;
         IReadOnlyList<int> ones = Listed.Map(ops, (Func<int, int> f3) => f3(1));
         int total = 0;
+        int length = ops.Count;
+        int i = 0;
+        while (i < length)
         {
-            int length = ops.Count;
-            int i = 0;
-            while (i < length)
-            {
-                Func<int, int> f4 = Listed.Get(ops, i);
-                i = i + 1;
-                total = total + f4(2);
-            }
+            Func<int, int> f4 = Listed.Get(ops, i);
+            i = i + 1;
+            total = total + f4(2);
         }
         console.Log(string.Create(CultureInfo.InvariantCulture, $"nested {Listed.Get(ops, 1)(20)} {first(21)} {Lifted(Listed.Get(ops, 2), 22)} {(global::TemperLang.Core.Mapped.GetOrDefault(byName, "plus", ofInt)(23))} {fallback(24)} {Listed.Get(fromList, 0)(25)}"));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"nested {OrLess(maybeInt, 26)} {OrLess(noneInt, 27)} {OrLess(mine, 28)} {Listed.Get(pack.Fs, 0)(29)} {OrLess(pack.Last, 30)} {held.Value(33)} {Lifted(held.Value, 34)}"));

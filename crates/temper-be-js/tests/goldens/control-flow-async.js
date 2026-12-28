@@ -19,19 +19,17 @@ function* fn(doAwait) {
   } catch {
     panic();
   }
-  {
-    /** @type {import("@temperlang/core/async.js").PromiseBuilder<string>} */
-    const b2 = new PromiseBuilder();
-    b2.breakPromise();
-    /** @type {string} */
-    let t$0;
-    try {
-      t$0 = yield doAwait(b2.promise);
-    } catch {
-      t$0 = "Broken synchronously";
-    }
-    console.log(t$0);
+  /** @type {import("@temperlang/core/async.js").PromiseBuilder<string>} */
+  const b2 = new PromiseBuilder();
+  b2.breakPromise();
+  /** @type {string} */
+  let t$0;
+  try {
+    t$0 = yield doAwait(b2.promise);
+  } catch {
+    t$0 = "Broken synchronously";
   }
+  console.log(t$0);
   try {
     /** @type {import("@temperlang/core/async.js").PromiseBuilder<string>} */
     const b3 = new PromiseBuilder();

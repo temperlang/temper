@@ -106,31 +106,25 @@ pub(crate) fn first_over(n: i32) -> temper_core::Result<i32> {
 
 pub(crate) fn sum_skipping(n: i32) -> temper_core::Result<i32> {
     let mut sum: i32 = 0;
-    {
-        let mut i: i32 = 0;
-        while i < 5 {
-            if i == n {
-                {
-                    i = i.wrapping_add(1);
-                    continue;
-                }
-            }
-            sum = sum.wrapping_add(i);
+    let mut i: i32 = 0;
+    while i < 5 {
+        if i == n {
             i = i.wrapping_add(1);
+            continue;
         }
+        sum = sum.wrapping_add(i);
+        i = i.wrapping_add(1);
     }
     Ok(sum)
 }
 
 pub(crate) fn ten_times(n: i32) -> temper_core::Result<i32> {
-    {
-        let mut i: i32 = 0;
-        while i < 9 {
-            if i == n {
-                return Ok(i.wrapping_mul(10));
-            }
-            i = i.wrapping_add(1);
+    let mut i: i32 = 0;
+    while i < 9 {
+        if i == n {
+            return Ok(i.wrapping_mul(10));
         }
+        i = i.wrapping_add(1);
     }
     Err(temper_core::Error::new())
 }
