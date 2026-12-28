@@ -27,9 +27,9 @@ pub struct Flags(pub u8);
 impl Flags {
     pub const NONE: Flags = Flags(0);
     /// A call that may bubble, written `^` in text.
-    pub const MAY_BUBBLE: Flags = Flags(1);
+    pub const MAY_BUBBLE: Flags = Flags(1 << 0);
     /// The span points at what caused the node, not at its own source.
-    pub const DERIVED: Flags = Flags(2);
+    pub const DERIVED: Flags = Flags(1 << 1);
 
     pub fn contains(self, other: Flags) -> bool {
         self.0 & other.0 == other.0

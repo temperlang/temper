@@ -118,47 +118,47 @@ pub struct Facts(pub u16);
 impl Facts {
     pub const NONE: Facts = Facts(0);
     /// May be assigned again: a `var`.
-    pub const VAR: Facts = Facts(1);
-    pub const EXPORTED: Facts = Facts(2);
+    pub const VAR: Facts = Facts(1 << 0);
+    pub const EXPORTED: Facts = Facts(1 << 1);
     /// Made by the compiler: its name and alternatives are hints.
-    pub const COMPILER_MADE: Facts = Facts(4);
+    pub const COMPILER_MADE: Facts = Facts(1 << 2);
     /// A parameter with a default, which a call may pass as `Omitted`;
     /// the signature says so too.
-    pub const OPTIONAL: Facts = Facts(8);
+    pub const OPTIONAL: Facts = Facts(1 << 3);
     /// Marked `@keep`: its name is claimed first and never changed.
-    pub const KEEP: Facts = Facts(16);
+    pub const KEEP: Facts = Facts(1 << 4);
     /// Marked `@connected` (or core's equivalent). How it resolves follows
     /// from its library ([`resolves_by_qname`](crate::qname::resolves_by_qname));
     /// a body, if any, is its pure Temper fallback.
-    pub const CONNECTED: Facts = Facts(32);
+    pub const CONNECTED: Facts = Facts(1 << 5);
     /// A member only its class (or interface) may use, on any instance of
     /// it, as Kotlin Temper allows.
-    pub const PRIVATE: Facts = Facts(64);
+    pub const PRIVATE: Facts = Facts(1 << 6);
     /// A member only its class and those below it may use.
-    pub const PROTECTED: Facts = Facts(128);
+    pub const PROTECTED: Facts = Facts(1 << 7);
     /// A method marked `@operator("==")`, which `==` calls.
-    pub const OPERATOR_EQ: Facts = Facts(256);
+    pub const OPERATOR_EQ: Facts = Facts(1 << 8);
     /// A method marked `@operator("<=>")`, which comparisons call.
-    pub const OPERATOR_CMP: Facts = Facts(512);
+    pub const OPERATOR_CMP: Facts = Facts(1 << 9);
     /// Made by `@auto("==")`, as Kotlin's `AddAutoMembers` makes it: a
     /// source name all the same, part of the API.
-    pub const AUTO: Facts = Facts(1024);
+    pub const AUTO: Facts = Facts(1 << 10);
     /// A `@fun` interface: a named function type, whose one member is its
     /// abstract `apply` method, and whose values are functions
     /// (notes/tmpl/types.md, "Function values").
-    pub const FUN: Facts = Facts(2048);
+    pub const FUN: Facts = Facts(1 << 11);
     /// A generator's function literal, whose body may `Await` and `Yield`:
     /// its value is a factory, typed `fn (…): SafeGenerator<Y>`, whose
     /// calls make a generator that runs the body a step at a time, and its
     /// body's `return`s have no value (notes/tmpl/nodes.md, "Coroutines").
-    pub const GENERATOR: Facts = Facts(4096);
+    pub const GENERATOR: Facts = Facts(1 << 12);
     /// Marked `@keepTest`: kept for tests' host code, as `KEEP` is for the
     /// library's, so its name is claimed first too, and tests reach it.
-    pub const KEEP_TEST: Facts = Facts(8192);
+    pub const KEEP_TEST: Facts = Facts(1 << 13);
     /// A `sealed` interface: only classes and interfaces of its own
     /// module extend it, so a backend may give hosts what covers each of
     /// those (Rust's enum of them).
-    pub const SEALED: Facts = Facts(16384);
+    pub const SEALED: Facts = Facts(1 << 14);
 
     pub fn contains(self, other: Facts) -> bool {
         self.0 & other.0 == other.0
