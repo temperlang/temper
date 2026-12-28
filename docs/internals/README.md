@@ -127,6 +127,8 @@ functions, the tests that pin it, and known weaknesses:
 [the command and driver](detail/07-cli.md),
 [the playground](detail/08-playground.md), and
 [the language server and editors](detail/09-language-server.md).
+[Dead code](dead-code.md) audits what an app keeps of a library on each
+backend, with a plan to keep less.
 
 The design notes explain the why: [notes/README.md](../../notes/README.md)
 for the goals, [notes/design.md](../../notes/design.md) for the whole
