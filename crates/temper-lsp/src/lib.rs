@@ -1,4 +1,4 @@
-//! Temper's language server, which `temper lsp` runs over stdio,
+//! Temper's language server, which `temper serve` runs over stdio,
 //! answering an editor's questions from [`temper_analysis`], as the
 //! playground does.
 //!
@@ -305,7 +305,7 @@ impl<W: Write> Server<W> {
                 let request = catch_unwind(AssertUnwindSafe(|| self.request(method, params)));
                 request.unwrap_or_else(|payload| {
                     let why = internal_error(&format!("in {method}"), &panic_message(&*payload));
-                    eprintln!("temper lsp: {why}");
+                    eprintln!("temper serve: {why}");
                     Err((-32603, why))
                 })
             }
@@ -429,7 +429,7 @@ impl<W: Write> Server<W> {
                 &format!("reading configs under {root}"),
                 &panic_message(&*payload),
             );
-            eprintln!("temper lsp: {why}");
+            eprintln!("temper serve: {why}");
             Vec::new()
         });
         // A library's config, whose problems are its config's
@@ -480,7 +480,7 @@ impl<W: Write> Server<W> {
                 // The unit's analysis, if any, no longer fits the text;
                 // the next question about it analyzes it again.
                 let why = internal_error(&format!("analyzing {key}"), &panic_message(&*payload));
-                eprintln!("temper lsp: {why}");
+                eprintln!("temper serve: {why}");
                 self.units
                     .retain(|u| !u.files.iter().any(|f| files.contains(f)));
                 let diagnostic = lsp::Diagnostic {
@@ -769,7 +769,7 @@ impl<W: Write> Server<W> {
             Ok(edits) => edits,
             Err(why) => {
                 if matches!(why, FmtError::Unsafe(_)) {
-                    eprintln!("temper lsp: formatting {path}: {why}");
+                    eprintln!("temper serve: formatting {path}: {why}");
                 }
                 // Not parsing is already a diagnostic: no warning for it.
                 let doc = &mut self.docs[i];

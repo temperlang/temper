@@ -14,7 +14,7 @@ temper test [-b interp|BACKEND]... [--library NAME] [-v] [-w DIR | DIR]
 temper build [-w DIR] [-b BACKEND]... [-o DIR] [-v]
 temper run --library NAME -b interp|BACKEND [-w DIR]
 temper init [-o DIR]
-temper serve | lsp
+temper serve
 temper version | license | licenses | help [COMMAND]
 ```
 
@@ -29,7 +29,7 @@ or on the interpreter; `init` writes Kotlin's project skeleton
 ([`init`](../../crates/temper-driver/src/init.rs)). `watch`, `repl`,
 and `doc` say they aren't available yet, and exit with 3.
 
-`serve`, or `lsp`, is a language server for editors, over stdin and
+`serve` is a language server for editors, over stdin and
 stdout, on the same library finding and `Sources` as `test` and
 `build`; it's the `temper-lsp` crate, with
 [a page of its own](09-language-server.md).
@@ -208,7 +208,7 @@ fixed list of built-in backends. What has to change first:
 `watch`, `repl`, and `doc` come later
 ([parity with Kotlin's `temper`](detail/07-cli.md#parity-with-kotlins-temper));
 [the next page](08-playground.md) says how `watch` will reuse all this,
-and [page 9](09-language-server.md) how `lsp` does.
+and [page 9](09-language-server.md) how `serve` does.
 
 **In detail:** [The `temper` command in detail](detail/07-cli.md): each
 decision with its alternatives and Kotlin Temper's way, the main types,

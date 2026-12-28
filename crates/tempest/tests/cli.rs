@@ -67,7 +67,7 @@ fn usage() {
         2
     );
     assert_eq!(tempest(&["init", "dir"]).0, 2);
-    assert_eq!(tempest(&["lsp", "--stdio-ish"]).0, 2);
+    assert_eq!(tempest(&["serve", "--stdio-ish"]).0, 2);
     assert_eq!(tempest(&["serve", "--tokens", "some"]).0, 2);
     assert_eq!(tempest(&["version", "now"]).0, 2);
     assert_eq!(tempest(&["help", "frobnicate"]).0, 2);
@@ -92,8 +92,8 @@ fn help() {
             "{out}"
         );
         for command in [
-            "build", "bundle", "doc", "fmt", "help", "init", "license", "licenses", "lsp", "repl",
-            "run", "serve", "test", "version", "watch",
+            "build", "bundle", "doc", "fmt", "help", "init", "license", "licenses", "repl", "run",
+            "serve", "test", "version", "watch",
         ] {
             assert!(
                 out.contains(&format!("\n    {command} - ")),
@@ -129,8 +129,7 @@ fn help() {
     );
     assert_eq!(tempest(&["build", "-h", "-b", "cobol"]).1, out);
     for command in [
-        "test", "run", "repl", "init", "serve", "lsp", "version", "license", "licenses", "help",
-        "fmt",
+        "test", "run", "repl", "init", "serve", "version", "license", "licenses", "help", "fmt",
     ] {
         let (code, out, _) = tempest(&["help", command]);
         assert_eq!(code, 0, "{command}");
@@ -138,6 +137,20 @@ fn help() {
             out.starts_with(&format!("usage: temper {command}")),
             "{out}"
         );
+    }
+}
+
+/// The language server is `temper serve` only, Kotlin's name; `lsp`,
+/// once a second name for it, is no command.
+#[test]
+fn lsp_is_no_command() {
+    let (code, out, _) = tempest(&["help"]);
+    assert_eq!(code, 0);
+    assert!(!out.contains("lsp"), "{out}");
+    for args in [&["lsp"][..], &["lsp", "--help"], &["help", "lsp"]] {
+        let (code, _, err) = tempest(args);
+        assert_eq!(code, 2, "{args:?}");
+        assert!(err.contains("no command lsp"), "{args:?}: {err}");
     }
 }
 

@@ -17,7 +17,7 @@ what isn't available yet says so.
 | [`repl`](repl.md) | An interactive shell for Temper (a backend language's own, with `-b`, isn't available yet) |
 | [`init`](#init) | Creates a new library: a `config.temper.md` and a first source file |
 | [`fmt`](#fmt) | Lays out Temper source in the standard style |
-| [`serve`](#serve-or-lsp) | Starts the language server for an editor, over standard input and output; `lsp` is the same |
+| [`serve`](#serve) | Starts the language server for an editor, over standard input and output |
 | [`version`](#version-license-and-licenses), `license`, `licenses` | About the tool itself |
 | [`help`](#help) | The commands, or one command's options |
 | [`watch`](#not-available-yet) | Like `build`, but keeps running, rebuilding (and testing, with `-t`) as files change; not available yet |
@@ -425,11 +425,10 @@ says so.
 directory named that it lists; files named are formatted all the same.
 [Formatting rules](fmt.md#what-it-leaves-out) has an example.
 
-## `serve`, or `lsp`
+## `serve`
 
     temper serve --port N [--tokens add|full|none]
     temper serve [--std DIR]
-    temper lsp [--std DIR]
 
 A language server for editors ([editors](editors.md)), over standard
 input and output, the way editors usually start servers. Serving on a

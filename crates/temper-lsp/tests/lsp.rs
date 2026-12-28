@@ -1,4 +1,4 @@
-//! The language server, driven as an editor drives `temper lsp`: a
+//! The language server, driven as an editor drives `temper serve`: a
 //! scripted JSON-RPC session over a stream, on a library folder with a
 //! `config.temper.md` and two files.
 

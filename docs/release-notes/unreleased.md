@@ -1,5 +1,6 @@
 # Unreleased
 
+- [🚨Breaking change: the language server is `temper serve` only](#breaking-change-the-language-server-is-temper-serve-only)
 - [🆕 `temper bundle`](#-temper-bundle)
 - [🚨Breaking change: file names every system can hold](#breaking-change-file-names-every-system-can-hold)
 - [A library's `version` may be any semantic version](#a-librarys-version-may-be-any-semantic-version)
@@ -47,6 +48,17 @@
 - [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
 - [🆕 `temper fmt`](#-temper-fmt)
 - [🚨Breaking change: `\x` escapes are ASCII](#breaking-change-x-escapes-are-ascii)
+
+## 🚨Breaking change: the language server is `temper serve` only
+
+`temper serve` starts the language server, as in Kotlin Temper;
+`temper lsp`, a second name for it, is gone, and says there's no such
+command. The VS Code extension runs `temper serve`. An editor set up
+to run `temper lsp` needs `temper serve` instead:
+
+```sh
+temper serve [--std DIR]
+```
 
 ## 🆕 `temper bundle`
 

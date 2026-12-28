@@ -1,7 +1,7 @@
 # The `temper` command in detail
 
 The `temper` command is what people run: `build`, `test`, `run`,
-`init`, `serve` (or `lsp`), and the rest of Kotlin Temper's `temper`
+`init`, `serve`, and the rest of Kotlin Temper's `temper`
 commands it has. It's a thin layer of argument parsing and
 output over library crates that do the work, chiefly `temper-driver`,
 which holds the registry of backends, the compile path from a settled
@@ -40,7 +40,7 @@ them, and what's weak or planned.
   - [test -b BACKEND](#test--b-backend)
   - [run](#run)
   - [init](#init)
-  - [serve, or lsp](#serve-or-lsp)
+  - [serve](#serve)
 - [Main types and functions](#main-types-and-functions)
 - [Dynamic backends (planned)](#dynamic-backends-planned)
 - [Parity with Kotlin's temper](#parity-with-kotlins-temper)
@@ -723,7 +723,7 @@ the titles come from that name
 `a-b` is titled `AB`, as Kotlin's is. The message goes to stdout, where
 Kotlin's console writes it to stderr.
 
-### serve, or lsp
+### serve
 
 [`serve`](../../../crates/tempest/src/main.rs) hands stdin and stdout to
 [`serve`](../../../crates/temper-lsp/src/lib.rs), with `--std DIR` if
@@ -807,7 +807,7 @@ What has to change first, found while writing this:
 | `test -b …` | `test [-b …]… [DIR]` | Defaults to the interpreter; adds `DIR`, where the work root's search starts; prints each backend's summary before Kotlin's total |
 | `run` | `run` | Streams the program's output to stdout, where Kotlin prints it afterwards on stderr (twice on the interpreter); adds `-ign` and `-o` |
 | `init` | `init` | None: the same files, byte for byte; its message on stdout |
-| `serve --port N` | `serve`, `lsp` | stdio, not a TCP port the client opens (`--port` says so); no semantic tokens ([page 9's detail](09-language-server.md#kotlins-language-server)) |
+| `serve --port N` | `serve` | stdio, not a TCP port the client opens (`--port` says so); no semantic tokens ([page 9's detail](09-language-server.md#kotlins-language-server)) |
 | `version`, `license`, `licenses`, `help` | the same | `licenses` lists Rust crates; `--version` too |
 | `watch` | says it's not yet | Planned: a loop around `build` or `test` ([page 8's detail](08-playground.md#watch-planned)) |
 | `repl` | `repl` | One growing module settled an input at a time ([the REPL](../../tools/repl.md)); no line editing, `describe`, `translate`, `help`, or `-b` yet |

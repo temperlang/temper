@@ -15,7 +15,7 @@
 //!                  [--prompt normal|hide] [--fuel N|none] [-v] [--std DIR]
 //!     temper init [-o DIR]
 //!     temper fmt [--check] [-ign FILE] [PATH]...
-//!     temper serve|lsp [--std DIR]
+//!     temper serve [--std DIR]
 //!     temper version | license | licenses | help [COMMAND]
 //!
 //! - `build` translates every library under the work root for each
@@ -47,7 +47,7 @@
 //! - `fmt` lays out `.temper` and `.temper.md` files in the standard
 //!   style, in place, or with `--check` lists those that need it
 //!   ([`temper_syntax::fmt`]).
-//! - `serve`, or `lsp`, serves an editor over stdio as a language server
+//! - `serve` serves an editor over stdio as a language server
 //!   ([`temper_lsp`]); Kotlin's `--port` says that it's stdio only.
 //! - `--timings`, for `build`, `test`, and `run`, prints each phase's
 //!   time per library to stderr at the end ([`temper_frontend::timings`]).
@@ -146,7 +146,7 @@ fn run_command(args: &[String]) -> u8 {
         "run" => run_library(rest),
         "init" => init_command(rest),
         "fmt" => fmt_command(rest),
-        "lsp" | "serve" => serve(name, rest),
+        "serve" => serve(rest),
         "version" | "--version" => version(rest),
         "license" => about(name, rest, &license_text()),
         "licenses" => about(name, rest, LICENSES),
@@ -1119,23 +1119,22 @@ impl Walk<'_> {
     }
 }
 
-/// `temper serve` or `temper lsp`: a language server on stdin and
-/// stdout.
-fn serve(name: &str, args: &[String]) -> u8 {
-    let flags = match parse(name, args, &["std", "port", "tokens"], 0) {
+/// `temper serve`: a language server on stdin and stdout.
+fn serve(args: &[String]) -> u8 {
+    let flags = match parse("serve", args, &["std", "port", "tokens"], 0) {
         Ok(flags) => flags,
         Err(code) => return code,
     };
     if let Some(tokens) = &flags.tokens
         && !["add", "full", "none"].contains(&tokens.as_str())
     {
-        eprintln!("temper {name}: --tokens is add, full, or none, not {tokens}");
+        eprintln!("temper serve: --tokens is add, full, or none, not {tokens}");
         return USAGE;
     }
     if let Some(port) = &flags.port {
         eprintln!(
-            "temper {name}: temper serves the language server over standard input and \
-             output, not a TCP port; run `temper {name}` without --port {port}, with the \
+            "temper serve: temper serves the language server over standard input and \
+             output, not a TCP port; run `temper serve` without --port {port}, with the \
              client talking over stdio."
         );
         return NOT_YET_CODE;

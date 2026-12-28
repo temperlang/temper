@@ -149,7 +149,7 @@ costs: [temper-analysis, in detail](detail/09-language-server.md#temper-analysis
 
 ## `watch` and a language server
 
-The language server, `temper lsp`, exists ([page 9](09-language-server.md));
+The language server, `temper serve`, exists ([page 9](09-language-server.md));
 `watch` doesn't yet. Both reuse what's here rather than add a second
 compiler:
 

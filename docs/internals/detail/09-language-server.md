@@ -4,7 +4,7 @@ Three parts give editors Temper: [`temper-analysis`](../../../crates/temper-anal
 answers questions about a settled library (diagnostics, hover, go to
 definition, completion, references, rename, outlines, and signature
 help); [`temper-lsp`](../../../crates/temper-lsp/src/lib.rs) serves
-those answers over the Language Server Protocol as `temper lsp`; and
+those answers over the Language Server Protocol as `temper serve`; and
 `editors/vscode/` is a VS Code extension that starts it, highlights
 Temper with TextMate grammars, and previews literate Temper. The
 playground uses the same analysis through wasm. This page is the long
@@ -421,7 +421,7 @@ that panics publishes that as an error on the document at its start,
 drops the unit's analysis, which no longer fits the text, and returns
 nothing, so a question about the document answers null and the next
 one tries again. The panic hook's message, with where it happened, and
-a `temper lsp:` line go to stderr, the server's log in an editor. The
+a `temper serve:` line go to stderr, the server's log in an editor. The
 server goes on serving.
 
 This needs unwinding: the `small` profile, which the released binaries
@@ -476,7 +476,7 @@ slow, and heavy on memory, the reason for a new one.
 ### vscode-languageclient
 
 **Chosen:** [`extension.ts`](../../../editors/vscode/src/extension.ts)
-starts `temper lsp` with Microsoft's `vscode-languageclient`, for the
+starts `temper serve` with Microsoft's `vscode-languageclient`, for the
 `temper` and `temper-markdown` languages, in the first workspace folder.
 The client does the syncing and maps VS Code's providers to requests.
 [`activate`](../../../editors/vscode/src/extension.ts) also registers

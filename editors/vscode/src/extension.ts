@@ -1,4 +1,4 @@
-// The Temper extension: starts `temper lsp` and connects VS Code to it
+// The Temper extension: starts `temper serve` and connects VS Code to it
 // with vscode-languageclient, which syncs documents (incrementally, as
 // the server asks), shows its diagnostics, and maps VS Code's providers
 // to LSP's requests; the preview of literate Temper (preview.ts); the
@@ -52,7 +52,7 @@ async function start(context: vscode.ExtensionContext, output: vscode.LogOutputC
   });
   server = found.found;
   if (!server) return fail(output, notFound(found.tried, process.platform, process.arch));
-  const args = ["lsp", ...config.get<string[]>("server.args", [])];
+  const args = ["serve", ...config.get<string[]>("server.args", [])];
   output.appendLine(`Starting ${server.command} ${args.join(" ")} (${server.from})`);
   const folder = vscode.workspace.workspaceFolders?.[0];
   const serverOptions: ServerOptions = {

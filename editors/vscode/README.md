@@ -1,7 +1,7 @@
 # Temper for VS Code
 
 Highlighting for Temper (`.temper`) and literate Temper (`.temper.md`),
-and Temper's language server, `temper lsp`, for:
+and Temper's language server, `temper serve`, for:
 
 - errors, warnings, and hints (such as an unnecessary type check) as
   you type, for the whole library around a file (its
@@ -94,7 +94,7 @@ runs the tests in a real VS Code. `--binaries DIR` bundles each
   runs them with VS Code's own engine (vscode-textmate, with Oniguruma as
   wasm from vscode-oniguruma) over samples and every literate file in the
   repository: `node editors/vscode/test/grammar.mjs [FILE...]`.
-- `src/extension.ts`: starts `temper lsp` with `vscode-languageclient`,
+- `src/extension.ts`: starts `temper serve` with `vscode-languageclient`,
   which syncs documents incrementally and maps VS Code's features to
   LSP's requests. `src/server.ts` finds `temper`, tested by
   `src/server.test.ts` under Node's test runner.

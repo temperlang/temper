@@ -37,12 +37,12 @@ Marketplace yet. How to install it, and its settings, are in
 
 ## The language server
 
-`temper lsp`, or `temper serve`, speaks the protocol over standard
+`temper serve` speaks the protocol over standard
 input and output.
 [How it works](../internals/09-language-server.md) is in the internals.
 
 > **Note:** Temper's earlier releases start the server with `temper
 > serve --port N`, and their extension, "Temper Language Support", is
-> built from their repository; now it's `temper lsp` (or `temper
-> serve`, without `--port`), on standard input and output
+> built from their repository; now it's `temper serve`, without
+> `--port`, on standard input and output
 > ([inconsistencies](../inconsistencies.md#i9-the-command-line)).

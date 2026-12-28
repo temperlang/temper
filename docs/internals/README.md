@@ -67,8 +67,8 @@ flowchart LR
 | [`temper-tmpl`](../../crates/temper-tmpl/src/lib.rs) | tmpl itself, plus the lowerings and naming that every backend shares, and what a backend is to tools ([`Backend`](../../crates/temper-tmpl/src/backend.rs)), with the helpers their test runners share ([`tools`](../../crates/temper-tmpl/src/tools.rs)) |
 | `temper-be-*` | One crate per language: tmpl in, source files out, and natively, how the language runs tests (its `tools` module). Each depends only on `temper-tmpl` |
 | [`temper-driver`](../../crates/temper-driver/src/lib.rs) | The registry of backends, the one compile path, `build`, and running tests with any backend's tools |
-| [`temper-lsp`](../../crates/temper-lsp/src/lib.rs) | The language server, `temper lsp` |
-| [`tempest`](../../crates/tempest/src/main.rs) | The `temper` command: argument parsing and output, for `build`, `test`, `lsp`, and one backend's files |
+| [`temper-lsp`](../../crates/temper-lsp/src/lib.rs) | The language server, `temper serve` |
+| [`tempest`](../../crates/tempest/src/main.rs) | The `temper` command: argument parsing and output, for `build`, `test`, `serve`, and one backend's files |
 | [`temper-wasm`](../../crates/temper-wasm/src/lib.rs) | The compiler as wasm, for the playground |
 
 ## Reading order
@@ -87,7 +87,7 @@ flowchart LR
 8. [Wasm, the playground, watch, and a language server](08-playground.md):
    the same compiler in a browser, and in an editor.
 9. [The language server and editors](09-language-server.md): `temper
-   lsp`, its queries, and the VS Code extension.
+   serve`, its queries, and the VS Code extension.
 10. [Where tests go](10-tests.md): a cheat sheet for adding tests, for
     readers who know Kotlin Temper's.
 
