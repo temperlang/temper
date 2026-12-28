@@ -24,7 +24,7 @@ flowchart LR
 ## One loop, no async
 
 The server is one plain loop, [`serve`](../../crates/temper-lsp/src/lib.rs),
-in the `temper-lsp` crate, which `temper lsp` runs. A thread reads
+in the `temper-lsp` crate, which `temper serve` runs. A thread reads
 messages, each a `Content-Length` header and JSON, and hands them over
 a channel; the loop waits for the next message or a timer, whichever
 comes first. Messages are `serde_json` values, and their params and

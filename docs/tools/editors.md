@@ -37,8 +37,7 @@ Marketplace yet. How to install it, and its settings, are in
 
 ## The language server
 
-`temper serve` speaks the protocol over standard
-input and output.
+`temper serve` speaks the protocol over standard input and output.
 [How it works](../internals/09-language-server.md) is in the internals.
 
 > **Note:** Temper's earlier releases start the server with `temper

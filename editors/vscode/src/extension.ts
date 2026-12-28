@@ -10,7 +10,7 @@ import { LanguageClient, type LanguageClientOptions, type ServerOptions } from "
 import { registerInert } from "./inert";
 import { type PreviewHook, registerPreview } from "./preview";
 import { registerReadonly } from "./readonly";
-import { type Found, notFound, notStarted, search } from "./server";
+import { type Found, notFound, notStarted, search, serverArgs } from "./server";
 
 let client: LanguageClient | undefined;
 let server: Found | undefined;
@@ -52,7 +52,7 @@ async function start(context: vscode.ExtensionContext, output: vscode.LogOutputC
   });
   server = found.found;
   if (!server) return fail(output, notFound(found.tried, process.platform, process.arch));
-  const args = ["serve", ...config.get<string[]>("server.args", [])];
+  const args = serverArgs(config.get<string[]>("server.args", []));
   output.appendLine(`Starting ${server.command} ${args.join(" ")} (${server.from})`);
   const folder = vscode.workspace.workspaceFolders?.[0];
   const serverOptions: ServerOptions = {

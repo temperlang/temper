@@ -96,8 +96,8 @@ runs the tests in a real VS Code. `--binaries DIR` bundles each
   repository: `node editors/vscode/test/grammar.mjs [FILE...]`.
 - `src/extension.ts`: starts `temper serve` with `vscode-languageclient`,
   which syncs documents incrementally and maps VS Code's features to
-  LSP's requests. `src/server.ts` finds `temper`, tested by
-  `src/server.test.ts` under Node's test runner.
+  LSP's requests. `src/server.ts` finds `temper` and gives its
+  arguments, tested by `src/server.test.ts` under Node's test runner.
 - `src/preview.ts`: the preview, a webview of what VS Code's Markdown
   engine renders (`markdown.api.render`); `src/page.ts` highlights its
   Temper blocks (`src/highlight.ts`, a small TextMate tokenizer on
