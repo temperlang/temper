@@ -2124,12 +2124,12 @@ raw"foo\bar"
 ```
 
 You can have a raw string with quotes by putting it in a
-[multi-quoted string](types.md#multi-quoted-strings).
+[multi-quoted string](types.md#multi-quoted-strings). Its `~` margin
+leaves off the line feed a `"` margin would add.
 
-<!-- known: I25 -->
 ```temper
 raw"""
-""quo\ted"
+~"quo\ted"
 // ✅ "\u0022quo\\ted\u0022"
 ```
 

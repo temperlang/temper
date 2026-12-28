@@ -510,11 +510,20 @@ The allowed margin characters are:
 - A colon (`:`) which allows embedding a statement fragment (see below)
   instead of literal character data.
 
-<!-- known: I25 -->
 ```temper
-"3 quotes" ==
+"3 quotes\n" ==
   """
   "3 quotes
+// ✅
+```
+
+A `~` margin leaves the line feed off, on the last line as on any other:
+
+```temper
+"Line 1\nLine 2" ==
+  """
+  "Line 1
+  ~Line 2
 // ✅
 ```
 
