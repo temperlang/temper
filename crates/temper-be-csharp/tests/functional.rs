@@ -357,32 +357,6 @@ fn goldens() {
     });
 }
 
-/// Host code that shows, by reflection, the access of the `libraries`
-/// program's private constructors, for `runs`: none is public, `Spelled`'s
-/// is `private`, as only its class calls it, and the rest are `internal`
-/// (`IsAssembly`), as a static field, a class declared in a static
-/// method, and a static field's function literal call them.
-const ACCESS: &str = r#"using System;
-using System.Linq;
-using System.Reflection;
-
-static class Access
-{
-    static void Main()
-    {
-        foreach (var type in new[] {
-            typeof(Libraries.Casing), typeof(Libraries.Loud),
-            typeof(Libraries.Penned), typeof(Libraries.Spelled) })
-        {
-            var ctor = type.GetConstructors(BindingFlags.NonPublic | BindingFlags.Instance).Single();
-            var parameter = ctor.GetParameters().Single().ParameterType.Name;
-            var access = ctor.IsPrivate ? "private" : ctor.IsAssembly ? "internal" : "other";
-            Console.WriteLine($"{type.Name}({parameter}) {access}, public {type.GetConstructors().Length}");
-        }
-    }
-}
-"#;
-
 /// A private constructor is C#'s `private`, but `internal` where code
 /// outside its class's file calls it: the module class's static
 /// constructor, which gives static fields their values, a function
@@ -1297,13 +1271,13 @@ fn runs() {
                 .collect();
             run("host interop", &interop, &[], &expected);
         }
-        // Host code can't call a private constructor: none is public, and
-        // each is `private` or `internal` as `ACCESS` says. Reflection
-        // shows which, as csc refuses a call to either from another
-        // assembly with the same error as a wrong-arity call (CS1729).
+        // `tests/host/Access.cs`: host code can't call a private
+        // constructor: none is public, and each is `private` or
+        // `internal`. Reflection shows which, as csc refuses a call to
+        // either from another assembly with the same error as a
+        // wrong-arity call (CS1729).
         if cases.iter().any(|c| c.key == "libraries") {
-            let source = out.join("Access.cs");
-            fs::write(&source, ACCESS).unwrap();
+            let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/Access.cs");
             let access = bin.join("Access.dll");
             let options = [
                 "-target:exe".to_string(),
@@ -1315,7 +1289,7 @@ fn runs() {
             let build = dotnet.csc(&options, &references, &[source]);
             assert!(
                 build.status.success(),
-                "csc, Access.cs:\n{}",
+                "csc, tests/host/Access.cs:\n{}",
                 String::from_utf8_lossy(&build.stdout)
             );
             fs::write(bin.join("Access.runtimeconfig.json"), RUNTIME_CONFIG).unwrap();
