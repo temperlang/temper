@@ -141,21 +141,6 @@ Temper translates to each of these[\*](#not-endorsed-or-affiliated):
   </tr>
 </table>
 
-## This repository
-
-This repo contains the source for:
-
-- Temper's compiler and core tooling, built as one binary, `temper`, for
-  building and testing Temper libraries from
-  [the command line](docs/tools/cli.md), and as WebAssembly for use
-  in web browsers.
-- Temper's core and standard libraries, and each language's runtime
-  support.
-- Language server protocol (LSP) to connect to
-  [many code editors](https://microsoft.github.io/language-server-protocol/implementors/tools/)
-  via `temper lsp`, and a VS Code extension ([editors/vscode](editors/vscode/README.md)).
-- Documentation and website content for Temper served at <code>https://temperlang.dev/</code> (TODO).
-
 ## Try Temper
 
 - **In your browser:** the [playground]
@@ -188,10 +173,7 @@ you have multiple `config.temper.md` files that you're playing around
 with, you can co-translate them all with one command; great if there
 are dependencies between them.
 
-## Documentation
-
-Everything lives under [docs/](docs/README.md), and on the
-[docs site] (besides the playground):
+## Documentation overview
 
 - [Guide](docs/guide/README.md): why Temper?, a quick tour, getting
   started, and a tutorial.
@@ -211,6 +193,22 @@ Everything lives under [docs/](docs/README.md), and on the
 - **Discord:** [the Temper Language Discord](https://discord.gg/TY3Be6fzwu)
 - **Stack Overflow:** the [`temper`](https://stackoverflow.com/questions/tagged/temper) tag
 - **Issues:** [report bugs or request features](https://github.com/temperlang/temper/issues)
+
+## The repository
+
+The source for the below are on the [temperlang/temper](https://github.com/temperlang/temper) Github repo:
+
+- Temper's compiler and core tooling, built as one binary, `temper`, for
+  building and testing Temper libraries from
+  [the command line](docs/tools/cli.md), and as WebAssembly for use
+  in web browsers.
+- Temper's core and standard libraries, and each language's runtime
+  support.
+- Language server protocol (LSP) to connect to
+  [many code editors](https://microsoft.github.io/language-server-protocol/implementors/tools/)
+  via `temper lsp`, and a VS Code extension ([editors/vscode](editors/vscode/README.md)).
+
+The documentation lives under [`docs/`](docs/README.md).
 
 ## License
 
