@@ -1542,25 +1542,6 @@ impl Settle {
                     self.lib.add_wrapped_docs(param, lowered);
                     return Some(lowered);
                 }
-                // `k = 3` where only a declaration's parameters take one
-                // untyped, as `constructor(k = 3)`: the grammar reports
-                // that arguments have no names (#698's R7), and it's still
-                // the parameter `k`, defaulting to 3.
-                if let (Some(Value::Builtin(SyntaxBuiltin::DesugarOperation)), [op, name, init]) =
-                    (self.lib.value(callee), &children[1..])
-                    && self
-                        .lib
-                        .name(*op)
-                        .is_some_and(|n| self.lib.names.get(n) == "=")
-                    && self.lib.tree.kind(*name) == NodeKind::RightName
-                {
-                    let span = self.lib.tree.span(*name);
-                    let left =
-                        self.lib
-                            .add_name(NodeKind::LeftName, self.lib.name(*name)?, span, *name);
-                    let span = self.lib.tree.span(param);
-                    return Some(self.make_let(left, None, Some(*init), 0, span, param));
-                }
                 let decorator = self.lib.name(callee).map(|n| self.lib.names.get(n));
                 match (decorator, &children[1..]) {
                     (Some("@"), [what, target]) => {

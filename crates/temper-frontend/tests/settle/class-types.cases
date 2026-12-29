@@ -119,16 +119,15 @@ error `C.make()`: Cannot assign to String from C
 error `c.add()`: Wrong number of arguments.  Expected 2
 Failed: Can't apply + to these arguments
 
-=== an untyped constructor default is one error, and still the parameter
-// R7 (#698): a constructor's `k = 3` is an argument's assignment, which
-// has no named arguments, so the grammar reports it, but the
-// constructor still declares `k`, defaulting to 3: no malformed
-// function, and no field left unset.
+=== an untyped constructor default is typed from its default, as a method's is
+// assignment-values: a class member's parameters are a declaration's,
+// so `k = 3` is k's default, no assignment, and k is an Int.
 class E {
   public var n: Int;
   public constructor(k = 3) { n = k; }
 }
 console.log(new E().n.toString());
+console.log(new E(5).n.toString());
 --- settled
 (Block
   (Class
@@ -138,9 +137,12 @@ console.log(new E().n.toString());
   (Call
     (Call . console \log)
     (Call (Call . (Call . (Call new E) \n) \toString)))
+  (Call
+    (Call . console \log)
+    (Call (Call . (Call . (Call new E 5) \n) \toString)))
   #void)
-error `k = 3`#2: Temper has no named arguments; to assign here, write `(x = 2)`
 log 3
+log 5
 
 === constructors and field initializers
 class E {

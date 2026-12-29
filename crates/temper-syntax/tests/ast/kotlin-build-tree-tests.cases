@@ -1284,7 +1284,7 @@ label : do { a = b; } while ( c = d )
     \callJoin:
     \while
     (Call #desugarOperation = c d)))
-error `c = d`: Temper has no named arguments; to assign here, write `(x = 2)`
+error `c = d`: Use parentheses for an assignment as a value: `(c = d)`
 
 === multilineStringIndentation
 /* some stuff */ $${"\"\"\""}

@@ -1563,8 +1563,10 @@ impl Settle {
                 for ty in out_type.into_iter().chain(supers) {
                     self.check_bare_generics(ty, None);
                 }
-                if let (Some(t), Some(body)) = (self.declared_result(node), body) {
-                    if t != VOID && self.falls_off(body) {
+                if let (Some(VOID), Some(body)) = (self.declared_result(node), body) {
+                    self.check_void_result(body);
+                } else if let (Some(t), Some(body)) = (self.declared_result(node), body) {
+                    if self.falls_off(body) {
                         self.report_falls_off(t, body);
                     }
                     let mut results = Vec::new();
@@ -1766,13 +1768,29 @@ impl Settle {
     /// => "a" }` where a `fn (Int32): Int32` is wanted, at the result,
     /// where Kotlin's position is empty, at the start of the body. The
     /// result is the body's last expression, as one value, so an `if`'s
-    /// branches are joined. Not where `Void` is wanted, which
-    /// Kotlin reports but for some builtin methods, as `forEach`, nor for
-    /// a result that never returns, which it reports with odd types; null,
+    /// branches are joined. Where `Void` is wanted, as by `forEach`, it's
+    /// [`check_void_result`](Self::check_void_result), as for a declared
+    /// `Void`. Not for a result that never returns, which it reports with odd types; null,
     /// which Kotlin reports so too, is shown as the nullable result
     /// wanted. A `Void` result, as `{ x => console.log("") }`'s or `{ x =>
     /// n = x; }`'s (RFC 698 R6), where a value is wanted, is one used as a
     /// value (t854), as in a function that declares its result.
+    /// Reports each result of a function body whose result type is
+    /// `Void`, declared or wanted by a literal's place, that isn't `Void`
+    /// itself: "Cannot assign to Void from Int32: end it with `;`" (RFC
+    /// 698's `unused-results`). A `Void` result type needs a `Void` last
+    /// statement, so `{ x => b.removeLast() }` takes a `;` where `Void` is
+    /// wanted, though `removeLast` is `@mayIgnoreResult`.
+    fn check_void_result(&mut self, body: NodeId) {
+        let mut results = Vec::new();
+        self.results(body, &mut results);
+        for result in results {
+            if self.known_type(result) != VOID {
+                self.check_value(VOID, result, Site::Result);
+            }
+        }
+    }
+
     fn check_literal_result(&mut self, f: NodeId) {
         let (_, out_type, body) = core::fn_parts(&self.lib.tree, f);
         let (None, Some(body)) = (out_type, body) else {
@@ -1781,6 +1799,14 @@ impl Settle {
         let Some(t) = self.fn_result(f, false).unwrap_or(None) else {
             return;
         };
+        // A `for … of` loop's body is a loop's, which drops its last
+        // value ([`unused`]).
+        if t == VOID {
+            if self.lib.tree.data(f) & core::FN_LOOP_BODY == 0 {
+                self.check_void_result(body);
+            }
+            return;
+        }
         let mut result = body;
         while self.lib.tree.kind(result) == NodeKind::Block
             && self.lib.tree.data(result) & core::BLOCK_STEP == 0
@@ -1868,7 +1894,7 @@ impl Settle {
             start: span.end.saturating_sub(1),
             end: span.end,
         };
-        let message = Message::CannotAssign(self.show(t), self.show(VOID));
+        let message = Message::CannotAssign(self.show(t), self.show(VOID), false);
         self.lib.report(Level::Error, message, span);
     }
 
@@ -2696,10 +2722,13 @@ impl Settle {
         };
         let (to, from) = self.show_mismatch(t, s);
         let (message, span) = match site {
-            Site::Init | Site::Result => (Message::CannotAssign(to, from), value_span),
-            Site::Assign(n) | Site::Return(n) => {
-                (Message::CannotAssign(to, from), self.lib.tree.span(n))
-            }
+            // A `Void` function's last value, which `;` drops.
+            Site::Result => (Message::CannotAssign(to, from, t == VOID), value_span),
+            Site::Init => (Message::CannotAssign(to, from, false), value_span),
+            Site::Assign(n) | Site::Return(n) => (
+                Message::CannotAssign(to, from, false),
+                self.lib.tree.span(n),
+            ),
             Site::Arg | Site::Field => (Message::ExpectedSubType(to, from), value_span),
         };
         self.lib.report(Level::Error, message, span);

@@ -373,6 +373,100 @@ error `null`#6: Expected value of type Boolean not null
 error `null.isEmpty`: No member isEmpty in null
 Failed: No member isEmpty in null
 
+=== a declared Void function's last value is an error that says to end it with `;`
+// unused-results: the error stays, since a value last in a Void body
+// looks like the function's result, but it says how to drop it.
+let g(b: ListBuilder<Int>): Void { b.removeLast() }
+let h(c: Boolean): Void { if (c) { 1 } else { "a" } }
+let k(b: ListBuilder<Int>): Void { b.removeLast(); }
+--- settled
+(Block
+  (Let
+    ^g
+    (Fn
+      (Let ^b (Call <> ListBuilder Int))
+      Void
+      (Block (Call (Call . b \removeLast)))))
+  (Let ^h (Fn (Let ^c Boolean) Void (Block (If c (Block 1) (Block "a")))))
+  (Let
+    ^k
+    (Fn
+      (Let ^b~2 (Call <> ListBuilder Int))
+      Void
+      (Block (Call (Call . b~2 \removeLast)) #void))))
+error `b.removeLast()`#1: Cannot assign to Void from Int32: end it with `;`
+error `1`: Cannot assign to Void from Int32: end it with `;`
+error `"a"`: Cannot assign to Void from String: end it with `;`
+
+=== a Void result from the place a function literal is in needs a Void last statement too
+// unused-results: a Void result type, declared or from what the
+// literal's place wants, needs a Void last statement, so a marked call
+// needs `;` too; a Void call, or one ended with `;`, is fine.
+let n(): Int { 1 }
+let log(x: Int): Void {}
+let f(xs: List<Int>, b: ListBuilder<Int>): Void {
+  xs.forEach { x => b.removeLast() };
+  xs.forEach { x => n() };
+  xs.forEach { x => if (x > 0) { 1 } else { log(x) } };
+  xs.forEach { x => log(x) };
+  xs.forEach { x => b.removeLast(); };
+  xs.forEach { x => xs.forEach { y => n() }; };
+  let g = fn (x: Int): Void { n() };
+  g(1);
+  // A `for … of` loop's body is a loop's, which drops its last value.
+  for (let x of xs) { b.removeLast() }
+  for (let x of xs) { n() }
+}
+--- settled
+(Block
+  (Let ^n (Fn Int (Block 1)))
+  (Let ^log (Fn (Let ^x Int) Void (Block)))
+  (Let
+    ^f
+    (Fn
+      (Let ^xs (Call <> List Int))
+      (Let ^b (Call <> ListBuilder Int))
+      Void
+      (Block
+        (Call
+          (Call . xs \forEach)
+          (Fn (Let ^x~2) (Block (Call (Call . b \removeLast)))))
+        (Call (Call . xs \forEach) (Fn (Let ^x~3) (Block (Call n))))
+        (Call
+          (Call . xs \forEach)
+          (Fn
+            (Let ^x~4)
+            (Block (If (Call > x~4 0) (Block 1) (Block (Call log x~4))))))
+        (Call (Call . xs \forEach) (Fn (Let ^x~5) (Block (Call log x~5))))
+        (Call
+          (Call . xs \forEach)
+          (Fn (Let ^x~6) (Block (Call (Call . b \removeLast)) #void)))
+        (Call
+          (Call . xs \forEach)
+          (Fn
+            (Let ^x~7)
+            (Block
+              (Call (Call . xs \forEach) (Fn (Let ^y) (Block (Call n))))
+              #void)))
+        (Let ^g (Fn (Let ^x~8 Int) Void (Block (Call n))))
+        (Call g 1)
+        (Loop
+          (Block
+            (Call
+              (Call . xs \forEach)
+              (Fn (Let ^x~9) (Block (Call (Call . b \removeLast)))))
+            (Break @`for (let x of xs) { b.removeLast() }`)))
+        (Loop
+          (Block
+            (Call (Call . xs \forEach) (Fn (Let ^x~10) (Block (Call n))))
+            (Break @`for (let x of xs) { n() }`)))))))
+error `b.removeLast()`#1: Cannot assign to Void from Int32: end it with `;`
+error `n()`#2: Cannot assign to Void from Int32: end it with `;`
+error `1`#2: Cannot assign to Void from Int32: end it with `;`
+error `n()`#3: Cannot assign to Void from Int32: end it with `;`
+error `n()`#4: Cannot assign to Void from Int32: end it with `;`
+error `n()`#5: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+
 === function results
 let count(): Void { var n = 0; n += 1; }
 let bump(): Void { var n = 0; n++; }
@@ -441,7 +535,7 @@ let fallback(x: Int?): Int { x ?? 1 }
       (Let ^x~2 (Call ? Int))
       Int
       (Block (Block (If (Call == x~2 #null) 1 x~2))))))
-error `one()`#2: Cannot assign to Void from Int32
+error `one()`#2: Cannot assign to Void from Int32: end it with `;`
 error `"x"`: Cannot assign to Int32 from String
 error `return "y"`: Cannot assign to Int32 from String
 error `return`#3: Cannot assign to Int32 from Void
@@ -1172,7 +1266,7 @@ error `a`#6: Cannot assign to Int32 from List<Int32>
 error `a`#8: Cannot assign to List<Int32> from Int32
 error `a`#10: Cannot assign to List<Int32> from List<Int32>?
 error `a`#12: Cannot assign to List<List<String>> from List<List<Int32>>
-error `a`#14: Cannot assign to Void from List<Int32>
+error `a`#14: Cannot assign to Void from List<Int32>: end it with `;`
 error `a`#20: Cannot assign to List<Int32> from ListBuilder<Int32>
 error `a`#22: Cannot assign to Listed<String> from List<Int32>
 error `a`#24: Cannot assign to List<Int32> from Listed<Int32>
@@ -1189,7 +1283,7 @@ error `null`: null where a T is wanted
 error `x`#9: Cannot assign to T from T?
 error `x`#13: Cannot assign to U from T
 error `x`#15: Cannot assign to List<Int32> from List<T>
-error `x`#17: Cannot assign to Void from T
+error `x`#17: Cannot assign to Void from T: end it with `;`
 error `x`#21: Cannot assign to Dog from T
 error `x`#23: Cannot assign to T from Dog
 error `a`#38: Cannot assign to List<Animal> from List<Dog>
@@ -2417,10 +2511,10 @@ error `x * 2`: Expected subtype of String, but got Int32
 error `"a"`#5: Expected subtype of Int32, but got String
 error `a`#16: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
 error `a + b`: Expected subtype of String, but got Int32
+error `x + 1`#2: Cannot assign to Void from Int32: end it with `;`
 error `"a"`#6: Expected subtype of Int32, but got String
 error `x`#31: Expected subtype of String, but got Int32
 error `"a"`#7: Expected subtype of Int32, but got String
-error `x + 1`#2: The result of `+` is unused; use it or write `_ = …`
 
 === a trailing block past the other arguments is typed at its parameter
 // `h(1) { … }` passes the block as `g`, past `s`, which takes its
@@ -4482,7 +4576,7 @@ error `ok5`#4: Expected subtype of a function of String returning Boolean, but g
 error `s1`#3: Cannot assign to Any1 (apply(x: AnyValue): Boolean) from Str1 (apply(x: String): Boolean)
 error `two`#2: Cannot assign to Str1 (apply(x: String): Boolean) from a function of String and String returning Boolean
 error `fn (s: String): Int { 1 }`: Cannot assign to Consumer<String> (apply(item: String): Void) from a function of String returning Int32
-error `s.isEmpty`#3: The result of isEmpty is unused; use it or write `_ = …`
+error `s.isEmpty`#3: Cannot assign to Void from Boolean: end it with `;`
 log true true true false
 
 === a generic function as a value takes the interface's type arguments
@@ -8551,7 +8645,8 @@ let l(): Int { get { n() } }
     ^w
     (Fn (Let ^c~3 Boolean) Int (Block (If c~3 (Block 1) (Block (Call n))))))
   (Let ^l (Fn Int (Block (Call get (Fn (Block (Call n))))))))
-error `n()`#8: Cannot assign to Void from Int32
+error `n()`#6: Cannot assign to Void from Int32: end it with `;`
+error `n()`#8: Cannot assign to Void from Int32: end it with `;`
 error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `b()`#2: The result of b is unused; use it or write `_ = …`; b's author can mark it `@mayIgnoreResult`
 error `o()`#2: The result of o is unused; use it or write `_ = …`; o's author can mark it `@mayIgnoreResult`
@@ -8566,7 +8661,6 @@ error `ls[0]`: The result of `[]` is unused; use it or write `_ = …`
 error `n()`#3: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `n()`#4: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `n()`#5: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
-error `n()`#6: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `n()`#7: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `a as C`: The result of `as` is unused; use it or write `_ = …`
 
@@ -9028,8 +9122,8 @@ class C {
       ^constructor
       (Fn (Let ^x Int) (Block (Call n) (Assign k x) #void)))
     (Set ^kk (Fn (Let ^v Int) Void (Block (Call n) (Assign k v) (Call n))))))
-error `n()`#3: Cannot assign to Void from Int32
-error `n()`#6: Cannot assign to Void from Int32
+error `n()`#3: Cannot assign to Void from Int32: end it with `;`
+error `n()`#6: Cannot assign to Void from Int32: end it with `;`
 error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `n()`#4: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `n()`#5: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
@@ -9820,10 +9914,11 @@ f();
   #void)
 log 42 42 10 20 1 true 3 30
 
-=== `f(x = 2)` is the no-named-arguments error, and settles on
-// R7 (#698): a call argument is a value position, so a bare `=` there
-// needs parentheses; it isn't a named argument, which Temper doesn't
-// have, so f's own parameter `a` isn't one either.
+=== `f(x = 2)` is one error, with the named-arguments hint, and settles on as `f(2)`
+// assignment-values: a call argument is a value position, so a bare `=`
+// there needs parentheses; it isn't a named argument, which Temper
+// doesn't have, so f's own parameter `a` isn't one either, but the
+// argument is read as its value, and `a` reports nothing more.
 let f(a: Int): Int { a }
 var x = 0;
 let g(): Void {
@@ -9840,13 +9935,12 @@ let g(): Void {
     (Fn
       Void
       (Block
-        (Call ignore (Call f (Assign x 2)))
-        (Call ignore (Call f (Assign (Error) 2)))
+        (Call ignore (Call f 2))
+        (Call ignore (Call f 2))
         (Call ignore (Call f (Assign x 3)))
         #void))))
-error `x = 2`: Temper has no named arguments; to assign here, write `(x = 2)`
-error `a = 2`: Temper has no named arguments; to assign here, write `(x = 2)`
-error `a`#8: a has not been declared
+error `x = 2`: Use parentheses for an assignment as a value: `(x = 2)`; Temper has no named arguments
+error `a = 2`: Use parentheses for an assignment as a value: `(a = 2)`; Temper has no named arguments
 
 === aliases in a cycle name no type, so `x` gets no type error; the cycle breaks where entered, as values
 let A = B;

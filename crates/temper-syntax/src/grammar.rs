@@ -235,6 +235,17 @@ pub(crate) struct Grammar {
     /// is a parameter's default, not an assignment
     /// ([`callee_with_args`](Self::callee_with_args)).
     declaring: bool,
+    /// Parts where classes' and interfaces' members have their calls,
+    /// past decorations, as `constructor(k = 3) {}`, whose Args are a
+    /// declaration's ([`call_head`](Self::call_head)).
+    members: std::collections::HashSet<usize>,
+    /// Whether the call whose Args come next has a block, as `if (c) {}`
+    /// ([`callee_with_args`](Self::callee_with_args)).
+    block_call: bool,
+    /// Whether the Args being matched are a plain call's, with no block
+    /// and no joining words, as `f(x)`, not `if (c) {}` or `else if (c)`:
+    /// what users read as calls ([`arg`](Self::arg)).
+    plain_args: bool,
     /// Positions where `Expr` failed, so that alternatives that each try
     /// the same operand, like `TaggedString` and `Call` on a callee, don't
     /// take exponential time when it can't be an `Expr`.
@@ -335,6 +346,9 @@ impl Grammar {
             depth: 0,
             assignable: None,
             declaring: false,
+            members: Default::default(),
+            block_call: false,
+            plain_args: false,
             sym,
         }
     }
@@ -414,6 +428,28 @@ impl Grammar {
             Some(part) if part.kind == PartKind::Open => part.close as usize + 1,
             _ => p + 1,
         }
+    }
+
+    /// The source text of the node or token at `p`.
+    fn source_text(&self, p: usize) -> &str {
+        let end = self.next_sibling(p) - 1;
+        let span = (self.parts[p].span.start, self.parts[end].span.end);
+        &self.text[span.0 as usize..span.1 as usize]
+    }
+
+    /// The assignment at `p`, `x = 2`, to show in a message: its target
+    /// and value as written, each as `…` if it's long or over lines.
+    fn shown_assignment(&self, p: usize) -> String {
+        let shown = |q: usize| {
+            let text = self.source_text(q);
+            match text.contains('\n') || text.chars().count() > 24 {
+                true => "…",
+                false => text,
+            }
+        };
+        let target = p + 1;
+        let value = self.next_sibling(self.next_sibling(target));
+        format!("{} = {}", shown(target), shown(value))
     }
 
     /// Whether the node opened at `p` ends with a close bracket token. No
@@ -1057,6 +1093,44 @@ impl Grammar {
         )
     }
 
+    /// Notes the members in the block whose `{` is at `p`, as the class
+    /// body in `class C { constructor(k = 3) {} }`: each statement's part
+    /// past its decorations, as for `@public constructor(k = 3) {}`.
+    fn note_members(&mut self, p: usize) {
+        let mut q = p + 1;
+        while self
+            .part(q)
+            .is_some_and(|part| part.kind != PartKind::Close)
+        {
+            let statements: Vec<usize> = match self.is(q, O::Semi) {
+                true => self.children(q).collect(),
+                false => vec![q],
+            };
+            for mut head in statements {
+                while self.is(head, O::At) {
+                    head = self.children(head).last().unwrap_or(head);
+                }
+                self.members.insert(head);
+            }
+            q = self.next_sibling(q);
+        }
+    }
+
+    /// Whether the callee at `p` declares a class or an interface, as
+    /// `class C`, maybe with type parameters, constructor parameters, or
+    /// supertypes, as `class C<T>(x: T) extends B`: the shapes
+    /// [`callee_and_args`](Self::callee_and_args) takes, each with what it
+    /// wraps first. A loop over only those, since a chained call's callee,
+    /// as in `a.f {}.f {}`, nests a level each.
+    fn declares_type(&self, mut p: usize) -> bool {
+        while self.is_any(p, &[O::Paren, O::Angle, O::HighColon]) || self.is_any(p, EXTENDS_LIKE) {
+            p += 1;
+        }
+        self.is(p, O::Leaf)
+            && self.is_word_callee(p)
+            && (self.tok(p + 1, "class").or(self.tok(p + 1, "interface"))).is_some()
+    }
+
     /// TopLevelNoGarbage := opt(EmbeddedComment) y TopLevelNoGarbageNoComment
     fn top_level_no_garbage(&mut self, p: usize) -> R {
         let p = self.opt(p, Grammar::embedded_comments);
@@ -1189,19 +1263,36 @@ impl Grammar {
 
     /// CallHead := (Curly y ( y CalleeAndArgs y BlockLambda y ))
     ///   / ((HighColon / Paren) y CalleeAndRequiredArgs)
+    ///
+    /// A class's or interface's block holds members, whose Args are a
+    /// declaration's ([`note_members`](Self::note_members)).
     fn call_head(&mut self, p: usize) -> R {
+        let member = self.members.contains(&p);
         first!(
             self,
             p,
+            // Flags set here, not with `with_declaring`, and functions
+            // passed bare: chained calls with blocks, as `a.f {}.f {}`,
+            // nest a level each, so each frame counts.
             |g, p| {
-                let p = g.open_op(p, O::Curly)?;
-                let p = g.callee_and_args(p)?;
-                let p = g.block_lambda(p)?;
+                let callee = g.open_op(p, O::Curly)?;
+                g.block_call = true;
+                g.declaring |= member;
+                let p = g.callee_and_args(callee);
+                g.block_call = false;
+                g.declaring &= !member;
+                if g.declares_type(callee) {
+                    g.note_members(p?);
+                }
+                let p = g.block_lambda(p?)?;
                 g.close(p)
             },
             |g, p| {
                 let p = g.check(p, g.is_any(p, &[O::HighColon, O::Paren]))?;
-                g.callee_and_required_args(p)
+                g.declaring |= member;
+                let p = g.callee_and_required_args(p);
+                g.declaring &= !member;
+                p
             },
         )
     }
@@ -1275,18 +1366,19 @@ impl Grammar {
     /// calls after it don't.
     fn callee_with_args(&mut self, p: usize) -> R {
         let out_typed = std::mem::replace(&mut self.declaring, false);
-        let result = self.callee_then_args(p, out_typed);
+        let block = std::mem::replace(&mut self.block_call, false);
+        let result = self.callee_then_args(p, out_typed, !block);
         if result.is_none() {
             self.declaring = out_typed;
         }
         result
     }
 
-    fn callee_then_args(&mut self, p: usize, out_typed: bool) -> R {
+    fn callee_then_args(&mut self, p: usize, out_typed: bool, plain: bool) -> R {
         let p = self.open_op(p, O::Paren)?;
         let words = self.is_word_callee(p);
         let p = self.callee(p)?;
-        let p = self.call_args_declaring(p, out_typed || words)?;
+        let p = self.call_args_declaring(p, out_typed || words, plain)?;
         self.close(p)
     }
 
@@ -1395,19 +1487,24 @@ impl Grammar {
     }
 
     /// CallArgs := "(" y !QuotedGroup y (ForArgs / opt(Args)) y ")"
+    ///
+    /// These are a call tail's, after joining words, as `else if (c)`.
     fn call_args(&mut self, p: usize) -> R {
-        self.call_args_declaring(p, false)
+        self.call_args_declaring(p, false, false)
     }
 
-    /// CallArgs, a declaration's when `declaring`.
-    fn call_args_declaring(&mut self, p: usize, declaring: bool) -> R {
+    /// CallArgs, a declaration's when `declaring`, and a plain call's
+    /// when `plain` ([`plain_args`](Self::plain_args)).
+    fn call_args_declaring(&mut self, p: usize, declaring: bool, plain: bool) -> R {
         let p = self.tok(p, "(")?;
         let p = self.check(p, !self.is(p, O::QuotedGroup))?;
+        let outer = std::mem::replace(&mut self.plain_args, plain);
         let p = self.with_declaring(declaring, |g| {
             first!(g, p, Grammar::for_args, |g, p| Some(
                 g.opt(p, Grammar::args)
             ))
         });
+        self.plain_args = outer;
         self.tok(p?, ")")
     }
 
@@ -2749,7 +2846,7 @@ impl Grammar {
                 let p = g.check(p, g.is_type(p, OpType::Infix))?;
                 let assignment = g.is(p, O::Eq);
                 if assignment && g.assignable != Some(p) {
-                    g.report(Message::AssignmentAsValue, p);
+                    g.report(Message::AssignmentAsValue(g.shown_assignment(p)), p);
                 }
                 g.tree(p, Fin::Call, |g, p| {
                     let p = g.open(p)?;
@@ -2833,7 +2930,9 @@ impl Grammar {
             let p = g.expr(p)?;
             let p = g.close(p)?;
             let p = g.tok(p, "(")?;
+            let outer = std::mem::replace(&mut g.plain_args, true);
             let p = g.with_declaring(false, |g| g.opt(p, Grammar::args));
+            g.plain_args = outer;
             let p = g.tok(p, ")")?;
             g.close(p)
         })
@@ -3312,9 +3411,11 @@ impl Grammar {
     /// `y`, so `declTree(LetArg)` is an alternative after the optional
     /// `\_complexArg_`, not instead of it.
     ///
-    /// An Arg's `=` is an assignment, as `(x = 2)`, and an error, since
-    /// Temper has no named arguments, where Kotlin reads `f(x = 2)` as one
-    /// (#698's R7).
+    /// An Arg's `=` is an assignment, as `(x = 2)`, and an error
+    /// (RFC 698's `assignment-values`). A plain call's, as `f(x = 2)`, which
+    /// Kotlin reads as a named argument, says Temper has none, and is read
+    /// as one, its value alone, so `x` isn't checked for a mistake already
+    /// reported ([`plain_args`](Self::plain_args)).
     ///
     /// As tempest's own recovery, before the Garbage, an Arg that's words
     /// side by side with no operator between them, as in `f(a b)`, is the
@@ -3337,8 +3438,16 @@ impl Grammar {
                         |g, p| {
                             let assigns = !formal && !declaring && g.is_assignment_arg(p);
                             let p = g.check(p, assigns)?;
-                            g.report(Message::NoNamedArguments, p);
-                            g.statement(p, Grammar::expr)
+                            let shown = g.shown_assignment(p);
+                            if !g.plain_args {
+                                g.report(Message::AssignmentAsValue(shown), p);
+                                return g.statement(p, Grammar::expr);
+                            }
+                            g.report(Message::NoNamedArguments(shown), p);
+                            // The right operand of `=`, as the assignment's.
+                            let value = g.next_sibling(g.next_sibling(p + 1));
+                            let q = g.statement(value, Grammar::expr)?;
+                            g.close(q)
                         },
                         |g, p| {
                             g.with_declaring(declaring, |g| {

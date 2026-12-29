@@ -237,9 +237,11 @@ pub enum Message {
     ExportNeedsNonExported(String),
     /// Assigning a member that isn't a `var`: the member, its class.
     IncompatibleUsage(String, String),
-    /// A value of the wrong type stored: the target's type, the value's.
+    /// A value of the wrong type stored: the target's type, the value's,
+    /// and whether it's a declared `Void` function's last value, which
+    /// the text says to end with `;` (RFC 698's `unused-results`).
     /// Kotlin's `IllegalAssignment`.
-    CannotAssign(String, String),
+    CannotAssign(String, String, bool),
     /// A value of the wrong type passed: the expected type, the value's.
     ExpectedSubType(String, String),
     /// Ours: null where a non-null type is wanted, or a name whose value
@@ -744,7 +746,10 @@ impl Message {
             Message::IncompatibleUsage(member, class) => {
                 format!("Member {member} defined in {class} incompatible with usage")
             }
-            Message::CannotAssign(to, from) => format!("Cannot assign to {to} from {from}"),
+            Message::CannotAssign(to, from, false) => format!("Cannot assign to {to} from {from}"),
+            Message::CannotAssign(to, from, true) => {
+                format!("Cannot assign to {to} from {from}: end it with `;`")
+            }
             Message::ExpectedSubType(expected, got) => {
                 format!("Expected subtype of {expected}, but got {got}")
             }

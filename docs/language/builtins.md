@@ -261,9 +261,12 @@ builder.removeLast();     // @mayIgnoreResult: fine
 A value is dropped where it's a block's statement but the last, or the
 last of a block whose own value is dropped: an `if` or `when` statement's
 branch, either side of an `orelse` statement, a loop's body, or the body
-of a function literal where `Void` is wanted or of a generator, whose
-call makes the generator (a declared `Void` function's last expression
-is already an error unless it's `Void`). A file's top-level statements
+of a generator, whose call makes the generator. A function whose result
+type is `Void`, declared or wanted where a function literal is, as by
+`forEach`, needs a `Void` last statement, so end a value there with `;`:
+`ls.forEach { x => b.removeLast(); }`, where `{ x => b.removeLast() }`
+is "Cannot assign to Void from Int32: end it with `;`", though
+`removeLast` may be ignored. A file's top-level statements
 are dropped too, its last one as well; only the REPL uses an input's last
 value, which it shows as the input's result.
 Anything else uses it: initializers, arguments, operands, assigned and

@@ -156,9 +156,8 @@ never returns, so a `Boolean` or `T?` that says whether something
 worked isn't lost. Operators count as calls (`a == b;` is "The result
 of `==` is unused"), as do getter reads, and a dropped name, literal,
 or field read is "This value is unused". A branch of an `if` or `when` statement, both
-sides of an `orelse` statement, a loop's body, a generator's body, and
-a function literal's body where `Void` is wanted drop their last values
-too, so
+sides of an `orelse` statement, a loop's body, and a generator's body
+drop their last values too, so
 `f() orelse log()` for a non-`Void` `f` needs `do { _ = f(); } orelse
 log()`. So does a module, but in the REPL, which shows each input's
 last value as its result. Functions and methods marked `@mayIgnoreResult`, and overrides
@@ -167,7 +166,10 @@ of them, may be called for their effect alone; core's
 `MapBuilder.remove`, and std's `Queue.removeFirst`, are
 ([`@mayIgnoreResult`](../language/builtins.md#mayignoreresult-decorator)),
 and so are a short-form `@fun` interface's calls where it's marked; the
-mark anywhere else is an error.
+mark anywhere else is an error. A function whose result type is `Void`, declared
+or wanted where a function literal is, needs a `Void` last statement:
+`ls.forEach { x => b.removeLast() }` is "Cannot assign to Void from
+Int32: end it with `;`", marked or not.
 
 `_ = x;` evaluates `x` and drops its value; core's `ignore` is gone, so
 write `_ = f();` for `ignore(f());`. A module may declare its own
@@ -180,10 +182,9 @@ a parameter `_`), or `_ += 1` is an error, and `x` must be a value, so
 An assignment that is a statement is `Void`, so a block ending in
 `x = 1;` has no value: `let b = do { x = 1; };` is an error. Anywhere
 else, a bare `=` used as a value needs parentheses, as `return (x = 1)`
-(a chain, `a = b = 0`, needs none), and `f(x = 2)` is "Temper has no
-named arguments; to assign here, write `(x = 2)`". So is an untyped
-default in `constructor(k = 3)`: write its type, `constructor(k: Int =
-3)`.
+(a chain, `a = b = 0`, needs none): "Use parentheses for an assignment
+as a value: `(x = 1)`". As a call's argument, `f(x = 2)`, it adds
+"Temper has no named arguments".
 
 ## 🚨Breaking change: backend settings are typed config values
 

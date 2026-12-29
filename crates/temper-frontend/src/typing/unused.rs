@@ -2,8 +2,9 @@
 //! docs/language/builtins.md, "Unused results"): a value is dropped
 //! where it's a block's statement but the last, or the last of a block
 //! whose own value is dropped, as a loop's body, an `if`'s branch, an
-//! `orelse`'s side, or the body of a function whose result is `Void` or
-//! of a generator, whose call makes the generator. A file's top-level
+//! `orelse`'s side, a `for … of` loop's body too, or the body of a
+//! generator, whose call makes the generator. A function whose result type is `Void`, declared or wanted,
+//! needs a `Void` last statement, which typing checks. A file's top-level
 //! statements are dropped too, its last as well, but in a REPL input,
 //! whose last value is its result. Anything else uses it: an
 //! initializer, an argument, an operand, an assigned or returned value,
@@ -46,9 +47,10 @@ enum Place {
     Used,
     /// Nowhere: it's checked.
     Dropped,
-    /// Nowhere, as a declared `Void` function's result, or an `if`'s
-    /// branch there, which typing already reports ("Cannot assign to
-    /// Void"), so it isn't checked again, though what it drops is.
+    /// Nowhere, as the result of a function whose result type is `Void`,
+    /// declared or wanted, or an `if`'s branch there, which typing
+    /// already reports ("Cannot assign to Void"), so it isn't checked
+    /// again, though what it drops is.
     VoidResult,
 }
 
@@ -125,19 +127,20 @@ impl Settle {
             NodeKind::Orelse => Spread::All(place),
             NodeKind::Loop => Spread::All(Place::Dropped),
             NodeKind::Fn => {
-                let (_, declared, body) = core::fn_parts(tree, node);
+                let (_, _, body) = core::fn_parts(tree, node);
                 let Some(body) = body else {
                     return Spread::All(Place::Used);
                 };
                 let generator = !core::fn_supers(tree, node).is_empty();
-                let body_place = if generator {
+                // A `Void` result type, declared or wanted, needs a `Void`
+                // last statement, which typing checks.
+                let loop_body = tree.data(node) & core::FN_LOOP_BODY != 0;
+                let body_place = if generator || loop_body {
                     Place::Dropped
                 } else if self.recorded_result(node) != Some(VOID) {
                     Place::Used
-                } else if declared.is_some() {
-                    Place::VoidResult
                 } else {
-                    Place::Dropped
+                    Place::VoidResult
                 };
                 Spread::Fn(body, body_place)
             }

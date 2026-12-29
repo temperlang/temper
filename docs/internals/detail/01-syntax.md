@@ -522,16 +522,22 @@ output, to be reviewed as a diff.
     `{ ...p, x: f() orelse -1 }`. Kotlin makes later ones `HighColon`,
     so `(x: f()) orelse -1` isn't a property and fails to parse.
   RFC 698 adds one, with cases in `ast/edge-cases.cases`:
-  - **A bare `=` as a value needs parentheses** (R7;
+  - **A bare `=` as a value needs parentheses** (`assignment-values`;
     [`statement`](../../../crates/temper-syntax/src/grammar.rs) and
     [`arg`](../../../crates/temper-syntax/src/grammar.rs)): `ls[i = 2]`,
     `return x = 1`, and `if (x = y)` are "Use parentheses for an
-    assignment as a value: `(x = y)`". Statements, the right operand of
-    another `=` (`a = b = 42`, `let y = x = 5`), and a `for` header's
-    first and last parts need none. An argument `f(x = 2)`, which Kotlin
-    reads as a named argument, is an assignment here, with "Temper has
-    no named arguments; to assign here, write `(x = 2)`". A parameter
-    keeps its default where the declaration says so: a word before its
-    name (`let f(y = 1)`, `class C(public n = 0)`) or an out type
-    (`m(y = 1): Int`), so an untyped default in `constructor(…)` needs
-    its type. A `when` arm's body is left to R12.
+    assignment as a value: `(i = 2)`", showing the code as written, a
+    target or value over 24 characters or over lines as `…`, as
+    `(x = …)`. Statements, the right operand of another `=` (`a = b =
+    42`, `let y = x = 5`), and a `for` header's first and last parts
+    need none. A plain call's argument, as `f(x = 2)`, `a.m(x = 2)`, or
+    `new C(x = 2)`, which Kotlin reads as a named argument, adds
+    "; Temper has no named arguments", and the argument is its value
+    alone, `f(2)`, so `x` reports nothing more. A call with a block
+    (`if (x = y) {}`, `g(x = 2) {}`) or after joining words (`else if`,
+    a `do`'s `while`) gets no hint, and keeps the assignment. A
+    parameter keeps its default where the code declares it: a word
+    before its name (`let f(y = 1)`, `class C(public n = 0)`), an out
+    type (`m(y = 1): Int`), or a class's or interface's member, as
+    `constructor(k = 3) {}` ([`note_members`](../../../crates/temper-syntax/src/grammar.rs)).
+    A `when` arm's body is left to R12.
