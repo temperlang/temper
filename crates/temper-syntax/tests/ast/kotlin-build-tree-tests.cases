@@ -1283,7 +1283,7 @@ label : do { a = b; } while ( c = d )
     (Fun (Block (Call #desugarOperation = a b) #void))
     \callJoin:
     \while
-    (Call #desugarOperation = c d)))
+    d))
 error `c = d`: Use parentheses for an assignment as a value: `(c = d)`
 
 === multilineStringIndentation

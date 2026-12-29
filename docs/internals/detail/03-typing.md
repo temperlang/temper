@@ -484,14 +484,15 @@ properties are public by default".
 ### An assignment in statement position is `Void`
 
 An assignment (plain, compound, `++` or `--`, parenthesized or not) is
-a statement, typed `Void`, where it's a block's statement, the last
-included, a `for` header's last part, or a side of a dropped `orelse`
+a statement, typed `Void`, by syntax alone: where it's a block's
+statement, the last included, since R3 ends it in a `;`, a `for`
+header's last part, or a side of an `orelse` that a `;` ends
 ([`is_assignment_statement`](../../../crates/temper-frontend/src/typing.rs);
 an operator's lowering, as `x++`'s `{ let t = x; x = t + 1; t }`, is
 marked `BLOCK_STEP` and keeps its value). Anywhere else its value is
 the one assigned (R7: `a = b = 42`, `f((x = 2))`, `ls[i++]`, and a used
-`orelse`'s body, `(x = 2) orelse 0`). `when` arms keep their values
-until R12.
+`orelse`'s body, `(x = 2) orelse 0`, the last of a block included).
+`when` arms keep their values until R13.
 
 So `let count(): Void { n += 1; }` is fine, where Kotlin reports
 "Cannot assign to Void from Int32", and `do { x = 1; }`, an `if` used
@@ -510,9 +511,17 @@ as `apply { x => n = x; }` where `apply` takes a `@fun` interface
 returning `Int`, or `gen { b() }`, whose result binds to the type
 parameter's bound, is "Void expressions cannot be used as values" at
 its body's last statement, as a non-`Void` function's `Void` result is.
+A loop that nothing breaks, as `while (true) { … return x; }`, is
+`Never`, so it may end such a body; one that ends is `Void` (t2425).
+
+Where `Void` is wanted, as by `forEach`, the body's tail must be `Void`,
+which R8's walk ([`unused`](../../../crates/temper-frontend/src/typing/unused.rs))
+checks, with every other tail nothing uses: a loop body's, a
+generator's, a module's, and a declared `Void` function's.
 
 Tests: settle/types.cases, "a block lambda's Void body where a value is
-wanted".
+wanted", "a loop with no exit never completes…", and "a for header's
+parts drop their values, and every loop body needs a Void tail".
 
 ### The drop form
 

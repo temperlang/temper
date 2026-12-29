@@ -155,21 +155,22 @@ A value dropped as a statement whose result isn't `Void` is an error,
 never returns, so a `Boolean` or `T?` that says whether something
 worked isn't lost. Operators count as calls (`a == b;` is "The result
 of `==` is unused"), as do getter reads, and a dropped name, literal,
-or field read is "This value is unused". A branch of an `if` or `when` statement, both
-sides of an `orelse` statement, a loop's body, and a generator's body
-drop their last values too, so
-`f() orelse log()` for a non-`Void` `f` needs `do { _ = f(); } orelse
-log()`. So does a module, but in the REPL, which shows each input's
-last value as its result. Functions and methods marked `@mayIgnoreResult`, and overrides
+or field read is "This value is unused". A `;` drops a value, and a
+dropped `if`, `when`, or `orelse` drops its branches' last values too,
+so `f() orelse log();` for a non-`Void` `f` needs `do { _ = f(); }
+orelse log();`. Functions and methods marked `@mayIgnoreResult`, and overrides
 of them, may be called for their effect alone; core's
 `ListBuilder.removeLast`, `ListBuilder.splice`, and
 `MapBuilder.remove`, and std's `Queue.removeFirst`, are
 ([`@mayIgnoreResult`](../language/builtins.md#mayignoreresult-decorator)),
 and so are a short-form `@fun` interface's calls where it's marked; the
-mark anywhere else is an error. A function whose result type is `Void`, declared
-or wanted where a function literal is, needs a `Void` last statement:
-`ls.forEach { x => b.removeLast() }` is "Cannot assign to Void from
-Int32: end it with `;`", marked or not.
+mark anywhere else is an error. A last value that nothing uses must be
+`Void`: a loop's body's, a generator's or `async` block's, a module's
+(but in the REPL, which shows each input's last value as its result),
+and a function's whose result type is `Void`, declared or wanted where
+a function literal is. `ls.forEach { x => b.removeLast() }` and `while
+(c) { b.removeLast() }` are "Cannot assign to Void from Int32: end it
+with `;`", marked or not; a `Void` call last needs nothing.
 
 `_ = x;` evaluates `x` and drops its value; core's `ignore` is gone, so
 write `_ = f();` for `ignore(f());`. A module may declare its own
@@ -183,8 +184,9 @@ An assignment that is a statement is `Void`, so a block ending in
 `x = 1;` has no value: `let b = do { x = 1; };` is an error. Anywhere
 else, a bare `=` used as a value needs parentheses, as `return (x = 1)`
 (a chain, `a = b = 0`, needs none): "Use parentheses for an assignment
-as a value: `(x = 1)`". As a call's argument, `f(x = 2)`, it adds
-"Temper has no named arguments".
+as a value: `(x = 1)`". As a call's argument, `f(x = 2)`, a condition's
+included, the argument is read as its value: Temper has no named
+arguments.
 
 ## 🚨Breaking change: backend settings are typed config values
 

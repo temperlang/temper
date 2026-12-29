@@ -530,12 +530,10 @@ output, to be reviewed as a diff.
     target or value over 24 characters or over lines as `…`, as
     `(x = …)`. Statements, the right operand of another `=` (`a = b =
     42`, `let y = x = 5`), and a `for` header's first and last parts
-    need none. A plain call's argument, as `f(x = 2)`, `a.m(x = 2)`, or
-    `new C(x = 2)`, which Kotlin reads as a named argument, adds
-    "; Temper has no named arguments", and the argument is its value
-    alone, `f(2)`, so `x` reports nothing more. A call with a block
-    (`if (x = y) {}`, `g(x = 2) {}`) or after joining words (`else if`,
-    a `do`'s `while`) gets no hint, and keeps the assignment. A
+    need none. Any call's argument, as `f(x = 2)`, `new C(x = 2)`,
+    `g(x = 2) {}`, or a condition, `if (x = y) {}` or `else if (x =
+    y)`, is its value alone, `f(2)`, so `x` reports nothing more, as
+    for what Kotlin reads as a named argument. A
     parameter keeps its default where the code declares it: a word
     before its name (`let f(y = 1)`, `class C(public n = 0)`), an out
     type (`m(y = 1): Int`), or a class's or interface's member, as

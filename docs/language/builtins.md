@@ -258,20 +258,22 @@ builder.removeLast();     // @mayIgnoreResult: fine
 // ✅
 ```
 
-A value is dropped where it's a block's statement but the last, or the
-last of a block whose own value is dropped: an `if` or `when` statement's
-branch, either side of an `orelse` statement, a loop's body, or the body
-of a generator, whose call makes the generator. A function whose result
-type is `Void`, declared or wanted where a function literal is, as by
-`forEach`, needs a `Void` last statement, so end a value there with `;`:
-`ls.forEach { x => b.removeLast(); }`, where `{ x => b.removeLast() }`
-is "Cannot assign to Void from Int32: end it with `;`", though
-`removeLast` may be ignored. A file's top-level statements
-are dropped too, its last one as well; only the REPL uses an input's last
-value, which it shows as the input's result.
-Anything else uses it: initializers, arguments, operands, assigned and
-returned values, and conditions. The error changes nothing the code
-does: it runs as written.
+A `;` drops a value: every statement but a block's last is dropped,
+and an `if`, `when`, `orelse`, or `do { }` that's dropped drops its
+branches' last values too. A block's last statement with no `;` is its
+value. Where nothing uses that value, it must be `Void`: a loop's body
+(every kind of loop), a generator's or an `async` block's body, a
+file's last statement, and the body of a function whose result type is
+`Void`, declared or wanted where a function literal is, as by
+`forEach`. So end a value there with `;`: `ls.forEach { x =>
+b.removeLast(); }` and `while (c) { b.removeLast(); }`, where `{
+b.removeLast() }` is "Cannot assign to Void from Int32: end it with
+`;`", though `removeLast` may be ignored. A `Void` call last, as `{ x
+=> log(x) }`, needs nothing. Only the REPL uses an input's last value,
+which it shows as the input's result. Anything else uses a value:
+initializers, arguments, operands, assigned and returned values, and
+conditions. An unused result's error changes nothing the code does: it
+runs as written.
 
 Assignment to a property with a setter is really a method call, under the hood.
 

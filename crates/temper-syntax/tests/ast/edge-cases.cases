@@ -1576,7 +1576,7 @@ return x = 1;
 error `i = 2`: Use parentheses for an assignment as a value: `(i = 2)`
 error `x = 1`: Use parentheses for an assignment as a value: `(x = 1)`
 
-=== a bare `=` as a plain call's argument adds that Temper has no named arguments, and the argument is its value
+=== a bare `=` as any call's argument is one error, and the argument is its value
 f(i = 2);
 a.m(k = 1);
 _ = new C(n = 3);
@@ -1586,33 +1586,28 @@ _ = new C(n = 3);
   (Call (Call %. a \m) 1)
   (Call #desugarOperation = _ (Call new C 3))
   #void)
-error `i = 2`: Use parentheses for an assignment as a value: `(i = 2)`; Temper has no named arguments
-error `k = 1`: Use parentheses for an assignment as a value: `(k = 1)`; Temper has no named arguments
-error `n = 3`: Use parentheses for an assignment as a value: `(n = 3)`; Temper has no named arguments
+error `i = 2`: Use parentheses for an assignment as a value: `(i = 2)`
+error `k = 1`: Use parentheses for an assignment as a value: `(k = 1)`
+error `n = 3`: Use parentheses for an assignment as a value: `(n = 3)`
 
-=== a bare `=` in a condition, a call with a block, or a joined call is an assignment, with no named-arguments hint
+=== a bare `=` in a condition, a call with a block, or a joined call is the same error, and the argument is its value
 g(1, i = 2) { h() };
 if (x = y) { g(x); } else if (x = z) { g(z); }
 while (x = y) { g(x); }
 do { g(x); } while (x = z);
 --- ast
 (Block
-  (Call g 1 (Call #desugarOperation = i 2) (Fun (Block (Call h))))
+  (Call g 1 2 (Fun (Block (Call h))))
   (Call
     if
-    (Call #desugarOperation = x y)
+    y
     (Fun (Block (Call g x) #void))
     \callJoin:
     \else_if
-    (Call #desugarOperation = x z)
+    z
     (Fun (Block (Call g z) #void)))
-  (Call while (Call #desugarOperation = x y) (Fun (Block (Call g x) #void)))
-  (Call
-    do
-    (Fun (Block (Call g x) #void))
-    \callJoin:
-    \while
-    (Call #desugarOperation = x z))
+  (Call while y (Fun (Block (Call g x) #void)))
+  (Call do (Fun (Block (Call g x) #void)) \callJoin: \while z)
   #void)
 error `i = 2`: Use parentheses for an assignment as a value: `(i = 2)`
 error `x = y`#1: Use parentheses for an assignment as a value: `(x = y)`
@@ -1634,10 +1629,10 @@ f(aVeryLongTargetNameThatGoesOn = 1);
   (Call %"[]" ls (Call #desugarOperation = i j))
   (Call f 1)
   #void)
-error `item.next = 2`: Use parentheses for an assignment as a value: `(item.next = 2)`; Temper has no named arguments
+error `item.next = 2`: Use parentheses for an assignment as a value: `(item.next = 2)`
 error `x = compute(first, second, third)`: Use parentheses for an assignment as a value: `(x = …)`
 error `i = (\n  j\n)`: Use parentheses for an assignment as a value: `(i = …)`
-error `aVeryLongTargetNameThatGoesOn = 1`: Use parentheses for an assignment as a value: `(… = 1)`; Temper has no named arguments
+error `aVeryLongTargetNameThatGoesOn = 1`: Use parentheses for an assignment as a value: `(… = 1)`
 
 === `a = b = 42` and `let y = x = 5` need no parentheses
 a = b = 42;
@@ -1753,7 +1748,7 @@ let g = fn (k = 3): Int { k };
       \outType
       Void
       (Fun (Block)))))
-error `y = 1`#2: Use parentheses for an assignment as a value: `(y = 1)`; Temper has no named arguments
+error `y = 1`#2: Use parentheses for an assignment as a value: `(y = 1)`
 
 === a class or interface body's members declare their parameters, decorated or not, but their bodies' calls and other calls named `constructor` don't
 class C(k = 1) {
@@ -1797,12 +1792,12 @@ let g(): Void { constructor(k = 7); }
           @
           (Call d 1)
           (Call n (Block \_complexArg_ k \default 5) (Fun (Block)))))))
-  (Call constructor (Call #desugarOperation = k 6) (Fun (Block)))
+  (Call constructor 6 (Fun (Block)))
   (Call let \word ^g \outType Void (Fun (Block (Call constructor 7) #void))))
-error `x = 2`: Use parentheses for an assignment as a value: `(x = 2)`; Temper has no named arguments
-error `y = 1`: Use parentheses for an assignment as a value: `(y = 1)`; Temper has no named arguments
+error `x = 2`: Use parentheses for an assignment as a value: `(x = 2)`
+error `y = 1`: Use parentheses for an assignment as a value: `(y = 1)`
 error `k = 6`: Use parentheses for an assignment as a value: `(k = 6)`
-error `k = 7`: Use parentheses for an assignment as a value: `(k = 7)`; Temper has no named arguments
+error `k = 7`: Use parentheses for an assignment as a value: `(k = 7)`
 
 === a `<` left open in unclosed brackets gets its `>` there, one error at the `<`, as when they're closed
 f(a<b, c

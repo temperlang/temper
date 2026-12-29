@@ -521,6 +521,8 @@ impl Settle {
                 }
                 _ => UNKNOWN,
             },
+            // A loop that nothing breaks never ends, as `while (true)`.
+            NodeKind::Loop if self.never_ends(node) => NEVER,
             NodeKind::Let | NodeKind::Loop => VOID,
             NodeKind::Return | NodeKind::Break | NodeKind::Continue | NodeKind::Fail => NEVER,
             // Anywhere else, an assignment's value is what it assigns
@@ -572,6 +574,50 @@ impl Settle {
     /// [`never_returns`] here.
     pub(crate) fn never_returns(&self, node: NodeId) -> bool {
         never_returns(&self.lib.tree, &self.scopes, &self.typing, node)
+    }
+
+    /// Whether a loop never ends: no `break` leaves it, one out of a
+    /// labeled block it ends included, but the check of a `while (true)`
+    /// or `do … while (true)`, which never runs, as `for (;;)` has none.
+    /// It's `Never`, so it may end a body that wants a value, which it
+    /// leaves only by returning (t2425).
+    fn never_ends(&self, node: NodeId) -> bool {
+        let tree = &self.lib.tree;
+        if tree.data(node) & core::LOOP_EACH != 0 {
+            return false;
+        }
+        let mut stack = tree.children(node).to_vec();
+        while let Some(n) = stack.pop() {
+            let children = tree.children(n);
+            match tree.kind(n) {
+                NodeKind::Break if self.breaks_out_of(NodeId(tree.data(n)), node) => return false,
+                NodeKind::If if children.len() == 3 && self.is_true(children[0]) => {
+                    stack.push(children[1])
+                }
+                _ => stack.extend_from_slice(children),
+            }
+        }
+        true
+    }
+
+    /// Whether a `break` to `target` leaves `looping`: it's the loop, or a
+    /// labeled block that ends in it, as `outer: while (c) { … }` is.
+    fn breaks_out_of(&self, target: NodeId, looping: NodeId) -> bool {
+        let tree = &self.lib.tree;
+        let mut node = target;
+        while tree.kind(node) == NodeKind::Block {
+            match tree.children(node).last() {
+                Some(&last) => node = last,
+                None => break,
+            }
+        }
+        node == looping
+    }
+
+    /// Whether a condition is the constant `true`.
+    fn is_true(&self, node: NodeId) -> bool {
+        self.lib.value(node) == Some(&Value::Bool(true))
+            || self.scopes.resolved_builtin(node) == Some(Builtin::Value(Constant::True))
     }
 
     /// Whether a statement jumps away from the block it's in: `return`,
@@ -1563,32 +1609,27 @@ impl Settle {
                 for ty in out_type.into_iter().chain(supers) {
                     self.check_bare_generics(ty, None);
                 }
-                if let (Some(VOID), Some(body)) = (self.declared_result(node), body) {
-                    self.check_void_result(body);
-                } else if let (Some(t), Some(body)) = (self.declared_result(node), body) {
+                // A `Void` one's body needs a `Void` tail, which R8's walk
+                // checks ([`unused`]).
+                if let (Some(t), Some(body)) = (self.declared_result(node), body)
+                    && t != VOID
+                {
                     if self.falls_off(body) {
                         self.report_falls_off(t, body);
                     }
                     let mut results = Vec::new();
                     self.results(body, &mut results);
                     // A `Never<T>` function whose body completes with
-                    // `Void`, as Kotlin Temper reports it; but a loop, which
-                    // may never end.
+                    // `Void`, as Kotlin Temper reports it.
                     let never = matches!(self.typing.types.get(t), TypeData::NeverOf(_));
                     for result in results {
                         // A `Void` result where a value is wanted is one used
                         // as a value (t854); Kotlin Temper reports it at odd
-                        // positions. Not a loop, which may end only by
-                        // returning, nor the `void` after a jump.
+                        // positions. Not the `void` after a jump.
                         let void = self.known_type(result) == VOID;
-                        let is_loop = self.lib.tree.kind(result) == NodeKind::Loop;
-                        if !void || (never && !is_loop) {
+                        if !void || never {
                             self.check_value(t, result, Site::Result);
-                        } else if !never
-                            && t != VOID
-                            && !is_loop
-                            && let Some(site) = self.void_result_site(result)
-                        {
+                        } else if let Some(site) = self.void_result_site(result) {
                             self.check_not_void(result, site);
                         }
                     }
@@ -1768,29 +1809,14 @@ impl Settle {
     /// => "a" }` where a `fn (Int32): Int32` is wanted, at the result,
     /// where Kotlin's position is empty, at the start of the body. The
     /// result is the body's last expression, as one value, so an `if`'s
-    /// branches are joined. Where `Void` is wanted, as by `forEach`, it's
-    /// [`check_void_result`](Self::check_void_result), as for a declared
-    /// `Void`. Not for a result that never returns, which it reports with odd types; null,
-    /// which Kotlin reports so too, is shown as the nullable result
-    /// wanted. A `Void` result, as `{ x => console.log("") }`'s or `{ x =>
-    /// n = x; }`'s (RFC 698 R6), where a value is wanted, is one used as a
-    /// value (t854), as in a function that declares its result.
-    /// Reports each result of a function body whose result type is
-    /// `Void`, declared or wanted by a literal's place, that isn't `Void`
-    /// itself: "Cannot assign to Void from Int32: end it with `;`" (RFC
-    /// 698's `unused-results`). A `Void` result type needs a `Void` last
-    /// statement, so `{ x => b.removeLast() }` takes a `;` where `Void` is
-    /// wanted, though `removeLast` is `@mayIgnoreResult`.
-    fn check_void_result(&mut self, body: NodeId) {
-        let mut results = Vec::new();
-        self.results(body, &mut results);
-        for result in results {
-            if self.known_type(result) != VOID {
-                self.check_value(VOID, result, Site::Result);
-            }
-        }
-    }
-
+    /// branches are joined. Where `Void` is wanted, as by `forEach`, R8's
+    /// walk checks for a `Void` tail ([`unused`]), as for a declared
+    /// `Void`. Not for a result that never returns, which it reports with
+    /// odd types; null, which Kotlin reports so too, is shown as the
+    /// nullable result wanted. A `Void` result, as `{ x =>
+    /// console.log("") }`'s or `{ x => n = x; }`'s (RFC 698 R6), where a
+    /// value is wanted, is one used as a value (t854), as in a function
+    /// that declares its result.
     fn check_literal_result(&mut self, f: NodeId) {
         let (_, out_type, body) = core::fn_parts(&self.lib.tree, f);
         let (None, Some(body)) = (out_type, body) else {
@@ -1799,12 +1825,7 @@ impl Settle {
         let Some(t) = self.fn_result(f, false).unwrap_or(None) else {
             return;
         };
-        // A `for … of` loop's body is a loop's, which drops its last
-        // value ([`unused`]).
         if t == VOID {
-            if self.lib.tree.data(f) & core::FN_LOOP_BODY == 0 {
-                self.check_void_result(body);
-            }
             return;
         }
         let mut result = body;
@@ -1818,10 +1839,7 @@ impl Settle {
         }
         let s = self.known_type(result);
         if s == VOID {
-            let wanted = t != VOID && self.typing.types.is_known(t);
-            let is_loop = self.lib.tree.kind(result) == NodeKind::Loop;
-            if wanted
-                && !is_loop
+            if self.typing.types.is_known(t)
                 && self.known_type(body) != NEVER
                 && let Some(site) = self.void_result_site(result)
             {
@@ -1829,7 +1847,7 @@ impl Settle {
             }
             return;
         }
-        if t == VOID || s == NEVER || !self.misfits(s, t, result) {
+        if s == NEVER || !self.misfits(s, t, result) {
             return;
         }
         // Null, as for a `return null` ([`Settle::check_literal_return`]).
@@ -2215,12 +2233,13 @@ impl Settle {
     }
 
     /// Whether `node` is an assignment, or an assignment operator's
-    /// lowering ([`core::BLOCK_STEP`]), in statement position (RFC 698
-    /// R1): a block's statement, the last included, a `for` header's last
-    /// part, or a side of a dropped `orelse` ([`Self::dropped`]). The
+    /// lowering ([`core::BLOCK_STEP`]), that's a statement, by syntax alone
+    /// (RFC 698's `assignment-statements`): a block's statement, the last
+    /// included, since R3 ends it in a `;`, a `for` header's last part, or
+    /// a side of an `orelse` that a `;` ends ([`Self::ends_in_semi`]). The
     /// lowering's block isn't a statement position of its own: an
     /// assignment inside it is a statement only where the lowering is
-    /// (RFC 698 R7: `(c.p += 1) * 2` keeps its value).
+    /// (`assignment-values`: `(c.p += 1) * 2` keeps its value).
     fn is_assignment_statement(&mut self, node: NodeId) -> bool {
         let tree = &self.lib.tree;
         let assignment = match tree.kind(node) {
@@ -2237,31 +2256,24 @@ impl Settle {
                         self.is_assignment_statement(p)
                     }
                     NodeKind::Block | NodeKind::Loop => true,
-                    NodeKind::Orelse => self.dropped(p),
+                    NodeKind::Orelse => self.ends_in_semi(p),
                     _ => false,
                 })
     }
 
-    /// Whether `node`'s value is dropped by where it is, as far as the
-    /// tree and declared types say: a block's statement but the last, the
-    /// last of a dropped block, a loop's part, a branch of a dropped `if`
-    /// or `orelse`, or a declared `Void` function's body. A function
-    /// literal's inferred result isn't read, so its body's value counts as
-    /// used.
-    fn dropped(&mut self, node: NodeId) -> bool {
-        let Some(parent) = self.typing.parent(node) else {
-            return false;
-        };
-        let tree = &self.lib.tree;
-        let children = tree.children(parent);
-        match tree.kind(parent) {
-            NodeKind::Block => children.last() != Some(&node) || self.dropped(parent),
-            NodeKind::If => children.first() != Some(&node) && self.dropped(parent),
-            NodeKind::Orelse => self.dropped(parent),
-            NodeKind::Loop => true,
-            NodeKind::Fn => self.declared_result(parent) == Some(VOID),
-            _ => false,
-        }
+    /// Whether a `;` ends `node`, a statement, by syntax alone: a block's
+    /// statement but its tail, a `for` header's part, or a side of an
+    /// `orelse` that one ends.
+    fn ends_in_semi(&self, node: NodeId) -> bool {
+        self.typing.parent(node).is_some_and(|p| {
+            let tree = &self.lib.tree;
+            match tree.kind(p) {
+                NodeKind::Block => tree.children(p).last() != Some(&node),
+                NodeKind::Loop => true,
+                NodeKind::Orelse => self.ends_in_semi(p),
+                _ => false,
+            }
+        })
     }
 
     /// A string template's parts, `cat(a, b)`, each shown by its
@@ -2546,8 +2558,7 @@ impl Settle {
     /// reported: at the result, or, for the `void` a block ends with
     /// after its last statement (RFC 698's `assignment-statements`), as
     /// `{ x = 1; }`'s, at that statement; nowhere if that statement never
-    /// completes, as a jump or `panic()`, or is a loop, which may end only
-    /// by returning.
+    /// completes, as a jump, `panic()`, or a loop that nothing breaks.
     fn void_result_site(&mut self, result: NodeId) -> Option<NodeId> {
         if !self.is_void_value(result) {
             return Some(result);
@@ -2558,8 +2569,7 @@ impl Settle {
             [.., before, last] if last == result && tree.kind(parent) == NodeKind::Block => before,
             _ => return Some(result),
         };
-        let is_loop = tree.kind(before) == NodeKind::Loop;
-        (!is_loop && self.known_type(before) != NEVER).then_some(before)
+        (self.known_type(before) != NEVER).then_some(before)
     }
 
     /// Reports `Void` named as a value's type: a declaration's (a

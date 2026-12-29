@@ -239,13 +239,6 @@ pub(crate) struct Grammar {
     /// past decorations, as `constructor(k = 3) {}`, whose Args are a
     /// declaration's ([`call_head`](Self::call_head)).
     members: std::collections::HashSet<usize>,
-    /// Whether the call whose Args come next has a block, as `if (c) {}`
-    /// ([`callee_with_args`](Self::callee_with_args)).
-    block_call: bool,
-    /// Whether the Args being matched are a plain call's, with no block
-    /// and no joining words, as `f(x)`, not `if (c) {}` or `else if (c)`:
-    /// what users read as calls ([`arg`](Self::arg)).
-    plain_args: bool,
     /// Positions where `Expr` failed, so that alternatives that each try
     /// the same operand, like `TaggedString` and `Call` on a callee, don't
     /// take exponential time when it can't be an `Expr`.
@@ -347,8 +340,6 @@ impl Grammar {
             assignable: None,
             declaring: false,
             members: Default::default(),
-            block_call: false,
-            plain_args: false,
             sym,
         }
     }
@@ -1276,10 +1267,8 @@ impl Grammar {
             // nest a level each, so each frame counts.
             |g, p| {
                 let callee = g.open_op(p, O::Curly)?;
-                g.block_call = true;
                 g.declaring |= member;
                 let p = g.callee_and_args(callee);
-                g.block_call = false;
                 g.declaring &= !member;
                 if g.declares_type(callee) {
                     g.note_members(p?);
@@ -1366,19 +1355,18 @@ impl Grammar {
     /// calls after it don't.
     fn callee_with_args(&mut self, p: usize) -> R {
         let out_typed = std::mem::replace(&mut self.declaring, false);
-        let block = std::mem::replace(&mut self.block_call, false);
-        let result = self.callee_then_args(p, out_typed, !block);
+        let result = self.callee_then_args(p, out_typed);
         if result.is_none() {
             self.declaring = out_typed;
         }
         result
     }
 
-    fn callee_then_args(&mut self, p: usize, out_typed: bool, plain: bool) -> R {
+    fn callee_then_args(&mut self, p: usize, out_typed: bool) -> R {
         let p = self.open_op(p, O::Paren)?;
         let words = self.is_word_callee(p);
         let p = self.callee(p)?;
-        let p = self.call_args_declaring(p, out_typed || words, plain)?;
+        let p = self.call_args_declaring(p, out_typed || words)?;
         self.close(p)
     }
 
@@ -1490,21 +1478,18 @@ impl Grammar {
     ///
     /// These are a call tail's, after joining words, as `else if (c)`.
     fn call_args(&mut self, p: usize) -> R {
-        self.call_args_declaring(p, false, false)
+        self.call_args_declaring(p, false)
     }
 
-    /// CallArgs, a declaration's when `declaring`, and a plain call's
-    /// when `plain` ([`plain_args`](Self::plain_args)).
-    fn call_args_declaring(&mut self, p: usize, declaring: bool, plain: bool) -> R {
+    /// CallArgs, a declaration's when `declaring`.
+    fn call_args_declaring(&mut self, p: usize, declaring: bool) -> R {
         let p = self.tok(p, "(")?;
         let p = self.check(p, !self.is(p, O::QuotedGroup))?;
-        let outer = std::mem::replace(&mut self.plain_args, plain);
         let p = self.with_declaring(declaring, |g| {
             first!(g, p, Grammar::for_args, |g, p| Some(
                 g.opt(p, Grammar::args)
             ))
         });
-        self.plain_args = outer;
         self.tok(p?, ")")
     }
 
@@ -2930,9 +2915,7 @@ impl Grammar {
             let p = g.expr(p)?;
             let p = g.close(p)?;
             let p = g.tok(p, "(")?;
-            let outer = std::mem::replace(&mut g.plain_args, true);
             let p = g.with_declaring(false, |g| g.opt(p, Grammar::args));
-            g.plain_args = outer;
             let p = g.tok(p, ")")?;
             g.close(p)
         })
@@ -3412,10 +3395,10 @@ impl Grammar {
     /// `\_complexArg_`, not instead of it.
     ///
     /// An Arg's `=` is an assignment, as `(x = 2)`, and an error
-    /// (RFC 698's `assignment-values`). A plain call's, as `f(x = 2)`, which
-    /// Kotlin reads as a named argument, says Temper has none, and is read
-    /// as one, its value alone, so `x` isn't checked for a mistake already
-    /// reported ([`plain_args`](Self::plain_args)).
+    /// (RFC 698's `assignment-values`), any call's, a condition's
+    /// included. It's read as its value alone, so `x` isn't checked for a
+    /// mistake already reported, as `f(x = 2)`'s, which Kotlin reads as a
+    /// named argument.
     ///
     /// As tempest's own recovery, before the Garbage, an Arg that's words
     /// side by side with no operator between them, as in `f(a b)`, is the
@@ -3439,11 +3422,7 @@ impl Grammar {
                             let assigns = !formal && !declaring && g.is_assignment_arg(p);
                             let p = g.check(p, assigns)?;
                             let shown = g.shown_assignment(p);
-                            if !g.plain_args {
-                                g.report(Message::AssignmentAsValue(shown), p);
-                                return g.statement(p, Grammar::expr);
-                            }
-                            g.report(Message::NoNamedArguments(shown), p);
+                            g.report(Message::AssignmentAsValue(shown), p);
                             // The right operand of `=`, as the assignment's.
                             let value = g.next_sibling(g.next_sibling(p + 1));
                             let q = g.statement(value, Grammar::expr)?;

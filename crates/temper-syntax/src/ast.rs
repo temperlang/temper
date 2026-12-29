@@ -235,10 +235,6 @@ pub enum Message {
     /// in `ls[i = 2]`, with the assignment as written, `i = 2`, to show
     /// in parentheses.
     AssignmentAsValue(String),
-    /// Ours (RFC 698's `assignment-values`): a bare `=` as a plain call's
-    /// argument, as in `f(x = 2)`, which Kotlin reads as a named
-    /// argument; as `AssignmentAsValue`, with a hint that there are none.
-    NoNamedArguments(String),
     /// Ours: `else` among a `when` arm's alternatives, as in `1, else ->
     /// a`, where it can only be an arm of its own.
     ElseAlternative,
@@ -280,7 +276,6 @@ impl Message {
             Message::ExtraSemicolon => "ExtraSemicolon",
             Message::NewWithoutArguments => "NewWithoutArguments",
             Message::AssignmentAsValue(_) => "AssignmentAsValue",
-            Message::NoNamedArguments(_) => "NoNamedArguments",
             Message::ElseAlternative => "ElseAlternative",
             Message::BadEscape(_) => "BadEscape",
             Message::UnnormalizedIdentifier(..) => "UnnormalizedIdentifier",
@@ -352,9 +347,6 @@ impl Message {
             Message::AssignmentAsValue(shown) => {
                 format!("Use parentheses for an assignment as a value: `({shown})`")
             }
-            Message::NoNamedArguments(shown) => format!(
-                "Use parentheses for an assignment as a value: `({shown})`; Temper has no named arguments"
-            ),
             Message::ElseAlternative => "`else` stands alone in a `when` arm".into(),
             Message::BadEscape(text) => text.clone(),
             Message::UnnormalizedIdentifier(word, c) => {
