@@ -32,106 +32,99 @@ export let half(x: Int): Int {
 // ✅
 ```
 
-<details open><summary>Python</summary>
+<!-- library: numerics -->
+<div class="tabbed">
 
-```py
-from temper_core import int_div as _int_div
+- Python
 
-__all__ = ('half',)
+  ```py
+  from temper_core import int_div as _int_div
 
-def half(x: int, /) -> int:
-    return _int_div(x, 2)
-```
+  __all__ = ('half',)
 
-</details>
+  def half(x: int, /) -> int:
+      return _int_div(x, 2)
+  ```
 
-<details><summary>C++</summary>
+- C++
 
-```cpp
-namespace numerics {
+  ```cpp
+  namespace numerics {
 
-int32_t half(int32_t x) {
-  return x / 2;
-}
+  int32_t half(int32_t x) {
+    return x / 2;
+  }
 
-}  // namespace numerics
-```
+  // ...
 
-</details>
+  }  // namespace numerics
+  ```
 
-<details><summary>C#</summary>
+- C#
 
-```cs
-using TemperLang.Core;
+  ```cs
+  using TemperLang.Core;
 
-namespace Numerics;
+  namespace Numerics;
 
-public static class NumericsGlobal
-{
-    public static int Half(int x)
-    {
-        return Core.DivSafe(x, 2);
-    }
-}
-```
+  public static class NumericsGlobal
+  {
+      public static int Half(int x)
+      {
+          return Core.DivSafe(x, 2);
+      }
+  }
+  ```
 
-</details>
+- Java
 
-<details><summary>Java</summary>
+  ```java
+  package numerics;
 
-```java
-package numerics;
+  public final class NumericsGlobal {
+      private NumericsGlobal() {}
 
-public final class NumericsGlobal {
-    private NumericsGlobal() {}
+      public static int half(int x) {
+          return x / 2;
+      }
+  }
+  ```
 
-    public static int half(int x) {
-        return x / 2;
-    }
-}
-```
+- JS / TS
 
-</details>
+  ```js
+  /**
+   * @param {number} x
+   * @returns {number}
+   */
+  export function half(x) {
+    return (x / 2) | 0;
+  }
+  ```
 
-<details><summary>JS / TS</summary>
+- Lua
 
-```js
-/**
- * @param {number} x
- * @returns {number}
- */
-export function half(x) {
-  return (x / 2) | 0;
-}
-```
+  ```lua
+  local temper = require("temper-core")
 
-</details>
+  ---@param x integer
+  ---@return integer
+  local function half(x)
+    return temper.int32_div(x, 2)
+  end
 
-<details><summary>Lua</summary>
+  return { half = half }
+  ```
 
-```lua
-local temper = require("temper-core")
+- Rust
 
----@param x integer
----@return integer
-local function half(x)
-  return temper.int32_div(x, 2)
-end
+  ```rs
+  pub fn half(x: i32) -> i32 {
+      x.wrapping_div(2)
+  }
+  ```
 
-return { half = half }
-```
-
-</details>
-
-<details><summary>Rust</summary>
-
-```rs
-pub fn half(x: i32) -> i32 {
-    x.wrapping_div(2)
-}
-```
-
-</details>
+</div>
 
 Temper is designed from the ground up to translate well, so more
 languages will follow.

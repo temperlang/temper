@@ -27,18 +27,104 @@ It also translates tests so you be confident in the translations.
 export let half(x: Int): Int {
   x / 2
 }
+// ✅
 ```
 
-That simple function translates to this Python:
+<!-- library: numerics -->
+<div class="tabbed">
 
-```py
-from temper_core import int_div as _int_div
+- Python
 
-def half(x: int, /) -> int:
-    return _int_div(x, 2)
-```
+  ```py
+  from temper_core import int_div as _int_div
 
-Temper also translates to each of these[\*](#not-endorsed-or-affiliated):
+  __all__ = ('half',)
+
+  def half(x: int, /) -> int:
+      return _int_div(x, 2)
+  ```
+
+- C++
+
+  ```cpp
+  namespace numerics {
+
+  int32_t half(int32_t x) {
+    return x / 2;
+  }
+
+  // ...
+
+  }  // namespace numerics
+  ```
+
+- C#
+
+  ```cs
+  using TemperLang.Core;
+
+  namespace Numerics;
+
+  public static class NumericsGlobal
+  {
+      public static int Half(int x)
+      {
+          return Core.DivSafe(x, 2);
+      }
+  }
+  ```
+
+- Java
+
+  ```java
+  package numerics;
+
+  public final class NumericsGlobal {
+      private NumericsGlobal() {}
+
+      public static int half(int x) {
+          return x / 2;
+      }
+  }
+  ```
+
+- JS / TS
+
+  ```js
+  /**
+   * @param {number} x
+   * @returns {number}
+   */
+  export function half(x) {
+    return (x / 2) | 0;
+  }
+  ```
+
+- Lua
+
+  ```lua
+  local temper = require("temper-core")
+
+  ---@param x integer
+  ---@return integer
+  local function half(x)
+    return temper.int32_div(x, 2)
+  end
+
+  return { half = half }
+  ```
+
+- Rust
+
+  ```rs
+  pub fn half(x: i32) -> i32 {
+      x.wrapping_div(2)
+  }
+  ```
+
+</div>
+
+Temper translates to each of these[\*](#not-endorsed-or-affiliated):
 
 <table>
   <tr valign="bottom">

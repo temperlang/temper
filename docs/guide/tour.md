@@ -4,26 +4,32 @@
 
 # Quick Tour of Temper
 
-Temper is a programming language and toolchain for making *libraries* that can
-be used natively from any other language.
+Temper is a programming language and toolchain for writing *libraries*
+that other programming languages can use natively.
 
-Temper compiles to idiomatic types and functions for each target
-language: currently C++, C#, Java, JavaScript, Lua, Python, and Rust, with
-plans for many more. Whether you're an open-source developer or work in an
-enterprise, Temper can multiply the reach and effect of your
-work. ["Why a new programming language?"](why.md) explains what Temper
-lets you do that existing languages don't.
-
-[Get started](getting-started.md), or see examples below for a quick tour.
+Temper translates a library into idiomatic types and functions for each
+target language. Today those are C++, C#, Java, JavaScript, Lua,
+Python, and Rust, and more are planned. Whether you work on open-source
+projects or in a large organization, one Temper library can reach
+every language community you work with.
+[Why a new programming language?](why.md) explains why we built a new
+language instead of adapting an existing one.
 
 ## Examples
 
+The examples below are short, and some of them build on earlier ones.
+
 ### Translate
 
-Temper lets you define rich data types and logic that translate to all supported
-backend languages. Usage is idiomatic in each language.
+Temper lets you define data types and logic once, and translate them to
+every supported language. This class records a person's birth date and
+computes their age on a given day, using the `Date` type from Temper's
+standard library.
 
+<!-- sample: person -->
 ```temper
+let { Date } = import("std/temporal");
+
 export class Person(
   public birthDate: Date,
 ) {
@@ -32,84 +38,82 @@ export class Person(
     Date.yearsBetween(birthDate, date)
   }
 }
+// ✅
 ```
 
-Use from:
+Each translation follows its language's conventions: its naming style,
+its own date type, and its way of importing a library. Here is the
+class in use from several languages.
 
-> **Note:** these snippets construct a `Date` exported by the library
-> itself. With `std/temporal`'s `Date`, each language would use its own
-> date type, such as `DateTime` in C#, `LocalDate` in Java, and
-> `datetime.date` in Python
-> ([inconsistencies](../inconsistencies.md#i17-the-tours-date-snippets)).
+<div class="tabbed">
 
-<details><summary>C#</summary>
+- C#
 
-```cs
-using Snippets.Person;
+  ```cs
+  using Snippets.Person;
 
-var person = new Person(new Date(1987, 6, 5));
-var age = person.AgeAt(new Date(2023, 2, 1));
-Console.WriteLine($"Age: {age}");
-```
+  var person = new Person(new DateTime(1987, 6, 5));
+  var age = person.AgeAt(new DateTime(2023, 2, 1));
+  Console.WriteLine($"Age: {age}");
+  ```
 
-</details>
+- Java
 
-<details><summary>Java</summary>
+  ```java
+  import java.time.LocalDate;
+  import snippets.person.Person;
 
-```java
-import snippets.person.*;
+  class Use {
+      public static void main(String[] args) {
+          var person = new Person(LocalDate.of(1987, 6, 5));
+          var age = person.ageAt(LocalDate.of(2023, 2, 1));
+          System.out.printf("Age: %s%n", age);
+      }
+  }
+  ```
 
-class Use {
-    public static void main(String[] args) {
-        var person = new Person(new Date(1987, 6, 5));
-        var age = person.ageAt(new Date(2023, 2, 1));
-        System.out.printf("Age: %s\n", age);
-    }
-}
-```
+- JS / TS
 
-</details>
+  ```js
+  import { Person } from "snippets/person";
 
-<details><summary>JS / TS</summary>
+  // JavaScript counts months from 0.
+  const person = new Person(new Date(Date.UTC(1987, 5, 5)));
+  const age = person.ageAt(new Date(Date.UTC(2023, 1, 1)));
+  console.log(`Age: ${age}`);
+  ```
 
-```js
-import { Date, Person } from "snippets/person.js";
+- Lua
 
-let person = new Person(new Date(1987, 6, 5));
-let age = person.ageAt(new Date(2023, 2, 1));
-console.log(`Age: ${age}`);
-```
+  ```lua
+  local temper = require("temper-core")
+  local Person = require("snippets.person").Person
 
-</details>
+  local person = Person(temper.date_constructor(1987, 6, 5))
+  local age = person:ageAt(temper.date_constructor(2023, 2, 1))
+  print("Age: " .. age)
+  ```
 
-<details><summary>Lua</summary>
+- Python
 
-```lua
-local p = require("snippets.person")
+  ```py
+  from datetime import date
+  from snippets.person import Person
 
-local person = p.Person(p.Date(1987, 6, 5));
-local age = person:ageAt(p.Date(2023, 2, 1));
-print("Age: " .. math.floor(age));
-```
+  person = Person(date(1987, 6, 5))
+  age = person.age_at(date(2023, 2, 1))
+  print(f"Age: {age}")
+  ```
 
-</details>
-
-<details><summary>Python</summary>
-
-```py
-from snippets.person import Date, Person
-
-person = Person(Date(1987, 6, 5))
-age = person.age_at(Date(2023, 2, 1))
-print(f"Age: {age}")
-```
-
-</details>
+</div>
 
 ### Dispatch
 
-Use interfaces for abstraction. And use familiar syntax.
+Classes and interfaces work much as they do in Java, Kotlin, or
+TypeScript. Here, `Rectangle` and `Circle` each implement the `Shape`
+interface's `perimeter` method.
 
+<!-- sample: shapes -->
 ```temper
 export interface Shape {
   public perimeter(): Float64;
@@ -129,12 +133,18 @@ export class Circle(
 ) extends Shape {
   public perimeter(): Float64 { tau * radius }
 }
+// ✅
 ```
 
 ### When
 
-Or match on types instead of using virtual dispatch.
+Instead of adding a method to every class, you can match on a value's
+type with `when`. This function builds on the shapes above and computes
+the area of either kind of shape. Inside each branch, `shape` has the
+matched type, so the `Rectangle` branch can read `width` and `height`
+directly.
 
+<!-- sample: shapes -->
 ```temper
 export let area(shape: Shape): Float64 {
   when (shape) {
@@ -146,31 +156,43 @@ export let area(shape: Shape): Float64 {
     else -> NaN; // needed until exhaustiveness checks
   }
 }
+// ✅
 ```
+
+The `else` branch is needed for now, because Temper doesn't yet check
+that a `when` covers every case.
 
 ### Test
 
-Test your code across languages. Temper `test` integrates with well-known frameworks such as
-*[JUnit]*, *[Mocha]*, and Python's *[unittest]*. You can test your libraries in Temper to build confidence
-in its correctness and also build confidence in each translation's fidelity.
+Temper tests run in Temper, and they also translate into each
+language's own testing framework, such as *[JUnit]*, *[Mocha]*, and
+Python's *[unittest]*. Running the same tests on every translation
+builds confidence both in your library and in each translation's
+fidelity. This test checks the `Person` class from the first example.
 
+<!-- sample: person -->
 ```temper
 test("age") {
   let person = new Person(new Date(1987, 6, 5));
   let age = person.ageAt(new Date(2023, 2, 1));
-  // You can give a custom failure message callback.
+  // A block can build the failure message.
   assert(age == 35) { "Bad age: ${age}" }
-  // Or just use automatic messaging.
-  // Reports "expected age == (36) not (35)"
-  assert(age == 36);
+  // Or the assertion can describe itself.
+  assert(age == 35);
 }
+// ✅
 ```
+
+Without a message, a failing assertion describes itself: had the test
+asserted `age == 36`, it would report `expected age == (36) not (35)`.
 
 ### Document
 
-Embed your Temper code inside of Markdown. Collaborate with others on
-lightweight standards documents that include a reference implementation.
-Translate the implementation to many programming languages.
+Temper code can live inside Markdown. A `.temper.md` file mixes prose
+with indented Temper code, so a lightweight standards document can
+carry its own reference implementation, and that implementation
+translates to every supported language. In this example, prose even
+appears in the middle of a class definition.
 
 ```tempermd
 ## Circle
@@ -193,16 +215,18 @@ others.
 ### Develop
 
 Temper has a [language server][LSP] and an extension for Visual Studio
-Code ([editors](../tools/editors.md)). Great tooling helps Temper users discover language features and iterate quickly, so we'll continue to prioritize it.
+Code ([editors](../tools/editors.md)). Good tooling helps you discover
+language features and iterate quickly, so we'll keep prioritizing it.
+In this screenshot, the editor marks `Float`, which isn't a type, and
+hovering over it explains why.
 
 ![Screenshot of VSCode with Temper code highlighted starting with red error squiggles under "Float" in `public radius: Float` and a hover box noting "No declaration for Float".  Elsewhere "Float64" appears without error squiggles.](../images/editor.png)
 
 ## Next steps
 
-Excited about Temper?
-
-- [Get started](getting-started.md)
-- Or read the [reference documentation](../language/README.md).
+[Getting started](getting-started.md) walks you through starting a
+library, building and testing it with the Temper tools, and using its
+translation from your favourite programming language.
 
 ## Problems, Questions, Discussion?
 
