@@ -3258,7 +3258,7 @@ maybeLength("ab") == 2 &&
 Some words have special syntactic meanings in Temper, and so may not be used as identifiers.
 
 ```ebnf
-ReservedWord := "nym" | "builtins" | "this" | "super"
+ReservedWord := "nym" | "builtins" | "or" | "this" | "super"
 ```
 
 There are fewer of these than in many other languages, as many constructs are provided via
@@ -3309,6 +3309,12 @@ Spaces or tabs may come before the backtick (`` nym `a b` `` is
 
 This is meant to allow names in Temper thar directly correspond to names in other systems,
 including dash-case names that are widely used in databases and the web platform.
+
+### `or` keyword
+
+`or` joins a [`when`](#when) arm's alternatives, as in `1 or 2 -> "few"`,
+and is an error anywhere else, as a name too: write ``nym`or` ``, as in
+``x.nym`or`(y)``, for a name `or`, which other systems may use.
 
 ### `super` keyword
 

@@ -673,9 +673,21 @@ impl Grammar {
 
     /// `name(unreservedWordMatcher)` and the like.
     fn unreserved(&mut self, p: usize, fin: Fin) -> R {
-        self.token_tree(p, fin, |part, text| {
+        let q = self.token_tree(p, fin, |part, text| {
             part.token == TokenKind::Word && !RESERVED.contains(&text)
-        })
+        })?;
+        self.word_or(p);
+        Some(q)
+    }
+
+    /// The error for a bare `or` at `p` as a name or a member's, which
+    /// the parser makes it where an operand must go, as in `f(or)` or
+    /// `x.or`: a keyword (RFC 698), still lifting as the name, but
+    /// written nym`or`.
+    fn word_or(&mut self, p: usize) {
+        if self.tok(p, "or").is_some() {
+            self.report(Message::OrOutsideArm, p);
+        }
     }
 
     /// `name("text")`, which doesn't exclude error tokens.
@@ -3889,8 +3901,9 @@ impl Grammar {
 
     /// SymbolValue := Leaf y ( y value(word) y )
     fn symbol_value(&mut self, p: usize) -> R {
-        let p = self.open_op(p, O::Leaf)?;
-        let p = self.token_tree(p, Fin::Value, |part, _| part.token == TokenKind::Word)?;
+        let word = self.open_op(p, O::Leaf)?;
+        let p = self.token_tree(word, Fin::Value, |part, _| part.token == TokenKind::Word)?;
+        self.word_or(word);
         self.close(p)
     }
 

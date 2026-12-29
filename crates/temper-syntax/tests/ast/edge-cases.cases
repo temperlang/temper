@@ -1532,12 +1532,12 @@ return a or b
   (Call f a)
   (Call when x (Fun (Block \case 0 a \default c)))
   (Call return a))
-error `or`#1: `or` separates a `when` arm's alternatives
-error `or`#2: `or` separates a `when` arm's alternatives
-error `or`#3: `or` separates a `when` arm's alternatives
-error `or`#4: `or` separates a `when` arm's alternatives
+error `or`#1: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
+error `or`#2: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
+error `or`#3: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
+error `or`#4: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
 
-=== or as a name in arguments, parameters, and member access, but not in a let
+=== a bare or as a name is an error that suggests nym`or`, and lifts as the name
 f(or);
 g { (or: Or): Void => or.found(); };
 x.or(y);
@@ -1555,7 +1555,49 @@ let or = 1;
   (Call (Call %. x \or) y)
   let
   #void)
-error `or`#5: `or` separates a `when` arm's alternatives
+error `or`#1: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
+error `or`#2: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
+error `or`#3: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
+error `or`#4: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
+error `or`#5: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
+
+=== nym`or` is a name anywhere: arguments, parameters, members, lets, and after operators
+f(nym`or`);
+g { (nym`or`: Or): Void => nym`or`.found(); };
+x.nym`or`(y);
+let nym`or` = 1;
+let h(nym`or`: Or): Void { if (!nym`or`.isEmpty) { k(i < nym`or`.length, -nym`or`); } }
+--- ast
+(Block
+  (Call f or)
+  (Call
+    g
+    (Fun
+      (Block \_complexArg_ or \type Or)
+      \outType
+      Void
+      (Block (Call (Call %. or \found)) #void)))
+  (Call (Call %. x \or) y)
+  (Decl ^or \init 1)
+  (Call
+    let
+    \word
+    ^h
+    (Block \_complexArg_ or \type Or)
+    \outType
+    Void
+    (Fun
+      (Block
+        (Call
+          if
+          (Call #desugarOperation ! (Call %. or \isEmpty))
+          (Fun
+            (Block
+              (Call
+                k
+                (Call #desugarOperation < i (Call %. or \length))
+                (Call #desugarOperation - or))
+              #void)))))))
 
 === a comma between when alternatives is an error that suggests or, and the arm parses
 when (x) { 1, 2 -> a, is A, is B -> b, else -> c }
@@ -1621,7 +1663,7 @@ error `}`#2: Expected `,` between `when` arms
 when (x) { 1 or 2, -> b }
 --- ast
 (Call when x (Fun (Block (Call #, 1 (Error)))))
-error `or`: `or` separates a `when` arm's alternatives
+error `or`: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
 error `-> b`: Expected a ListElement here
 
 === a second arrow in a when arm needs parentheses
@@ -1880,7 +1922,7 @@ when (x) { 0 -> a -> b -> c }
       (Call #desugarOperation -> a (Call #desugarOperation -> b c)))))
 error `->`#2: Use parentheses around `->` inside a `when` arm: `1 -> (a -> b)`
 
-=== or as a name after an operator that needs an operand
+=== a bare or as a name after an operator that needs an operand is the same error
 let f(or: Or): Void { if (!or.isEmpty) { g(i < or.length, -or, a + or); } }
 --- ast
 (Call
@@ -1903,6 +1945,11 @@ let f(or: Or): Void { if (!or.isEmpty) { g(i < or.length, -or, a + or); } }
               (Call #desugarOperation - or)
               (Call #desugarOperation + a or))
             #void))))))
+error `or`#1: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
+error `or`#2: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
+error `or`#3: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
+error `or`#4: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
+error `or`#5: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
 
 === a case pattern as a when arm's alternative, before or after or
 when (x) { case f(1) or 2 -> a, 3 or case (q) -> b }

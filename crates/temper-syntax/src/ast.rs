@@ -256,7 +256,7 @@ pub enum Message {
     /// Ours (RFC 698): `when` arms outside a `when` body.
     ArmOutsideWhen,
     /// Ours (RFC 698): `or` anywhere but between a `when` arm's
-    /// alternatives.
+    /// alternatives, as a name too, which is written nym`or`.
     OrOutsideArm,
     /// Ours (RFC 698): `,` between a `when` arm's alternatives, as in `1,
     /// 2 -> a`.
@@ -387,7 +387,9 @@ impl Message {
             }
             Message::AssignmentArm => "Write an assignment arm as `-> do { x = 1; }`".into(),
             Message::ArmOutsideWhen => "`when` arms (`a -> b`) belong only in a `when` body".into(),
-            Message::OrOutsideArm => "`or` separates a `when` arm's alternatives".into(),
+            Message::OrOutsideArm => {
+                "`or` only separates a `when` arm's alternatives; as a name, write nym`or`".into()
+            }
             Message::CommaBetweenAlternatives => {
                 "Use `or` between a `when` arm's alternatives, not `,`".into()
             }

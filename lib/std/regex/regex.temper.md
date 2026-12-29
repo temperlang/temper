@@ -671,15 +671,15 @@ class RegexFormatter {
     }
   }
 
-  private pushOr(or: Or): Void {
-    if (!or.items.isEmpty) {
+  private pushOr(nym`or`: Or): Void {
+    if (!nym`or`.items.isEmpty) {
       out.append("(?:");
       // TODO(tjp, regex): See #822. Until `this` works better, no this in funs.
       // TODO(tjp, regex): So just manually loop here. Sometimes faster, anyway?
-      pushRegex(or.items[0]);
-      for (var i = 1; i < or.items.length; i += 1) {
+      pushRegex(nym`or`.items[0]);
+      for (var i = 1; i < nym`or`.items.length; i += 1) {
         out.append("|");
-        pushRegex(or.items[i]);
+        pushRegex(nym`or`.items[i]);
       }
       out.append(")");
     }

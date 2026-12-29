@@ -1049,8 +1049,8 @@ an arm whose body ends in `}` needs its `,` too. An arm's body is one
 expression: write an assignment as `-> do { x = 1; }`, and put a second
 `->` in parentheses. An arm's cases are joined by `or` (`1 or 2 -> …`,
 `is A or is B -> …`), the loosest operator in them, so `x > 0 or x < -5`
-is two comparisons; `or` is an error anywhere else, so `let or = …` no
-longer parses. Arms outside a `when` body are an error, and so is
+is two comparisons. `or` is now a keyword, an error anywhere else, a
+name included: write ``nym`or` `` for one, as in ``x.nym`or`(y)``. Arms outside a `when` body are an error, and so is
 `return`, `throw`, or `yield` before a `,`, as in `f(throw e, 2)`.
 
 ```diff
