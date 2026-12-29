@@ -271,7 +271,7 @@ grammar can't match become an `Error` node with a
 more than [`MAX_DEPTH`](../../../crates/temper-syntax/src/grammar.rs)
 (1000) deep are an error too, and the parse tree is flattened without
 recursion ([`flatten`](../../../crates/temper-syntax/src/ast.rs)). A
-bare `=` used as a value (RFC 698's R7, [below](#known-weaknesses-and-planned-changes))
+bare `=` used as a value (RFC 698's `assignment-values`, [below](#known-weaknesses-and-planned-changes))
 still parses as an assignment, so it types on, its error reported, and
 fails only where it runs.
 
@@ -538,4 +538,4 @@ output, to be reviewed as a diff.
     before its name (`let f(y = 1)`, `class C(public n = 0)`), an out
     type (`m(y = 1): Int`), or a class's or interface's member, as
     `constructor(k = 3) {}` ([`note_members`](../../../crates/temper-syntax/src/grammar.rs)).
-    A `when` arm's body is left to R12.
+    A `when` arm's body is left to `one-expression-arms`.

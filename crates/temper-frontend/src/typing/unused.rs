@@ -22,9 +22,10 @@
 //! name, `this` included, literal, list literal, string template, or
 //! field read is an unused value, an error too; values that expansion
 //! makes, as the `null` of `a?.b` or a temporary that holds an old
-//! value, aren't checked. `if`, `when`,
-//! blocks, and `orelse` aren't checked themselves, but the values they
-//! drop are.
+//! value, aren't checked. `if`, `when`, blocks, and `orelse` aren't
+//! checked themselves, but the values they drop are, except the one a
+//! written `;` drops from a block whose value is used: typing reports
+//! that block's `Void`, one error for the one `;`.
 //!
 //! The mark goes on a function or method whose result isn't `Void`, or
 //! on a short-form `@fun` interface, for its `apply`; anywhere else it's
@@ -46,7 +47,9 @@ use temper_syntax::tree::{NodeId, NodeKind, Span};
 enum Place {
     /// Somewhere that uses it.
     Used,
-    /// Nowhere, after a `;`: it's checked (R8).
+    /// As a REPL input's tail, shown if it's a value: `Void` is fine.
+    Shown,
+    /// Nowhere, after a `;`: it's checked (`unused-results`).
     Dropped,
     /// Nowhere, as a tail that nothing uses: it must be `Void`.
     VoidWanted,
@@ -60,6 +63,10 @@ enum Spread {
     /// A block's: the last child's goes where the block's does, and the
     /// rest are dropped.
     Block(Place),
+    /// A used block's that ends in a `void`, as after a written `;`: its
+    /// `Void` value is typing's error, so the value that `;` drops is
+    /// taken as the block's, not reported again.
+    VoidEnded,
     /// An `if`'s: the condition is used, and each branch's goes where
     /// the `if`'s does.
     If(Place),
@@ -76,6 +83,8 @@ impl Spread {
             Spread::All(place) => place,
             Spread::Block(place) if i == last => place,
             Spread::Block(_) => Place::Dropped,
+            Spread::VoidEnded if i + 1 >= last => Place::Used,
+            Spread::VoidEnded => Place::Dropped,
             Spread::If(place) if i != 0 => place,
             Spread::If(_) => Place::Used,
             Spread::Loop if i == 0 => Place::VoidWanted,
@@ -95,14 +104,14 @@ impl Settle {
     pub(super) fn check_unused_values(&mut self) {
         let first = self.round_files();
         let place = |i: usize| match self.lib.repl_inputs.contains(&FileId(i as u32)) {
-            true => Place::Used,
+            true => Place::Shown,
             false => Place::VoidWanted,
         };
         let files = self.lib.files.iter().enumerate().skip(first).rev();
         let mut stack: Vec<(NodeId, Place)> = files.map(|(i, f)| (f.root, place(i))).collect();
         while let Some((node, place)) = stack.pop() {
             match place {
-                Place::Used => {}
+                Place::Used | Place::Shown => {}
                 Place::Dropped => self.check_dropped(node),
                 Place::VoidWanted => self.check_void_tail(node),
             }
@@ -128,6 +137,7 @@ impl Settle {
         match tree.kind(node) {
             // An assignment operator's lowering is one assignment.
             NodeKind::Block if tree.data(node) & BLOCK_STEP != 0 => Spread::Block(Place::Used),
+            NodeKind::Block if place == Place::Used && self.ends_in_void(node) => Spread::VoidEnded,
             NodeKind::Block => Spread::Block(place),
             NodeKind::If => Spread::If(place),
             NodeKind::Orelse => Spread::All(place),
@@ -146,6 +156,13 @@ impl Settle {
             }
             _ => Spread::All(Place::Used),
         }
+    }
+
+    /// Whether a block's last statement is a `void`, as a written `;`
+    /// ending its statements makes.
+    fn ends_in_void(&self, block: NodeId) -> bool {
+        let last = self.lib.tree.children(block).last();
+        last.is_some_and(|&l| matches!(self.lib.value(l), Some(Value::Void)))
     }
 
     /// Reports an unused tail that isn't `Void`, as Kotlin Temper reports

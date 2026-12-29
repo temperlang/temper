@@ -1192,7 +1192,7 @@ impl Grammar {
 
     /// What `f` matches at `p`, where a bare `=` is a statement, or the
     /// right operand of another `=`, so it needs no parentheses (#698's
-    /// R7). Anywhere else, [`infix`](Self::infix) reports one.
+    /// `assignment-values`). Anywhere else, [`infix`](Self::infix) reports one.
     fn statement(&mut self, p: usize, f: impl FnOnce(&mut Grammar, usize) -> R) -> R {
         let outer = self.assignable.replace(p);
         let result = f(self, p);
@@ -1508,7 +1508,7 @@ impl Grammar {
     ///     "->" y Expr y ))
     ///
     /// A body's bare `=` is no error here ([`statement`](Self::statement));
-    /// #698's R12 makes it its own.
+    /// #698's `one-expression-arms` makes it its own.
     fn match_branch(&mut self, p: usize) -> R {
         first!(
             self,

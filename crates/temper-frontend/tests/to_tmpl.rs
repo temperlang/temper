@@ -1051,7 +1051,6 @@ fn dropped_results_and_else_alternatives_translate() {
         errors.sort();
         let mut expected = vec![
             void,
-            "This value is unused",
             void,
             void,
             void,

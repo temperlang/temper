@@ -44,7 +44,8 @@ pub const LET_INIT: u32 = 4;
 
 /// A `Block` lowered from an assignment operator, as `x++` is `{ let t =
 /// x; x = t + 1; t }`, or `o.p += v` and `ls[i]--` are: in statement
-/// position, it's an assignment statement, `Void` (RFC 698 R6).
+/// position, it's an assignment statement, `Void` (RFC 698's
+/// `assignment-statements`).
 pub const BLOCK_STEP: u32 = 1;
 
 /// A `Loop` with a part to run after each pass.

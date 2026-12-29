@@ -653,8 +653,7 @@ pub fn calls_nothing(p: &Program, value: NodeId) -> bool {
 /// whose statements are each a value alone, and whose value does
 /// nothing, its statements', so `do { _ = f(); }` is `f();`.
 /// Anything else runs whole: the value itself, one item. `pure` keeps
-/// what it found
-/// of core's between calls.
+/// what it found of core's between calls.
 pub fn discarded(p: &Program, pure: &mut PureCore, id: NodeId) -> Vec<NodeId> {
     let mut out = Vec::new();
     discard_into(p, id, pure, &mut out);

@@ -281,8 +281,8 @@ Kotlin Temper on purpose, each with tests. Where they stand
 | Invariance, without `@out` and `@in` | Decided by the Temper team, 2026-10-28; reported since 2026-11-26 |
 | Object spread, `{ ...old, x: 2 }`, of a `@data` class ([below](#object-spread)) | Proposed (#694); Kotlin doesn't parse it |
 | `@data` classes, a checked promise of plain data ([below](#data-classes)) | Proposed (#694); Kotlin has no `@data` |
-| An assignment in statement position is `Void` ([below](#an-assignment-in-statement-position-is-void)) | Proposed (RFC 698's R6); Kotlin uses the assigned value |
-| `_ = e` drops a value, and core has no `ignore` ([below](#the-drop-form)) | Proposed (RFC 698's R10); Kotlin fails `_ = e` |
+| An assignment in statement position is `Void` ([below](#an-assignment-in-statement-position-is-void)) | Proposed (RFC 698's `assignment-statements`); Kotlin uses the assigned value |
+| `_ = e` drops a value, and core has no `ignore` ([below](#the-drop-form)) | Proposed (RFC 698's `underscore-drops`); Kotlin fails `_ = e` |
 
 The ones that reject what Kotlin accepts (nominal `@fun` interfaces,
 fields first) mean a library can pass one compiler and fail the other
@@ -485,14 +485,15 @@ properties are public by default".
 
 An assignment (plain, compound, `++` or `--`, parenthesized or not) is
 a statement, typed `Void`, by syntax alone: where it's a block's
-statement, the last included, since R3 ends it in a `;`, a `for`
-header's last part, or a side of an `orelse` that a `;` ends
+statement, the last included, since `equals-ends-in-semicolon` ends
+it in a `;`, a `for` header's last part, or a side of an `orelse`
+that a `;` ends
 ([`is_assignment_statement`](../../../crates/temper-frontend/src/typing.rs);
 an operator's lowering, as `x++`'s `{ let t = x; x = t + 1; t }`, is
 marked `BLOCK_STEP` and keeps its value). Anywhere else its value is
-the one assigned (R7: `a = b = 42`, `f((x = 2))`, `ls[i++]`, and a used
+the one assigned (`assignment-values`: `a = b = 42`, `f((x = 2))`, `ls[i++]`, and a used
 `orelse`'s body, `(x = 2) orelse 0`, the last of a block included).
-`when` arms keep their values until R13.
+`when` arms keep their values until `one-expression-arms`.
 
 So `let count(): Void { n += 1; }` is fine, where Kotlin reports
 "Cannot assign to Void from Int32", and `do { x = 1; }`, an `if` used
@@ -515,7 +516,7 @@ A loop that nothing breaks, as `while (true) { … return x; }`, is
 `Never`, so it may end such a body; one that ends is `Void` (t2425).
 
 Where `Void` is wanted, as by `forEach`, the body's tail must be `Void`,
-which R8's walk ([`unused`](../../../crates/temper-frontend/src/typing/unused.rs))
+which the unused values walk ([`unused`](../../../crates/temper-frontend/src/typing/unused.rs))
 checks, with every other tail nothing uses: a loop body's, a
 generator's, a module's, and a declared `Void` function's.
 
@@ -525,7 +526,7 @@ parts drop their values, and every loop body needs a Void tail".
 
 ### The drop form
 
-`_ = e` evaluates `e` and keeps nothing (R10). It parses as an
+`_ = e` evaluates `e` and keeps nothing (`underscore-drops`). It parses as an
 assignment, and settling makes it the internal `Ignore` call that
 Kotlin's `ignore(e)` is, so trees and backends are unchanged. Kotlin
 fails it ("Missing type info for _") and accepts `let _ = 2`. Here

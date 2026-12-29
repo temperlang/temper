@@ -26,10 +26,10 @@
 //! classes, in [`object_literals`], and which `@overload` method a call
 //! means, in [`overloads`], or which `@extension` function, in
 //! [`instance_extensions`], and values dropped that may not be, in
-//! [`unused`]. Before inferring, flow facts ([`crate::flow`]) find the uses of locals that
-//! null checks and `is` checks narrow, so typing a use of `a: String?`
-//! after `if (a != null)` gives `String`, and of `i: I` after `if (i is
-//! D)`, `D`.
+//! [`unused`]. Before inferring, flow facts ([`crate::flow`]) find the
+//! uses of locals that null checks and `is` checks narrow, so typing a
+//! use of `a: String?` after `if (a != null)` gives `String`, and of `i:
+//! I` after `if (i is D)`, `D`.
 
 use crate::builtins::{Builtin, Constant, Function};
 use crate::core::{self, ROLE_MASK, ROLE_TYPE_PARAM};
@@ -471,8 +471,9 @@ impl Settle {
             },
             NodeKind::RightName => self.name_type(node, forced)?,
             // An assignment in statement position is a statement, `Void`,
-            // as is `x++` there (RFC 698 R6), so a block whose value is
-            // used can't end in one: `do { x = 1 }` is no value.
+            // as is `x++` there (RFC 698's `assignment-statements`), so a
+            // block whose value is used can't end in one: `do { x = 1 }` is
+            // no value.
             NodeKind::Assign | NodeKind::Block if statement => VOID,
             // One that jumps away before its end never completes, as `{
             // return -1; }`, whose last statement is a `void`.
@@ -526,7 +527,7 @@ impl Settle {
             NodeKind::Let | NodeKind::Loop => VOID,
             NodeKind::Return | NodeKind::Break | NodeKind::Continue | NodeKind::Fail => NEVER,
             // Anywhere else, an assignment's value is what it assigns
-            // (R7); one to a member is a setter's call, but passes the
+            // (`assignment-values`); one to a member is a setter's call, but passes the
             // value on, as in `c.p = c.p = v` or a used `(c.p = v) orelse
             // …`.
             NodeKind::Assign => match last {
@@ -1609,8 +1610,8 @@ impl Settle {
                 for ty in out_type.into_iter().chain(supers) {
                     self.check_bare_generics(ty, None);
                 }
-                // A `Void` one's body needs a `Void` tail, which R8's walk
-                // checks ([`unused`]).
+                // A `Void` one's body needs a `Void` tail, which the unused
+                // values walk checks ([`unused`]).
                 if let (Some(t), Some(body)) = (self.declared_result(node), body)
                     && t != VOID
                 {
@@ -1809,14 +1810,14 @@ impl Settle {
     /// => "a" }` where a `fn (Int32): Int32` is wanted, at the result,
     /// where Kotlin's position is empty, at the start of the body. The
     /// result is the body's last expression, as one value, so an `if`'s
-    /// branches are joined. Where `Void` is wanted, as by `forEach`, R8's
-    /// walk checks for a `Void` tail ([`unused`]), as for a declared
-    /// `Void`. Not for a result that never returns, which it reports with
-    /// odd types; null, which Kotlin reports so too, is shown as the
-    /// nullable result wanted. A `Void` result, as `{ x =>
-    /// console.log("") }`'s or `{ x => n = x; }`'s (RFC 698 R6), where a
-    /// value is wanted, is one used as a value (t854), as in a function
-    /// that declares its result.
+    /// branches are joined. Where `Void` is wanted, as by `forEach`, the
+    /// unused values walk checks for a `Void` tail ([`unused`]), as for a
+    /// declared `Void`. Not for a result that never returns, which it
+    /// reports with odd types; null, which Kotlin reports so too, is shown
+    /// as the nullable result wanted. A `Void` result, as `{ x =>
+    /// console.log("") }`'s or `{ x => n = x; }`'s
+    /// (`assignment-statements`), where a value is wanted, is one used as a
+    /// value (t854), as in a function that declares its result.
     fn check_literal_result(&mut self, f: NodeId) {
         let (_, out_type, body) = core::fn_parts(&self.lib.tree, f);
         let (None, Some(body)) = (out_type, body) else {
@@ -2235,11 +2236,12 @@ impl Settle {
     /// Whether `node` is an assignment, or an assignment operator's
     /// lowering ([`core::BLOCK_STEP`]), that's a statement, by syntax alone
     /// (RFC 698's `assignment-statements`): a block's statement, the last
-    /// included, since R3 ends it in a `;`, a `for` header's last part, or
-    /// a side of an `orelse` that a `;` ends ([`Self::ends_in_semi`]). The
-    /// lowering's block isn't a statement position of its own: an
-    /// assignment inside it is a statement only where the lowering is
-    /// (`assignment-values`: `(c.p += 1) * 2` keeps its value).
+    /// included, since `equals-ends-in-semicolon` ends it in a `;`, a `for`
+    /// header's last part, or a side of an `orelse` that a `;` ends
+    /// ([`Self::ends_in_semi`]). The lowering's block isn't a statement
+    /// position of its own: an assignment inside it is a statement only
+    /// where the lowering is (`assignment-values`: `(c.p += 1) * 2` keeps
+    /// its value).
     fn is_assignment_statement(&mut self, node: NodeId) -> bool {
         let tree = &self.lib.tree;
         let assignment = match tree.kind(node) {
@@ -2732,9 +2734,7 @@ impl Settle {
         };
         let (to, from) = self.show_mismatch(t, s);
         let (message, span) = match site {
-            // A `Void` function's last value, which `;` drops.
-            Site::Result => (Message::CannotAssign(to, from, t == VOID), value_span),
-            Site::Init => (Message::CannotAssign(to, from, false), value_span),
+            Site::Init | Site::Result => (Message::CannotAssign(to, from, false), value_span),
             Site::Assign(n) | Site::Return(n) => (
                 Message::CannotAssign(to, from, false),
                 self.lib.tree.span(n),

@@ -238,8 +238,8 @@ pub enum Message {
     /// Assigning a member that isn't a `var`: the member, its class.
     IncompatibleUsage(String, String),
     /// A value of the wrong type stored: the target's type, the value's,
-    /// and whether it's a declared `Void` function's last value, which
-    /// the text says to end with `;` (RFC 698's `unused-results`).
+    /// and whether it's a tail that nothing uses, so must be `Void`, which
+    /// the text says to end with `;` (RFC 698's `statement-position`).
     /// Kotlin's `IllegalAssignment`.
     CannotAssign(String, String, bool),
     /// A value of the wrong type passed: the expected type, the value's.
@@ -550,9 +550,8 @@ impl Message {
 
     /// Whether it's an error about code that still means what it says,
     /// a dropped value that may not be (RFC 698's `unused-results`) or a
-    /// misplaced `@mayIgnoreResult`, so
-    /// the interpreter and every backend run it as written, as if it
-    /// weren't reported.
+    /// misplaced `@mayIgnoreResult`, so the interpreter and every backend
+    /// run it as written, as if it weren't reported.
     pub fn runs_as_written(&self) -> bool {
         matches!(
             self,
