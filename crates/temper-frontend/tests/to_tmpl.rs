@@ -1269,11 +1269,11 @@ fn console_first_used_in_a_test() {
 }
 
 /// An assignment as a used `orelse`'s body is the assigned value, as
-/// typing says (RFC 698 R1 and R7; t1535): only a dropped `orelse`'s
-/// sides are statements, whose value is `Void`. tmpl took every such body
-/// as a statement, so a function's result was `void` ("T3: the returned
-/// value is Void"). A module's `var` assigned as a value, as `return (g =
-/// 6)`, is read back after, as a local is.
+/// typing says (statement-position and assignment-values; t1535): only
+/// a dropped `orelse`'s sides are statements, whose value is `Void`.
+/// tmpl took every such body as a statement, so a function's result was
+/// `void` ("T3: the returned value is Void"). A module's `var` assigned
+/// as a value, as `return (g = 6)`, is read back after, as a local is.
 #[test]
 fn a_used_orelse_assignment_is_its_value() {
     with_stack(|| {

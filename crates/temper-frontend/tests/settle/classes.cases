@@ -657,7 +657,7 @@ log Assigned 123
 log Assigned 123
 log Assigned 5
 
-=== a setter's assignment as a value is the assigned value: a used orelse's body, returned, or an argument (RFC 698 R7)
+=== a setter's assignment as a value is the assigned value: a used orelse's body, returned, or an argument
 class C {
   public var q: String = "";
   public get p(): String { q }
@@ -1260,7 +1260,7 @@ error `Token`#5: Token is not a concrete type with a public constructor
 error `Token`#7: Token is not a concrete type with a public constructor
 Failed: Token is not a concrete type with a public constructor
 
-=== a setter's assignment ending a block is a Void statement, as any assignment is (RFC 698 R6)
+=== a setter's assignment ending a block is a Void statement, as any assignment is
 class C {
   public var q: String = "";
   public get p(): String { q }

@@ -129,8 +129,8 @@ error `DenseBitVector`: std/collections does not export symbol DenseBitVector; d
 Failed: std/collections does not export symbol Deque; did you mean Queue?
 
 === std marks Queue.removeFirst @mayIgnoreResult
-// R9 (#698): what a remove removed may be dropped; Queue's other
-// non-Void results may not.
+// may-ignore-result (#698): what a remove removed may be dropped;
+// Queue's other non-Void results may not.
 let { Queue } = import("std/collections");
 let q = new Queue<String>();
 q.add("a"); q.add("b");
