@@ -312,14 +312,12 @@ static void nestedRoles() {
   std::function<std::function<int32_t(int32_t)>()> give = [=]() -> std::function<int32_t(int32_t)> { return plus; };
   std::shared_ptr<std::vector<int32_t>> ones = core::List::map(ops, [](std::function<int32_t(int32_t)> f3) -> int32_t { return f3(1); });
   int32_t total = 0;
-  {
-    int32_t length = core::List::length<std::function<int32_t(int32_t)>>(ops);
-    int32_t i = 0;
-    while (i < length) {
-      std::function<int32_t(int32_t)> f4 = core::List::get<std::function<int32_t(int32_t)>>(ops, i);
-      i = core::Int::add(i, 1);
-      total = core::Int::add(total, f4(2));
-    }
+  int32_t length = core::List::length<std::function<int32_t(int32_t)>>(ops);
+  int32_t i = 0;
+  while (i < length) {
+    std::function<int32_t(int32_t)> f4 = core::List::get<std::function<int32_t(int32_t)>>(ops, i);
+    i = core::Int::add(i, 1);
+    total = core::Int::add(total, f4(2));
   }
   int32_t int32 = core::List::get<std::function<int32_t(int32_t)>>(ops, 1)(20);
   int32_t value2 = first(21);

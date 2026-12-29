@@ -203,7 +203,10 @@ fn dependencies(p: &Program, tests: bool) -> String {
         let name = name.as_str();
         lines.push(match version {
             "0.0.0" | "" => name.to_string(),
-            v => format!("{name}=={}", version::respell(v, Spelling::Python)),
+            v => format!(
+                "{name}=={}",
+                temper_tmpl::spell_version(v, Spelling::Python)
+            ),
         });
     }
     lines.sort();
@@ -273,6 +276,8 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     // errors' may drop a call.
     let parted = temper_tmpl::reach::partition(p, connected::connects_std);
     let p = &parted;
+    // No denesting (`temper_tmpl::blocks`): Python writes no blocks, so
+    // it would change nothing.
     let names = assign_checked(p, &variant.rules).map_err(|what| NotYet { what })?;
     // std's is `temper-std`, its package `temper_std`, as Kotlin's; a
     // config's `PyConfig` name names the project and its package, but not its
@@ -388,7 +393,10 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 "#,
         project = names::project_name(&project),
-        version = quoted(&version::respell(p.version_or_default(), Spelling::Python)),
+        version = quoted(&temper_tmpl::spell_version(
+            p.version_or_default(),
+            Spelling::Python
+        )),
         description = quoted(meta.get("description").unwrap_or("")),
         license = quoted(license),
         dependencies = dependencies(p, false),

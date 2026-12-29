@@ -253,6 +253,9 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     let parted = temper_tmpl::reach::partition(p, connected::connects_std);
     let p = &parted;
     let names = assign_checked(p, &variant.rules).map_err(|what| NotYet { what })?;
+    // Blocks that scope nothing as their statements, last, after naming
+    // (`temper_tmpl::blocks`).
+    let p = &temper_tmpl::blocks::denest(parted, &names, names::BLOCKS);
     let library = &p.library.name;
     let namespace = names::namespace(library);
     check_modules(p, &names)?;
@@ -660,7 +663,7 @@ fn cmake_version(version: &str) -> Option<(String, String)> {
     if matches!(version, "0.0.0" | "") {
         return None;
     }
-    let full = temper_tmpl::version::respell(version, Spelling::SemVer);
+    let full = temper_tmpl::spell_version(version, Spelling::SemVer);
     let numbers = match temper_tmpl::version::Version::parse(version) {
         Some(v) => v.spell(Spelling::CMake),
         None => version.split(['-', '+']).next().unwrap_or("").to_string(),

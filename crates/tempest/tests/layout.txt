@@ -835,9 +835,6 @@ js types/string/is-empty meta name is-empty
 lua * temper-core/init.lua
 lua * temper-core/intnew.lua
 lua * temper-core/intold.lua
-lua * temper-core/powersort/README.md
-lua * temper-core/powersort/init-internal.lua
-lua * temper-core/powersort/init.lua
 lua * temper-core/regex/runtime.lua
 lua * temper-core/temper-core-VERSION-1.rockspec
 lua algos/fibonacci .temper-manifest

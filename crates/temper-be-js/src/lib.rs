@@ -253,6 +253,9 @@ fn generate(p: &Program, variant: &Variant, maps: Option<&str>) -> Result<Vec<Ou
     let parted = temper_tmpl::reach::partition(p, connected::connects_std);
     let p = &parted;
     let names = assign_checked(p, &variant.rules).map_err(|what| NotYet { what })?;
+    // Blocks that scope nothing as their statements, last, after naming
+    // (`temper_tmpl::blocks`).
+    let p = &temper_tmpl::blocks::denest(parted, &names, names::BLOCKS);
     let package = &p.library.name;
     let mut translator = translate::Translator::new(p, &names);
     let mut files = Vec::new();
@@ -374,7 +377,7 @@ fn generate(p: &Program, variant: &Variant, maps: Option<&str>) -> Result<Vec<Ou
     for (name, version) in p.dependencies() {
         let version = match version {
             "0.0.0" => "*".to_string(),
-            v => version::respell(v, Spelling::SemVer),
+            v => temper_tmpl::spell_version(v, Spelling::SemVer),
         };
         let quoted = temper_tmpl::json_string;
         let line = format!(
@@ -495,7 +498,10 @@ fn package_metadata(p: &Program) -> String {
     if !matches!(p.library.version.as_str(), "0.0.0" | "") {
         out.push_str(&format!(
             "    \"version\": {},\n",
-            quoted(&version::respell(&p.library.version, Spelling::SemVer))
+            quoted(&temper_tmpl::spell_version(
+                &p.library.version,
+                Spelling::SemVer
+            ))
         ));
     }
     for (field, key) in [

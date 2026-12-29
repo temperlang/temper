@@ -54,5 +54,9 @@ libc = "0.2.191"
 # Reads `cargo metadata`, to keep `temper licenses` current
 # (tests/licenses.rs); already in the workspace, for temper-lsp.
 serde_json = "1"
+# Reads the bundles `temper bundle` writes (tests/cli.rs), as it writes
+# them (temper-bundle).
+flate2 = "1.1.11"
+tar = { version = "0.4.47", default-features = false }
 temper-be-testkit = { path = "../temper-be-testkit" }
 temper-funtests = { path = "../temper-funtests" }

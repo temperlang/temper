@@ -227,6 +227,8 @@ void global_init_core() {}
 // state.hpp
 #pragma once
 
+#include <temper-core/nullable_param.hpp>
+#include <temper-core/str.hpp>
 #include <temper-core/module_init.hpp>
 #include <cstdint>
 #include <memory>
@@ -241,6 +243,10 @@ void global_init_state();
 struct State;
 struct Engine;
 struct Parts;
+struct Spot;
+struct Tag;
+template <class T>
+struct Both;
 
 struct State : public std::enable_shared_from_this<State> {
   int32_t id;
@@ -260,6 +266,33 @@ struct Parts : public std::enable_shared_from_this<Parts> {
   int32_t get_count() const;
 };
 
+struct Spot : public std::enable_shared_from_this<Spot> {
+  int32_t x;
+  int32_t y;
+  static std::shared_ptr<Spot> make(int32_t x, int32_t y);
+  int32_t get_x() const;
+  int32_t get_y() const;
+};
+
+struct Tag : public std::enable_shared_from_this<Tag> {
+  temper::core::NullableParam<temper::core::Str> name;
+  int32_t size;
+  static std::shared_ptr<Tag> make(temper::core::NullableParam<temper::core::Str> name, temper::core::NullableParam<int32_t> size);
+  static std::shared_ptr<Tag> make(temper::core::NullableParam<temper::core::Str> name);
+  int32_t with(int32_t n) const;
+  temper::core::NullableParam<temper::core::Str> get_name() const;
+  int32_t get_size() const;
+};
+
+template <class T>
+struct Both : public std::enable_shared_from_this<Both<T>> {
+  T first;
+  T second;
+  static std::shared_ptr<Both<T>> make(T first, T second);
+  T get_first() const;
+  T get_second() const;
+};
+
 // Storage, which the library reads and its init sets; read values
 // through the accessors below.
 namespace temper_globals {
@@ -268,10 +301,31 @@ extern temper::core::GlobalSlot<int32_t> firstId;
 
 int32_t const & firstId();
 
+template <class T>
+std::shared_ptr<Both<T>> Both<T>::make(T first, T second) {
+  global_init_state();
+  std::shared_ptr<Both<T>> self = std::make_shared<Both<T>>();
+  self->first = first;
+  self->second = second;
+  return self;
+}
+
+template <class T>
+T Both<T>::get_first() const {
+  return this->first;
+}
+
+template <class T>
+T Both<T>::get_second() const {
+  return this->second;
+}
+
 }  // namespace modules
 
 // state.cpp
 #include <modules/state.hpp>
+
+#include <temper-core/int.hpp>
 
 namespace modules {
 
@@ -319,6 +373,47 @@ std::shared_ptr<Parts> Parts::make(int32_t count) {
 
 int32_t Parts::get_count() const {
   return this->count;
+}
+
+std::shared_ptr<Spot> Spot::make(int32_t x, int32_t y) {
+  global_init_state();
+  std::shared_ptr<Spot> self = std::make_shared<Spot>();
+  self->x = x;
+  self->y = y;
+  return self;
+}
+
+int32_t Spot::get_x() const {
+  return this->x;
+}
+
+int32_t Spot::get_y() const {
+  return this->y;
+}
+
+std::shared_ptr<Tag> Tag::make(core::NullableParam<core::Str> name, core::NullableParam<int32_t> size) {
+  global_init_state();
+  std::shared_ptr<Tag> self = std::make_shared<Tag>();
+  int32_t size2 = size == nullptr ? 1 : size.value;
+  self->name = name;
+  self->size = size2;
+  return self;
+}
+
+std::shared_ptr<Tag> Tag::make(core::NullableParam<core::Str> name) {
+  return make(name, nullptr);
+}
+
+int32_t Tag::with(int32_t n) const {
+  return core::Int::add(this->size, n);
+}
+
+core::NullableParam<core::Str> Tag::get_name() const {
+  return this->name;
+}
+
+int32_t Tag::get_size() const {
+  return this->size;
 }
 
 void global_init_state() {
@@ -411,6 +506,84 @@ void global_init_machine() {
 
 }  // namespace modules
 
+// garage.hpp
+#pragma once
+
+#include <temper-core/any_value.hpp>
+#include <temper-core/str.hpp>
+#include <cstdint>
+#include <memory>
+#include <modules/core.hpp>
+#include <modules/state.hpp>
+
+namespace modules {
+
+// Runs the module's top level, once. Exported functions, constructors,
+// static functions, and accessors run it first, so calling it is
+// optional.
+void global_init_garage();
+
+struct Engine2;
+struct Diesel;
+
+struct Engine2 : public virtual temper::core::AnyValueBase {};
+
+struct Diesel : public virtual Engine2 {
+  int32_t n;
+  static std::shared_ptr<Diesel> make(int32_t n);
+  int32_t get_n() const;
+};
+
+temper::core::Str garage();
+
+}  // namespace modules
+
+// garage.cpp
+#include <modules/garage.hpp>
+
+#include <temper-core/module_init.hpp>
+#include <temper-core/casting.hpp>
+#include <temper-core/int.hpp>
+#include <string>
+
+namespace modules {
+
+namespace core = temper::core;
+
+std::shared_ptr<Diesel> Diesel::make(int32_t n) {
+  std::shared_ptr<Diesel> self = std::make_shared<Diesel>();
+  self->n = n;
+  return self;
+}
+
+int32_t Diesel::get_n() const {
+  return this->n;
+}
+
+static core::Str kind(std::shared_ptr<Engine2> const & engine) {
+  if (dynamic_cast<Diesel const *>(engine.get()) != nullptr) {
+    return "diesel " + std::to_string(core::checked_cast<Diesel>(engine)->n);
+  } else {
+    return TEMPER_STR("other");
+  }
+}
+
+core::Str garage() {
+  global_init_garage();
+  std::shared_ptr<Ratio> parts = Ratio::make(1, 2);
+  std::shared_ptr<State> state = State::make(3);
+  return modules::kind(core::to_base<Engine2>(Diesel::make(core::Int::add(temper_globals::firstId.value, 1)))) + " parts " + std::to_string(parts->d) + " state " + std::to_string(state->id);
+}
+
+void global_init_garage() {
+  core::init_once([] {
+    global_init_core();
+    global_init_state();
+  });
+}
+
+}  // namespace modules
+
 // init.hpp
 #pragma once
 
@@ -420,7 +593,9 @@ void global_init_machine() {
 #include <modules/helpers/deep.hpp>
 #include <modules/helpers.hpp>
 #include <modules/core.hpp>
+#include <modules/state.hpp>
 #include <modules/machine.hpp>
+#include <modules/garage.hpp>
 
 namespace modules {
 
@@ -429,11 +604,11 @@ namespace modules {
 // optional.
 void global_init_init();
 
-struct Engine2;
+struct Engine3;
 
-struct Engine2 : public std::enable_shared_from_this<Engine2> {
+struct Engine3 : public std::enable_shared_from_this<Engine3> {
   temper::core::Str name;
-  static std::shared_ptr<Engine2> make(temper::core::Str const & name);
+  static std::shared_ptr<Engine3> make(temper::core::Str const & name);
   temper::core::Str get_name() const;
 };
 
@@ -445,6 +620,7 @@ int32_t ruled(int32_t n);
 // init.cpp
 #include <modules/init.hpp>
 
+#include <temper-core/nullable_param.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/boolean.hpp>
 #include <temper-core/int.hpp>
@@ -461,13 +637,13 @@ static core::GlobalSlot<int32_t> base2;
 
 }  // namespace temper_globals
 
-std::shared_ptr<Engine2> Engine2::make(core::Str const & name) {
-  std::shared_ptr<Engine2> self = std::make_shared<Engine2>();
+std::shared_ptr<Engine3> Engine3::make(core::Str const & name) {
+  std::shared_ptr<Engine3> self = std::make_shared<Engine3>();
   self->name = name;
   return self;
 }
 
-core::Str Engine2::get_name() const {
+core::Str Engine3::get_name() const {
   return this->name;
 }
 
@@ -488,14 +664,16 @@ void global_init_init() {
     global_init_deep();
     global_init_helpers();
     global_init_core();
+    global_init_state();
     global_init_machine();
+    global_init_garage();
     std::shared_ptr<core::Console::Type> console2 = core::Console::get_console();
     int32_t calls2 = temper_globals::calls.value;
     temper_globals::base2.value = 1;
     core::Console::log(console2, modules::greet(TEMPER_STR("modules")));
     core::Console::log(console2, "sum " + std::to_string(sum(3)));
     core::Console::log(console2, "share " + std::to_string(share(7, 2)) + " " + std::to_string(intDoubled(21)));
-    core::Console::log(console2, Engine2::make(TEMPER_STR("own"))->name + ", " + describe());
+    core::Console::log(console2, Engine3::make(TEMPER_STR("own"))->name + ", " + describe());
     bump();
     bump();
     core::Console::log(console2, "calls " + std::to_string(calls2));
@@ -507,6 +685,21 @@ void global_init_init() {
     std::shared_ptr<Ratio> left2 = half;
     std::shared_ptr<Ratio> right = ratioOf(1, 0);
     core::Console::log(console2, string + core::Boolean::toString(left == nullptr ? false : left->eq(half)) + " " + core::Boolean::toString(!(right == nullptr ? false : left2->eq(right))));
+    std::shared_ptr<Spot> spread = Spot::make(1, 2);
+    std::shared_ptr<Spot> moved = std::make_shared<Spot>(*spread);
+    moved->y = 5;
+    std::shared_ptr<Tag> spread2 = Tag::make(TEMPER_STR("t"));
+    std::shared_ptr<Tag> tag = std::make_shared<Tag>(*spread2);
+    tag->size = 3;
+    std::shared_ptr<Both<core::NullableParam<core::Str>>> spread3 = Both<core::NullableParam<core::Str>>::make(nullptr, TEMPER_STR("b"));
+    std::shared_ptr<Both<core::NullableParam<core::Str>>> both = std::make_shared<Both<core::NullableParam<core::Str>>>(*spread3);
+    both->second = TEMPER_STR("c");
+    core::NullableParam<core::Str> subject = tag->name;
+    core::NullableParam<core::Str> subject2 = both->first;
+    core::NullableParam<core::Str> subject3 = both->second;
+    core::Str names = (subject == nullptr ? TEMPER_STR("-") : subject.value) + " " + (subject2 == nullptr ? TEMPER_STR("-") : subject2.value) + " " + (subject3 == nullptr ? TEMPER_STR("-") : subject3.value);
+    core::Console::log(console2, "spot " + std::to_string(moved->x) + " " + std::to_string(moved->y) + " " + names + " " + std::to_string(tag->with(1)));
+    core::Console::log(console2, garage());
   });
 }
 
@@ -559,6 +752,7 @@ void global_init_client() {
 #include "modules/state.hpp"
 #include "modules/parts/regex.hpp"
 #include "modules/machine.hpp"
+#include "modules/garage.hpp"
 #include "modules/init.hpp"
 #include "modules/client.hpp"
 
@@ -569,6 +763,7 @@ int main() {
   modules::global_init_state();
   modules::global_init_regex();
   modules::global_init_machine();
+  modules::global_init_garage();
   modules::global_init_init();
   modules::global_init_client();
 }
@@ -586,7 +781,7 @@ if(NOT TARGET std)
   add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../std ${CMAKE_CURRENT_BINARY_DIR}/std)
 endif()
 
-add_library(modules helpers/deep.cpp helpers.cpp core.cpp state.cpp parts/regex.cpp machine.cpp init.cpp client.cpp)
+add_library(modules helpers/deep.cpp helpers.cpp core.cpp state.cpp parts/regex.cpp machine.cpp garage.cpp init.cpp client.cpp)
 target_include_directories(modules PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(modules PUBLIC Threads::Threads std)
 

@@ -4,6 +4,7 @@ from modules.core import (
     ratio_of as _ratio_of,
     share as _share,
 )
+from modules.garage import garage as _garage
 from modules.helpers import (
     applied as _applied,
     base as _base_,
@@ -13,6 +14,7 @@ from modules.helpers import (
 )
 from modules.helpers.deep import greet as _greet
 from modules.machine import describe as _describe
+from modules.state import Both as _Both, Spot as _Spot, Tag as _Tag
 from temper_core import (
     LoggingConsole as _LoggingConsole,
     boolean_to_string as _boolean_to_string,
@@ -62,3 +64,12 @@ _t_0 = _boolean_to_string(False if (_left := _ratio_of(3, 6)) is None else _left
 _left2 = _half
 _right: _Ratio | None = _ratio_of(1, 0)
 _console.log(f'{_t_1} {_t_0} {_boolean_to_string(not (False if _right is None else _left2 == _right))}')
+_spread = _Spot(1, 2)
+_moved: _Spot = _Spot(_spread.x, 5)
+_spread2 = _Tag('t')
+_tag: _Tag = _Tag(_spread2.name, 3)
+_spread3 = _Both(None, 'b')
+_both: _Both[str | None] = _Both(_spread3.first, 'c')
+_names: str = f"{'-' if (_subject := _tag.name) is None else _subject} {'-' if (_subject2 := _both.first) is None else _subject2} {'-' if (_subject3 := _both.second) is None else _subject3}"
+_console.log(f'spot {_moved.x} {_moved.y} {_names} {_tag.with_(1)}')
+_console.log(_garage())

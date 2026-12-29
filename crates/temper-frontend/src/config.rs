@@ -84,24 +84,28 @@ pub struct Classes {
 }
 
 /// What a config says, settled: its string exports, in order; its values
-/// for each config class, by key, as checked; its problems; and where
-/// each export's name is.
+/// for each config class, by key, as checked; its problems; where each
+/// export's name is; and where each export's initializer is, for those
+/// that have one, so a tool can rewrite a value (`temper bump`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Said {
     pub exports: Vec<(String, String)>,
     pub configs: Vec<(String, Vec<(String, ConfigValue)>)>,
     pub problems: Vec<Problem>,
     pub keys: Vec<(String, Span)>,
+    pub values: Vec<(String, Span)>,
 }
 
 /// The prelude's module, beside the configs' (`config0`, `config1`, …).
 const PRELUDE: &str = "config-classes";
 
 /// Where a top-level export is in its config's text, for problems with
-/// it: its name, and each property's value that an object literal sets,
-/// with its items' places if it's a list literal.
+/// it: its name; its initializer, if it has one; and each property's
+/// value that an object literal sets, with its items' places if it's a
+/// list literal.
 struct Place {
     key: Span,
+    value: Option<Span>,
     properties: Vec<(String, Span, Vec<Span>)>,
 }
 
@@ -287,6 +291,7 @@ fn settle_anew(texts: &[&str], classes: &Classes) -> Vec<Said> {
             };
             let unplaced = Place {
                 key: at,
+                value: None,
                 properties: Vec::new(),
             };
             let place = places
@@ -294,6 +299,14 @@ fn settle_anew(texts: &[&str], classes: &Classes) -> Vec<Said> {
                 .find(|p| p.key.start == at.start)
                 .unwrap_or(&unplaced);
             said[i].keys.push((key.to_string(), place.key));
+            // Where the initializer is, so a tool can change a value in
+            // place: knowing where `export let version = "…";`'s literal
+            // is lets `temper bump` replace just that literal in the
+            // common case, where it's a plain string, and leave the rest
+            // of the file, Markdown and all, as it was.
+            if let Some(value) = place.value {
+                said[i].values.push((key.to_string(), value));
+            }
             if !has_error(decl) {
                 let value = session.global(&s, symbol);
                 reader.read(key, value, place, &mut said[i]);
@@ -372,6 +385,7 @@ fn prepare(lib: &mut Library, file: FileId, elsewhere: &[&str]) -> Vec<Place> {
                         .collect();
                     places.push(Place {
                         key: in_file(lib.tree.span(parts[0])),
+                        value: init.map(|init| in_file(lib.tree.span(init))),
                         properties,
                     });
                     false
@@ -517,14 +531,15 @@ impl Reader<'_> {
 
 /// What's wrong with a string the config exports, if anything. Package
 /// files take them all as metadata, and a library's version goes into
-/// each using library's files too: a version is SemVer, as
-/// [`temper_tmpl::version::Version::parse`] takes it; a name, which
+/// each using library's files too: a version is any semantic version,
+/// as [`temper_semver::SemVer`] reads it, which each backend spells as
+/// its package tools take it ([`temper_tmpl::spell_version`]); a name, which
 /// names directories and packages, is a dashed identifier, as
 /// [`crate::project::dashed`] takes it; and text holds no control
 /// characters but tabs and line breaks, which no package file needs and
 /// some (XML's) can't hold.
 fn string_problem(key: &str, s: &str) -> Option<String> {
-    if key == "version" && temper_tmpl::version::Version::parse(s).is_none() {
+    if key == "version" && s.parse::<temper_semver::SemVer>().is_err() {
         return Some(format!(
             "`version` is a version, as `1.2.3` or `1.2.3-beta.1`, not `{s}`"
         ));
@@ -841,6 +856,7 @@ mod tests {
                 "    export let version = \"1.2.3-beta.1\";\n",
                 "    export let description = \"Line one\\n\\tline two\\r\\n\";\n",
             ),
+            "    export let version = \"1.0.2-wip+build.5\";\n",
             "    export let version = \"0.1.0\\\"<x>'\\n\";\n",
             "    export let version = \"1.0\";\n",
             "    export let version = \"\";\n",
@@ -875,7 +891,7 @@ mod tests {
         let kept: Vec<&str> = (said.iter())
             .flat_map(|said| said.exports.iter().map(|(k, _)| k.as_str()))
             .collect();
-        assert_eq!(kept, ["version", "description", "name"]);
+        assert_eq!(kept, ["version", "description", "version", "name"]);
     }
 
     /// Problems quote values with their control characters escaped, so

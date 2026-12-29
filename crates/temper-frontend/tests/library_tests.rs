@@ -214,6 +214,7 @@ fn work_root_and_skipped_directories() {
         files: files.iter().map(|f| format!("{root}/{f}")).collect(),
         host_files: Vec::new(),
         config: Config::read(config, dir),
+        name_problems: Vec::new(),
     };
     assert_eq!(
         find_libraries(&disk, root, &Default::default()),
@@ -428,6 +429,22 @@ fn library_names() {
     assert_eq!(config.get("version"), Some("1.2.0"));
     assert_eq!(config.version_or_default(), "1.2.0");
     assert_eq!(Config::read(CONFIG, "").version_or_default(), "0.0.1");
+}
+
+/// Config settling keeps where each export's initializer is, in the
+/// config's text, as `temper bump` needs to rewrite a version.
+#[test]
+fn configs_keep_initializers_spans() {
+    let text = "# A\n\n    export let name = \"a\";\n    export let version = \"1.2.0\";\n\
+                \n    let v = \"3\";\n    export let computed = \"${v}.0.0\";\n";
+    let config = Config::read(text, "");
+    let value = |key: &str| {
+        let (_, span) = config.values.iter().find(|(k, _)| k == key).unwrap();
+        &text[span.start as usize..span.end as usize]
+    };
+    assert_eq!(value("name"), "\"a\"");
+    assert_eq!(value("version"), "\"1.2.0\"");
+    assert_eq!(value("computed"), "\"${v}.0.0\"");
 }
 
 /// A library imports another by its name, as `import("other-lib/sub")`,

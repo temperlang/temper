@@ -110,34 +110,25 @@ pub(crate) fn assert_more_things(
     let strings = strings.to_list();
     let mut i: i32 = 0;
     while i < temper_core::ListedTrait::len(&strings) {
-        {
-            let mut j: i32 = 0;
-            while j < temper_core::ListedTrait::len(&temper_core::ListedTrait::get(&strings, i)) {
-                {
-                    let actual = helper.0.i;
-                    let expected = helper.0.j;
-                    t.assert(
-                        actual == expected,
-                        Arc::new(move || {
-                            Arc::new(format!("expected helper.i == ({expected}) not ({actual})"))
-                        }),
-                    );
-                }
-                let s =
-                    temper_core::ListedTrait::get(&temper_core::ListedTrait::get(&strings, i), j);
-                {
-                    let actual2 = s.clone();
-                    let expected2 = Arc::new("hi".to_string());
-                    t.assert(actual2 == expected2, {
-                        let actual2 = actual2.clone();
-                        let expected2 = expected2.clone();
-                        Arc::new(move || {
-                            Arc::new(format!("expected s == ({expected2}) not ({actual2})"))
-                        })
-                    });
-                }
-                j = j.wrapping_add(1);
-            }
+        let mut j: i32 = 0;
+        while j < temper_core::ListedTrait::len(&temper_core::ListedTrait::get(&strings, i)) {
+            let actual = helper.0.i;
+            let expected = helper.0.j;
+            t.assert(
+                actual == expected,
+                Arc::new(move || {
+                    Arc::new(format!("expected helper.i == ({expected}) not ({actual})"))
+                }),
+            );
+            let s = temper_core::ListedTrait::get(&temper_core::ListedTrait::get(&strings, i), j);
+            let actual2 = s.clone();
+            let expected2 = Arc::new("hi".to_string());
+            t.assert(actual2 == expected2, {
+                let actual2 = actual2.clone();
+                let expected2 = expected2.clone();
+                Arc::new(move || Arc::new(format!("expected s == ({expected2}) not ({actual2})")))
+            });
+            j = j.wrapping_add(1);
         }
         i = i.wrapping_add(1);
     }
@@ -211,19 +202,17 @@ mod tests {
         temper_std::init(None)?;
         let test = temper_std::testing::Test::new();
         let vec = super::Vec2::new(1.5, 2.5);
-        {
-            let actual = vec.to_string();
-            let expected = Arc::new("(1.5, 2.5) size squared 8.5".to_string());
-            test.assert(actual == expected, {
-                let actual = actual.clone();
-                let expected = expected.clone();
-                Arc::new(move || {
-                    Arc::new(format!(
-                        "expected vec.toString() == ({expected}) not ({actual})"
-                    ))
-                })
-            });
-        }
+        let actual = vec.to_string();
+        let expected = Arc::new("(1.5, 2.5) size squared 8.5".to_string());
+        test.assert(actual == expected, {
+            let actual = actual.clone();
+            let expected = expected.clone();
+            Arc::new(move || {
+                Arc::new(format!(
+                    "expected vec.toString() == ({expected}) not ({actual})"
+                ))
+            })
+        });
         test.soft_fail_to_hard()
     }
 
@@ -232,27 +221,23 @@ mod tests {
         crate::init(None)?;
         temper_std::init(None)?;
         let test = temper_std::testing::Test::new();
-        {
-            let length = temper_core::ListedTrait::len(&super::unit_vecs());
-            let mut i: i32 = 0;
-            while i < length {
-                let vec = temper_core::ListedTrait::get(&super::unit_vecs(), i);
-                i = i.wrapping_add(1);
-                {
-                    let actual = super::norm_squared(vec.clone());
-                    let expected: f64 = 1.0;
-                    test.assert(
-                        temper_core::float64::cmp(actual, expected) == 0,
-                        Arc::new(move || {
-                            Arc::new(format!(
-                                "expected normSquared(vec) == ({}) not ({})",
-                                temper_core::float64::to_string(expected),
-                                temper_core::float64::to_string(actual)
-                            ))
-                        }),
-                    );
-                }
-            }
+        let length = temper_core::ListedTrait::len(&super::unit_vecs());
+        let mut i: i32 = 0;
+        while i < length {
+            let vec = temper_core::ListedTrait::get(&super::unit_vecs(), i);
+            i = i.wrapping_add(1);
+            let actual = super::norm_squared(vec.clone());
+            let expected: f64 = 1.0;
+            test.assert(
+                temper_core::float64::cmp(actual, expected) == 0,
+                Arc::new(move || {
+                    Arc::new(format!(
+                        "expected normSquared(vec) == ({}) not ({})",
+                        temper_core::float64::to_string(expected),
+                        temper_core::float64::to_string(actual)
+                    ))
+                }),
+            );
         }
         test.soft_fail_to_hard()
     }

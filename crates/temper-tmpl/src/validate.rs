@@ -66,7 +66,17 @@
 //!   constructor, a static field initialized only in its module's init
 //!   block, and conversions only up or down the supertypes (`Upcast`,
 //!   `Downcast`), with `Is` and `Identical` only on classes and
-//!   interfaces (`Is` also of an `AnyValue`, as `As` is).
+//!   interfaces (`Is` also of an `AnyValue`, as `As` is); **C4** a
+//!   spread's copy (`Flags::SPREAD_COPY`) reads a field from a local,
+//!   module-level name, or `this`, and as a `New`'s argument, as it is or
+//!   made nullable, the field named as its parameter, of the class
+//!   constructed, one `New`'s copies all from one of those, of that
+//!   class, not a module `var` (a call could assign it), nor a local
+//!   that an argument of the `New` assigns; **C5** a `data` class
+//!   (`Facts::DATA`) is plain data, as C++ and Rust copy it without its
+//!   constructor: no getters or setters, and one constructor that only
+//!   stores each parameter, in order, in the field of its name, an
+//!   optional one after its default, with no other fields.
 //! - **N1** (nullable types, subset B) `Null` typed nullable; `IsNull`
 //!   and `NonNull` only on nullable values; `NonNull` from `T?` to `T`
 //!   and `AsNullable` from `T` to `T?`, exactly; `EqNullable` an
@@ -92,7 +102,7 @@
 //! - **P1** in a program with spans, every node and declaration has one,
 //!   apart from other libraries' declarations.
 
-use crate::analysis::{named, top_level, walk};
+use crate::analysis::{self, named, top_level, walk};
 use crate::decls::{DeclKind, Facts};
 use crate::ids::{DeclId, NodeId, Span, StrId, TypeId};
 use crate::nodes::{Flags, Kids};
@@ -103,7 +113,7 @@ use crate::schema::{Family, Kind, Node, Place, Slot, TypeRule};
 use crate::text::writing_order;
 use crate::types::{Signature, TypeData};
 use crate::{Module, Program};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 
 /// A validator rule, by its code.
@@ -144,6 +154,8 @@ pub enum Rule {
     C1,
     C2,
     C3,
+    C4,
+    C5,
     N1,
     N2,
     V1,
@@ -199,6 +211,7 @@ pub fn validate(p: &Program, profile: &Profile) -> Vec<Problem> {
         defined: vec![false; p.decls.len()],
         slot: vec![u32::MAX; p.decls.len()],
         module: (DeclId::NONE, 0),
+        ctor_params: None,
     };
     for module in &p.modules {
         v.structure_module(p, module, profile);
@@ -328,6 +341,9 @@ struct Validator {
     /// The module whose bodies are being checked, and its place in
     /// `Program::modules`.
     module: (DeclId, usize),
+    /// The program's constructors' parameters, once a spread's copy
+    /// needs them (C4).
+    ctor_params: Option<HashMap<DeclId, Vec<DeclId>>>,
 }
 
 impl Validator {
@@ -499,6 +515,10 @@ impl Validator {
         let has_flag = kind.fields().iter().any(|f| f.slot == Slot::Flag);
         if p.nodes.flags(id).contains(Flags::MAY_BUBBLE) && !has_flag {
             let message = format!("{} can't be marked may-bubble", kind.name());
+            self.node_problem(Rule::S1, id, message);
+        }
+        if p.nodes.flags(id).contains(Flags::SPREAD_COPY) && kind != Kind::GetField {
+            let message = format!("{} can't be marked a spread's copy", kind.name());
             self.node_problem(Rule::S1, id, message);
         }
         let Some(parts) = p.nodes.parts(id) else {
@@ -939,6 +959,11 @@ impl Validator {
                 let message = "a @fun interface's one member is its abstract apply method".into();
                 self.node_problem(Rule::V1, id, message);
             }
+        }
+        if p.decls.get(decl).facts.contains(Facts::DATA) && !is_plain_data(p, members) {
+            let message =
+                "a data class only stores its parameters, in fields of their names".into();
+            self.node_problem(Rule::C5, id, message);
         }
         for &member in p.nodes.list(members) {
             match p.nodes.get(member) {
@@ -2012,6 +2037,17 @@ impl Validator {
             }
             Node::GetField { field, object } => {
                 self.expr(p, object, flow);
+                let named = matches!(
+                    p.nodes.kind(object),
+                    Kind::Local | Kind::GetModuleLet | Kind::This
+                );
+                if !named && p.nodes.flags(id).contains(Flags::SPREAD_COPY) {
+                    let message = format!(
+                        "a spread copies from a local, module-level name, or this, not {}",
+                        p.nodes.kind(object).name()
+                    );
+                    self.node_problem(Rule::C4, id, message);
+                }
                 if self.reference(p, id, field, &[DeclKind::Field]) {
                     self.visible(p, id, field);
                     let owner = p.decls.get(field).owner;
@@ -2036,6 +2072,7 @@ impl Validator {
                     return;
                 }
                 self.visible(p, id, ctor);
+                self.spread_copies(p, ctor, args);
                 let class = p.decls.get(ctor).owner;
                 let type_args = self.type_args(p, id, type_args, class);
                 if let Some(sig) = p.signature(ctor) {
@@ -2164,6 +2201,92 @@ impl Validator {
         if p.types.is_never(ty) {
             flow.live = false;
         }
+    }
+
+    /// C4: a `New`'s arguments that are a spread's copies, as they are or
+    /// made nullable, each read the field named as its parameter, of the
+    /// class constructed, all from one local, module-level name, or
+    /// `this`, of that class, which nothing assigns while they're read
+    /// and the object is built: a local that no argument assigns (a copy
+    /// form reads it after them), function literals in them included,
+    /// and no module `var`, which a call could assign. A call assigns a
+    /// local only by a function literal from before that captures it,
+    /// which, as in spilling, isn't looked for: the frontend copies only
+    /// from a `let`, or its own temporary, which no literal assigns.
+    fn spread_copies(&mut self, p: &Program, ctor: DeclId, args: Kids) {
+        let class = p.decls.get(ctor).owner;
+        let mut from = None;
+        for (i, &arg) in p.nodes.list(args).iter().enumerate() {
+            let read = match p.nodes.get(arg) {
+                Node::AsNullable { value } => value,
+                _ => arg,
+            };
+            if !p.nodes.flags(read).contains(Flags::SPREAD_COPY) {
+                continue;
+            }
+            let Node::GetField { field, object } = p.nodes.get(read) else {
+                continue;
+            };
+            // A local's or module let's declaration, or none for `this`.
+            let source = match p.nodes.get(object) {
+                Node::Local { local } | Node::GetModuleLet { target: local } => Some(local),
+                Node::This {} => None,
+                _ => continue,
+            };
+            if p.decls.get(field).owner != class {
+                let message = format!(
+                    "a spread copies {}, not {}'s",
+                    show(p, field),
+                    show(p, class)
+                );
+                self.node_problem(Rule::C4, read, message);
+            }
+            if analysis::nominal_decl(p, p.nodes.ty(object)) != Some(class) {
+                let from = source.map_or("this".into(), |local| show(p, local));
+                let message = format!("a spread copies from {from}, not a {}", show(p, class));
+                self.node_problem(Rule::C4, read, message);
+            }
+            let params = (self.ctor_params).get_or_insert_with(|| analysis::constructor_params(p));
+            let param = match params.get(&ctor) {
+                Some(params) => params.get(i).map(|&d| p.name(d)),
+                None => (p.decls.param_names(ctor).get(i)).map(|&s| p.strings.get(s)),
+            };
+            if param != Some(p.name(field)) {
+                let param = param.unwrap_or("none");
+                let message = format!("a spread copies {} for parameter {param}", show(p, field));
+                self.node_problem(Rule::C4, read, message);
+            }
+            match from {
+                Some((first, _)) if first != source => {
+                    let show = |s: Option<DeclId>| s.map_or("this".into(), |d| show(p, d));
+                    let (first, source) = (show(first), show(source));
+                    let message =
+                        format!("a spread copies from {first} and {source}, not one value");
+                    self.node_problem(Rule::C4, read, message);
+                }
+                Some(_) => {}
+                None => from = Some((source, read)),
+            }
+        }
+        // A `var` nothing assigns meanwhile, as a `let` lowered to one is.
+        let Some((Some(source), read)) = from else {
+            return;
+        };
+        let decl = p.decls.get(source);
+        if !decl.facts.contains(Facts::VAR) {
+            return;
+        }
+        let shown = show(p, source);
+        let message = if decl.kind == DeclKind::ModuleLet {
+            format!("a spread copies from module var {shown}, which a call may assign")
+        } else if (p.nodes.list(args).iter())
+            .any(|&arg| analysis::assigned_locals(p, arg).contains(&source))
+        {
+            format!("a spread copies from var {shown}, which an argument of the new assigns")
+        } else {
+            return;
+        };
+        self.node_problem(Rule::C4, read, message);
     }
 
     /// V1: a function value's type, a `@fun` interface or function type,
@@ -2513,6 +2636,83 @@ fn body_lets(p: &Program, body: NodeId, out: &mut Vec<DeclId>) {
         }
         stack.extend(p.nodes.kids(id));
     }
+}
+
+/// C5: whether a `data` class's `members` are the plain data its fact
+/// promises: no getters or setters, and one constructor whose body only
+/// stores each parameter, in order, in the field of its name, after
+/// `let b2 = coalesce(b, d)` for an optional one, with no other fields.
+/// Its default `d` may be any expression: a copy passes a value of the
+/// field it came from, which the frontend checks its default gave only
+/// where it's null, so the default never runs for it.
+fn is_plain_data(p: &Program, members: Kids) -> bool {
+    let (mut fields, mut ctors) = (Vec::new(), Vec::new());
+    for &m in p.nodes.list(members) {
+        match p.nodes.get(m) {
+            Node::Field { decl } => fields.push(decl),
+            Node::Method { decl, params, body } if p.decls.contains(decl) => {
+                match p.decls.get(decl).kind {
+                    DeclKind::Getter | DeclKind::Setter => return false,
+                    DeclKind::Constructor => ctors.push((params, body)),
+                    _ => {}
+                }
+            }
+            Node::AbstractMethod { .. } => return false,
+            _ => {}
+        }
+    }
+    let [(params, body)] = ctors[..] else {
+        return false;
+    };
+    let Node::Block { stmts } = p.nodes.get(body) else {
+        return false;
+    };
+    let (params, stmts) = (p.nodes.list(params), p.nodes.list(stmts));
+    // First, each optional parameter or its default, in a local.
+    let lets = (stmts.iter())
+        .take_while(|&&s| matches!(p.nodes.get(s), Node::Let { .. }))
+        .count();
+    let mut held = HashMap::new();
+    for &s in &stmts[..lets] {
+        let Node::Let {
+            local,
+            init: Some(init),
+        } = p.nodes.get(s)
+        else {
+            return false;
+        };
+        let Node::Coalesce { left, .. } = p.nodes.get(init) else {
+            return false;
+        };
+        let Node::Local { local: param } = p.nodes.get(left) else {
+            return false;
+        };
+        held.insert(local, param);
+    }
+    let stores = &stmts[lets..];
+    let stores_param = |((&param, &field), &store): ((&NodeId, &DeclId), &NodeId)| {
+        let (
+            Node::Param { decl: param },
+            Node::SetField {
+                field: f,
+                object,
+                value,
+            },
+        ) = (p.nodes.get(param), p.nodes.get(store))
+        else {
+            return false;
+        };
+        let Node::Local { local } = p.nodes.get(value) else {
+            return false;
+        };
+        f == field
+            && p.name(f) == p.name(param)
+            && matches!(p.nodes.get(object), Node::This {})
+            && held.get(&local).copied().unwrap_or(local) == param
+    };
+    params.len() == fields.len()
+        && stores.len() == fields.len()
+        && (params.iter().zip(&fields).zip(stores)).all(stores_param)
 }
 
 /// `name#id`, for messages.

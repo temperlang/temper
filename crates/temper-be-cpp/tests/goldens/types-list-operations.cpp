@@ -105,13 +105,11 @@ void global_init_init() {
       }
     }
     core::ListBuilder::reverse<std::shared_ptr<std::vector<core::Str>>>(triangleOfFooBar);
-    {
-      int32_t j2 = 0;
-      while (j2 < core::List::length<std::shared_ptr<std::vector<core::Str>>>(triangleOfFooBar)) {
-        std::shared_ptr<std::vector<core::Str>> row2 = core::List::get<std::shared_ptr<std::vector<core::Str>>>(triangleOfFooBar, j2);
-        core::Console::log(temper_globals::console.value, "Back [" + core::List::join(row2, TEMPER_STR(" "), [](core::Str x) -> core::Str { return x; }) + "]");
-        j2 = core::Int::add(j2, 1);
-      }
+    int32_t j2 = 0;
+    while (j2 < core::List::length<std::shared_ptr<std::vector<core::Str>>>(triangleOfFooBar)) {
+      std::shared_ptr<std::vector<core::Str>> row2 = core::List::get<std::shared_ptr<std::vector<core::Str>>>(triangleOfFooBar, j2);
+      core::Console::log(temper_globals::console.value, "Back [" + core::List::join(row2, TEMPER_STR(" "), [](core::Str x) -> core::Str { return x; }) + "]");
+      j2 = core::Int::add(j2, 1);
     }
     std::shared_ptr<std::vector<core::Str>> messageBuilder = core::ListBuilder::make<core::Str>();
     core::ListBuilder::add<core::Str>(messageBuilder, TEMPER_STR("hello"));
@@ -136,12 +134,10 @@ void global_init_init() {
     core::ListBuilder::clear<core::Str>(messageBuilder);
     core::ListBuilder::add<core::Str>(messageBuilder, TEMPER_STR("Bye"));
     core::Console::log(temper_globals::console.value, core::List::join(messageBuilder, TEMPER_STR(" "), [](core::Str x) -> core::Str { return x; }));
-    {
-      int32_t i2 = -2;
-      while (i2 <= 10) {
-        core::Console::log(temper_globals::console.value, "Slice(" + std::to_string(i2) + ", " + std::to_string(core::Int::add(i2, 2)) + "): [" + core::List::join(core::List::slice<int32_t>(ls, i2, core::Int::add(i2, 2)), TEMPER_STR(", "), [](int32_t x) -> core::Str { return std::to_string(x); }) + "]");
-        i2 = core::Int::add(i2, 1);
-      }
+    int32_t i2 = -2;
+    while (i2 <= 10) {
+      core::Console::log(temper_globals::console.value, "Slice(" + std::to_string(i2) + ", " + std::to_string(core::Int::add(i2, 2)) + "): [" + core::List::join(core::List::slice<int32_t>(ls, i2, core::Int::add(i2, 2)), TEMPER_STR(", "), [](int32_t x) -> core::Str { return std::to_string(x); }) + "]");
+      i2 = core::Int::add(i2, 1);
     }
     core::Console::log(temper_globals::console.value, "Outside fallback: " + std::to_string(core::List::getOr<int32_t>(ls, core::List::length<int32_t>(ls), 123)));
     {

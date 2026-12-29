@@ -169,52 +169,44 @@ mod tests {
         super::add_area(shape.clone());
         *super::TEST_COUNT.write().unwrap() =
             Some(super::test_count().wrapping_add(super::TestShapeTrait::area(&shape)));
-        {
-            let actual = super::test_count();
-            let expected: i32 = 32;
-            test.assert(
-                actual == expected,
-                Arc::new(move || {
-                    Arc::new(format!("expected testCount == ({expected}) not ({actual})"))
-                }),
-            );
-        }
-        {
-            let actual2 = super::checked();
-            let expected2: i32 = 3;
-            test.assert(
-                actual2 == expected2,
-                Arc::new(move || {
-                    Arc::new(format!("expected checked == ({expected2}) not ({actual2})"))
-                }),
-            );
-        }
-        {
-            let actual3 = super::shown_count();
-            let expected3: i32 = 2;
-            test.assert(
-                actual3 == expected3,
-                Arc::new(move || {
-                    Arc::new(format!(
-                        "expected shownCount == ({expected3}) not ({actual3})"
-                    ))
-                }),
-            );
-        }
+        let actual = super::test_count();
+        let expected: i32 = 32;
+        test.assert(
+            actual == expected,
+            Arc::new(move || {
+                Arc::new(format!("expected testCount == ({expected}) not ({actual})"))
+            }),
+        );
+        let actual2 = super::checked();
+        let expected2: i32 = 3;
+        test.assert(
+            actual2 == expected2,
+            Arc::new(move || {
+                Arc::new(format!("expected checked == ({expected2}) not ({actual2})"))
+            }),
+        );
+        let actual3 = super::shown_count();
+        let expected3: i32 = 2;
+        test.assert(
+            actual3 == expected3,
+            Arc::new(move || {
+                Arc::new(format!(
+                    "expected shownCount == ({expected3}) not ({actual3})"
+                ))
+            }),
+        );
         *super::SHOWN_COUNT.write().unwrap() = Some(0);
         super::shown(0);
-        {
-            let actual4 = super::shown_count();
-            let expected4: i32 = 1;
-            test.assert(
-                actual4 == expected4,
-                Arc::new(move || {
-                    Arc::new(format!(
-                        "expected shownCount == ({expected4}) not ({actual4})"
-                    ))
-                }),
-            );
-        }
+        let actual4 = super::shown_count();
+        let expected4: i32 = 1;
+        test.assert(
+            actual4 == expected4,
+            Arc::new(move || {
+                Arc::new(format!(
+                    "expected shownCount == ({expected4}) not ({actual4})"
+                ))
+            }),
+        );
         test.soft_fail_to_hard()
     }
 }

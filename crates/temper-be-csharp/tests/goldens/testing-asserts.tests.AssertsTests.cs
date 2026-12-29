@@ -11,30 +11,26 @@ public class AssertsTests
 {
     internal static void AssertMoreThings(Test t, TestHelper helper, IReadOnlyList<IReadOnlyList<string>> strings)
     {
+        int i = 0;
+        while (i < strings.Count)
         {
-            int i = 0;
-            while (i < strings.Count)
+            int j = 0;
+            while (j < Listed.Get(strings, i).Count)
             {
                 {
-                    int j = 0;
-                    while (j < Listed.Get(strings, i).Count)
-                    {
-                        {
-                            int actual = helper.I;
-                            int expected = helper.J;
-                            t.Assert(actual == expected, () => string.Create(CultureInfo.InvariantCulture, $"expected helper.i == ({expected}) not ({actual})"));
-                        }
-                        string s = Listed.Get(Listed.Get(strings, i), j);
-                        {
-                            string actual = s;
-                            string expected = "hi";
-                            t.Assert(actual == expected, () => "expected s == (" + expected + ") not (" + actual + ")");
-                        }
-                        j = j + 1;
-                    }
+                    int actual = helper.I;
+                    int expected = helper.J;
+                    t.Assert(actual == expected, () => string.Create(CultureInfo.InvariantCulture, $"expected helper.i == ({expected}) not ({actual})"));
                 }
-                i = i + 1;
+                string s = Listed.Get(Listed.Get(strings, i), j);
+                {
+                    string actual = s;
+                    string expected = "hi";
+                    t.Assert(actual == expected, () => "expected s == (" + expected + ") not (" + actual + ")");
+                }
+                j = j + 1;
             }
+            i = i + 1;
         }
     }
 
@@ -103,11 +99,9 @@ public class AssertsTests
         try
         {
             Vec2 vec = new Vec2(1.5, 2.5);
-            {
-                string actual = vec.ToString();
-                string expected = "(1.5, 2.5) size squared 8.5";
-                test.Assert(actual == expected, () => "expected vec.toString() == (" + expected + ") not (" + actual + ")");
-            }
+            string actual = vec.ToString();
+            string expected = "(1.5, 2.5) size squared 8.5";
+            test.Assert(actual == expected, () => "expected vec.toString() == (" + expected + ") not (" + actual + ")");
         }
         finally
         {
@@ -121,19 +115,15 @@ public class AssertsTests
         Test test = new Test();
         try
         {
+            int length = AssertsGlobal.unitVecs.Count;
+            int i = 0;
+            while (i < length)
             {
-                int length = AssertsGlobal.unitVecs.Count;
-                int i = 0;
-                while (i < length)
-                {
-                    Vec2 vec = Listed.Get(AssertsGlobal.unitVecs, i);
-                    i = i + 1;
-                    {
-                        double actual = AssertsGlobal.NormSquared(vec);
-                        double expected = 1.0;
-                        test.Assert(Float64.Compare(actual, expected) == 0, () => "expected normSquared(vec) == (" + FormatFloat64(expected) + ") not (" + FormatFloat64(actual) + ")");
-                    }
-                }
+                Vec2 vec = Listed.Get(AssertsGlobal.unitVecs, i);
+                i = i + 1;
+                double actual = AssertsGlobal.NormSquared(vec);
+                double expected = 1.0;
+                test.Assert(Float64.Compare(actual, expected) == 0, () => "expected normSquared(vec) == (" + FormatFloat64(expected) + ") not (" + FormatFloat64(actual) + ")");
             }
         }
         finally

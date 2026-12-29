@@ -50,6 +50,7 @@ use crate::manifest::Writer;
 use crate::{checked, interface, sources_prefix, translate, uses_std};
 use std::io::Write;
 use std::path::Path;
+use temper_bundle::Files;
 use temper_frontend::ignore::IgnoreFile;
 use temper_frontend::library_cache::LibraryCache;
 use temper_frontend::library_tests::{Reported, libraries_to_test, problem};
@@ -89,6 +90,10 @@ pub struct Options<'a> {
     /// any code, so everything builds afresh (`--clean`), not only what
     /// changed.
     pub clean: bool,
+    /// Keeps what's written for every library, in [`Built::written`], as
+    /// `temper bundle` needs it. (What's read is kept by the sources:
+    /// [`Sources::keeping_reads`].)
+    pub keep_written: bool,
 }
 
 impl Options<'_> {
@@ -115,6 +120,15 @@ pub struct Built {
     pub metadata: Vec<(String, temper_tmpl::Metadata)>,
     /// The libraries each library that reached tmpl uses, by its name.
     pub uses: Vec<(String, Vec<String>)>,
+    /// Each library that reached tmpl, with its root and the files of its
+    /// that were read, as read: its config, its sources, its host code,
+    /// and its ignore files, by their paths from its root. Empty unless
+    /// `sources` keeps what's read ([`Sources::keeping_reads`]).
+    pub read: Vec<(String, String, Files)>,
+    /// What was written for each library and backend, by paths from the
+    /// library's directory in `temper.out/BACKEND`, as written; empty
+    /// without [`Options::keep_written`].
+    pub written: Vec<(String, &'static str, Files)>,
 }
 
 impl Built {
@@ -229,6 +243,7 @@ pub fn build(
         },
         false => None,
     };
+    let mut written = Written::new(options.keep_written);
     // Translating needs only the programs.
     drop(cache);
     for &backend in backends {
@@ -274,8 +289,11 @@ pub fn build(
                 &dir.join(&program.library.name),
                 &format!("{}/x", library.root),
             );
-            let result = translate(program, backend, Some(&maps))
-                .and_then(|files| writer.library(name, &files));
+            let result = translate(program, backend, Some(&maps)).and_then(|files| {
+                writer.library(name, &files)?;
+                written.add(name, backend.name, &files);
+                Ok(())
+            });
             if result.is_ok() && options.verbose {
                 let _ = writeln!(out, "Wrote {}", slashed_path(&dir.join(name)));
             }
@@ -332,12 +350,15 @@ pub fn build(
     let metadata = (libraries.iter())
         .map(|l| (l.config.name.clone(), l.config.metadata()))
         .collect();
+    let read = read_by_library(&sources.snapshot(), &libraries, &programs);
     Some(Built {
         results,
         tests,
         errors,
         metadata,
         uses,
+        read,
+        written: written.into_vec(),
     })
 }
 
@@ -453,6 +474,74 @@ fn program(
     Ok(program)
 }
 
+/// Where what's written is kept, for `temper bundle`, or nowhere: every
+/// library's files for every backend are offered as written, and
+/// offering where nothing's kept does nothing, so what's kept is all
+/// that was written.
+struct Written(Option<Vec<(String, &'static str, Files)>>);
+
+impl Written {
+    fn new(keep: bool) -> Written {
+        Written(keep.then(Vec::new))
+    }
+
+    /// A library's files, by paths that start with its directory's
+    /// name, as [`translate`] gives them; kept by paths from it.
+    fn add(&mut self, library: &str, backend: &'static str, files: &[(String, String)]) {
+        if let Some(kept) = &mut self.0 {
+            let files: Files = (files.iter())
+                .map(|(path, text)| {
+                    let rest = path.split_once('/').map_or(path.as_str(), |(_, r)| r);
+                    (rest.to_string(), text.as_bytes().to_vec())
+                })
+                .collect();
+            kept.push((library.to_string(), backend, files));
+        }
+    }
+
+    fn into_vec(self) -> Vec<(String, &'static str, Files)> {
+        self.0.unwrap_or_default()
+    }
+}
+
+/// The files read, from [`Sources::snapshot`], of each library that
+/// reached tmpl, by its name and root: those whose directory it holds
+/// and no library inside it does.
+fn read_by_library(
+    snapshot: &std::collections::BTreeMap<String, String>,
+    libraries: &[LibrarySources],
+    programs: &[(&LibrarySources, Program)],
+) -> Vec<(String, String, Files)> {
+    let mut read: Vec<(String, String, Files)> = (programs.iter())
+        .map(|(l, _)| (l.config.name.clone(), l.root.clone(), Files::new()))
+        .collect();
+    for (path, text) in snapshot {
+        let dir = path.rsplit_once('/').map_or("", |(dir, _)| dir);
+        let Some(owner) = library_of(libraries, dir) else {
+            continue;
+        };
+        if let Some((_, root, files)) = read.iter_mut().find(|(_, r, _)| *r == owner.root) {
+            files.insert(under(root, path), text.as_bytes().to_vec());
+        }
+    }
+    read.retain(|(_, _, files)| !files.is_empty());
+    read
+}
+
+/// `path` from `root`, `/`-separated, without `.` components: by whole
+/// components, so a root of `.` doesn't take the dot off `.temperignore`,
+/// and `./a` and `a` are one file.
+fn under(root: &str, path: &str) -> String {
+    let rel = Path::new(path)
+        .strip_prefix(root)
+        .unwrap_or(Path::new(path));
+    let parts: Vec<String> = (rel.components())
+        .filter(|c| !matches!(c, std::path::Component::CurDir))
+        .map(|c| c.as_os_str().to_string_lossy().into_owned())
+        .collect();
+    parts.join("/")
+}
+
 /// Writes a backend's runtime as `temper-core` in its directory, as
 /// Kotlin does, naming the build's version.
 fn write_runtime(writer: &mut Writer, backend: &temper_tmpl::Backend) -> Result<(), String> {
@@ -463,4 +552,18 @@ fn write_runtime(writer: &mut Writer, backend: &temper_tmpl::Backend) -> Result<
         .map(|(p, t)| (format!("temper-core/{p}"), t))
         .collect();
     writer.library("temper-core", &pairs)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::under;
+
+    #[test]
+    fn paths_from_the_root_by_whole_components() {
+        assert_eq!(under(".", ".temperignore"), ".temperignore");
+        assert_eq!(under(".", "./.temperignore"), ".temperignore");
+        assert_eq!(under("src", "src/.temperignore"), ".temperignore");
+        assert_eq!(under("src", "src/lib/a.temper.md"), "lib/a.temper.md");
+        assert_eq!(under("/w/src", "/w/src/./a.temper.md"), "a.temper.md");
+    }
 }

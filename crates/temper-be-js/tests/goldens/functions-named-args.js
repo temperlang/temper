@@ -141,17 +141,13 @@ new Greet("Hola!", true);
 new Greet("Salut!");
 new Greet(null, true);
 new Greet(null, true);
-{
-  const arg = true;
-  new Greet("Ni hao!", arg);
-}
+const arg = true;
+new Greet("Ni hao!", arg);
 let message = "Hi!";
 let repeat = false;
-{
-  const arg2 = changeMessage();
-  const arg3 = changeRepeat();
-  new Greet(arg3, arg2);
-}
+const arg2 = changeMessage();
+const arg3 = changeRepeat();
+new Greet(arg3, arg2);
 console.log(new Person().toString());
 console.log(new Person("Bob").toString());
 console.log(new Person("Carrie", 50).toString());

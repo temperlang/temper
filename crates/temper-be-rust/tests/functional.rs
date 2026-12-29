@@ -116,14 +116,18 @@ const UNUSED_KEYS: [&str; 2] = ["functions-connected", "functions-connected-no-c
 /// `functions`' generator has; and `json-adapters`' nested calls, whose `?`
 /// call rustfmt doesn't overflow there, and a `let` of a chain whose
 /// first line is just 100 wide, which rustfmt breaks inside the call;
-/// and `callback-changes`' nested calls ending in a `vec!` too.
-const LAYOUT_GAPS: [&str; 7] = [
+/// and `spreads`' comparison of a block's method call, `{ … }.area() >
+/// 20`, which rustfmt breaks before the `>`, and a broken chain's `.0`,
+/// which it puts on a line of its own; and `callback-changes`' nested
+/// calls ending in a `vec!` too.
+const LAYOUT_GAPS: [&str; 8] = [
     "functions",
     "regex-match",
     "regex-zero-advance",
     "control-flow-async",
     "control-flow-async-waiters",
     "json-adapters",
+    "spreads",
     "callback-changes",
 ];
 
@@ -473,6 +477,28 @@ fn not_yet_says_where() {
             error.to_string().ends_with(" at where.temper:3:3"),
             "{error}"
         );
+    });
+}
+
+/// A captured local declared without a value and set by an `if`'s
+/// branches isn't written `let x: T = if …` as an uncaptured one is
+/// (`blocks`): it's a cell, which the translation doesn't cover yet
+/// without an initializer, and says so.
+#[test]
+fn captured_late_locals_not_yet() {
+    let text = "@fun interface Thunk(): Int;\n\
+                export let captured(n: Int): Int {\n  let d: Int;\n  \
+                if (n > 0) { d = 1; } else { d = 2; }\n  \
+                let f: Thunk = fn (): Int { d + n };\n  f()\n}\n";
+    let case = Case::inline("captured", "captured.temper", text, Vec::new());
+    kit::with_stack(move || {
+        let error = translate(&kit::program_for(&case, &RUST.rules), &RUST).unwrap_err();
+        let message = error.to_string();
+        assert!(
+            message.contains("a captured local assigned without an initializer"),
+            "{message}"
+        );
+        assert_eq!(error.at.as_deref(), Some("captured.temper:3:3"), "{error}");
     });
 }
 

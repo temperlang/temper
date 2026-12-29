@@ -33,12 +33,10 @@ function show(ls) {
 function words(n) {
   /** @type {string[]} */
   const w = [];
-  {
-    let i = 0;
-    while (i < n) {
-      w.push(`w${i}`);
-      i = (i + 1) | 0;
-    }
+  let i = 0;
+  while (i < n) {
+    w.push(`w${i}`);
+    i = (i + 1) | 0;
   }
   return w;
 }
@@ -85,12 +83,10 @@ function fresh() {
    * @returns {Generator<any>}
    */
   function* fn(doAwait) {
-    {
-      let i = 0;
-      while (i < 1) {
-        yield showWords(words(1));
-        i = (i + 1) | 0;
-      }
+    let i = 0;
+    while (i < 1) {
+      yield showWords(words(1));
+      i = (i + 1) | 0;
     }
   }
   return generated(adaptAwaiter(fn));
@@ -364,16 +360,14 @@ let current = fresh();
  * @returns {Generator<any>}
  */
 function* fn15(doAwait) {
-  {
-    let i = 0;
-    while (i < 2) {
-      if (i === 1) {
-        current = fresh();
-      } else {
-        yield "first";
-      }
-      i = (i + 1) | 0;
+  let i = 0;
+  while (i < 2) {
+    if (i === 1) {
+      current = fresh();
+    } else {
+      yield "first";
     }
+    i = (i + 1) | 0;
   }
 }
 

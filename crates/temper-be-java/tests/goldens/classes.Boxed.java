@@ -33,8 +33,10 @@ final class Boxed<T extends @Nullable Object> {
 
     public static final class Builder<T extends @Nullable Object> {
         @Nullable T value;
+        boolean value__set;
 
         public Builder<T> value(T value) {
+            value__set = true;
             this.value = value;
             return this;
         }
@@ -48,10 +50,11 @@ final class Boxed<T extends @Nullable Object> {
             return this;
         }
 
+        @SuppressWarnings("NullAway")
         public Boxed<T> build() {
-            if (value == null || !tag__set) {
+            if (!value__set || !tag__set) {
                 StringBuilder _message = new StringBuilder("Missing required fields:");
-                if (value == null) {
+                if (!value__set) {
                     _message.append(" value");
                 }
                 if (!tag__set) {

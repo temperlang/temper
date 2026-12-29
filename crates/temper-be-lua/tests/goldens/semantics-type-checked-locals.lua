@@ -40,9 +40,10 @@ end) then
   yay()
 end
 temper.log("Checkpoint 1")
-local a2 = 1
-yay()
-local _ = nil
+do
+  local a2 = 1
+  yay()
+end
 temper.log("Checkpoint 2")
 do
   local a3 = 1

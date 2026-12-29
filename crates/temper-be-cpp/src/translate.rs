@@ -367,6 +367,9 @@ pub struct Whole {
     /// The names of members that may change their object, which aren't
     /// `const` ([`mutating_members`]).
     mutating: HashSet<String>,
+    /// The classes a spread may copy with `make_shared<C>(*old)`
+    /// (`copyable_classes`).
+    copyable: HashSet<DeclId>,
 }
 
 impl Whole {
@@ -386,6 +389,7 @@ impl Whole {
             class_nodes: temper_tmpl::analysis::type_nodes(p),
             test_names,
             mutating: mutating_members(p, names),
+            copyable: temper_tmpl::analysis::copyable_classes(p),
         }
     }
 }
@@ -1333,6 +1337,12 @@ impl<'a> Translator<'a> {
                     });
                     init.extend(self.deliver(value, &Sink::Assign(name))?);
                 }
+                Node::InitLet { target, value }
+                    if !self.statics.contains(&target) && self.spread_init(target, value) =>
+                {
+                    let name = self.name(target);
+                    self.spread_local(&name, value, init)?;
+                }
                 Node::InitLet { target, value } if !self.statics.contains(&target) => {
                     let ty = self.ty(p.decls.get(target).ty)?;
                     let value = self.expr(value)?;
@@ -1923,7 +1933,8 @@ impl<'a> Translator<'a> {
         let mut runs = vec![0; list.len()];
         // What fits from the statement on: where it stops, after a
         // `return` or before what doesn't fit, the last statement there
-        // that uses shared state, and whether any declares a local.
+        // that uses shared state, and whether any up to that one
+        // declares a local.
         let (mut end, mut last, mut locals) = (list.len(), None, false);
         for (i, &s) in list.iter().enumerate().rev() {
             let fits = match p.nodes.get(s) {
@@ -1941,11 +1952,11 @@ impl<'a> Translator<'a> {
             if !fits {
                 continue;
             }
-            locals |= matches!(p.nodes.get(s), Node::Let { .. });
             if last.is_none() && shared(s) {
                 last = Some(i);
             }
             let Some(last) = last else { continue };
+            locals |= matches!(p.nodes.get(s), Node::Let { .. });
             // Trailing statements that don't use shared state stay
             // outside, unless the run reaches the end of the block.
             let stop = if end == list.len() { end } else { last + 1 };
@@ -2122,10 +2133,13 @@ impl<'a> Translator<'a> {
         let p = self.p;
         let mut found = false;
         temper_tmpl::analysis::walk(p, id, &mut |n| {
-            found |= matches!(
-                p.nodes.get(n),
-                Node::OrElse { .. } | Node::BlockValue { .. }
-            );
+            found |= match p.nodes.get(n) {
+                Node::OrElse { .. } | Node::BlockValue { .. } => true,
+                Node::New { ctor, args, .. } => {
+                    self.spread_base(ctor, p.nodes.list(args)).is_some()
+                }
+                _ => false,
+            };
         });
         found
     }
@@ -2232,6 +2246,14 @@ impl<'a> Translator<'a> {
                     name: self.local_name(local),
                     value: Some(Expr::name(format!("std::make_shared<{ty}>")).call(value)),
                 }
+            }
+            // A spread's copy, as the local itself (`spread_local`).
+            Node::Let {
+                local,
+                init: Some(init),
+            } if self.spread_init(local, init) => {
+                let name = self.local_name(local);
+                return self.spread_local(&name, init, out);
             }
             Node::Let { local, init } => {
                 let ty = self.ty(p.decls.get(local).ty)?;
@@ -2877,6 +2899,14 @@ impl<'a> Translator<'a> {
             {
                 self.call = id;
                 return self.connected(ctor, p.nodes.list(args));
+            }
+            // A spread's copy, into a temporary (`spread_copy`).
+            Node::New { ctor, args, .. }
+                if self.deferred == 0 && self.spread_base(ctor, p.nodes.list(args)).is_some() =>
+            {
+                let name = self.fresh_local(&naming::hints(p, id)[0]);
+                self.spread_copy(id, &name)?;
+                Expr::Name(name)
             }
             Node::New { ctor, args, .. } => {
                 let class = p.decls.get(ctor).owner;

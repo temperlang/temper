@@ -9,13 +9,11 @@ final class Counter {
 
     public void bump(String tag, int times) {
         AsyncTurnsGlobal.console.log(tag + " start");
-        {
-            int i = 0;
-            while (i < times) {
-                int before = this.n;
-                this.n = before + 1;
-                i = i + 1;
-            }
+        int i = 0;
+        while (i < times) {
+            int before = this.n;
+            this.n = before + 1;
+            i = i + 1;
         }
         AsyncTurnsGlobal.console.log(tag + " done n=" + this.n);
     }

@@ -922,7 +922,7 @@ _list = (1, 2)
 _length2 = len(_list)
 _i3 = 0
 while _i3 < _length2:
-    _n2 = _list_get(_list, _i3)  # pyright: ignore[reportUnusedVariable]
+    _n2 = _list_get(_list, _i3)
     _i3 = _int_add(_i3, 1)
 _list2 = (20000, 0)
 _length3 = len(_list2)

@@ -661,7 +661,7 @@ impl Analysis<'_> {
         let scopes = &self.settled.scopes;
         while let Some(id) = scope {
             let s = scopes.get(id);
-            for &(name, symbol) in s.names.iter().rev() {
+            for (name, symbol) in scopes.listed(id) {
                 let sym = scopes.symbol(symbol);
                 let text = self.settled.library.names.get(name);
                 let visible = sym.visible_at(pos) || id == BUILTINS;
@@ -730,11 +730,11 @@ impl Analysis<'_> {
         let scopes = &self.settled.scopes;
         let mut at = self.scope_at(file, pos);
         loop {
-            let s = scopes.get(at?);
-            if let Some(&(_, symbol)) = s.names.iter().rev().find(|(n, _)| *n == name) {
+            let id = at?;
+            if let Some(symbol) = scopes.named(id, name).next() {
                 return Some(symbol);
             }
-            at = s.parent;
+            at = scopes.get(id).parent;
         }
     }
 
@@ -837,8 +837,15 @@ impl Analysis<'_> {
         let library = &self.settled.library;
         let tree = &library.tree;
         match tree.kind(node) {
-            // A builtin's name, as `[]` in `ls[i]`.
+            // A builtin's name, as `[]` in `ls[i]`; not a temporary's use,
+            // as a spread's `spread#1` at `old`, which `old` itself is.
             NodeKind::RightName | NodeKind::BuiltinName => {
+                if library
+                    .name(node)
+                    .is_some_and(|n| library.names.is_temporary(n))
+                {
+                    return None;
+                }
                 self.settled.scopes.resolved(node).map(Target::Symbol)
             }
             NodeKind::LeftName => {

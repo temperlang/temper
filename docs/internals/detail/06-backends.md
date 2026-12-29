@@ -38,7 +38,8 @@ flowchart LR
   registry["temper-driver's Registry"] -->|"BACKEND"| translate["translate(program, variant)"]
   translate --> lower["Shared lowerings, by profile"]
   lower --> names["naming::assign_checked with names::RULES"]
-  names --> tx["translate.rs: Translator, per module"]
+  names --> denest["blocks::denest with names::BLOCKS"]
+  denest --> tx["translate.rs: Translator, per module"]
   tx --> ops["ops.rs: operators"]
   tx --> conn["connected.rs: core and std"]
   tx --> tree["tree.rs: output tree"]
@@ -218,6 +219,7 @@ patches that made them (other docs cite these numbers):
 | Lua | 0026 | List each module in the rockspec's `build.modules`, so `luarocks make` installs what `require` finds; powersort's early returns as `return`s, not `goto`s, so it loads on Lua 5.1 |
 | Lua | 0032 | A list builder's `splice` clamps its index and count, as core says, where it bubbled or removed past the end; `splice` and `addAll` move the values after the change once, not once per value, so 200,000 values take linear time, not quadratic; both copy a builder's own values first |
 | Lua | 0034 | `Float64.log10` on Lua 5.1, whose `math.log` takes no base: `math.log10` where Lua has it |
+| Lua | 0038 | Sort by a merge sort of its own in `init.lua`, in place of Kotlin's generated powersort: faster, and a comparison that fails leaves the list as it was |
 | Python | 0007 | Run async steps one at a time on one runner, settle promises by queueing waiters, and make promises awaitable from asyncio |
 | Python | 0013 | Annotate promises and std/net's futures as `TemperFuture`, so strict checkers take a bare `await` of them |
 | Python | 0027 | Index a `Pair` as its key and value: `__getitem__`, which was misspelled `__subscript__` |
@@ -298,6 +300,92 @@ Where the version comes from:
 - `temper --version` prints `temper 0.7.0-alpha.0.123 (3f2b063,
   modified)`.
 
+A library's own version, `version` in its `config.temper.md`, may be
+any semantic version (`temper-semver`): projects use pre-release and
+build identifiers in their own workflows, such as `1.0.2-wip` on a
+branch between releases, and Temper shouldn't keep those tools from
+them. [`spell_version`](../../../crates/temper-tmpl/src/lib.rs) spells
+one for each ecosystem, following the
+[rules below](#library-version-rules). Temper's own stages are spelled
+as in the table above, except for Maven; other pre-releases still sort
+before their release everywhere, though not always among themselves:
+
+| SemVer: npm, Cargo, NuGet, C++ | Maven | Python (PEP 440) | LuaRocks |
+| --- | --- | --- | --- |
+| `1.0.2-wip` | `1.0.2-SNAPSHOT` | `1.0.2.dev0` | `1.0.2.pre.0.wip` |
+| `1.0.2-beta.1` | `1.0.2-SNAPSHOT` | `1.0.2b1` | `1.0.2.beta.1` |
+| `1.0.2-0.3.7` | `1.0.2-SNAPSHOT` | `1.0.2.dev0` | `1.0.2.pre.0.3.7` |
+| `1.0.2+exp.5` | `1.0.2` | `1.0.2` | `1.0.2` |
+
+- **Python** has no pre-release words of a project's choosing, so each
+  such pre-release of a release is `.dev0`, and two of them are the
+  same Python version.
+- **LuaRocks** sorts a word it doesn't know, or a number, after the
+  release, so `pre`, which it sorts before one, goes first, unless the
+  first identifier is already `alpha`, `beta`, `pre`, or `rc`. It
+  reads a word right after another word in the first's place (its
+  `luarocks.core.vers`), so `pre.wip` would be `wip`, after the
+  release; a `0` between them keeps both.
+- **Maven** gets no pre-releases: every one is `X.Y.Z-SNAPSHOT`, which
+  Maven sorts before `X.Y.Z` and Maven Central won't publish as a
+  release, so the pom still builds locally. Maven also loses build
+  identifiers, which it would sort by. std keeps Temper's own version
+  (the Java backend's `maven_version`).
+- **Build identifiers** stay where SemVer is spelled, and are left out of
+  the Python, LuaRocks, CMake, and Maven spellings.
+
+`version_order` sorts a sequence of such versions with each ecosystem's
+comparator too. What that means for publishing, which
+later versions each registry refuses, is for users, in
+[pre-releases on package registries](../../backends/README.md#pre-releases).
+
+<a id="library-version-rules"></a>**Rules for spelling a library's
+version.** A library's version is a [SemVer 2.0](https://semver.org/)
+version, with optional pre-release identifiers (`-rc.1`) and build
+identifiers (`+b.7`). A backend that writes package metadata spells it
+for its registry. The key words MUST, MUST NOT, SHOULD, and MAY are as
+[RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) uses them.
+
+1. **Build identifiers are informative.** A spelling MAY drop them, and
+   MUST drop them where the registry can't hold them or orders versions
+   by them.
+2. **Pre-release identifiers are normative.** Publishing a version with
+   a pre-release identifier MUST NOT change which version the registry
+   serves as latest. Where the registry has no spelling that sorts
+   before the release, the backend SHOULD do one of these:
+   - refuse publication, by leaving the version out of the translated
+     metadata, or by a spelling the registry won't publish as a
+     release, as Maven's `-SNAPSHOT`;
+   - spell a version that sorts before every release, as by making the
+     major number `-MAJOR - 1` (`1.0.2-wip` as `-2.0.2-wip`), where the
+     registry accepts that.
+3. **Releases MUST be ordered as SemVer orders them.** Where a registry
+   compares version strings in plain ASCII order, a spelling MAY pad
+   each number to four digits and append `:stable` to a release, since
+   `:` sorts after the pre-release separator `-`.
+4. **Pre-releases of one version** SHOULD sort among themselves as
+   SemVer sorts them, but needn't: they're opt-in, while a release
+   reaches everyone whose range uses `>=`.
+
+<details><summary>Examples, by registry</summary>
+
+- **Maven orders by build identifiers.** Its `ComparableVersion` reads
+  `+b.5` as a qualifier: `1.0.2 < 1.0.2+b.5 < 1.0.2+b.10`. So rule 1
+  means Maven's spelling drops them.
+- **Maven sorts an unknown qualifier after the release** (`1.0.2 <
+  1.0.2-wip`), so its spelling makes every pre-release a snapshot
+  (`1.0.2-SNAPSHOT < 1.0.2`), which Maven Central won't publish. Maven
+  would also sort `-2.0.2-wip` before `0.0.1`. PEP 440's `.dev0` and
+  LuaRocks' `pre` already sort before the release.
+- **ASCII order with padding:** `0001.0010.0000:stable` sorts after
+  `0001.0009.0000:stable` and after `0001.0010.0000-rc.1`. A number
+  above 9999 needs wider padding.
+- **Python's spelling** makes every pre-release that isn't `alpha`,
+  `beta`, or `rc` `.dev0`, so only one such pre-release of a version
+  can be published.
+
+</details>
+
 **Pros:** one place to change; packages built together name each
 other's exact versions; every ecosystem orders builds the same way; a
 version names the runtime API the output needs.
@@ -360,7 +448,7 @@ command's own output, so what it prints streams.
 | Backend | How its tests run |
 |---|---|
 | C++ | CMake on the `CMakeLists.txt` this compiler writes, its test target, then the program, which writes JUnit XML |
-| C# | `dotnet build`, then `dotnet test --logger:junit`, once over a solution of every library's `tests` project, then `dotnet build-server shutdown` |
+| C# | `dotnet build`, then `dotnet test --logger:junit`, once over a solution of every library's `tests` project, using no build servers (no node reuse or shared compilation), so concurrent runs can't stop each other's |
 | Java | `javac` on runtime, std, and libraries, then JUnit 5's launcher from Maven's local repository (Kotlin runs Maven, which needs the network) |
 | JavaScript | Mocha with its xunit reporter, packages linked under `temper.out/js/node_modules` |
 | Lua | Each library's `tests/init-test.lua` with LuaUnit, writing JUnit XML |
@@ -376,20 +464,22 @@ CI and locally.
 ## The pipeline each backend runs
 
 Every backend's `translate` starts the same way: shared lowerings,
-then the naming pass, then its own translator, module by module.
+then the naming pass, then (in all but Python, which writes no blocks)
+[denesting](05-tmpl.md#denesting-blocks), then its own translator,
+module by module.
 
 | Backend | Profile: native | Generators | Lowerings, in order |
 |---|---|---|---|
-| C++ | `SWITCH` | state machines | errors, coroutines, cells, naming (for its effects analysis), `spill_with` (what its order of evaluation needs), naming again |
-| C# | none | C# iterators | errors, switches, `spill_with` (`panic()`), naming |
-| Java | statements in expressions, `SWITCH` | state machines | errors, coroutines, cells, switches on `Int64` only, naming |
-| JavaScript | `RUNS_TYPE_ERRORS` | `function*` | errors, switches, naming |
-| Lua | `RUNS_TYPE_ERRORS` | coroutines | errors, switches, `spill`, naming |
+| C++ | `SWITCH` | state machines | errors, coroutines, cells, naming (for its effects analysis), `spill_with` (what its order of evaluation needs), naming again, denest |
+| C# | none | C# iterators | errors, switches, `spill_with` (`panic()`), naming, denest |
+| Java | statements in expressions, `SWITCH` | state machines | errors, coroutines, cells, switches on `Int64` only, naming, denest |
+| JavaScript | `RUNS_TYPE_ERRORS` | `function*` | errors, switches, naming, denest |
+| Lua | `RUNS_TYPE_ERRORS` | coroutines | errors, switches, `spill`, naming, denest (keeping blocks with locals) |
 | Python | statements in expressions, `RUNS_TYPE_ERRORS` | generators | errors, switches, naming |
-| Rust | statements in expressions, `SWITCH` | state machines | errors, coroutines, cells, naming |
+| Rust | statements in expressions, `SWITCH` | state machines | errors, coroutines, cells, naming, denest |
 
 Read across, the order is the same everywhere: errors, coroutines,
-cells, switches, spill, naming. That's by care: each list is written
+cells, switches, spill, naming, denest. That's by care: each list is written
 out by hand in its crate. And "statements in expressions" means
 "handles them somehow": Rust has block expressions, but Java's and
 Python's translators hoist them, and JS lacks the feature yet neither

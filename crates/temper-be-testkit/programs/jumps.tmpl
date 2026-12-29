@@ -1,11 +1,16 @@
 // Jumps that the frontend doesn't translate into tmpl yet: a `break`
 // out of a loop that isn't the innermost, which takes a label in Rust,
 // and a `continue` in a `do … while`, which leaves the body's labeled
-// block so the condition still runs. Each line after `log:` is a line
-// the program logs.
+// block so the condition still runs; and a `switch` (which the frontend
+// doesn't make yet) whose cases' bodies are blocks declaring locals of
+// one name, which C++, C#, and Java, whose cases share one scope, must
+// keep apart. Each line after `log:` is a line the program logs.
 //
 // log: 23
 // log: 25
+// log: 3
+// log: 4
+// log: 7
 
 tmpl 1 model 1 library jumps 0.0.0
 
@@ -55,9 +60,33 @@ module jumps#0 {
     return sum#18;
   }
 
+  fn pick#20(n#21: Int32): Int32 {
+    var r#22: Int32 = 0;
+    switch (n#21) {
+      case 1 {
+        {
+          let c#23: Int32 = 3;
+          ~console#7.log#3(c#23.toString#5(omitted));
+          r#22 = c#23;
+        }
+      }
+      case 2 {
+        {
+          let c#24: Int32 = 4;
+          ~console#7.log#3(c#24.toString#5(omitted));
+          r#22 = c#24;
+        }
+      }
+      default {}
+    }
+    return r#22;
+  }
+
   init {
     init ~console#7 = getConsole#6(omitted);
     ~console#7.log#3(search#8(5).toString#5(omitted));
     ~console#7.log#3(odds#15(9).toString#5(omitted));
+    let sum#25: Int32 = %Int32.add(%Int32.add(pick#20(1), pick#20(2)), pick#20(3));
+    ~console#7.log#3(sum#25.toString#5(omitted));
   }
 }

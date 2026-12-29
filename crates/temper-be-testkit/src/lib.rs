@@ -286,7 +286,8 @@ pub fn without_net(cases: &mut [Case]) {
 /// `imports-library` imports `modules`, and `renamed`, whose exports'
 /// names backends' namings change. `testing` has tests, which need
 /// std's `testing` to run, so backends check only their form for now.
-/// `classes` has classes and interfaces, beyond what [`CLASSES`] covers.
+/// `classes` has classes and interfaces, beyond what [`CLASSES`] covers;
+/// `spreads` spreads of `@data` objects in each place a value goes.
 /// `nullables` has nullable types, null checks, `??`, and `orelse` with
 /// `bubble()` and `panic()`; `generics` generic functions, classes, and
 /// interfaces, and core's lists, pairs, and maps; `functions` function
@@ -324,11 +325,15 @@ pub fn without_net(cases: &mut [Case]) {
 /// ending with a sort whose comparison grows its builder, which panics,
 /// so the run fails (`expectRunFailure = true`, as functional tests say
 /// it), with the message its ` ```panic ` block gives ([`check_case`]);
+/// `blocks` blocks that backends may write as their statements, as one
+/// whose local shadows a module-level function called after it, and
+/// locals set by an `if`'s branches after they're declared;
 /// `generic-references` generic functions and methods as values, each
 /// specialized to the `@fun` interface its place wants, as hosts'
 /// function values can't be generic.
-pub const PROGRAMS: [&str; 26] = [
+pub const PROGRAMS: [&str; 28] = [
     "classes",
+    "spreads",
     "nullables",
     "generics",
     "functions",
@@ -353,6 +358,7 @@ pub const PROGRAMS: [&str; 26] = [
     "generic-null-checks",
     "core-numbers",
     "callback-changes",
+    "blocks",
     "generic-references",
 ];
 
