@@ -67,16 +67,20 @@ marker on a block's last line says what should happen:
 
 | Marker | Means | Checked |
 |---|---|---|
-| `// ✅` | It runs without errors | It runs cleanly, and logs what its `//!outputs` comments say |
-| `// ✅ value` | Its last expression is *value* | As `✅`, and the value, as `"${…}"` shows it, is *value* (`true`, `8`, or a JSON string such as `"a\\b"`) |
+| `// ✅` | It runs without errors | It runs cleanly, logs what its `//!outputs` comments say, and a Boolean it ends with is `true` |
+| `// ✅ value` | Its last expression is *value* | As `✅`, and the value, as `"${…}"` shows it, is *value* (`8`, or a JSON string such as `"a\\b"`) |
 | `// ❌` or `// ❌ errors` | It's an error | It reports an error, or panics or fails as it runs (`temper test` still exits 0 then, so the checker reads its report) |
 | `// ⏸️` | A fragment, or it needs context | Not run |
 | none | Usually part of a longer example | Run, but only counted |
 
 A `//!outputs "text"` comment (a JSON string, or a list of them) after
 a statement says what it logs. The errors after `❌` aren't compared
-yet, nor is a value where none is given (the previous compiler took a
-bare `✅` to mean `true`).
+yet. A block that ends in an expression, with no `;`, shows its value
+to the reader, as the REPL shows an input's, so the checker uses it
+(end a `Void` call with `;`). A value dropped anywhere else is an
+error, as in any module. A bare `✅` example ending in a Boolean must
+be true, as with the previous compiler, so it needs no `✅ true`. Give
+any other value where it's what the example shows.
 
 In a library's literate Markdown, a ```` ```temper ```` block is the
 library's own code, so an example in prose is ```` ```temper inert ````,

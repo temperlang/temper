@@ -12,9 +12,13 @@ and types) and runs its top level. It's judged by the marker on its
 last line, the convention Temper's docs have always used:
 
 - `// ✅`: must run cleanly, with no warning either (hints, which `-v`
-  shows, are fine). A value after it, such as `// ✅ true`, `// ✅ 8`,
-  or `// ✅ "text"` (a JSON string), is what the block's last
-  expression must be, as string interpolation shows it.
+  shows, are fine). A value after it, such as `// ✅ 8` or
+  `// ✅ "text"` (a JSON string), is what the block's last expression
+  must be, as string interpolation shows it. Without one, an
+  expression the code ends with (no `;`) is still used, since the
+  reader sees it, as the REPL uses an input's last value (so a `Void`
+  call there needs its `;`), and if it's a Boolean, it must be true;
+  any other unused value is an error, as in any module.
 - `// ❌` (maybe followed by the expected errors): must report an error,
   or panic or fail as it runs. A ✅ block mustn't.
 - `// ⏸️`: shown, not checked (a fragment, or needs context).
@@ -101,9 +105,86 @@ def expected_value(value: str) -> str | None:
     return decoded if isinstance(decoded, str) else value
 
 
+# Imports that lead a block, which must stay at the top level.
+IMPORTS = re.compile(r"(?:\s*let\s*\{[^}]*\}\s*=\s*import\(\"[^\"]*\"\);)+\n")
+
+
 def with_value(body: str) -> str:
-    """body, logging its last expression's value after what it logs."""
-    return f"let example__ = do {{\n{body}\n}};\nconsole.log(\"${{example__}}\");"
+    """body, logging its last expression's value after what it logs; its
+    leading imports stay at the top level."""
+    imports = m.group(0) if (m := IMPORTS.match(body)) else ""
+    rest = body[len(imports):]
+    return f"{imports}let example__ = do {{\n{rest}\n}};\nconsole.log(\"${{example__}}\");"
+
+
+def trailing_expression(body: str) -> tuple[int, int] | None:
+    """Where the expression body ends with starts and ends, or None if its
+    code ends with a `;` or `}` outside brackets, strings, and comments."""
+    opens, closes = "([{", ")]}"
+    stack: list[str] = []  # Open brackets and quotes; "$" for `${`.
+    start, last, i, n = None, -1, 0, len(body)
+    while i < n:
+        c, top = body[i], stack[-1] if stack else ""
+        if top in ("\"", "'"):  # In a string, maybe at its interpolation.
+            if c == "\\":
+                i += 1  # Past the escaped character.
+            elif body.startswith("${", i):
+                stack.append("$")
+                i += 1
+            elif c == top:
+                stack.pop()
+            last = i
+            i += 1
+            continue
+        if body.startswith("//", i) or body.startswith("/*", i):
+            i = body.find("\n" if body[i + 1] == "/" else "*/", i)
+            i = n if i < 0 else i + (body[i] == "*") * 2
+            continue
+        if body.startswith('"""', i):  # Its lines, each after a margin.
+            start = i if start is None else start
+            i = body.find("\n", i)
+            while 0 <= i < n:
+                line = body[i + 1:].partition("\n")[0].lstrip()
+                if line.startswith("/*"):
+                    i = body.find("\n", body.find("*/", i))
+                elif not line or line.startswith(('"', "~", ":", "//")):
+                    if line[:1] in ('"', "~", ":"):
+                        last = i + len(body[i + 1:].partition("\n")[0])
+                    i = body.find("\n", i + 1)
+                else:
+                    break
+            i = n if i < 0 else i
+            continue
+        if not c.isspace():
+            start = i if start is None else start
+            last = i
+        if c in opens or c in "\"'":
+            stack.append(c)
+        elif c in closes and stack:
+            stack.pop()
+        if c in ";}" and not stack:
+            start = None
+        i += 1
+    return None if start is None else (start, last + 1)
+
+
+# What a bare ✅ example ending in a Boolean logs if it's false.
+FALSE = "example__ is false"
+
+
+def with_last_used(body: str, checked: bool = False) -> str | None:
+    """body, the expression it ends with used, as the REPL uses an input's
+    last value, since a reader of the example sees it; if checked, it must
+    also be a Boolean, which logs FALSE if it's false, or None if body
+    ends with no expression."""
+    if (span := trailing_expression(body)) is None:
+        return None if checked else body
+    start, end = span  # `)` on its own line, after any multi-quoted string.
+    if not checked:
+        return f"{body[:start]}_ = ({body[start:end]}\n);{body[end:]}"
+    # Not `let example__: Boolean`, which would type the expression.
+    return f"{body[:start]}let example__ = ({body[start:end]}\n);{body[end:]}\n" \
+        f"let checked__: Boolean = example__;\nif (!checked__) {{ console.log(\"{FALSE}\"); }}"
 
 
 def logged(out: str) -> list[str]:
@@ -138,8 +219,18 @@ def judge(temper: Path, marker: str, body: str, value: str) -> tuple[bool, str]:
     """Whether a block builds and runs as its marker says, and its output,
     or why not."""
     want_value = expected_value(value)
-    ok, out = build(temper, body if want_value is None else with_value(body))
+    ok, out, false = False, "", False
+    if want_value is None and marker == "ok" and (checked := with_last_used(body, checked=True)) is not None:
+        # A Boolean it ends with must be true; if it doesn't build so,
+        # it isn't a Boolean (or doesn't build), and it's built as is.
+        ok, out = build(temper, checked)
+        false = ok and FALSE in logged(out)
+    if not ok:
+        ok, out = build(temper, with_value(body) if want_value is not None
+                        else with_last_used(body) if marker == "ok" else body)
     agrees = ok == (marker != "error")
+    if false:
+        agrees, out = False, "ends with false, not true"
     want_logs = expected_logs(body) + ([want_value] if want_value is not None else [])
     if agrees and ok and marker == "ok" and want_logs and logged(out) != want_logs:
         agrees = False
@@ -198,8 +289,47 @@ let f(): Int { panic() }
 f();
 // ❌
 ```
+
+```temper
+let x = 1;
+x == 1
+// ✅
+```
+
+```temper
+1 + 1;
+2
+// ✅
+```
+
+```temper
+let f(): String { "}" }
+f() == "${"}"}" // }
+// ✅
+```
+
+```temper
+1 < 0
+// ✅
+```
+
+```temper
+1 < 2
+// ✅
+```
+
+```temper
+"text"
+// ✅
+```
+
+```temper
+let f(): Void {}
+f();
+// ✅
+```
 """
-SELF_TEST_AGREES = [True, True, True, False, False, False, False, True]
+SELF_TEST_AGREES = [True, True, True, False, False, False, False, True, True, False, True, False, True, True, True]
 
 
 def self_test(temper: Path) -> list[str]:
@@ -288,7 +418,7 @@ def main() -> int:
             counts[key] = counts.get(key, 0) + 1
             if not agrees:
                 errs = [ln.strip() for ln in out.splitlines() if "error" in ln.lower() or ABRUPT.match(ln)]
-                first = out if out.startswith(("logs ", "warns: ")) else \
+                first = out if out.startswith(("logs ", "warns: ", "ends with ")) else \
                     errs[0].replace(tmp_prefix(out), "") if errs else "runs cleanly"
                 if marker != "none":
                     wrong.append(f"{where}: marked {marker}, but {first}")

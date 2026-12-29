@@ -354,11 +354,13 @@ impl Specials {
         library.libraries = self.libraries.clone();
         // Any later input may use what one declares.
         library.keep_all = true;
-        library.add_file(
+        // Its last value is the input's result, as the REPL shows.
+        let file = library.add_file(
             "interactive.temper",
             &self.module(s, n)?,
             SourceKind::Standalone,
         );
+        library.repl_inputs.insert(file);
         load_imports(&self.sources, &mut library);
         Ok(library)
     }

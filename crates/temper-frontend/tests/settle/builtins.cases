@@ -1189,8 +1189,8 @@ log there
 log true false
 
 === core marks ListBuilder.removeLast and splice, and MapBuilder.remove, @mayIgnoreResult
-// R9 (#698): what a remove removed may be dropped; other non-Void
-// results of core's members may not.
+// may-ignore-result (#698): what a remove removed may be dropped; other
+// non-Void results of core's members may not.
 let f(lb: ListBuilder<Int>, mb: MapBuilder<String, Int>): Void throws Bubble {
   lb.add(1);
   lb.removeLast();

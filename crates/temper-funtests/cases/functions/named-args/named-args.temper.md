@@ -153,10 +153,10 @@ classes still allow expandable named options.
 
 We can move the logging call into the block by using the Empty type.
 
-    calc(2, { scale: -2 }) { (n): Empty =>
+    _ = calc(2, { scale: -2 }) { (n): Empty =>
       console.log(n.toString());
       empty()
-    }
+    };
 
 ```log
 -4

@@ -373,6 +373,101 @@ error `null`#6: Expected value of type Boolean not null
 error `null.isEmpty`: No member isEmpty in null
 Failed: No member isEmpty in null
 
+=== a declared Void function's last value is an error that says to end it with `;`
+// unused-results: the error stays, since a value last in a Void body
+// looks like the function's result, but it says how to drop it.
+let g(b: ListBuilder<Int>): Void { b.removeLast() }
+let h(c: Boolean): Void { if (c) { 1 } else { "a" } }
+let k(b: ListBuilder<Int>): Void { b.removeLast(); }
+--- settled
+(Block
+  (Let
+    ^g
+    (Fn
+      (Let ^b (Call <> ListBuilder Int))
+      Void
+      (Block (Call (Call . b \removeLast)))))
+  (Let ^h (Fn (Let ^c Boolean) Void (Block (If c (Block 1) (Block "a")))))
+  (Let
+    ^k
+    (Fn
+      (Let ^b~2 (Call <> ListBuilder Int))
+      Void
+      (Block (Call (Call . b~2 \removeLast)) #void))))
+error `b.removeLast()`#1: Cannot assign to Void from Int32: end it with `;`
+error `1`: Cannot assign to Void from Int32: end it with `;`
+error `"a"`: Cannot assign to Void from String: end it with `;`
+
+=== a Void result from the place a function literal is in needs a Void last statement too
+// unused-results: a Void result type, declared or from what the
+// literal's place wants, needs a Void last statement, so a marked call
+// needs `;` too; a Void call, or one ended with `;`, is fine.
+let n(): Int { 1 }
+let log(x: Int): Void {}
+let f(xs: List<Int>, b: ListBuilder<Int>): Void {
+  xs.forEach { x => b.removeLast() };
+  xs.forEach { x => n() };
+  xs.forEach { x => if (x > 0) { 1 } else { log(x) } };
+  xs.forEach { x => log(x) };
+  xs.forEach { x => b.removeLast(); };
+  xs.forEach { x => xs.forEach { y => n() }; };
+  let g = fn (x: Int): Void { n() };
+  g(1);
+  // A `for … of` loop's body is a loop's, which needs a Void tail too.
+  for (let x of xs) { b.removeLast() }
+  for (let x of xs) { n() }
+}
+--- settled
+(Block
+  (Let ^n (Fn Int (Block 1)))
+  (Let ^log (Fn (Let ^x Int) Void (Block)))
+  (Let
+    ^f
+    (Fn
+      (Let ^xs (Call <> List Int))
+      (Let ^b (Call <> ListBuilder Int))
+      Void
+      (Block
+        (Call
+          (Call . xs \forEach)
+          (Fn (Let ^x~2) (Block (Call (Call . b \removeLast)))))
+        (Call (Call . xs \forEach) (Fn (Let ^x~3) (Block (Call n))))
+        (Call
+          (Call . xs \forEach)
+          (Fn
+            (Let ^x~4)
+            (Block (If (Call > x~4 0) (Block 1) (Block (Call log x~4))))))
+        (Call (Call . xs \forEach) (Fn (Let ^x~5) (Block (Call log x~5))))
+        (Call
+          (Call . xs \forEach)
+          (Fn (Let ^x~6) (Block (Call (Call . b \removeLast)) #void)))
+        (Call
+          (Call . xs \forEach)
+          (Fn
+            (Let ^x~7)
+            (Block
+              (Call (Call . xs \forEach) (Fn (Let ^y) (Block (Call n))))
+              #void)))
+        (Let ^g (Fn (Let ^x~8 Int) Void (Block (Call n))))
+        (Call g 1)
+        (Loop
+          (Block
+            (Call
+              (Call . xs \forEach)
+              (Fn (Let ^x~9) (Block (Call (Call . b \removeLast)))))
+            (Break @`for (let x of xs) { b.removeLast() }`)))
+        (Loop
+          (Block
+            (Call (Call . xs \forEach) (Fn (Let ^x~10) (Block (Call n))))
+            (Break @`for (let x of xs) { n() }`)))))))
+error `b.removeLast()`#1: Cannot assign to Void from Int32: end it with `;`
+error `n()`#2: Cannot assign to Void from Int32: end it with `;`
+error `1`#2: Cannot assign to Void from Int32: end it with `;`
+error `n()`#3: Cannot assign to Void from Int32: end it with `;`
+error `n()`#4: Cannot assign to Void from Int32: end it with `;`
+error `b.removeLast()`#3: Cannot assign to Void from Int32: end it with `;`
+error `n()`#5: Cannot assign to Void from Int32: end it with `;`
+
 === function results
 let count(): Void { var n = 0; n += 1; }
 let bump(): Void { var n = 0; n++; }
@@ -441,12 +536,12 @@ let fallback(x: Int?): Int { x ?? 1 }
       (Let ^x~2 (Call ? Int))
       Int
       (Block (Block (If (Call == x~2 #null) 1 x~2))))))
-error `one()`#2: Cannot assign to Void from Int32
 error `"x"`: Cannot assign to Int32 from String
 error `return "y"`: Cannot assign to Int32 from String
 error `return`#3: Cannot assign to Int32 from Void
 error `1`#5: Cannot assign to String from Int32
 error `"w"`: Cannot assign to Int32 from String
+error `one()`#2: Cannot assign to Void from Int32: end it with `;`
 
 === if and orelse values whose branches have no common type
 // Each branch is assigned on its own, as Kotlin Temper does (Kotlin: at
@@ -1172,7 +1267,6 @@ error `a`#6: Cannot assign to Int32 from List<Int32>
 error `a`#8: Cannot assign to List<Int32> from Int32
 error `a`#10: Cannot assign to List<Int32> from List<Int32>?
 error `a`#12: Cannot assign to List<List<String>> from List<List<Int32>>
-error `a`#14: Cannot assign to Void from List<Int32>
 error `a`#20: Cannot assign to List<Int32> from ListBuilder<Int32>
 error `a`#22: Cannot assign to Listed<String> from List<Int32>
 error `a`#24: Cannot assign to List<Int32> from Listed<Int32>
@@ -1189,11 +1283,12 @@ error `null`: null where a T is wanted
 error `x`#9: Cannot assign to T from T?
 error `x`#13: Cannot assign to U from T
 error `x`#15: Cannot assign to List<Int32> from List<T>
-error `x`#17: Cannot assign to Void from T
 error `x`#21: Cannot assign to Dog from T
 error `x`#23: Cannot assign to T from Dog
 error `a`#38: Cannot assign to List<Animal> from List<Dog>
 error `id(1)`: Cannot assign to String from Int32
+error `a`#14: Cannot assign to Void from List<Int32>: end it with `;`
+error `x`#17: Cannot assign to Void from T: end it with `;`
 log a
 
 === generic calls solved per call, as Kotlin Temper reports them
@@ -2420,7 +2515,7 @@ error `a + b`: Expected subtype of String, but got Int32
 error `"a"`#6: Expected subtype of Int32, but got String
 error `x`#31: Expected subtype of String, but got Int32
 error `"a"`#7: Expected subtype of Int32, but got String
-error `x + 1`#2: The result of `+` is unused; use it or write `_ = …`
+error `x + 1`#2: Cannot assign to Void from Int32: end it with `;`
 
 === a trailing block past the other arguments is typed at its parameter
 // `h(1) { … }` passes the block as `g`, past `s`, which takes its
@@ -4482,7 +4577,7 @@ error `ok5`#4: Expected subtype of a function of String returning Boolean, but g
 error `s1`#3: Cannot assign to Any1 (apply(x: AnyValue): Boolean) from Str1 (apply(x: String): Boolean)
 error `two`#2: Cannot assign to Str1 (apply(x: String): Boolean) from a function of String and String returning Boolean
 error `fn (s: String): Int { 1 }`: Cannot assign to Consumer<String> (apply(item: String): Void) from a function of String returning Int32
-error `s.isEmpty`#3: The result of isEmpty is unused; use it or write `_ = …`
+error `s.isEmpty`#3: Cannot assign to Void from Boolean: end it with `;`
 log true true true false
 
 === a generic function as a value takes the interface's type arguments
@@ -8377,19 +8472,21 @@ error `null`#3: Actual arguments do not match signature: (Int32) -> Int32 expect
 Failed: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
 
 === a call's unused non-Void result is an error
-// R8 (#698): a dropped call whose result isn't Void, and that doesn't
-// return Never, is an error unless its callee is @mayIgnoreResult or
-// it's written `_ = …`. Dropped: a block's statements, but the last of
-// a block whose value is used, as a loop's body's or a Void function
-// literal's; a module's statements, but its last. Operators, `as` and
-// `is`, indexing, and `new` count as calls; only a declaration's author
-// can mark it. A `?.` call's lowered `null` is no dropped value. After
-// `p()`, which never returns, a value typing can't know isn't checked.
+// unused-results (#698): a dropped call whose result isn't Void, and
+// that doesn't return Never, is an error unless its callee is
+// @mayIgnoreResult or it's written `_ = …`. Dropped: a block's
+// statements but its tail; a tail nothing uses, as a loop body's, a
+// Void function's, or a module's, must be Void instead
+// (statement-position). Operators, `as` and `is`, indexing, and `new`
+// count as calls; only a declaration's author can mark it. A `?.`
+// call's lowered `null` is no dropped value. After `p()`, which never
+// returns, a value typing can't know isn't checked.
 let n(): Int { 1 }
 let b(): Boolean { true }
 let o(): Int? { null }
 let v(): Void {}
 let p(): Never<Int> { panic() }
+let pn(): Never<Int>? { null }
 @mayIgnoreResult let r(): Int { 2 }
 class C {
   public m(): Int { 3 }
@@ -8406,6 +8503,7 @@ let f(c: C, h: Get, ls: ListBuilder<Int>, a: AnyValue): Void {
   o()?.toString();
   v();
   p();
+  pn();
   r();
   c.m();
   c.k();
@@ -8416,7 +8514,7 @@ let f(c: C, h: Get, ls: ListBuilder<Int>, a: AnyValue): Void {
   a is C;
   ls[0];
   ls.removeLast();
-  while (b()) { n() }
+  while (b()) { n(); }
   for (var i = 0; i < 1; i += 1) { n(); }
   for (let e of ls.toList()) { n(); }
   act { n() };
@@ -8429,7 +8527,7 @@ let e(): Void { n() }
 let g(a: AnyValue): Void throws Bubble { a as C; }
 // Used: an initializer, an assigned value, `_ = …`, an argument, a
 // condition, a returned value, a used `if`'s branch, a used block's
-// last, a non-Void function's result, and a module's last statement.
+// last, and a non-Void function's result.
 let u(c: C): Int {
   let a = n();
   var z = 0;
@@ -8449,7 +8547,6 @@ let w(c: Boolean): Int {
   if (c) { 1 } else { n() }
 }
 let l(): Int { get { n() } }
-n()
 --- settled
 (Block
   (Let ^n (Fn Int (Block 1)))
@@ -8457,6 +8554,7 @@ n()
   (Let ^o (Fn (Call ? Int) (Block null)))
   (Let ^v (Fn Void (Block)))
   (Let ^p (Fn (Call <> Never Int) (Block (Call panic))))
+  (Let ^pn (Fn (Call ? (Call <> Never Int)) (Block null)))
   (Let ^r (Fn Int (Block 2)))
   (Class ^C (Method ^m (Fn Int (Block 3))) (Method ^k (Fn Int (Block 4))))
   (Interface ^Act (Method ^apply (Signature Void)))
@@ -8483,6 +8581,7 @@ n()
             (Call (Call . subject#1 \toString))))
         (Call v)
         (Call p)
+        (Call pn)
         (Call r)
         (Call (Call . c \m))
         (Call (Call . c \k))
@@ -8493,7 +8592,8 @@ n()
         (Call is a~2 C)
         (Call [] ls 0)
         (Call (Call . ls \removeLast))
-        (Loop (If (Call b) (Block (Call n)) (Break @`while (b()) { n() }`)))
+        (Loop
+          (If (Call b) (Block (Call n) #void) (Break @`while (b()) { n(); }`)))
         (Block
           (Var ^i 0)
           (Loop
@@ -8551,9 +8651,7 @@ n()
   (Let
     ^w
     (Fn (Let ^c~3 Boolean) Int (Block (If c~3 (Block 1) (Block (Call n))))))
-  (Let ^l (Fn Int (Block (Call get (Fn (Block (Call n)))))))
-  (Call n))
-error `n()`#8: Cannot assign to Void from Int32
+  (Let ^l (Fn Int (Block (Call get (Fn (Block (Call n))))))))
 error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `b()`#2: The result of b is unused; use it or write `_ = …`; b's author can mark it `@mayIgnoreResult`
 error `o()`#2: The result of o is unused; use it or write `_ = …`; o's author can mark it `@mayIgnoreResult`
@@ -8568,13 +8666,15 @@ error `ls[0]`: The result of `[]` is unused; use it or write `_ = …`
 error `n()`#3: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `n()`#4: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `n()`#5: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
-error `n()`#6: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error `n()`#6: Cannot assign to Void from Int32: end it with `;`
 error `n()`#7: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error `n()`#8: Cannot assign to Void from Int32: end it with `;`
 error `a as C`: The result of `as` is unused; use it or write `_ = …`
 
-=== a dropped name, literal, or list literal is an unused value
-// R8 (#698): a dropped value that isn't a call, as a name, a literal, a
-// list literal, or a field's read, is an unused value.
+=== a dropped name, literal, or list literal is an unused value, and an object literal is new's result
+// unused-results (#698): a dropped value that isn't a call, as a name,
+// a literal, a list literal, or a field's read, is an unused value. An
+// object literal counts as a call, as `new`.
 class P(public x: Int) {}
 let f(i: Int, p: P): Void {
   i;
@@ -8583,6 +8683,7 @@ let f(i: Int, p: P): Void {
   null;
   [1, 2];
   p.x;
+  ({ x: 2 });
   console.log("done");
 }
 --- settled
@@ -8601,6 +8702,7 @@ let f(i: Int, p: P): Void {
         null
         (Call list 1 2)
         (Call . p \x)
+        (Call new P 2)
         (Call (Call . console \log) "done")
         #void))))
 error `i`#2: This value is unused
@@ -8609,12 +8711,108 @@ error `"s"`: This value is unused
 error `null`: This value is unused
 error `[1, 2]`: This value is unused
 error `p.x`: This value is unused
+error `{ x: 2 }`: The result of `new` is unused; use it or write `_ = …`
+
+=== a module's last value needs to be Void, as a call's result
+// statement-position (#698): only the REPL uses a module's last value,
+// as each input's result; nothing uses a library's or a program's, so
+// it must be Void, as a Void function's last value must, even a marked
+// call's. Ended with `;`, it's a dropped value, which unused-results
+// checks.
+let n(): Int { 1 }
+let b = new ListBuilder<Int>();
+b.add(1);
+n();
+b.removeLast()
+--- settled
+(Block
+  (Let ^n (Fn Int (Block 1)))
+  (Let ^b (Call new (Call <> ListBuilder Int)))
+  (Call (Call . b \add) 1)
+  (Call n)
+  (Call (Call . b \removeLast)))
+error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error `b.removeLast()`: Cannot assign to Void from Int32: end it with `;`
+
+=== a module's last value needs to be Void, as a literal
+// statement-position (#698): as above, for a value that isn't a call.
+let x = 1;
+5
+--- settled
+(Block (Let ^x 1) 5)
+error `5`: Cannot assign to Void from Int32: end it with `;`
+
+=== a module's last statement may be Void or a declaration
+// statement-position (#698): a Void call, a declaration, or an
+// assignment ended with `;` needs nothing.
+let log(x: Int): Void {}
+var y = 0;
+y = 1;
+class C {}
+log(y)
+--- settled
+(Block
+  (Let ^log (Fn (Let ^x Int) Void (Block)))
+  (Var ^y 0)
+  (Assign y 1)
+  (Class ^C)
+  (Call log y))
+
+=== a when arm's assignment is one error, at a loop body's tail or mid-body, and a do block makes it a statement
+// one-expression-arms and statement-position: an arm's body is one
+// expression, so an assignment there is an error of its own, and the
+// only one, though a loop body's tail must be Void; `-> do { x = 1; }`
+// makes it a statement. A dropped `when` mid-body gets one per arm.
+let f(xs: List<Int>): Int {
+  var sum = 0;
+  for (let x of xs) { when (x) { 1 -> sum += x, else -> do {} } }
+  for (let x of xs) { when (x) { 1 -> do { sum += x; }, else -> do {} } }
+  when (sum) { 0 -> sum = 1, else -> sum -= 1 }
+  sum
+}
+--- settled
+(Block
+  (Let
+    ^f
+    (Fn
+      (Let ^xs (Call <> List Int))
+      Int
+      (Block
+        (Var ^sum 0)
+        (Loop
+          (Block
+            (Call
+              (Call . xs \forEach)
+              (Fn
+                (Let ^x)
+                (Block
+                  (Block (If (Call == x 1) (Assign sum (Call + sum x)) (Block))))))
+            (Break @`for (let x of xs) { when…-> do {} } }`)))
+        (Loop
+          (Block
+            (Call
+              (Call . xs \forEach)
+              (Fn
+                (Let ^x~2)
+                (Block
+                  (Block
+                    (If
+                      (Call == x~2 1)
+                      (Block (Assign sum (Call + sum x~2)) #void)
+                      (Block))))))
+            (Break @`for (let x of xs) { when…-> do {} } }`)))
+        (Block (If (Call == sum 0) (Assign sum 1) (Assign sum (Call - sum 1))))
+        sum))))
+error `sum += x`#1: Write an assignment arm as `-> do { x = 1; }`
+error `sum = 1`: Write an assignment arm as `-> do { x = 1; }`
+error `sum -= 1`: Write an assignment arm as `-> do { x = 1; }`
 
 === a dropped if passes unused to each branch: a non-Void call errs at the call
-// R1 and R8 (#698): a dropped `if`'s value isn't checked, but each
-// branch's last expression is dropped too, so the error is at the call,
-// and a pure value there is an unused value. So too a dropped block's, a
-// dropped `do { }`'s, and both sides of a dropped `orelse`.
+// statement-position and unused-results (#698): a dropped `if`'s value
+// isn't checked, but each branch's last expression is dropped too, so
+// the error is at the call, and a pure value there is an unused value.
+// So too a dropped block's, a dropped `do { }`'s, and both sides of a
+// dropped `orelse`.
 let n(): Int { 1 }
 let v(): Void {}
 let t(): Int throws Bubble { bubble() }
@@ -8658,8 +8856,8 @@ error `t()`#3: The result of t is unused; use it or write `_ = …`; t's author 
 error `n()`#5: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 
 === a dropped when with a pure value in an arm: an unused value, at the arm
-// R1 and R8 (#698): a dropped `when` drops each arm's value, so each is
-// checked where it is.
+// statement-position and unused-results (#698): a dropped `when` drops
+// each arm's value, so each is checked where it is.
 let n(): Int { 1 }
 let v(): Void {}
 let f(k: Int): Void {
@@ -8696,9 +8894,10 @@ error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author 
 error `n()`#3: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 
 === a dropped when with or alternatives: one unused value per arm body, none for its patterns
-// R8 and R11 (#698): an arm's alternatives are its patterns, never
-// dropped values; its body is checked once, whatever its alternatives.
-// An assignment body is R12's parse error alone.
+// unused-results and when-arm-commas (#698): an arm's alternatives are
+// its patterns, never dropped values; its body is checked once,
+// whatever its alternatives. An assignment body is
+// one-expression-arms' parse error alone.
 let n(): Int { 1 }
 let v(): Void {}
 let f(k: Int): Void {
@@ -8747,8 +8946,8 @@ error `"few"`: This value is unused
 error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 
 === a Void if/else and when need nothing
-// R8 (#698): an `if`, `when`, block, `do { }`, or `orelse` whose values
-// are all Void, or never return, needs no `_ =`.
+// unused-results (#698): an `if`, `when`, block, `do { }`, or `orelse`
+// whose values are all Void, or never return, needs no `_ =`.
 let n(): Int { 1 }
 let v(): Void {}
 let t(): Void throws Bubble { bubble() }
@@ -8808,9 +9007,10 @@ let f(c: Boolean, k: Int): Int {
         (Call n)))))
 
 === a marked trailing-block call as a statement
-// R9 (#698): the declaration a call resolves to decides, so a marked
-// method called with a trailing block may stand as a statement written
-// as a block; an unmarked one's result is unused there.
+// may-ignore-result (#698): the declaration a call resolves to decides,
+// so a marked method called with a trailing block may stand as a
+// statement written as a block; an unmarked one's result is unused
+// there.
 @fun interface Body(): Void;
 class B {
   @mayIgnoreResult public section(f: Body): B { f(); this }
@@ -8845,9 +9045,9 @@ error `b.other { console.log("c") }`: The result of other is unused; use it or w
 error `xs.map { (x): Int => x + 1 }`: The result of map is unused; use it or write `_ = …`
 
 === an override inherits @mayIgnoreResult, and can't remove it
-// R9 (#698): an override of a marked method is marked too, though it
-// doesn't say so, and so is every further override, so the same
-// object's result is droppable through every type.
+// may-ignore-result (#698): an override of a marked method is marked
+// too, though it doesn't say so, and so is every further override, so
+// the same object's result is droppable through every type.
 interface I { @mayIgnoreResult public i(): Int; }
 interface J extends I { public i(): Int { 2 } }
 class D extends J { public i(): Int { 3 } }
@@ -8875,9 +9075,9 @@ let f(x: I, j: J, d: D): Void {
         #void))))
 
 === an override may add @mayIgnoreResult, and one marked method is enough
-// R9 (#698): an override may add the mark, which says more about the
-// narrower type, and every further override inherits it; overriding
-// several methods, one marked is enough.
+// may-ignore-result (#698): an override may add the mark, which says
+// more about the narrower type, and every further override inherits it;
+// overriding several methods, one marked is enough.
 interface K { public k(): Int; }
 interface L extends K { @mayIgnoreResult public k(): Int { 1 } }
 class H extends L { public k(): Int { 2 } }
@@ -8919,9 +9119,9 @@ error `k.k()`: The result of k is unused; use it or write `_ = …`; k's author 
 error `q.p()`: The result of p is unused; use it or write `_ = …`; p's author can mark it `@mayIgnoreResult`
 
 === a call through a marked fun interface may be dropped
-// R9 (#698): a @fun interface's apply may be marked, and calls through
-// the type are checked against it; a function literal or reference
-// passed as one needs nothing.
+// may-ignore-result (#698): a @fun interface's apply may be marked, and
+// calls through the type are checked against it; a function literal or
+// reference passed as one needs nothing.
 @fun interface Step { @mayIgnoreResult apply(): Int; }
 @fun interface Plain(): Int;
 let n(): Int { 1 }
@@ -8951,11 +9151,11 @@ let go(): Void {
         #void))))
 error `p()`: The result of p is unused; use it or write `_ = …`; Plain's author can mark it `@mayIgnoreResult`
 
-=== a generator's or async block's body drops its last value
-// R1 and R8 (#698): a generator's body, an async block's included,
-// drops its last value, as a Void function's does: what it makes is
-// the generator, not the body's value. A dropped `await` isn't
-// checked yet (t2319).
+=== a generator's or async block's body needs a Void tail
+// statement-position and unused-results: nothing uses a generator's
+// body's value, an async block's included, since its call makes the
+// generator, so its tail must be Void, as a Void function's. A dropped
+// `await` isn't checked yet (t2319).
 let n(): Int { 1 }
 let f(body: Supplier<SafeGenerator<Empty>>): Void {
   _ = body().nextSafe();
@@ -9015,15 +9215,15 @@ let g(p: Promise<Int>): Void {
               (Await @`{ (): GeneratorResult<Em…await p;\n  }` p)
               #void)))))))
 error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
-error `n()`#3: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
-error `5`: This value is unused
+error `n()`#3: Cannot assign to Void from Int32: end it with `;`
+error `5`: Cannot assign to Void from Int32: end it with `;`
 error `n()`#4: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 
 === a Void body's statements are checked through labeled blocks, constructors, and setters
-// R8 (#698): a labeled block's statements are a block's, so a Void
-// function's drops each; its last keeps the error a Void function's
-// last value has. A constructor's and a setter's bodies are Void
-// functions' bodies.
+// unused-results (#698): a labeled block's statements are a block's, so
+// a Void function's drops each; its last keeps the error a Void
+// function's last value has. A constructor's and a setter's bodies are
+// Void functions' bodies.
 let n(): Int { 1 }
 let f(c: Boolean): Void {
   lbl: do {
@@ -9063,20 +9263,21 @@ class C {
       ^constructor
       (Fn (Let ^x Int) (Block (Call n) (Assign k x) #void)))
     (Set ^kk (Fn (Let ^v Int) Void (Block (Call n) (Assign k v) (Call n))))))
-error `n()`#3: Cannot assign to Void from Int32
-error `n()`#6: Cannot assign to Void from Int32
 error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error `n()`#3: Cannot assign to Void from Int32: end it with `;`
 error `n()`#4: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 error `n()`#5: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error `n()`#6: Cannot assign to Void from Int32: end it with `;`
 
 === unused results name what was written: extensions, overloads, getters, apply, this
-// R8 and R9 (#698): a marked static method or instance extension may
-// be dropped; an unmarked one's error names it as written, `twice`, not
-// the function it calls, `twiceInt`, and so for an overload, `put`. A
-// getter's read, core's too, is a call, whose author can't mark it, but
-// a field's read is an unused value, and so is `this`. A fun
-// interface's `apply` called by name is the interface's to mark, and a
-// core fun interface, as Supplier, has no author to ask.
+// unused-results and may-ignore-result (#698): a marked static method
+// or instance extension may be dropped; an unmarked one's error names
+// it as written, `twice`, not the function it calls, `twiceInt`, and so
+// for an overload, `put`. A getter's read, core's too, is a call, whose
+// author can't mark it, but a field's read is an unused value, and so
+// is `this`. A fun interface's `apply` called by name is the
+// interface's to mark, and a core fun interface, as Supplier, has no
+// author to ask.
 @extension("thrice") @mayIgnoreResult let thriceInt(i: Int): Int { i * 3 }
 @extension("twice") let twiceInt(i: Int): Int { i * 2 }
 @fun interface Plain(): Int;
@@ -9143,9 +9344,9 @@ error `p()`: The result of p is unused; use it or write `_ = …`; Plain's autho
 error `s()`: The result of s is unused; use it or write `_ = …`
 
 === lowered operators in a dropped if's branches and a for header: one error each
-// R8 (#698): `&&`, `||`, and `??` are one error each at the operator
-// wherever they're dropped, in a dropped `if`'s branches and a `for`
-// header's parts too.
+// unused-results (#698): `&&`, `||`, and `??` are one error each at the
+// operator wherever they're dropped, in a dropped `if`'s branches and a
+// `for` header's parts too.
 let b(): Boolean { true }
 let o(): Int? { null }
 let f(c: Boolean): Void {
@@ -9185,11 +9386,12 @@ error `b() || c`: The result of `||` is unused; use it or write `_ = …`
 error `o() ?? 2`: The result of `??` is unused; use it or write `_ = …`
 
 === @mayIgnoreResult marks a short-form fun interface's apply, and only functions with results
-// R9 (#698): on a short-form `@fun` interface, the mark is its
-// `apply`'s. Anywhere else but a function or method whose result isn't
-// Void, as a `let` value, a class, a getter, a constructor, or a Void
-// function, it's an error, and so is `@mayIgnoreResult()`, which marks
-// all the same. A getter's reads may not be dropped, marked or not.
+// may-ignore-result (#698): on a short-form `@fun` interface, the mark
+// is its `apply`'s. Anywhere else but a function or method whose result
+// isn't Void, as a `let` value, a class, a getter, a constructor, or a
+// Void function, it's an error, and so is `@mayIgnoreResult()`, which
+// marks all the same. A getter's reads may not be dropped, marked or
+// not.
 @mayIgnoreResult @fun interface Plain(): Int;
 @mayIgnoreResult let x = 1;
 @mayIgnoreResult class D {}
@@ -9237,8 +9439,8 @@ error `@mayIgnoreResult`#9: `@mayIgnoreResult` marks only a function or method w
 error `c.g`: The result of g is unused; use it or write `_ = …`
 
 === a dropped tagged string is its tag's unused result
-// R8 (#698): a tagged string runs its tag, so a dropped one is the
-// tag's unused result, named as written, not an unused value;
+// unused-results (#698): a tagged string runs its tag, so a dropped one
+// is the tag's unused result, named as written, not an unused value;
 // its lowering's own parts aren't checked.
 class Tag {
   private b: StringBuilder = new StringBuilder();
@@ -9280,10 +9482,10 @@ let f(s: String): Void {
 error `tag"a${s}b"`: The result of tag is unused; use it or write `_ = …`
 
 === `_ = x` drops x's value
-// R10 (#698): `_ = e` evaluates e and keeps nothing; a module may
-// declare its own `ignore`, since core has none. A string template's
-// or a `?.` call's parts run, but no optional argument left out
-// (t2302).
+// underscore-drops (#698): `_ = e` evaluates e and keeps nothing; a
+// module may declare its own `ignore`, since core has none. A string
+// template's or a `?.` call's parts run, but no optional argument left
+// out (t2302).
 let n(): Int { 1 }
 let o(): Int? { null }
 class C { public m(): Int { 3 } }
@@ -9326,7 +9528,7 @@ let f(c: C): Void {
         #void))))
 
 === `_` is no name: reading it, declaring it, or compound assignment to it is an error
-// R10 (#698): `_` is reserved for `_ = …`.
+// underscore-drops (#698): `_` is reserved for `_ = …`.
 let f(_: Int): Int {
   let _ = 1;
   _ + 1
@@ -9346,7 +9548,8 @@ error `_`#7: `_` isn't a value; `_ = …` drops one
 Failed: `_` isn't a value; `_ = …` drops one
 
 === `_ = v()` for a Void v is an error
-// R10 (#698): `_ = e` needs a value, so a Void e is the usual error.
+// underscore-drops (#698): `_ = e` needs a value, so a Void e is the
+// usual error.
 let v(): Void {}
 let f(): Void {
   _ = v();
@@ -9366,10 +9569,81 @@ let f(): Void {
 error `v()`#2: Void expressions cannot be used as values
 error `console.log("a")`: Void expressions cannot be used as values
 
+=== `_ = e` is Void wherever it stands, in parentheses too
+// underscore-drops (#698): `_ = e` is only a statement, so used as a
+// value, parenthesized, it's Void.
+let y = (_ = 5);
+--- settled
+(Block (Let ^y (Call ignore 5)) #void)
+error `_ = 5`: Void expressions cannot be used as values
+Failed: Void expressions cannot be used as values
+
+=== a block ended with `;` is Void where its value is used, one error for the `;`
+// statement-position (#698): with a written `;` a block's last
+// statement isn't its value, so a used `do { }`, `if`, or function body
+// ending in one is Void. That's the one error: the value the `;` drops
+// isn't also an unused value. Other dropped values are still checked.
+let n(): Int { 1 }
+var t = 0;
+let a = do { 1; };
+let b = do { n(); };
+let c = if (t > 0) { 1; } else { 2; };
+let d = do { n(); 3; };
+let f(): Int { 4; }
+let e = do { n(); } orelse 5;
+--- settled
+(Block
+  (Let ^n (Fn Int (Block 1)))
+  (Var ^t 0)
+  (Let ^a (Block 1 #void))
+  (Let ^b (Block (Call n) #void))
+  (Let ^c (If (Call > t 0) (Block 1 #void) (Block 2 #void)))
+  (Let ^d (Block (Call n) 3 #void))
+  (Let ^f (Fn Int (Block 4 #void)))
+  (Let ^e (Orelse (Block (Call n) #void) 5))
+  #void)
+error `do { 1; }`: Void expressions cannot be used as values
+error `do { n(); }`#1: Void expressions cannot be used as values
+error `if (t > 0) { 1; } else { 2; }`: Void expressions cannot be used as values
+error `do { n(); 3; }`: Void expressions cannot be used as values
+error `4`: Void expressions cannot be used as values
+error `do { n(); }`#2: Cannot assign to AnyValue? from Void
+error `n()`#3: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+
+=== an unused result is only an error: the code runs as written
+// unused-results (#698): a dropped value's error doesn't change what
+// the code does, so the interpreter runs it.
+let n(): Int { console.log("n"); 1 }
+let f(): Void {
+  n();
+  n() + 1;
+  console.log("after");
+}
+f();
+--- settled
+(Block
+  (Let ^n (Fn Int (Block (Call (Call . console \log) "n") 1)))
+  (Let
+    ^f
+    (Fn
+      Void
+      (Block
+        (Call n)
+        (Call + (Call n) 1)
+        (Call (Call . console \log) "after")
+        #void)))
+  (Call f)
+  #void)
+error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error `n() + 1`: The result of `+` is unused; use it or write `_ = …`
+log n
+log n
+log after
+
 === `_ = e` checks all of e: its type errors, undeclared names, and failures it doesn't handle
-// R10 (#698): `_ = e` evaluates e, so e is checked as any value is,
-// though translation runs only its effects (`_ = n() + 1;` is `n();`).
-// t's calls read a parameter, so Kotlin can't fold them.
+// underscore-drops (#698): `_ = e` evaluates e, so e is checked as any
+// value is, though translation runs only its effects (`_ = n() + 1;` is
+// `n();`). t's calls read a parameter, so Kotlin can't fold them.
 let n(): Int { 1 }
 let t(i: Int): Int throws Bubble {
   if (i < 0) { bubble() }
@@ -9434,11 +9708,11 @@ error `m["a"]`#1: Cannot bubble from a function without Bubble in its return typ
 error `x / y`#1: Cannot bubble from a function without Bubble in its return type
 
 === `_ = e` drops only e's own value: what e drops inside is still checked
-// R1, R8, and R10 (#698): in `_ = e`, e is used, so its operands,
-// elements, and a used block's or `if`'s last values are too; but a
-// block's statements before its last are dropped, there as anywhere, so
-// an unmarked call's result there is unused, and a pure value has no
-// effect.
+// statement-position, unused-results, and underscore-drops (#698): in
+// `_ = e`, e is used, so its operands, elements, and a used block's or
+// `if`'s last values are too; but a block's statements before its last
+// are dropped, there as anywhere, so an unmarked call's result there is
+// unused, and a pure value has no effect.
 let n(): Int { 1 }
 let v(): Void {}
 @mayIgnoreResult let r(): Int { 2 }
@@ -9485,8 +9759,8 @@ error `n()`#9: The result of n is unused; use it or write `_ = …`; n's author 
 error `n()`#10: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
 
 === `_ = apply { 1 }` drops a generic value
-// R10 (#698): a generic call's value is never Void, so `_ =` of one is
-// fine.
+// underscore-drops (#698): a generic call's value is never Void, so `_
+// =` of one is fine.
 @fun interface Make<T>(): T;
 let apply<T>(f: Make<T>): T { f() }
 let f(): Void {
@@ -9512,7 +9786,7 @@ let f(): Void {
 error `apply { 1 }`#2: The result of apply is unused; use it or write `_ = …`; apply's author can mark it `@mayIgnoreResult`
 
 === `ignore` isn't declared
-// R10 (#698): core has no `ignore`; `_ = …` drops a value.
+// underscore-drops (#698): core has no `ignore`; `_ = …` drops a value.
 let f(): Void {
   ignore(1);
 }
@@ -9521,12 +9795,11 @@ let f(): Void {
 error `ignore`#2: ignore has not been declared
 
 === an assignment in statement position is a Void statement
-// R6 (#698): an assignment as a statement, the last of a block too, is
-// Void, and never an unused result, so it needs no `_ =`; a block whose
-// value is used never ends in one.
+// assignment-statements (#698): an assignment as a statement, the last
+// of a block too, is Void, and never an unused result, so it needs no
+// `_ =`; a block whose value is used never ends in one.
 var x = 0;
 let a = do { x = 1; };
-let b = do { x = 1; };
 let c(): Int { x = 2; }
 let y = if (x == 0) { x = 1; } else { x = 2; };
 let d(n: Int): Void {
@@ -9534,7 +9807,6 @@ let d(n: Int): Void {
   while (i < n) { i++; }
   while (i > 0) { i--; }
   for (var j = 0; j < n; j += 1) { x = j; }
-  if (n > 0) { x = 1; } else { x = 2; }
   if (n > 0) { x = 1; } else { x = 2; }
   x = 3;
   x += 1;
@@ -9547,7 +9819,6 @@ console.log(x.toString());
 (Block
   (Var ^x 0)
   (Let ^a (Block (Assign x 1) #void))
-  (Let ^b (Block (Assign x 1) #void))
   (Let ^c (Fn Int (Block (Assign x 2) #void)))
   (Let
     ^d
@@ -9575,7 +9846,6 @@ console.log(x.toString());
               (Break @`for (var j = 0; j < n; j…) { x = j; }`))
             (Assign j (Call + j 1))))
         (If (Call > n 0) (Block (Assign x 1) #void) (Block (Assign x 2) #void))
-        (If (Call > n 0) (Block (Assign x 1) #void) (Block (Assign x 2) #void))
         (Assign x 3)
         (Assign x (Call + x 1))
         (Block (Let ^t#3 i) (Assign i (Call + t#3 1)) t#3)
@@ -9587,14 +9857,15 @@ console.log(x.toString());
   (Call d 2)
   (Call (Call . console \log) (Call (Call . x \toString)))
   #void)
-error `do { x = 1; }`#1: Void expressions cannot be used as values
-error `do { x = 1; }`#2: Void expressions cannot be used as values
+error `do { x = 1; }`: Void expressions cannot be used as values
+error `x = 2`#1: Void expressions cannot be used as values
 error `if (x == 0) { x = 1; } else { x = 2; }`: Void expressions cannot be used as values
 log 4
 
 === `(x = 2) orelse …;` as a statement is fine
-// R1 and R6 (#698): both sides of a dropped orelse are in statement
-// position, parentheses or not, so the assignment is a statement.
+// statement-position and assignment-statements (#698): both sides of a
+// dropped orelse are in statement position, parentheses or not, so the
+// assignment is a statement.
 let t(): Int throws Bubble { bubble() }
 var x = 0;
 (x = t()) orelse console.log("failed to set x");
@@ -9612,9 +9883,10 @@ log failed to set x
 log 2
 
 === a used orelse's assignment is the assigned value
-// R1 and R7 (#698): only a dropped orelse's sides are in statement
-// position; a used one's body is an operand, so an assignment there is
-// the assigned value, as `(x = e)` anywhere else (t1535).
+// statement-position and assignment-values (#698): only a dropped
+// orelse's sides are in statement position; a used one's body is an
+// operand, so an assignment there is the assigned value, as `(x = e)`
+// anywhere else (t1535).
 var g = 0;
 let f(): Int { (g = 3) orelse 0 }
 let h(): Int {
@@ -9640,13 +9912,13 @@ log 3
 log 8
 
 === a block lambda's Void body where a value is wanted
-// R6 (#698) and t854: a function literal without a result type whose
-// body ends in a Void call or an assignment statement gives no value, so
-// where its place wants a value, as a `@fun` interface returning `Int`
-// does, it's the usual Void-as-value error, at the body's last
-// statement (t1534), also where a generic result binds to its bound
-// (t1488). Where `Void` is wanted, or the body never completes, it's
-// fine.
+// assignment-statements (#698) and t854: a function literal without a
+// result type whose body ends in a Void call or an assignment statement
+// gives no value, so where its place wants a value, as a `@fun`
+// interface returning `Int` does, it's the usual Void-as-value error,
+// at the body's last statement (t1534), also where a generic result
+// binds to its bound (t1488). Where `Void` is wanted, or the body never
+// completes, it's fine.
 @fun interface Next(x: Int): Int;
 @fun interface Step(x: Int): Int;
 @fun interface Use(x: Int): Void;
@@ -9710,10 +9982,106 @@ error `count = x`#2: Void expressions cannot be used as values
 error `console.log("")`#2: Void expressions cannot be used as values
 Failed: Void expressions cannot be used as values
 
+=== a declared non-Void result whose body ends in a dropped value is a Void used as a value
+// `assignment-statements`: a body ending in an assignment statement or
+// another dropped value gives no value, so where its function, method,
+// getter, or function literal declares a non-Void result, it's the usual
+// Void-as-value error, at the body's last statement, as for a function
+// literal without a result type, through an `if` too. A body that
+// returns, or whose last statement never completes, is fine.
+var t = 0;
+let g(): Int { var x = 0; x = 1; }
+let f(): Int { 1; }
+let h(): Void { _ = [1, 2].map { (x): Int => t = x; }; }
+class C {
+  public m(): Int { t = 1; }
+  public get p(): Int { t = 2; }
+}
+let r(): Int {
+  if (t > 0) { return 1; }
+  t = 3;
+}
+let q(): Int { if (t > 0) { t = 5; } else { 6 } }
+let ok1(): Int { t = 4; return t; }
+let ok2(): Int { if (t > 0) { return 1; } else { return 2; } }
+let ok3(): Int { return 3; }
+let ok4(): Int { panic(); }
+let ok5(): Int { while (true) { t++; } }
+--- settled
+(Block
+  (Var ^t 0)
+  (Let ^g (Fn Int (Block (Var ^x 0) (Assign x 1) #void)))
+  (Let ^f (Fn Int (Block 1 #void)))
+  (Let
+    ^h
+    (Fn
+      Void
+      (Block
+        (Call
+          ignore
+          (Call
+            (Call . (Call list 1 2) \map)
+            (Fn (Let ^x~2) Int (Block (Assign t x~2) #void))))
+        #void)))
+  (Class
+    ^C
+    (Method ^m (Fn Int (Block (Assign t 1) #void)))
+    (Get ^p (Fn Int (Block (Assign t 2) #void))))
+  (Let
+    ^ok5
+    (Fn
+      Int
+      (Block
+        (Loop
+          (If
+            true
+            (Block (Block (Let ^t#1 t) (Assign t (Call + t#1 1)) t#1) #void)
+            (Break @`while (true) { t++; }`))))))
+  (Let
+    ^ok1
+    (Fn
+      Int
+      (Block
+        (Assign t 4)
+        (Return @`let ok1(): Int { t = 4; return t; }` t)
+        #void)))
+  (Let
+    ^q
+    (Fn Int (Block (If (Call > t 0) (Block (Assign t 5) #void) (Block 6)))))
+  (Let
+    ^r
+    (Fn
+      Int
+      (Block
+        (If
+          (Call > t 0)
+          (Block (Return @`let r(): Int {\n  if (t >…}\n  t = 3;\n}` 1) #void)
+          (Block))
+        (Assign t 3)
+        #void)))
+  (Let
+    ^ok2
+    (Fn
+      Int
+      (Block
+        (If
+          (Call > t 0)
+          (Block (Return @`let ok2(): Int { if (t >…eturn 2; } }` 1) #void)
+          (Block (Return @`let ok2(): Int { if (t >…eturn 2; } }` 2) #void)))))
+  (Let ^ok3 (Fn Int (Block (Return @`let ok3(): Int { return 3; }` 3) #void)))
+  (Let ^ok4 (Fn Int (Block (Call panic) #void))))
+error `x = 1`: Void expressions cannot be used as values
+error `1`#2: Void expressions cannot be used as values
+error `t = x`: Void expressions cannot be used as values
+error `t = 1`: Void expressions cannot be used as values
+error `t = 2`: Void expressions cannot be used as values
+error `t = 3`: Void expressions cannot be used as values
+error `t = 5`: Void expressions cannot be used as values
+
 === `a = b = 42`, `ls[i++]`, and `--i >= 0` keep their values
-// R7 (#698): an assignment anywhere but statement position is the
-// assigned value. In a function, since top-level statements run in
-// dependency order.
+// assignment-values (#698): an assignment anywhere but statement
+// position is the assigned value. In a function, since top-level
+// statements run in dependency order.
 let f(): Void {
   var a = 0;
   var b = 0;
@@ -9757,10 +10125,11 @@ f();
   #void)
 log 42 42 10 20 1 true 3 30
 
-=== `f(x = 2)` is the no-named-arguments error, and settles on
-// R7 (#698): a call argument is a value position, so a bare `=` there
-// needs parentheses; it isn't a named argument, which Temper doesn't
-// have, so f's own parameter `a` isn't one either.
+=== `f(x = 2)` is one error, and settles on as `f(2)`
+// assignment-values: a call argument is a value position, so a bare `=`
+// there needs parentheses; it isn't a named argument, which Temper
+// doesn't have, so f's own parameter `a` isn't one either, but the
+// argument is read as its value, and `a` reports nothing more.
 let f(a: Int): Int { a }
 var x = 0;
 let g(): Void {
@@ -9777,13 +10146,12 @@ let g(): Void {
     (Fn
       Void
       (Block
-        (Call ignore (Call f (Assign x 2)))
-        (Call ignore (Call f (Assign (Error) 2)))
+        (Call ignore (Call f 2))
+        (Call ignore (Call f 2))
         (Call ignore (Call f (Assign x 3)))
         #void))))
-error `x = 2`: Temper has no named arguments; to assign here, write `(x = 2)`
-error `a = 2`: Temper has no named arguments; to assign here, write `(x = 2)`
-error `a`#8: a has not been declared
+error `x = 2`: Use parentheses for an assignment as a value: `(x = 2)`
+error `a = 2`: Use parentheses for an assignment as a value: `(a = 2)`
 
 === aliases in a cycle name no type, so `x` gets no type error; the cycle breaks where entered, as values
 let A = B;
@@ -10679,9 +11047,9 @@ log 1 2 3 4 5 6 7 8
 Failed: No member d in K
 
 === compound assignments to members keep their values
-// R7 (#698): `+=` and `++` are the assigned value anywhere but
-// statement position, a property's too, though settling lowers `c.p +=
-// 1` to a block around an assignment.
+// assignment-values (#698): `+=` and `++` are the assigned value
+// anywhere but statement position, a property's too, though settling
+// lowers `c.p += 1` to a block around an assignment.
 class C { public var p: Int = 1; public var q: Int = 0; }
 let f(c: C, ls: ListBuilder<Int>): Void {
   let a = (c.p += 1) * 2;
@@ -10748,9 +11116,10 @@ f(new C(), ls);
 log 4 2 4 8 1 5 7
 
 === member and index assignments as statements need no `_ =`
-// R6 and R8 (#698): an assignment statement is Void, whatever settling
-// lowers it to: a setter's assignment, a `set` call, or a block holding
-// the old or new value in a temporary, which isn't a dropped name.
+// assignment-statements and unused-results (#698): an assignment
+// statement is Void, whatever settling lowers it to: a setter's
+// assignment, a `set` call, or a block holding the old or new value in
+// a temporary, which isn't a dropped name.
 class C { public var p: Int = 1; }
 let f(c: C, ls: ListBuilder<Int>): Void {
   c.p = 1;
@@ -10792,12 +11161,12 @@ let f(c: C, ls: ListBuilder<Int>): Void {
         #void))))
 
 === lowered operators and string templates as statements: one error each, at the operator
-// R8 (#698): `&&`, `||`, `??`, `!`, and unary `-` are operators, so
-// calls, though settling lowers the first three to `if`s: the error is
-// at the operator's whole expression, not inside its lowering, and the
-// lowering's own values (`#false`, `#true`, `subject`) aren't dropped
-// values of the program's. A string template is a literal, as a list
-// literal is: it's an unused value.
+// unused-results (#698): `&&`, `||`, `??`, `!`, and unary `-` are
+// operators, so calls, though settling lowers the first three to `if`s:
+// the error is at the operator's whole expression, not inside its
+// lowering, and the lowering's own values (`#false`, `#true`,
+// `subject`) aren't dropped values of the program's. A string template
+// is a literal, as a list literal is: it's an unused value.
 let n(): Int { 1 }
 let b(): Boolean { true }
 let o(): Int? { null }
@@ -10838,16 +11207,21 @@ error `!b()`: The result of `!` is unused; use it or write `_ = …`
 error `-n()`: The result of `-` is unused; use it or write `_ = …`
 error `"a${n()}"`: This value is unused
 
-=== a for header's parts and loop bodies drop their values
-// R1 and R8 (#698): a `for` header's first and last parts aren't
-// statements, but their values are dropped, as a loop body's last is,
-// and a dropped `if`'s branches'.
+=== a for header's parts drop their values, and every loop body needs a Void tail
+// statement-position and unused-results: a `for` header's first and last
+// parts are statements, so their values are dropped, as a dropped `if`'s
+// branches' are. Nothing uses a loop body's value, so, as a Void
+// function's, it must be Void, through branches too: every kind of loop.
 let first(): Int { 1 }
 let next(): Int { 2 }
 let n(): Int { 3 }
-let f(c: Boolean): Void {
+let f(c: Boolean, b: ListBuilder<Int>, xs: List<Int>): Void {
   for (first(); c; next()) { }
   do { n() } while (c);
+  while (c) { b.removeLast() }
+  for (var i = 0; i < 2; i += 1) { if (c) { n() } else { b.removeLast() } }
+  for (let x of xs) { b.removeLast() }
+  while (c) { b.removeLast(); }
   if (c) { n() }
   console.log("end");
 }
@@ -10860,6 +11234,8 @@ let f(c: Boolean): Void {
     ^f
     (Fn
       (Let ^c Boolean)
+      (Let ^b (Call <> ListBuilder Int))
+      (Let ^xs (Call <> List Int))
       Void
       (Block
         (Block
@@ -10868,17 +11244,114 @@ let f(c: Boolean): Void {
             (If c (Block) (Break @`for (first(); c; next()) { }`))
             (Call next)))
         (Loop (Block (Call n)) (If c (Block) (Break @`do { n() } while (c)`)))
+        (Loop
+          (If
+            c
+            (Block (Call (Call . b \removeLast)))
+            (Break @`while (c) { b.removeLast() }`)))
+        (Block
+          (Var ^i 0)
+          (Loop
+            (If
+              (Call < i 2)
+              (Block
+                (If c (Block (Call n)) (Block (Call (Call . b \removeLast)))))
+              (Break @`for (var i = 0; i < 2; i…veLast() } }`))
+            (Assign i (Call + i 1))))
+        (Loop
+          (Block
+            (Call
+              (Call . xs \forEach)
+              (Fn (Let ^x) (Block (Call (Call . b \removeLast)))))
+            (Break @`for (let x of xs) { b.removeLast() }`)))
+        (Loop
+          (If
+            c
+            (Block (Call (Call . b \removeLast)) #void)
+            (Break @`while (c) { b.removeLast(); }`)))
         (If c (Block (Call n)) (Block))
         (Call (Call . console \log) "end")
         #void))))
 error `first()`#2: The result of first is unused; use it or write `_ = …`; first's author can mark it `@mayIgnoreResult`
 error `next()`#2: The result of next is unused; use it or write `_ = …`; next's author can mark it `@mayIgnoreResult`
-error `n()`#2: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
-error `n()`#3: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error `n()`#2: Cannot assign to Void from Int32: end it with `;`
+error `b.removeLast()`#1: Cannot assign to Void from Int32: end it with `;`
+error `n()`#3: Cannot assign to Void from Int32: end it with `;`
+error `b.removeLast()`#2: Cannot assign to Void from Int32: end it with `;`
+error `b.removeLast()`#3: Cannot assign to Void from Int32: end it with `;`
+error `n()`#4: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+
+=== a loop with no exit never completes, so it may end a body that wants a value, but a loop that ends gives Void (t2425)
+// statement-position and void-is-no-value: a `while (true)` or `for (;;)` loop
+// that nothing breaks is `Never`, so it ends a function that returns from
+// inside it; any other loop ends, and is `Void`, which isn't a value.
+let f(): Int { while (true) { return 1; } }
+let g(): Int { for (;;) { return 2; } }
+let k(xs: List<Int>): List<Int> {
+  xs.map { x =>
+    var i = 0;
+    while (i < 3) { i += 1; }
+  }
+}
+let m(c: Boolean): Int { while (true) { if (c) { break; } } }
+--- settled
+(Block
+  (Let
+    ^f
+    (Fn
+      Int
+      (Block
+        (Loop
+          (If
+            true
+            (Block (Return @`let f(): Int { while (tr…eturn 1; } }` 1) #void)
+            (Break @`while (true) { return 1; }`))))))
+  (Let
+    ^g
+    (Fn
+      Int
+      (Block
+        (Block
+          (Loop
+            (Block (Return @`let g(): Int { for (;;) { return 2; } }` 2) #void))))))
+  (Let
+    ^k
+    (Fn
+      (Let ^xs (Call <> List Int))
+      (Call <> List Int)
+      (Block
+        (Call
+          (Call . xs \map)
+          (Fn
+            (Let ^x)
+            (Block
+              (Var ^i 0)
+              (Loop
+                (If
+                  (Call < i 3)
+                  (Block (Assign i (Call + i 1)) #void)
+                  (Break @`while (i < 3) { i += 1; }`)))))))))
+  (Let
+    ^m
+    (Fn
+      (Let ^c Boolean)
+      Int
+      (Block
+        (Loop
+          (If
+            true
+            (Block
+              (If
+                c
+                (Block (Break @`while (true) { if (c) { break; } }`) #void)
+                (Block)))
+            (Break @`while (true) { if (c) { break; } }`)))))))
+error `while (i < 3) { i += 1; }`: Void expressions cannot be used as values
+error `while (true) { if (c) { break; } }`: Void expressions cannot be used as values
 
 === an unresolved call is no unused result: one error per site
-// R8 (#698): a call whose callee or member isn't found has no known
-// result, so it reports only that.
+// unused-results (#698): a call whose callee or member isn't found has
+// no known result, so it reports only that.
 class C {}
 let f(c: C): Void {
   nope();

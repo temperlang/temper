@@ -36,7 +36,6 @@ page doesn't repeat those.
 | [I22](#i22-named-groups-in-regular-expressions) | std/regex | `(?<name>…)` | Pick one syntax, or both |
 | [I23](#i23-integer-literals-too-big-for-int32) | builtins | Four bit examples wrap | Decide literal typing, then fix |
 | [I24](#i24-tutorial-examples-that-dont-run) | tutorial 3 | `do(fn …)` | Fix the examples, or the compiler |
-| [I25](#i25-a-multi-quoted-strings-last-line-feed) | builtins, types | A `"` line's line feed at the string's end | Check Kotlin's rule, then fix one |
 
 ## Licensing and community
 
@@ -292,18 +291,3 @@ out of it, as this compiler rejects it:
 
 **Suggested:** decide whether the compiler should accept it, or show
 what it accepts in the tutorial.
-
-### I25: A multi-quoted string's last line feed
-
-- **Docs:** the [raw string](language/builtins.md#raw) example's
-  value is `"quo\ted"`, with no line feed after it, and
-  [types](language/types.md#multi-quoted-strings) has
-  `"3 quotes" == """ "3 quotes` hold, though a `"` margin is said to add
-  a line feed, and the next example ends `"\n"`. The previous compiler
-  gave those values.
-- **This compiler:** every `"` line ends with a line feed, the last one
-  too, so the raw string's value is `"quo\ted"` and a line feed, and the
-  `"3 quotes"` comparison is `false` (its marker has no value, so the
-  checker doesn't see it yet).
-- **Suggested:** pin down Kotlin's rule (maybe it drops the last line
-  feed only in some cases), then fix the compiler, or the docs.

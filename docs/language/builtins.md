@@ -258,15 +258,22 @@ builder.removeLast();     // @mayIgnoreResult: fine
 // ✅
 ```
 
-A value is dropped where it's a block's statement but the last, or the
-last of a block whose own value is dropped: an `if` or `when` statement's
-branch, either side of an `orelse` statement, a loop's body, or the body
-of a function literal where `Void` is wanted or of a generator, whose
-call makes the generator (a declared `Void` function's last expression
-is already an error unless it's `Void`).
-Anything else uses it: initializers, arguments, operands, assigned and
-returned values, conditions, and a file's last top-level expression, the
-REPL's value. The error changes nothing the code does: it runs as written.
+A `;` drops a value: every statement but a block's last is dropped,
+and an `if`, `when`, `orelse`, or `do { }` that's dropped drops its
+branches' last values too. A block's last statement with no `;` is its
+value. Where nothing uses that value, it must be `Void`: a loop's body
+(every kind of loop), a generator's or an `async` block's body, a
+file's last statement, and the body of a function whose result type is
+`Void`, declared or wanted where a function literal is, as by
+`forEach`. So end a value there with `;`: `ls.forEach { x =>
+b.removeLast(); }` and `while (c) { b.removeLast(); }`, where `{
+b.removeLast() }` is "Cannot assign to Void from Int32: end it with
+`;`", though `removeLast` may be ignored. A `Void` call last, as `{ x
+=> log(x) }`, needs nothing. Only the REPL uses an input's last value,
+which it shows as the input's result. Anything else uses a value:
+initializers, arguments, operands, assigned and returned values, and
+conditions. An unused result's error changes nothing the code does: it
+runs as written.
 
 Assignment to a property with a setter is really a method call, under the hood.
 
@@ -2122,12 +2129,12 @@ raw"foo\bar"
 ```
 
 You can have a raw string with quotes by putting it in a
-[multi-quoted string](types.md#multi-quoted-strings).
+[multi-quoted string](types.md#multi-quoted-strings). Its `~` margin
+leaves off the line feed a `"` margin would add.
 
-<!-- known: I25 -->
 ```temper
 raw"""
-""quo\ted"
+~"quo\ted"
 // ✅ "\u0022quo\\ted\u0022"
 ```
 
@@ -3053,7 +3060,7 @@ class C {
   public say(): Void { console.log(this.s); }
 }
 
-new C().say() //!outputs "Hello, World!"
+new C().say(); //!outputs "Hello, World!"
 // ✅
 ```
 
@@ -3322,7 +3329,7 @@ class C(public who: String) {
   }
 }
 let c = new C("World");
-c.sayHello() //!outputs "Hello, World!"
+c.sayHello(); //!outputs "Hello, World!"
 // ✅
 ```
 

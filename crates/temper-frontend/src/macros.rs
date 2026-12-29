@@ -1040,7 +1040,7 @@ impl Settle {
             let start = i;
             let is_excess = has_else;
             let mut tests = Vec::new();
-            let (mut is_else, mut invalid) = (false, false);
+            let (mut saw_else, mut invalid) = (false, false);
             while let Some(kind) = kids.get(i).and_then(|&k| self.symbol_text(k)) {
                 // `None` for `else`, and for `case` patterns, Kotlin's
                 // `postponedCase` calls, `Some(None)`.
@@ -1054,8 +1054,7 @@ impl Settle {
                 let kid = kids[i];
                 i += 1;
                 let Some(kind) = kind else {
-                    is_else = true;
-                    has_else = true;
+                    saw_else = true;
                     continue;
                 };
                 let Some(&test) = kids.get(i) else {
@@ -1092,6 +1091,10 @@ impl Settle {
                         .add(NodeKind::Call, test_span, 0, &[callee, used, test], test),
                 );
             }
+            // An `else` among other alternatives, an error the parser
+            // reports, leaves the arm to them.
+            let is_else = saw_else && tests.is_empty() && !invalid;
+            has_else |= is_else;
             if tests.is_empty() && !is_else && !invalid {
                 // Not a case: a trailing `;`'s void and comments are fine.
                 let kid = kids[start];
@@ -1538,25 +1541,6 @@ impl Settle {
                     let lowered = self.lower_param(*children.get(1)?)?;
                     self.lib.add_wrapped_docs(param, lowered);
                     return Some(lowered);
-                }
-                // `k = 3` where only a declaration's parameters take one
-                // untyped, as `constructor(k = 3)`: the grammar reports
-                // that arguments have no names (#698's R7), and it's still
-                // the parameter `k`, defaulting to 3.
-                if let (Some(Value::Builtin(SyntaxBuiltin::DesugarOperation)), [op, name, init]) =
-                    (self.lib.value(callee), &children[1..])
-                    && self
-                        .lib
-                        .name(*op)
-                        .is_some_and(|n| self.lib.names.get(n) == "=")
-                    && self.lib.tree.kind(*name) == NodeKind::RightName
-                {
-                    let span = self.lib.tree.span(*name);
-                    let left =
-                        self.lib
-                            .add_name(NodeKind::LeftName, self.lib.name(*name)?, span, *name);
-                    let span = self.lib.tree.span(param);
-                    return Some(self.make_let(left, None, Some(*init), 0, span, param));
                 }
                 let decorator = self.lib.name(callee).map(|n| self.lib.names.get(n));
                 match (decorator, &children[1..]) {

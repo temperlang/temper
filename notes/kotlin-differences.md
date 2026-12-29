@@ -175,23 +175,6 @@ Language and frontend:
   parameter is invariant ([typing.md](typing.md), "Generic types").
   Test: settle/types.cases, "Void is never a value" and "type arguments
   fit their bounds, in calls and in annotations"; core_capabilities.rs.
-- **An assignment in statement position is `Void`** (#698's R6):
-  `let count(): Void { n += 1 }` and `{ n++ }` are fine, where Kotlin
-  reports "Cannot assign to Void from Int32"; `do { x = 1 }`, `if (c) {
-  x = 1 } else { x = 2 }` as a value, and `let c(): Int { x = 2 }` are
-  "Void expressions cannot be used as values", where Kotlin uses the
-  assigned value ([typing.md](typing.md), "`Void` as a value").
-  Test: settle/types.cases, "function results" and "an assignment in
-  statement position is a Void statement".
-- **`_ = e` drops a value; core has no `ignore`** (#698's R10): both
-  parse `_ = e` as an assignment, but settling makes it the internal
-  `Ignore` call that Kotlin's `ignore(e)` is, so trees and backends are
-  unchanged; Kotlin fails it ("Missing type info for _") and accepts
-  `let _ = 2`. Reading `_`, declaring it (`let _`, a parameter `_`), or
-  `_ += 1` is an error, and `ignore(e)`
-  is "ignore has not been declared" unless a module declares its own.
-  Test: settle/types.cases, the four `_` cases and "`ignore` isn't
-  declared"; settle.rs, `core_keeps_the_rules_it_sets`.
 - **Named `@fun` interfaces are nominal** (decided 2026-10-29, done;
   [typing.md](typing.md), "Fun interfaces"): a `Pred` isn't a `Check`,
   even where their `apply`s' signatures match, and the error suggests
@@ -1498,49 +1481,6 @@ of these excused, until Kotlin Temper was replaced (dropped 2026-12-07).
   funtests differ from Kotlin's copies by the `;`s this added (in
   `limits`, `defaulting`, `sorting`, and seven more), which Kotlin
   accepts too, as it does those in `lib/std`.
-- **A bare `=` as a value needs parentheses** (#698's R7; `grammar.rs`,
-  `statement` and `arg`): `ls[i = 2]`, `return x = 1`, or `if (x = y)`
-  is an error, "Use parentheses for an assignment as a value: `(x = y)`",
-  except as a statement, the right operand of another `=` (`a = b = 42`,
-  `let y = x = 5`), or a `for` header's first or last part. An
-  argument's, `f(x = 2)`, which Kotlin reads as a named argument (then
-  drops the name in Python, or fails as "Unsupported value"), is an
-  assignment, with "Temper has no named arguments; to assign here, write
-  `(x = 2)`". Parameters keep their defaults where the call declares
-  something: a word before its name (`let f(y = 1)`, `class C(public n =
-  0)`) or an out type (`m(y = 1): Int`); so an untyped default in a
-  `constructor(…)` needs its type. Both fail where the assignment runs;
-  the rest parses and types on. A `when` arm's body is left to R12.
-  Test: ast/edge-cases.cases, the R7 cases; kotlin-build-tree-tests.cases,
-  `labeledDoWhile`; fmt/fmt.cases; repl/errors.cases.
-- **Assignments and initialized declarations end in a written `;`**
-  (RFC 698's R3, decided by Tom 2026-12-04): `x = 1`, `i++`, `_ = f()`
-  and `let x = 1` (a property's too) without a `;` after them, also
-  last in a block or a module, in the REPL too, or after a `}` (where
-  the token adapter's `;` doesn't count), are a `MissingSemicolon`
-  error, "Expected `;` after an assignment or an initialized
-  declaration", at the statement's last token, with no `Error` node, so
-  the statement still lifts as written; none for a statement that
-  doesn't parse, which has its own error.
-- **`when` arms are separated by `,`** (RFC 698's R11 and R12, decided
-  by Tom 2026-12-04), where Kotlin makes each arm a statement ending in
-  `;`. `->` binds just more tightly than `,`, and `return`, `throw` and
-  `yield` more tightly than `->`, so a body ends at the next `,`;
-  `1, 2 -> b` groups alternatives with the next arm, as the grammar's
-  `MatchList` lifts them, to the same flat `\case` list Kotlin's
-  `MatchBranch`es give. A `;` between or after arms is an error ("Use `,`
-  between `when` arms, not `;`"), as is a missing `,` (a block body's
-  too), a second top-level `->` in an arm, an assignment as its
-  body, and arms outside a `when` body ("`when` arms (`a -> b`) belong
-  only in a `when` body", where Kotlin lifts them anywhere and they
-  fail at run time). A body that doesn't parse is an error alone, so
-  the arms around it still parse. Since `return a, b` is now `(return
-  a), b`, `return`, `throw` and `yield` before a `,` are an error
-  ("`return` takes one value, not a `,` list"), outside an arm. `[a ->
-  b, c -> d]` is two arrows, and `(a -> b)` an operation, not a lifted
-  arm. `given` guards, unsupported, parse differently.
-  Kotlin can't parse the new form, so our funtests, testkit and
-  `lib/std` no longer build with it.
 - **`${` nests inside a hole,** as anywhere else in code. Kotlin makes the
   `$` an error and the `{` a block.
 - **Spans cover all of a node's parts.** Kotlin leaves operands adopted by a

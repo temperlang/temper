@@ -77,9 +77,10 @@ error `fn (Int): Int`#4: `fn (Int): Int` isn't a type; use a @fun interface
 
 === a local named like a builtin takes a suffix, as builtins are bare
 console.log("hi");
-do { let console = 1; console + 1 }
+let y = do { let console = 1; console + 1 };
 --- settled
 (Block
   (Call (Call . console \log) "hi")
-  (Block (Let ^console~2 1) (Call + console~2 1)))
+  (Let ^y (Block (Let ^console~2 1) (Call + console~2 1)))
+  #void)
 log hi

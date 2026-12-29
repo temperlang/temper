@@ -1230,6 +1230,33 @@ xs.forEach { (x): Void => count += 1 };
   #void)
 error `1`: Expected `;` after an assignment or an initialized declaration
 
+=== missing semicolon after a parenthesized assignment statement, nested too, but not with its semicolon or as the right operand of `=`
+if (c) { (x = 1) }
+if (c) { ((i += 1)) }
+if (c) { (x = 1); }
+y = (x = 2);
+(i++)
+--- ast
+(Block
+  (Call if c (Fun (Block (Call #desugarOperation = x 1))))
+  (Call if c (Fun (Block (Call #desugarOperation += i 1))))
+  (Call if c (Fun (Block (Call #desugarOperation = x 1) #void)))
+  (Call #desugarOperation = y (Call #desugarOperation = x 2))
+  (Call #desugarOperation %_++ i))
+error `)`#2: Expected `;` after an assignment or an initialized declaration
+error `)`#5: Expected `;` after an assignment or an initialized declaration
+error `)`#9: Expected `;` after an assignment or an initialized declaration
+
+=== else among a when arm's alternatives is an error, and lifts as else
+when (x) { 1 or else -> "a", else or 2 -> "b", else -> "c" }
+--- ast
+(Call
+  when
+  x
+  (Fun (Block \case 1 \default "a" \default \case 2 "b" \default "c")))
+error `else`#1: `else` stands alone in a `when` arm
+error `else`#2: `else` stands alone in a `when` arm
+
 === missing semicolon after an assignment ending in a block, and after `_ =` of a trailing-block call
 x = if (c) {
   1
@@ -1995,7 +2022,7 @@ return (x = 1);
   (Call return (Call #desugarOperation = x 1))
   #void)
 
-=== bare `ls[i = 2]` and `return x = 1` are errors
+=== bare `ls[i = 2]` and `return x = 1` are errors that show the assignment
 ls[i = 2];
 return x = 1;
 --- ast
@@ -2003,24 +2030,66 @@ return x = 1;
   (Call %"[]" ls (Call #desugarOperation = i 2))
   (Call return (Call #desugarOperation = x 1))
   #void)
-error `i = 2`: Use parentheses for an assignment as a value: `(x = y)`
-error `x = 1`: Use parentheses for an assignment as a value: `(x = y)`
+error `i = 2`: Use parentheses for an assignment as a value: `(i = 2)`
+error `x = 1`: Use parentheses for an assignment as a value: `(x = 1)`
 
-=== bare `f(i = 2)`, `if (x = y)`, and `while (x = y)` are the no-named-arguments error
+=== a bare `=` as any call's argument is one error, and the argument is its value
 f(i = 2);
-g(1, i = 2) { h() };
-if (x = y) { g(x); }
-while (x = y) { g(x); }
+a.m(k = 1);
+_ = new C(n = 3);
 --- ast
 (Block
-  (Call f (Call #desugarOperation = i 2))
-  (Call g 1 (Call #desugarOperation = i 2) (Fun (Block (Call h))))
-  (Call if (Call #desugarOperation = x y) (Fun (Block (Call g x) #void)))
-  (Call while (Call #desugarOperation = x y) (Fun (Block (Call g x) #void))))
-error `i = 2`#1: Temper has no named arguments; to assign here, write `(x = 2)`
-error `i = 2`#2: Temper has no named arguments; to assign here, write `(x = 2)`
-error `x = y`#1: Temper has no named arguments; to assign here, write `(x = 2)`
-error `x = y`#2: Temper has no named arguments; to assign here, write `(x = 2)`
+  (Call f 2)
+  (Call (Call %. a \m) 1)
+  (Call #desugarOperation = _ (Call new C 3))
+  #void)
+error `i = 2`: Use parentheses for an assignment as a value: `(i = 2)`
+error `k = 1`: Use parentheses for an assignment as a value: `(k = 1)`
+error `n = 3`: Use parentheses for an assignment as a value: `(n = 3)`
+
+=== a bare `=` in a condition, a call with a block, or a joined call is the same error, and the argument is its value
+g(1, i = 2) { h() };
+if (x = y) { g(x); } else if (x = z) { g(z); }
+while (x = y) { g(x); }
+do { g(x); } while (x = z);
+--- ast
+(Block
+  (Call g 1 2 (Fun (Block (Call h))))
+  (Call
+    if
+    y
+    (Fun (Block (Call g x) #void))
+    \callJoin:
+    \else_if
+    z
+    (Fun (Block (Call g z) #void)))
+  (Call while y (Fun (Block (Call g x) #void)))
+  (Call do (Fun (Block (Call g x) #void)) \callJoin: \while z)
+  #void)
+error `i = 2`: Use parentheses for an assignment as a value: `(i = 2)`
+error `x = y`#1: Use parentheses for an assignment as a value: `(x = y)`
+error `x = z`#1: Use parentheses for an assignment as a value: `(x = z)`
+error `x = y`#2: Use parentheses for an assignment as a value: `(x = y)`
+error `x = z`#2: Use parentheses for an assignment as a value: `(x = z)`
+
+=== an assignment as a value shows its target and value as written, a long or multi-line one as `…`
+f(item.next = 2);
+return x = compute(first, second, third);
+ls[i = (
+  j
+)];
+f(aVeryLongTargetNameThatGoesOn = 1);
+--- ast
+(Block
+  (Call f 2)
+  (Call return (Call #desugarOperation = x (Call compute first second third)))
+  (Call %"[]" ls (Call #desugarOperation = i j))
+  (Call f 1)
+  #void)
+error `item.next = 2`: Use parentheses for an assignment as a value: `(item.next = 2)`
+error `x = compute(first, second, third)`: Use parentheses for an assignment as a value: `(x = …)`
+error `i = (\n  j\n)`: Use parentheses for an assignment as a value: `(i = …)`
+error `aVeryLongTargetNameThatGoesOn = 1`: Use parentheses for an assignment as a value: `(… = 1)`
 
 === `a = b = 42` and `let y = x = 5` need no parentheses
 a = b = 42;
@@ -2085,7 +2154,7 @@ for (var i = 0; i < 3; i = i + 1) { x = i; }
     (Call #desugarOperation = i (Call #desugarOperation + i 1))
     (Fun (Block (Call #desugarOperation = x i) #void))))
 
-=== untyped defaults need no parentheses after a word or before an out type, but `constructor(k = 3)` and a decorator's `d(y = 1)` are assignments
+=== untyped defaults need no parentheses after a word, before an out type, or in a class member, but a decorator's `d(y = 1)` is an argument's error
 let f(x, y = 1): Int { x }
 class C(public n = 2) {
   public m(k = 3): Int { k }
@@ -2120,14 +2189,14 @@ let g = fn (k = 3): Int { k };
             \outType
             Int
             (Fun (Block k))))
-        (Call constructor (Call #desugarOperation = k 3) (Fun (Block))))))
+        (Call constructor (Block \_complexArg_ k \default 3) (Fun (Block))))))
   (Decl
     ^g
     \init
     (Call fn (Block \_complexArg_ k \default 3) \outType Int (Fun (Block k))))
   (Call
     @
-    (Call d (Call #desugarOperation = y 1))
+    (Call d 1)
     (Call
       let
       \word
@@ -2136,8 +2205,56 @@ let g = fn (k = 3): Int { k };
       \outType
       Void
       (Fun (Block)))))
-error `k = 3`#2: Temper has no named arguments; to assign here, write `(x = 2)`
-error `y = 1`#2: Temper has no named arguments; to assign here, write `(x = 2)`
+error `y = 1`#2: Use parentheses for an assignment as a value: `(y = 1)`
+
+=== a class or interface body's members declare their parameters, decorated or not, but their bodies' calls and other calls named `constructor` don't
+class C(k = 1) {
+  public constructor(k = 3) { f(x = 2); }
+  m(j = 4);
+}
+interface I<T> extends J {
+  @d(y = 1) n(k = 5) {}
+}
+constructor(k = 6) {}
+let g(): Void { constructor(k = 7); }
+--- ast
+(Block
+  (Call
+    class
+    \word
+    ^C
+    (Block \_complexArg_ k \default 1)
+    (Fun
+      (Block
+        (Call
+          @
+          public
+          (Call
+            constructor
+            (Block \_complexArg_ k \default 3)
+            (Fun (Block (Call f 2) #void))))
+        (Call m (Block \_complexArg_ j \default 4))
+        #void)))
+  (Call
+    interface
+    \word
+    ^I
+    \typeArg
+    T
+    \super
+    J
+    (Fun
+      (Block
+        (Call
+          @
+          (Call d 1)
+          (Call n (Block \_complexArg_ k \default 5) (Fun (Block)))))))
+  (Call constructor 6 (Fun (Block)))
+  (Call let \word ^g \outType Void (Fun (Block (Call constructor 7) #void))))
+error `x = 2`: Use parentheses for an assignment as a value: `(x = 2)`
+error `y = 1`: Use parentheses for an assignment as a value: `(y = 1)`
+error `k = 6`: Use parentheses for an assignment as a value: `(k = 6)`
+error `k = 7`: Use parentheses for an assignment as a value: `(k = 7)`
 
 === a `<` left open in unclosed brackets gets its `>` there, one error at the `<`, as when they're closed
 f(a<b, c

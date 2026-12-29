@@ -238,6 +238,10 @@ pub(crate) struct Grammar {
     /// is a parameter's default, not an assignment
     /// ([`callee_with_args`](Self::callee_with_args)).
     declaring: bool,
+    /// Parts where classes' and interfaces' members have their calls,
+    /// past decorations, as `constructor(k = 3) {}`, whose Args are a
+    /// declaration's ([`call_head`](Self::call_head)).
+    members: std::collections::HashSet<usize>,
     /// Positions where `Expr` failed, so that alternatives that each try
     /// the same operand, like `TaggedString` and `Call` on a callee, don't
     /// take exponential time when it can't be an `Expr`.
@@ -339,6 +343,7 @@ impl Grammar {
             when_body: false,
             assignable: None,
             declaring: false,
+            members: Default::default(),
             sym,
         }
     }
@@ -418,6 +423,28 @@ impl Grammar {
             Some(part) if part.kind == PartKind::Open => part.close as usize + 1,
             _ => p + 1,
         }
+    }
+
+    /// The source text of the node or token at `p`.
+    fn source_text(&self, p: usize) -> &str {
+        let end = self.next_sibling(p) - 1;
+        let span = (self.parts[p].span.start, self.parts[end].span.end);
+        &self.text[span.0 as usize..span.1 as usize]
+    }
+
+    /// The assignment at `p`, `x = 2`, to show in a message: its target
+    /// and value as written, each as `…` if it's long or over lines.
+    fn shown_assignment(&self, p: usize) -> String {
+        let shown = |q: usize| {
+            let text = self.source_text(q);
+            match text.contains('\n') || text.chars().count() > 24 {
+                true => "…",
+                false => text,
+            }
+        };
+        let target = p + 1;
+        let value = self.next_sibling(self.next_sibling(target));
+        format!("{} = {}", shown(target), shown(value))
     }
 
     /// Whether the node opened at `p` ends with a close bracket token. No
@@ -953,8 +980,8 @@ impl Grammar {
     fn semicolon_after(&mut self, p: usize, q: usize, mark: usize) {
         let written = self.tok(q, ";").is_some() && !self.is_synthetic(q);
         if self.when_body && self.is_match_list(p) && self.tok(q, ";").is_some() {
-            // `when` arms take `,` instead (RFC 698), and R4's `;` after a
-            // `}` stands in for none.
+            // `when` arms take `,` instead (RFC 698), and the `;` that
+            // `semicolon-insertion` puts after a `}` stands in for none.
             if written {
                 let report = Event::Report(Message::SemicolonBetweenArms, q as u32, q as u32);
                 self.events.push(report);
@@ -984,14 +1011,18 @@ impl Grammar {
     /// Whether the statement at `p` is an assignment (`=`, a compound
     /// assignment, or `++` or `--`) or a declaration with an initializer,
     /// decorated or not, or a comma list with one among its items, as in
-    /// `let a = 1, b`: what RFC 698 ends in a written `;`.
+    /// `let a = 1, b`: what RFC 698 ends in a written `;`. Parentheses
+    /// don't change statement position (`statement-position`), so `(x =
+    /// 1)` is one too.
     fn takes_written_semi(&self, p: usize) -> bool {
         match self.part(p) {
             // The decorated statement is the last child.
             Some(part) if part.kind == PartKind::Open && part.op == O::At => {
                 (self.children(p).last()).is_some_and(|child| self.takes_written_semi(child))
             }
-            Some(part) if part.kind == PartKind::Open && part.op == O::Comma => {
+            Some(part)
+                if part.kind == PartKind::Open && matches!(part.op, O::Comma | O::ParenGroup) =>
+            {
                 self.children(p).any(|child| self.takes_written_semi(child))
             }
             _ => self.is_assignment(p),
@@ -1077,6 +1108,44 @@ impl Grammar {
         )
     }
 
+    /// Notes the members in the block whose `{` is at `p`, as the class
+    /// body in `class C { constructor(k = 3) {} }`: each statement's part
+    /// past its decorations, as for `@public constructor(k = 3) {}`.
+    fn note_members(&mut self, p: usize) {
+        let mut q = p + 1;
+        while self
+            .part(q)
+            .is_some_and(|part| part.kind != PartKind::Close)
+        {
+            let statements: Vec<usize> = match self.is(q, O::Semi) {
+                true => self.children(q).collect(),
+                false => vec![q],
+            };
+            for mut head in statements {
+                while self.is(head, O::At) {
+                    head = self.children(head).last().unwrap_or(head);
+                }
+                self.members.insert(head);
+            }
+            q = self.next_sibling(q);
+        }
+    }
+
+    /// Whether the callee at `p` declares a class or an interface, as
+    /// `class C`, maybe with type parameters, constructor parameters, or
+    /// supertypes, as `class C<T>(x: T) extends B`: the shapes
+    /// [`callee_and_args`](Self::callee_and_args) takes, each with what it
+    /// wraps first. A loop over only those, since a chained call's callee,
+    /// as in `a.f {}.f {}`, nests a level each.
+    fn declares_type(&self, mut p: usize) -> bool {
+        while self.is_any(p, &[O::Paren, O::Angle, O::HighColon]) || self.is_any(p, EXTENDS_LIKE) {
+            p += 1;
+        }
+        self.is(p, O::Leaf)
+            && self.is_word_callee(p)
+            && (self.tok(p + 1, "class").or(self.tok(p + 1, "interface"))).is_some()
+    }
+
     /// TopLevelNoGarbage := opt(EmbeddedComment) y TopLevelNoGarbageNoComment
     fn top_level_no_garbage(&mut self, p: usize) -> R {
         let p = self.opt(p, Grammar::embedded_comments);
@@ -1151,7 +1220,7 @@ impl Grammar {
 
     /// What `f` matches at `p`, where a bare `=` is a statement, or the
     /// right operand of another `=`, so it needs no parentheses (#698's
-    /// R7). Anywhere else, [`infix`](Self::infix) reports one.
+    /// `assignment-values`). Anywhere else, [`infix`](Self::infix) reports one.
     fn statement(&mut self, p: usize, f: impl FnOnce(&mut Grammar, usize) -> R) -> R {
         let outer = self.assignable.replace(p);
         let result = f(self, p);
@@ -1213,24 +1282,40 @@ impl Grammar {
 
     /// CallHead := (Curly y ( y CalleeAndArgs y BlockLambda y ))
     ///   / ((HighColon / Paren) y CalleeAndRequiredArgs)
+    ///
+    /// A class's or interface's block holds members, whose Args are a
+    /// declaration's ([`note_members`](Self::note_members)).
     fn call_head(&mut self, p: usize) -> R {
+        let member = self.members.contains(&p);
         first!(
             self,
             p,
+            // Flags set here, not with `with_declaring`, and functions
+            // passed bare: chained calls with blocks, as `a.f {}.f {}`,
+            // nest a level each, so each frame counts.
             |g, p| {
-                let p = g.open_op(p, O::Curly)?;
+                let callee = g.open_op(p, O::Curly)?;
                 // `when (x) { … }`, with `when` maybe in a leaf of its own.
-                let callee = g.parts[p..]
+                let word = g.parts[callee..]
                     .iter()
                     .position(|part| part.kind == PartKind::Token);
-                let when = g.is(p, O::Paren) && callee.and_then(|i| g.tok(p + i, "when")).is_some();
-                let p = g.callee_and_args(p)?;
-                let p = g.block_lambda_of(p, when)?;
+                let when = g.is(callee, O::Paren)
+                    && word.and_then(|i| g.tok(callee + i, "when")).is_some();
+                g.declaring |= member;
+                let p = g.callee_and_args(callee);
+                g.declaring &= !member;
+                if g.declares_type(callee) {
+                    g.note_members(p?);
+                }
+                let p = g.block_lambda_of(p?, when)?;
                 g.close(p)
             },
             |g, p| {
                 let p = g.check(p, g.is_any(p, &[O::HighColon, O::Paren]))?;
-                g.callee_and_required_args(p)
+                g.declaring |= member;
+                let p = g.callee_and_required_args(p);
+                g.declaring &= !member;
+                p
             },
         )
     }
@@ -1424,6 +1509,8 @@ impl Grammar {
     }
 
     /// CallArgs := "(" y !QuotedGroup y (ForArgs / opt(Args)) y ")"
+    ///
+    /// These are a call tail's, after joining words, as `else if (c)`.
     fn call_args(&mut self, p: usize) -> R {
         self.call_args_declaring(p, false)
     }
@@ -1585,7 +1672,7 @@ impl Grammar {
     /// which would end in `;`, nor a `->`, which may come to build pairs:
     /// each an error, though it lifts as written. A body that doesn't
     /// parse is an error alone, so the arms around it still parse. As a
-    /// statement, its bare `=` gets only that error, not R7's.
+    /// statement, its bare `=` gets only that error, not `assignment-values`'.
     fn arm_body(&mut self, p: usize) -> R {
         let end = self.next_sibling(p);
         if self.is(p, O::ThinArrow) {
@@ -1725,7 +1812,8 @@ impl Grammar {
         }
     }
 
-    /// MatchCase := (PreIs y ( y "is".asSymbol(caseIs) y Expr y ))
+    /// MatchCase := (Leaf y ( y "else".asSymbol(default) y ))
+    ///   / (PreIs y ( y "is".asSymbol(caseIs) y Expr y ))
     ///   / (PreCase y ( y impliedValue(\case_case) y callTree("case".revalue(postponedCase) y
     ///     callTree(impliedValue(list) y BalancedTokenList) y )))
     ///   / (impliedValue(\case) y Expr)
@@ -1733,6 +1821,16 @@ impl Grammar {
         first!(
             self,
             p,
+            // `else` is an arm of its own, never an alternative: an error,
+            // lifting as `else` still, which the arm's other alternatives
+            // outweigh.
+            |g, at| {
+                let p = g.open_op(at, O::Leaf)?;
+                let p = g.as_symbol(p, "else", g.sym.default)?;
+                let p = g.close(p)?;
+                g.report(Message::ElseAlternative, at);
+                Some(p)
+            },
             |g, p| {
                 let p = g.open_op(p, O::PreIs)?;
                 let p = g.as_symbol(p, "is", g.sym.case_is)?;
@@ -3038,7 +3136,7 @@ impl Grammar {
                 let p = g.check(p, g.is_type(p, OpType::Infix))?;
                 let assignment = g.is(p, O::Eq);
                 if assignment && g.assignable != Some(p) {
-                    g.report(Message::AssignmentAsValue, p);
+                    g.report(Message::AssignmentAsValue(g.shown_assignment(p)), p);
                 }
                 g.tree(p, Fin::Call, |g, p| {
                     let p = g.open(p)?;
@@ -3601,9 +3699,11 @@ impl Grammar {
     /// `y`, so `declTree(LetArg)` is an alternative after the optional
     /// `\_complexArg_`, not instead of it.
     ///
-    /// An Arg's `=` is an assignment, as `(x = 2)`, and an error, since
-    /// Temper has no named arguments, where Kotlin reads `f(x = 2)` as one
-    /// (#698's R7).
+    /// An Arg's `=` is an assignment, as `(x = 2)`, and an error
+    /// (RFC 698's `assignment-values`), any call's, a condition's
+    /// included. It's read as its value alone, so `x` isn't checked for a
+    /// mistake already reported, as `f(x = 2)`'s, which Kotlin reads as a
+    /// named argument.
     ///
     /// As tempest's own recovery, before the Garbage, an Arg that's words
     /// side by side with no operator between them, as in `f(a b)`, is the
@@ -3626,8 +3726,12 @@ impl Grammar {
                         |g, p| {
                             let assigns = !formal && !declaring && g.is_assignment_arg(p);
                             let p = g.check(p, assigns)?;
-                            g.report(Message::NoNamedArguments, p);
-                            g.statement(p, Grammar::expr)
+                            let shown = g.shown_assignment(p);
+                            g.report(Message::AssignmentAsValue(shown), p);
+                            // The right operand of `=`, as the assignment's.
+                            let value = g.next_sibling(g.next_sibling(p + 1));
+                            let q = g.statement(value, Grammar::expr)?;
+                            g.close(q)
                         },
                         |g, p| {
                             g.with_declaring(declaring, |g| {

@@ -270,7 +270,10 @@ grammar can't match become an `Error` node with a
 [`Diagnostic`](../../../crates/temper-syntax/src/ast.rs). Operands nested
 more than [`MAX_DEPTH`](../../../crates/temper-syntax/src/grammar.rs)
 (1000) deep are an error too, and the parse tree is flattened without
-recursion ([`flatten`](../../../crates/temper-syntax/src/ast.rs)).
+recursion ([`flatten`](../../../crates/temper-syntax/src/ast.rs)). A
+bare `=` used as a value (RFC 698's `assignment-values`, [below](#known-weaknesses-and-planned-changes))
+still parses as an assignment, so it types on, its error reported, and
+fails only where it runs.
 
 **Pros:** every file gives a tree, so later stages always have something
 to check and run. No input overflows the stack, in wasm either, where
@@ -518,3 +521,43 @@ output, to be reviewed as a diff.
     the first is, so a value may hold looser operators:
     `{ ...p, x: f() orelse -1 }`. Kotlin makes later ones `HighColon`,
     so `(x: f()) orelse -1` isn't a property and fails to parse.
+  RFC 698 adds three, with cases in `ast/edge-cases.cases`:
+  - **A bare `=` as a value needs parentheses** (`assignment-values`;
+    [`statement`](../../../crates/temper-syntax/src/grammar.rs) and
+    [`arg`](../../../crates/temper-syntax/src/grammar.rs)): `ls[i = 2]`,
+    `return x = 1`, and `if (x = y)` are "Use parentheses for an
+    assignment as a value: `(i = 2)`", showing the code as written, a
+    target or value over 24 characters or over lines as `…`, as
+    `(x = …)`. Statements, the right operand of another `=` (`a = b =
+    42`, `let y = x = 5`), and a `for` header's first and last parts
+    need none. Any call's argument, as `f(x = 2)`, `new C(x = 2)`,
+    `g(x = 2) {}`, or a condition, `if (x = y) {}` or `else if (x =
+    y)`, is its value alone, `f(2)`, so `x` reports nothing more, as
+    for what Kotlin reads as a named argument. A
+    parameter keeps its default where the code declares it: a word
+    before its name (`let f(y = 1)`, `class C(public n = 0)`), an out
+    type (`m(y = 1): Int`), or a class's or interface's member, as
+    `constructor(k = 3) {}` ([`note_members`](../../../crates/temper-syntax/src/grammar.rs)).
+    A `when` arm's body is left to `one-expression-arms`.
+  - **Assignments and initialized declarations end in a written `;`**
+    (`equals-ends-in-semicolon`): `x = 1`, `i++`, `_ = f()`, and `let x
+    = 1` (a property's too) without one, last in a block or module, in
+    the REPL, or after a `}` (where the token adapter's `;` doesn't
+    count), are "Expected `;` after an assignment or an initialized
+    declaration" at the statement's last token, with no `Error` node,
+    so the statement lifts as written. A statement that doesn't parse
+    has only its own error.
+  - **`when` arms are separated by `,`, alternatives by `or`**
+    (`when-arm-commas`, `one-expression-arms`), where Kotlin makes each
+    arm a statement ending in `;`. `->` binds just more tightly than
+    `,`, and `return`, `throw`, and `yield` more tightly than `->`, so
+    a body ends at the next `,`. The grammar's
+    [`match_list`](../../../crates/temper-syntax/src/grammar.rs) lifts a
+    body to the same flat `\case` list Kotlin's `MatchBranch`es give.
+    A `;` between arms, a missing `,` (a block body's too), `,` between
+    alternatives, a second top-level `->`, an assignment body, `else`
+    among alternatives, a stray `or`, and arms outside a `when` body
+    are each one error; the arms still parse, and a body that doesn't
+    parse is an error alone. `[a -> b, c -> d]` is two arrows and `(a
+    -> b)` an operation, not a lifted arm; `given` guards, unsupported,
+    parse differently. Kotlin can't parse the new form.

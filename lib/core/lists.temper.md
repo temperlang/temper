@@ -29,7 +29,7 @@ Usually, don't return type `Listed`. It's usually best to return type `List`.
        * ```temper
        * let myList: List<String> = ["foo", "bar"];
        * myList.length == 2
-       * // ✅ true
+       * // ✅
        * ```
        */
       @connected

@@ -200,7 +200,7 @@ fn core_keeps_the_rules_it_sets() {
             .filter(|name| builtins.iter().any(|(n, _)| n == name))
             .collect();
         declared.sort();
-        // No `ignore`: `_ = …` drops a value (#698, R10).
+        // No `ignore`: `_ = …` drops a value (#698, underscore-drops).
         assert_eq!(declared, ["console", "doneResult", "empty", "getConsole"]);
     });
 }

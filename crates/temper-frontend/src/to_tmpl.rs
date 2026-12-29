@@ -2920,7 +2920,9 @@ impl Translator<'_> {
     /// Temper's solver types it.
     fn if_value_in(&mut self, node: FNode, outer: TypeId) -> Tx<NodeId> {
         if let Some((left, right, and)) = self.and_or(node) {
-            let (left, right) = (self.expr(left)?, self.expr(right)?);
+            // Each a `Boolean`, which an error there is typed as, as a
+            // `when` arm's undeclared alternative.
+            let (left, right) = (self.condition(left)?, self.condition(right)?);
             let made = if and {
                 self.b.and(left, right)
             } else {
@@ -2971,9 +2973,10 @@ impl Translator<'_> {
             return Ok(self.own(made, node));
         }
         // An assignment as a statement, as a dropped `(x = 1) orelse …`'s
-        // body (RFC 698 R6): the assignment, then `void`. A used one's, as
-        // a used `(x = 1) orelse …`'s body, is the assigned value (R7), as
-        // typing says ([`Self::expr`]).
+        // body (RFC 698's `assignment-statements`): the assignment, then
+        // `void`. A used one's, as a used `(x = 1) orelse …`'s body, is the
+        // assigned value (`assignment-values`), as typing says
+        // ([`Self::expr`]).
         let statement = ty == TypeId::VOID || self.s.typing.expr(node) == Some(ft::VOID);
         if self.kind(node) == NodeKind::Assign && statement {
             let mut stmts = Vec::new();
