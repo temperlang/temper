@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 296" width="720" height="296" role="img" aria-labelledby="t d">
 <title id="t">Peak memory, settling every Temper file, per 1,000 lines (MiB per 1,000 lines)</title>
-<desc id="d">GitHub: 0.6 MiB per 1,000 lines at first, 0.6 MiB per 1,000 lines latest (0cdb75b).</desc>
+<desc id="d">GitHub: 0.6 MiB per 1,000 lines at first, 0.5 MiB per 1,000 lines latest (12cf420).</desc>
 <style>
   svg { --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --grid: #e4e3df;
         --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
@@ -29,35 +29,37 @@
 <line x1="56" x2="530" y1="72.0" y2="72.0" stroke="var(--grid)" stroke-width="1"/>
 <text x="48" y="76.0" text-anchor="end">0.8</text>
 <text x="56.0" y="276" text-anchor="middle">11-24</text>
-<text x="89.9" y="276" text-anchor="middle">12-01</text>
-<text x="123.7" y="276" text-anchor="middle">12-05</text>
-<text x="157.6" y="276" text-anchor="middle">12-08</text>
-<text x="191.4" y="276" text-anchor="middle">12-11</text>
-<text x="225.3" y="276" text-anchor="middle">12-12</text>
-<text x="259.1" y="276" text-anchor="middle">12-15</text>
-<text x="293.0" y="276" text-anchor="middle">12-17</text>
-<text x="326.9" y="276" text-anchor="middle">12-18</text>
-<text x="360.7" y="276" text-anchor="middle">12-19</text>
-<text x="394.6" y="276" text-anchor="middle">12-21</text>
-<text x="428.4" y="276" text-anchor="middle">12-22</text>
-<text x="462.3" y="276" text-anchor="middle">12-23</text>
-<text x="496.1" y="276" text-anchor="middle">12-24</text>
-<text x="530.0" y="276" text-anchor="middle">12-27</text>
-<path d="M56.0,113.4 L89.9,114.7 L123.7,122.9 L157.6,125.6 L191.4,116.1 L225.3,119.6 L259.1,126.1 L293.0,121.0 L326.9,123.5 L360.7,123.5 L394.6,121.0 L428.4,123.6 L462.3,126.1 L496.1,126.1 L530.0,125.7" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
+<text x="87.6" y="276" text-anchor="middle">12-01</text>
+<text x="119.2" y="276" text-anchor="middle">12-05</text>
+<text x="150.8" y="276" text-anchor="middle">12-08</text>
+<text x="182.4" y="276" text-anchor="middle">12-11</text>
+<text x="214.0" y="276" text-anchor="middle">12-12</text>
+<text x="245.6" y="276" text-anchor="middle">12-15</text>
+<text x="277.2" y="276" text-anchor="middle">12-17</text>
+<text x="308.8" y="276" text-anchor="middle">12-18</text>
+<text x="340.4" y="276" text-anchor="middle">12-19</text>
+<text x="372.0" y="276" text-anchor="middle">12-21</text>
+<text x="403.6" y="276" text-anchor="middle">12-22</text>
+<text x="435.2" y="276" text-anchor="middle">12-23</text>
+<text x="466.8" y="276" text-anchor="middle">12-24</text>
+<text x="498.4" y="276" text-anchor="middle">12-27</text>
+<text x="530.0" y="276" text-anchor="middle">12-29</text>
+<path d="M56.0,113.4 L87.6,114.7 L119.2,122.9 L150.8,125.6 L182.4,116.1 L214.0,119.6 L245.6,126.1 L277.2,121.0 L308.8,123.5 L340.4,123.5 L372.0,121.0 L403.6,123.6 L435.2,126.1 L466.8,126.1 L498.4,125.7 L530.0,131.3" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="113.4" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, f0f0715 (2026-11-24): 0.6 MiB per 1,000 lines</title></circle>
-<circle cx="89.9" cy="114.7" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 9672d64 (2026-12-01): 0.6 MiB per 1,000 lines</title></circle>
-<circle cx="123.7" cy="122.9" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, edad115 (2026-12-05): 0.6 MiB per 1,000 lines</title></circle>
-<circle cx="157.6" cy="125.6" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, f16b64e (2026-12-08): 0.6 MiB per 1,000 lines</title></circle>
-<circle cx="191.4" cy="116.1" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 5d99c07 (2026-12-11): 0.6 MiB per 1,000 lines</title></circle>
-<circle cx="225.3" cy="119.6" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, fee15bc (2026-12-12): 0.6 MiB per 1,000 lines</title></circle>
-<circle cx="259.1" cy="126.1" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, a762097 (2026-12-15): 0.6 MiB per 1,000 lines</title></circle>
-<circle cx="293.0" cy="121.0" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 8f3c020 (2026-12-17): 0.6 MiB per 1,000 lines</title></circle>
-<circle cx="326.9" cy="123.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 96acc2a (2026-12-18): 0.6 MiB per 1,000 lines</title></circle>
-<circle cx="360.7" cy="123.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 024a58d (2026-12-19): 0.6 MiB per 1,000 lines</title></circle>
-<circle cx="394.6" cy="121.0" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 76bc698 (2026-12-21): 0.6 MiB per 1,000 lines</title></circle>
-<circle cx="428.4" cy="123.6" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 058fdc4 (2026-12-22): 0.6 MiB per 1,000 lines</title></circle>
-<circle cx="462.3" cy="126.1" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 6930b3d (2026-12-23): 0.6 MiB per 1,000 lines</title></circle>
-<circle cx="496.1" cy="126.1" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 2bb2da0 (2026-12-24): 0.6 MiB per 1,000 lines</title></circle>
-<circle cx="530.0" cy="125.7" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 0cdb75b (2026-12-27): 0.6 MiB per 1,000 lines</title></circle>
-<text class="label" x="542" y="129.7">GitHub: 0.6</text>
+<circle cx="87.6" cy="114.7" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 9672d64 (2026-12-01): 0.6 MiB per 1,000 lines</title></circle>
+<circle cx="119.2" cy="122.9" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, edad115 (2026-12-05): 0.6 MiB per 1,000 lines</title></circle>
+<circle cx="150.8" cy="125.6" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, f16b64e (2026-12-08): 0.6 MiB per 1,000 lines</title></circle>
+<circle cx="182.4" cy="116.1" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 5d99c07 (2026-12-11): 0.6 MiB per 1,000 lines</title></circle>
+<circle cx="214.0" cy="119.6" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, fee15bc (2026-12-12): 0.6 MiB per 1,000 lines</title></circle>
+<circle cx="245.6" cy="126.1" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, a762097 (2026-12-15): 0.6 MiB per 1,000 lines</title></circle>
+<circle cx="277.2" cy="121.0" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 8f3c020 (2026-12-17): 0.6 MiB per 1,000 lines</title></circle>
+<circle cx="308.8" cy="123.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 96acc2a (2026-12-18): 0.6 MiB per 1,000 lines</title></circle>
+<circle cx="340.4" cy="123.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 024a58d (2026-12-19): 0.6 MiB per 1,000 lines</title></circle>
+<circle cx="372.0" cy="121.0" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 76bc698 (2026-12-21): 0.6 MiB per 1,000 lines</title></circle>
+<circle cx="403.6" cy="123.6" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 058fdc4 (2026-12-22): 0.6 MiB per 1,000 lines</title></circle>
+<circle cx="435.2" cy="126.1" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 6930b3d (2026-12-23): 0.6 MiB per 1,000 lines</title></circle>
+<circle cx="466.8" cy="126.1" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 2bb2da0 (2026-12-24): 0.6 MiB per 1,000 lines</title></circle>
+<circle cx="498.4" cy="125.7" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 0cdb75b (2026-12-27): 0.6 MiB per 1,000 lines</title></circle>
+<circle cx="530.0" cy="131.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 12cf420 (2026-12-29): 0.5 MiB per 1,000 lines</title></circle>
+<text class="label" x="542" y="135.3">GitHub: 0.5</text>
 </svg>
