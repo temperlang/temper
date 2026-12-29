@@ -65,7 +65,7 @@ This repo contains the source for:
   in web browsers.
 - Temper's core and standard libraries, and each language's runtime
   support.
-- Editor support: a language server, `temper lsp`, for any editor, and
+- Editor support: a language server, `temper serve`, for any editor, and
   a VS Code extension ([editors/vscode](editors/vscode/README.md)).
 - Documentation and website content for Temper.
 

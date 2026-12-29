@@ -1,7 +1,8 @@
 // Finds the `temper` that runs the language server: the
 // `temper.server.path` setting if set, then the binary bundled in a
 // platform-specific package (bin/temper), then `temper` on PATH; and
-// what to say when there's none, or it doesn't start.
+// what to say when there's none, or it doesn't start; and its
+// arguments.
 // Plain Node, so its test runs without VS Code.
 
 import { existsSync, statSync } from "fs";
@@ -11,6 +12,14 @@ export interface Found {
   command: string;
   /** Where it came from, for the log and messages. */
   from: "setting" | "bundled" | "PATH";
+}
+
+/**
+ * The server's arguments: `serve`, then the `temper.server.args`
+ * setting's, each passed as it is, with no shell.
+ */
+export function serverArgs(extra: string[]): string[] {
+  return ["serve", ...extra];
 }
 
 export interface Where {

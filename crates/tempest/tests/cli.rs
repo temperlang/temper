@@ -33,7 +33,11 @@ fn tempest_in(dir: &str, args: &[&str], vars: &[(&str, &str)]) -> (i32, String, 
 
 /// The exit code, stdout, and stderr of a `temper` command.
 fn run_temper(command: &mut Command) -> (i32, String, String) {
-    let output = command.output().unwrap();
+    run_temper_output(command.output().unwrap())
+}
+
+/// The exit code, stdout, and stderr of a finished `temper`.
+fn run_temper_output(output: std::process::Output) -> (i32, String, String) {
     let text = |b: Vec<u8>| String::from_utf8(b).unwrap();
     (
         output.status.code().unwrap(),
@@ -67,7 +71,7 @@ fn usage() {
         2
     );
     assert_eq!(tempest(&["init", "dir"]).0, 2);
-    assert_eq!(tempest(&["lsp", "--stdio-ish"]).0, 2);
+    assert_eq!(tempest(&["serve", "--stdio-ish"]).0, 2);
     assert_eq!(tempest(&["serve", "--tokens", "some"]).0, 2);
     assert_eq!(tempest(&["version", "now"]).0, 2);
     assert_eq!(tempest(&["help", "frobnicate"]).0, 2);
@@ -92,8 +96,8 @@ fn help() {
             "{out}"
         );
         for command in [
-            "build", "bundle", "doc", "fmt", "help", "init", "license", "licenses", "lsp", "repl",
-            "run", "serve", "test", "version", "watch",
+            "build", "bundle", "doc", "fmt", "help", "init", "license", "licenses", "repl", "run",
+            "serve", "test", "version", "watch",
         ] {
             assert!(
                 out.contains(&format!("\n    {command} - ")),
@@ -129,8 +133,7 @@ fn help() {
     );
     assert_eq!(tempest(&["build", "-h", "-b", "cobol"]).1, out);
     for command in [
-        "test", "run", "repl", "init", "serve", "lsp", "version", "license", "licenses", "help",
-        "fmt",
+        "test", "run", "repl", "init", "serve", "version", "license", "licenses", "help", "fmt",
     ] {
         let (code, out, _) = tempest(&["help", command]);
         assert_eq!(code, 0, "{command}");
@@ -138,6 +141,51 @@ fn help() {
             out.starts_with(&format!("usage: temper {command}")),
             "{out}"
         );
+    }
+}
+
+/// `temper serve` is a language server on stdin and stdout, as editors
+/// start it: it answers `initialize` and `shutdown`, and exits with 0 on
+/// `exit`.
+#[test]
+fn serve_over_stdio() {
+    use std::io::Write;
+    use std::process::Stdio;
+    let mut server = Command::new(env!("CARGO_BIN_EXE_temper"))
+        .arg("serve")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut input = server.stdin.take().unwrap();
+    for message in [
+        r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}"#,
+        r#"{"jsonrpc":"2.0","method":"initialized","params":{}}"#,
+        r#"{"jsonrpc":"2.0","id":2,"method":"shutdown"}"#,
+        r#"{"jsonrpc":"2.0","method":"exit"}"#,
+    ] {
+        write!(input, "Content-Length: {}\r\n\r\n{message}", message.len()).unwrap();
+    }
+    drop(input);
+    let (code, out, err) = run_temper_output(server.wait_with_output().unwrap());
+    assert_eq!((code, err.as_str()), (0, ""), "{out}");
+    for answer in [r#""id":1"#, r#""capabilities""#, r#""id":2"#] {
+        assert!(out.contains(answer), "{answer}: {out}");
+    }
+}
+
+/// The language server is `temper serve` only, Kotlin's name; `lsp`,
+/// once a second name for it, is no command.
+#[test]
+fn lsp_is_no_command() {
+    let (code, out, _) = tempest(&["help"]);
+    assert_eq!(code, 0);
+    assert!(!out.contains("lsp"), "{out}");
+    for args in [&["lsp"][..], &["lsp", "--help"], &["help", "lsp"]] {
+        let (code, _, err) = tempest(args);
+        assert_eq!(code, 2, "{args:?}");
+        assert!(err.contains("no command lsp"), "{args:?}: {err}");
     }
 }
 

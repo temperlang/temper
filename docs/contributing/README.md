@@ -51,7 +51,7 @@ This repository is Temper's compiler, written in Rust. Start with:
 | `temper-be-testkit` | What the backends' tests share: programs, goldens, and tool discovery |
 | `temper-funtests` | Temper's functional tests, in its `cases/` |
 | `temper-driver` | The registry of backends, the one compile path, `build`, and running tests with each backend's tools |
-| `temper-lsp` | The language server, `temper lsp` |
+| `temper-lsp` | The language server, `temper serve` |
 | `tempest` | The command-line tool, `temper`: argument parsing and output |
 | `temper-wasm` | The compiler for the browser, the base of the playground |
 | `temper-file-names` | Which file names a library and its bundle may hold, so a bundle unpacks safely, and builds, everywhere (`docs/tools/cli.md#file-names`) |

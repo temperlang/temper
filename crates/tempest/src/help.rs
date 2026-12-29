@@ -41,11 +41,6 @@ pub const COMMANDS: &[(&str, &str, bool)] = &[
         "Displays dependencies and licenses bundled with them.",
         true,
     ),
-    (
-        "lsp",
-        "Starts the language server over standard input and output (as serve).",
-        true,
-    ),
     ("repl", "Interactive shell for Temper code.", true),
     (
         "run",
@@ -266,11 +261,11 @@ pub fn command(name: &str) -> Option<String> {
              \x20           New or empty directory in which to create the project;\n\
              \x20           defaults to the current directory.\n"
             .to_string(),
-        "serve" | "lsp" => format!(
-            "usage: temper {name} [--std DIR]\n\
+        "serve" => format!(
+            "usage: temper serve [--std DIR]\n\
              \n\
              Starts the Temper language server, talking to its client over standard\n\
-             input and output. `serve` and `lsp` are the same.\n\
+             input and output.\n\
              \n\
              Options:\n\
              \x20   --port N\n\

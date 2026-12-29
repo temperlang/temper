@@ -5,7 +5,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
-import { findServer, notFound, search } from "./server";
+import { findServer, notFound, search, serverArgs } from "./server";
 
 function scratch(): string {
   return mkdtempSync(path.join(tmpdir(), "temper-vscode-"));
@@ -75,6 +75,12 @@ test("a setting that isn't there isn't used, nor anything else", () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("the server is `temper serve`, with temper.server.args after it, each one argument", () => {
+  assert.deepEqual(serverArgs([]), ["serve"]);
+  // No shell: spaces and quotes reach temper as they are.
+  assert.deepEqual(serverArgs(["--std", "/my std/$HOME; x"]), ["serve", "--std", "/my std/$HOME; x"]);
 });
 
 test("only user settings choose the server, and restricted mode runs none", () => {

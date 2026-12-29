@@ -156,8 +156,8 @@ page doesn't repeat those.
   server is `temper serve --port N`.
 - **This compiler:** `temper`, with the same commands and flags, as
   `temper build`, `test`, `run`, `repl`, `init`, `version`, `license`,
-  `licenses`, `help`, and `serve` (or `lsp`, on standard input and
-  output only); no `watch`, `doc`, or `repl -b` yet, which say so; the
+  `licenses`, `help`, and `serve` (on standard input and output
+  only); no `watch`, `doc`, or `repl -b` yet, which say so; the
   REPL's `describe` takes this compiler's steps, not the previous stage
   names ([the command line](tools/cli.md), [the REPL](tools/repl.md)).
 - **Suggested:** finish CLI parity.

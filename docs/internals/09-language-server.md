@@ -1,6 +1,6 @@
 # 9. The language server and editors
 
-`temper lsp` is a language server: an editor starts it, talks to it
+`temper serve` is a language server: an editor starts it, talks to it
 over stdin and stdout, and gets errors as you type, hover, go to
 definition, completion, find references, rename, an outline,
 signature help, and formatting. It answers from the same
@@ -11,7 +11,7 @@ TextMate grammars for highlighting.
 
 ```mermaid
 flowchart LR
-  vscode["VS Code: extension.ts, vscode-languageclient"] -->|"JSON-RPC over stdio"| loop["temper lsp: serve"]
+  vscode["VS Code: extension.ts, vscode-languageclient"] -->|"JSON-RPC over stdio"| loop["temper serve"]
   loop --> docs["Open documents"]
   docs --> sources["Sources: memory layer, then disk, std built in"]
   sources --> unit["The library around a file"]
@@ -24,7 +24,7 @@ flowchart LR
 ## One loop, no async
 
 The server is one plain loop, [`serve`](../../crates/temper-lsp/src/lib.rs),
-in the `temper-lsp` crate, which `temper lsp` runs. A thread reads
+in the `temper-lsp` crate, which `temper serve` runs. A thread reads
 messages, each a `Content-Length` header and JSON, and hands them over
 a channel; the loop waits for the next message or a timer, whichever
 comes first. Messages are `serde_json` values, and their params and
@@ -134,7 +134,7 @@ How a query finds what's at a position:
   `editors/vscode/check_grammar.py` scopes samples with a small
   TextMate tokenizer.
 - **The client** ([`extension.ts`](../../editors/vscode/src/extension.ts))
-  starts `temper lsp` with `vscode-languageclient`. The server is
+  starts `temper serve` with `vscode-languageclient`. The server is
   `temper.server.path` if set, then the `temper` bundled in the package,
   then `temper` on `PATH`, only a file that's there
   ([`search`](../../editors/vscode/src/server.ts)); none, or one that
