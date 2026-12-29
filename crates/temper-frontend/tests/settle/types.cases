@@ -9554,6 +9554,7 @@ console.log(x.toString());
   #void)
 error `do { x = 1; }`#1: Void expressions cannot be used as values
 error `do { x = 1; }`#2: Void expressions cannot be used as values
+error `x = 2`#1: Void expressions cannot be used as values
 error `if (x == 0) { x = 1; } else { x = 2; }`: Void expressions cannot be used as values
 log 4
 
@@ -9674,6 +9675,103 @@ error `count++`: Void expressions cannot be used as values
 error `count = x`#2: Void expressions cannot be used as values
 error `console.log("")`#2: Void expressions cannot be used as values
 Failed: Void expressions cannot be used as values
+
+=== a declared non-Void result whose body ends in a dropped value is a Void used as a value
+// `assignment-statements`: a body ending in an assignment statement or
+// another dropped value gives no value, so where its function, method,
+// getter, or function literal declares a non-Void result, it's the usual
+// Void-as-value error, at the body's last statement, as for a function
+// literal without a result type, through an `if` too. A body that
+// returns, or whose last statement never completes, is fine.
+var t = 0;
+let g(): Int { var x = 0; x = 1; }
+let f(): Int { 1; }
+let h(): Void { _ = [1, 2].map { (x): Int => t = x; }; }
+class C {
+  public m(): Int { t = 1; }
+  public get p(): Int { t = 2; }
+}
+let r(): Int {
+  if (t > 0) { return 1; }
+  t = 3;
+}
+let q(): Int { if (t > 0) { t = 5; } else { 6 } }
+let ok1(): Int { t = 4; return t; }
+let ok2(): Int { if (t > 0) { return 1; } else { return 2; } }
+let ok3(): Int { return 3; }
+let ok4(): Int { panic(); }
+let ok5(): Int { while (true) { t++; } }
+--- settled
+(Block
+  (Var ^t 0)
+  (Let ^g (Fn Int (Block (Var ^x 0) (Assign x 1) #void)))
+  (Let ^f (Fn Int (Block 1 #void)))
+  (Let
+    ^h
+    (Fn
+      Void
+      (Block
+        (Call
+          ignore
+          (Call
+            (Call . (Call list 1 2) \map)
+            (Fn (Let ^x~2) Int (Block (Assign t x~2) #void))))
+        #void)))
+  (Class
+    ^C
+    (Method ^m (Fn Int (Block (Assign t 1) #void)))
+    (Get ^p (Fn Int (Block (Assign t 2) #void))))
+  (Let
+    ^ok5
+    (Fn
+      Int
+      (Block
+        (Loop
+          (If
+            true
+            (Block (Block (Let ^t#1 t) (Assign t (Call + t#1 1)) t#1) #void)
+            (Break @`while (true) { t++; }`))))))
+  (Let
+    ^ok1
+    (Fn
+      Int
+      (Block
+        (Assign t 4)
+        (Return @`let ok1(): Int { t = 4; return t; }` t)
+        #void)))
+  (Let
+    ^q
+    (Fn Int (Block (If (Call > t 0) (Block (Assign t 5) #void) (Block 6)))))
+  (Let
+    ^r
+    (Fn
+      Int
+      (Block
+        (If
+          (Call > t 0)
+          (Block (Return @`let r(): Int {\n  if (t >…}\n  t = 3;\n}` 1) #void)
+          (Block))
+        (Assign t 3)
+        #void)))
+  (Let
+    ^ok2
+    (Fn
+      Int
+      (Block
+        (If
+          (Call > t 0)
+          (Block (Return @`let ok2(): Int { if (t >…eturn 2; } }` 1) #void)
+          (Block (Return @`let ok2(): Int { if (t >…eturn 2; } }` 2) #void)))))
+  (Let ^ok3 (Fn Int (Block (Return @`let ok3(): Int { return 3; }` 3) #void)))
+  (Let ^ok4 (Fn Int (Block (Call panic) #void))))
+error `x = 1`: Void expressions cannot be used as values
+error `1`#2: Void expressions cannot be used as values
+error `t = x`: Void expressions cannot be used as values
+error `t = 1`: Void expressions cannot be used as values
+error `t = 2`: Void expressions cannot be used as values
+error `t = 3`: Void expressions cannot be used as values
+error `t = 5`: Void expressions cannot be used as values
+error `1`#2: This value is unused
 
 === `a = b = 42`, `ls[i++]`, and `--i >= 0` keep their values
 // R7 (#698): an assignment anywhere but statement position is the

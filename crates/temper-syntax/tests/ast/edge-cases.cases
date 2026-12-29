@@ -1231,6 +1231,33 @@ xs.forEach { (x): Void => count += 1 };
   #void)
 error `1`: Expected `;` after an assignment or an initialized declaration
 
+=== missing semicolon after a parenthesized assignment statement, nested too, but not with its semicolon or as the right operand of `=`
+if (c) { (x = 1) }
+if (c) { ((i += 1)) }
+if (c) { (x = 1); }
+y = (x = 2);
+(i++)
+--- ast
+(Block
+  (Call if c (Fun (Block (Call #desugarOperation = x 1))))
+  (Call if c (Fun (Block (Call #desugarOperation += i 1))))
+  (Call if c (Fun (Block (Call #desugarOperation = x 1) #void)))
+  (Call #desugarOperation = y (Call #desugarOperation = x 2))
+  (Call #desugarOperation %_++ i))
+error `)`#2: Expected `;` after an assignment or an initialized declaration
+error `)`#5: Expected `;` after an assignment or an initialized declaration
+error `)`#9: Expected `;` after an assignment or an initialized declaration
+
+=== else among a when arm's alternatives is an error, and lifts as else
+when (x) { 1, else -> "a"; else, 2 -> "b"; else -> "c" }
+--- ast
+(Call
+  when
+  x
+  (Fun (Block \case 1 \default "a" \default \case 2 "b" \default "c")))
+error `else`#1: `else` stands alone in a `when` arm
+error `else`#2: `else` stands alone in a `when` arm
+
 === missing semicolon after an assignment ending in a block, and after `_ =` of a trailing-block call
 x = if (c) {
   1

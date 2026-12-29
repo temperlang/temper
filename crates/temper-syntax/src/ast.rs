@@ -236,6 +236,9 @@ pub enum Message {
     /// Ours (#698's R7): a bare `=` as an argument, as in `f(x = 2)`,
     /// which Kotlin reads as a named argument.
     NoNamedArguments,
+    /// Ours: `else` among a `when` arm's alternatives, as in `1, else ->
+    /// a`, where it can only be an arm of its own.
+    ElseAlternative,
     /// Ours: a bad escape in a string, and what to say about it, as
     /// [`crate::unpack::EscapeProblemKind::text`] words it.
     BadEscape(String),
@@ -275,6 +278,7 @@ impl Message {
             Message::NewWithoutArguments => "NewWithoutArguments",
             Message::AssignmentAsValue => "AssignmentAsValue",
             Message::NoNamedArguments => "NoNamedArguments",
+            Message::ElseAlternative => "ElseAlternative",
             Message::BadEscape(_) => "BadEscape",
             Message::UnnormalizedIdentifier(..) => "UnnormalizedIdentifier",
         }
@@ -348,6 +352,7 @@ impl Message {
             Message::NoNamedArguments => {
                 "Temper has no named arguments; to assign here, write `(x = 2)`".into()
             }
+            Message::ElseAlternative => "`else` stands alone in a `when` arm".into(),
             Message::BadEscape(text) => text.clone(),
             Message::UnnormalizedIdentifier(word, c) => {
                 format!("`{word}` isn't in NFKC form from U+{:04X} on", *c as u32)

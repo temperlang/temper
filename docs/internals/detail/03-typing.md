@@ -499,8 +499,9 @@ as a value whose branches end in assignments, and `let c(): Int { x =
 2; }` are "Void expressions cannot be used as values", where Kotlin
 uses the assigned value.
 
-Tests: settle/types.cases, "function results" and "an assignment in
-statement position is a Void statement".
+Tests: settle/types.cases, "function results", "an assignment in
+statement position is a Void statement", and "a declared non-Void
+result whose body ends in a dropped value is a Void used as a value".
 
 ### A function literal's `Void` result
 

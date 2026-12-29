@@ -2920,7 +2920,9 @@ impl Translator<'_> {
     /// Temper's solver types it.
     fn if_value_in(&mut self, node: FNode, outer: TypeId) -> Tx<NodeId> {
         if let Some((left, right, and)) = self.and_or(node) {
-            let (left, right) = (self.expr(left)?, self.expr(right)?);
+            // Each a `Boolean`, which an error there is typed as, as a
+            // `when` arm's undeclared alternative.
+            let (left, right) = (self.condition(left)?, self.condition(right)?);
             let made = if and {
                 self.b.and(left, right)
             } else {

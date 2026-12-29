@@ -668,6 +668,33 @@ error `case word(1)`: Not supported yet: case patterns, which need types
 log zero
 Failed: Not supported yet: case patterns, which need types
 
+=== else among a when arm's alternatives is one error, and the arm keeps its others
+// `else` is an arm of its own, never an alternative: one error each, no
+// undeclared `else`, and the arm matches its other alternatives.
+let f(x: Int): String {
+  when (x) {
+    1, else -> "a";
+    else, 2 -> "b";
+    else -> "c";
+  }
+}
+console.log("${f(1)} ${f(2)} ${f(3)}");
+--- settled
+(Block
+  (Let
+    ^f
+    (Fn
+      (Let ^x Int)
+      String
+      (Block (Block (If (Call == x 1) "a" (If (Call == x 2) "b" "c"))))))
+  (Call
+    (Call . console \log)
+    (Call cat (Call f 1) " " (Call f 2) " " (Call f 3)))
+  #void)
+error `else`#3: `else` stands alone in a `when` arm
+error `else`#4: `else` stands alone in a `when` arm
+log a b c
+
 === statements in strings, appended to a StringBuilder, as Kotlin's StringExprMacro
 let guests = ["Hilo, HI", "you"];
 console.log("""

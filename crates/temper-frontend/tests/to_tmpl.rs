@@ -1023,6 +1023,47 @@ fn function_literals_where_no_function_is_wanted() {
     });
 }
 
+/// A body ending in a dropped value where its function, method, getter,
+/// or function literal declares a non-`Void` result, `else` among a
+/// `when` arm's alternatives, and an undeclared one, are each the
+/// frontend's own errors, and the build still translates and validates:
+/// no tmpl problem, as a `Void` returned as an `Int32` or an untyped
+/// `Error` among alternatives joined as `||` joins, reaches the build's
+/// output.
+#[test]
+fn dropped_results_and_else_alternatives_translate() {
+    with_stack(|| {
+        let source = "
+    var t = 0;
+    export let g(): Int { var x = 0; x = 1; }
+    export let f(): Int { 1; }
+    export let h(): List<Int> { [1, 2].map { (x): Int => t = x; } }
+    export class C {
+      public m(): Int { t = 1; }
+      public get p(): Int { t = 2; }
+    }
+    export let k(x: Int): String { when (x) { 1, else -> \"a\"; else -> \"b\" } }
+    export let n(x: Int): String { when (x) { 1, nope -> \"a\"; else -> \"b\" } }
+";
+        let (_, errors) = translate_with_errors("dropped_results", source);
+        let void = "Void expressions cannot be used as values";
+        let mut errors = errors;
+        errors.sort();
+        let mut expected = vec![
+            void,
+            "This value is unused",
+            void,
+            void,
+            void,
+            void,
+            "`else` stands alone in a `when` arm",
+            "nope has not been declared",
+        ];
+        expected.sort();
+        assert_eq!(errors, expected);
+    });
+}
+
 /// Which classes a spread may copy with a target's own copy form: the
 /// `@data` ones without a `var` property, marked `data` in tmpl, so
 /// `Plain`, a nullable property defaulting to null among its own,

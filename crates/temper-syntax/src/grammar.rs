@@ -960,14 +960,18 @@ impl Grammar {
     /// Whether the statement at `p` is an assignment (`=`, a compound
     /// assignment, or `++` or `--`) or a declaration with an initializer,
     /// decorated or not, or a comma list with one among its items, as in
-    /// `let a = 1, b`: what RFC 698 ends in a written `;`.
+    /// `let a = 1, b`: what RFC 698 ends in a written `;`. Parentheses
+    /// don't change statement position (`statement-position`), so `(x =
+    /// 1)` is one too.
     fn takes_written_semi(&self, p: usize) -> bool {
         match self.part(p) {
             // The decorated statement is the last child.
             Some(part) if part.kind == PartKind::Open && part.op == O::At => {
                 (self.children(p).last()).is_some_and(|child| self.takes_written_semi(child))
             }
-            Some(part) if part.kind == PartKind::Open && part.op == O::Comma => {
+            Some(part)
+                if part.kind == PartKind::Open && matches!(part.op, O::Comma | O::ParenGroup) =>
+            {
                 self.children(p).any(|child| self.takes_written_semi(child))
             }
             _ => self.is_assignment(p),
@@ -1460,7 +1464,8 @@ impl Grammar {
         )
     }
 
-    /// MatchCase := (PreIs y ( y "is".asSymbol(caseIs) y Expr y ))
+    /// MatchCase := (Leaf y ( y "else".asSymbol(default) y ))
+    ///   / (PreIs y ( y "is".asSymbol(caseIs) y Expr y ))
     ///   / (PreCase y ( y impliedValue(\case_case) y callTree("case".revalue(postponedCase) y
     ///     callTree(impliedValue(list) y BalancedTokenList) y )))
     ///   / (impliedValue(\case) y Expr)
@@ -1468,6 +1473,16 @@ impl Grammar {
         first!(
             self,
             p,
+            // `else` is an arm of its own, never an alternative: an error,
+            // lifting as `else` still, which the arm's other alternatives
+            // outweigh.
+            |g, at| {
+                let p = g.open_op(at, O::Leaf)?;
+                let p = g.as_symbol(p, "else", g.sym.default)?;
+                let p = g.close(p)?;
+                g.report(Message::ElseAlternative, at);
+                Some(p)
+            },
             |g, p| {
                 let p = g.open_op(p, O::PreIs)?;
                 let p = g.as_symbol(p, "is", g.sym.case_is)?;

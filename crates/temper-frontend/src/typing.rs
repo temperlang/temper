@@ -1582,8 +1582,12 @@ impl Settle {
                         let is_loop = self.lib.tree.kind(result) == NodeKind::Loop;
                         if !void || (never && !is_loop) {
                             self.check_value(t, result, Site::Result);
-                        } else if !never && t != VOID && !is_loop && !self.is_void_value(result) {
-                            self.check_not_void(result, result);
+                        } else if !never
+                            && t != VOID
+                            && !is_loop
+                            && let Some(site) = self.void_result_site(result)
+                        {
+                            self.check_not_void(result, site);
                         }
                     }
                 }
@@ -1778,25 +1782,24 @@ impl Settle {
             return;
         };
         let mut result = body;
-        // The statement before the result, where a `Void` one is a
-        // block's `void`, as `{ x => n = x; }`'s.
-        let mut before = None;
         while self.lib.tree.kind(result) == NodeKind::Block
             && self.lib.tree.data(result) & core::BLOCK_STEP == 0
         {
-            match *self.lib.tree.children(result) {
-                [.., previous, last] => (before, result) = (Some(previous), last),
-                [last] => (before, result) = (None, last),
-                [] => break,
+            match self.lib.tree.children(result).last() {
+                Some(&last) => result = last,
+                None => break,
             }
         }
         let s = self.known_type(result);
         if s == VOID {
             let wanted = t != VOID && self.typing.types.is_known(t);
             let is_loop = self.lib.tree.kind(result) == NodeKind::Loop;
-            if wanted && !is_loop && self.known_type(body) != NEVER {
-                let site = before.filter(|_| self.is_void_value(result));
-                self.check_not_void(result, site.unwrap_or(result));
+            if wanted
+                && !is_loop
+                && self.known_type(body) != NEVER
+                && let Some(site) = self.void_result_site(result)
+            {
+                self.check_not_void(result, site);
             }
             return;
         }
@@ -2508,9 +2511,29 @@ impl Settle {
     }
 
     /// Whether `node` is the `void` a block without a result ends with,
-    /// unreachable after a jump or reported as falling off its end.
+    /// as after a `;` or a jump.
     fn is_void_value(&self, node: NodeId) -> bool {
         self.lib.value(node) == Some(&Value::Void)
+    }
+
+    /// Where a body's `Void` result, `result`, used as a value is
+    /// reported: at the result, or, for the `void` a block ends with
+    /// after its last statement (RFC 698's `assignment-statements`), as
+    /// `{ x = 1; }`'s, at that statement; nowhere if that statement never
+    /// completes, as a jump or `panic()`, or is a loop, which may end only
+    /// by returning.
+    fn void_result_site(&mut self, result: NodeId) -> Option<NodeId> {
+        if !self.is_void_value(result) {
+            return Some(result);
+        }
+        let parent = self.typing.parent(result)?;
+        let tree = &self.lib.tree;
+        let before = match *tree.children(parent) {
+            [.., before, last] if last == result && tree.kind(parent) == NodeKind::Block => before,
+            _ => return Some(result),
+        };
+        let is_loop = tree.kind(before) == NodeKind::Loop;
+        (!is_loop && self.known_type(before) != NEVER).then_some(before)
     }
 
     /// Reports `Void` named as a value's type: a declaration's (a
