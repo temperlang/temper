@@ -33,11 +33,12 @@ uses std 0.0.0-alpha.0.0 {
     class NullInterchangeContext extends InterchangeContext {
       static let instance: NullInterchangeContext;
     }
-    class OrNullJsonAdapter<T~2> extends JsonAdapter<T~2?> {
-      private let adapterForT: JsonAdapter<T~2>;
-      constructor constructor~3(adapterForT: JsonAdapter<T~2>): OrNullJsonAdapter<T~2>;
-      method encodeToJson(x: T~2?, p: JsonProducer): Void;
-      method decodeFromJson~2(t: JsonSyntaxTree, ic: InterchangeContext): T~2? throws JsonError;
+    fn listJsonAdapter<T~2>(adapterForT: JsonAdapter<T~2>): JsonAdapter<List<T~2>>;
+    class OrNullJsonAdapter<T~3> extends JsonAdapter<T~3?> {
+      private let adapterForT: JsonAdapter<T~3>;
+      constructor constructor~3(adapterForT: JsonAdapter<T~3>): OrNullJsonAdapter<T~3>;
+      method encodeToJson(x: T~3?, p: JsonProducer): Void;
+      method decodeFromJson~2(t: JsonSyntaxTree, ic: InterchangeContext): T~3? throws JsonError;
     }
     class JsonObject extends JsonSyntaxTree {
       method propertyValueOrThrow(propertyKey: String): JsonSyntaxTree throws JsonShapeError;
@@ -50,11 +51,11 @@ uses std 0.0.0-alpha.0.0 {
 }
 
 uses `temper-core` 0.0.0-alpha.0.0 {
-  class List<T~3> extends Listed<T~3> {
+  class List<T~4> extends Listed<T~4> {
     connected get length(): Int32;
-    connected method get(index: Int32): T~3;
+    connected method get(index: Int32): T~4;
   }
-  interface Listed<T~4> {
+  interface Listed<T~5> {
     connected get isEmpty(): Boolean;
   }
   interface Error {
@@ -77,6 +78,8 @@ uses `temper-core` 0.0.0-alpha.0.0 {
 
 module `json-syntax-tree` {
   let ~console: Console;
+
+  let notArray: String;
 
   let selectCodePoints: String;
 
@@ -121,6 +124,8 @@ module `json-syntax-tree` {
         ~console.log(decoded);
       }
     }
+    init notArray = (catch(listJsonAdapter<Int32>(int32JsonAdapter()).decodeFromJson((orelse(parseJson("7")^, (panic()): JsonSyntaxTree)): JsonSyntaxTree, (upcast(instance)): InterchangeContext)^.length().toString~2(omitted), e~2: JsonError, ((upcast(e~2)): Error).message())): String;
+    ~console.log(notArray);
     init selectCodePoints = "\u{0}\u{1}\u{2}\u{3}\u{4}\u{5}\u{6}\u{7}\u{8}\t\n\u{b}\u{c}\r\u{e}\u{f}\u{10}\u{11}\u{12}\u{13}\u{14}\u{15}\u{16}\u{17}\u{18}\u{19}\u{1a}\u{1b}\u{1c}\u{1d}\u{1e}\u{1f} -𐀀--퟿  \u{85}";
     {
       let p~2: JsonTextProducer = new constructor((asNullable((upcast(instance)): InterchangeContext)): InterchangeContext?);

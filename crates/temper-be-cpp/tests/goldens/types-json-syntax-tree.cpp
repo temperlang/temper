@@ -102,18 +102,36 @@ void global_init_init() {
         core::Console::log(console, decoded);
       }
     }
+    core::Str notArray;
+    std::shared_ptr<temper_std::JsonAdapter<std::shared_ptr<std::vector<int32_t>>>> jsonAdapter = temper_std::listJsonAdapter<int32_t>(temper_std::int32JsonAdapter());
+    std::shared_ptr<temper_std::JsonAdapter<std::shared_ptr<std::vector<int32_t>>>> value = jsonAdapter;
+    std::shared_ptr<temper_std::JsonSyntaxTree> value2;
+    auto parseJsonResult3 = temper_std::parseJson(TEMPER_STR("7"));
+    if (parseJsonResult3.has_value()) {
+      value2 = *parseJsonResult3;
+    } else {
+      core::panic_caused_by(parseJsonResult3.error());
+    }
+    auto decodeFromJsonResult2 = value->decodeFromJson(value2, core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::instance()));
+    if (decodeFromJsonResult2.has_value()) {
+      notArray = std::to_string(core::List::length<int32_t>(*decodeFromJsonResult2));
+    } else {
+      std::shared_ptr<temper_std::JsonError> e2 = decodeFromJsonResult2.error();
+      notArray = e2->get_message();
+    }
+    core::Console::log(console, notArray);
     core::Str selectCodePoints = TEMPER_STR("\000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\u0008\t\n\u000B\u000C\r\u000E\u000F\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001A\u001B\u001C\u001D\u001E\u001F -𐀀-\uE000-퟿\u2028\u2029\u0085", 54);
     {
       std::shared_ptr<temper_std::JsonTextProducer> p2 = temper_std::JsonTextProducer::make(core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::instance()));
       p2->stringValue(selectCodePoints);
-      core::Str value;
+      core::Str value3;
       auto toJsonStringResult = p2->toJsonString();
       if (toJsonStringResult.has_value()) {
-        value = *toJsonStringResult;
+        value3 = *toJsonStringResult;
       } else {
-        value = TEMPER_STR("?!");
+        value3 = TEMPER_STR("?!");
       }
-      core::Console::log(console, "string with select code points: " + value);
+      core::Console::log(console, "string with select code points: " + value3);
     }
     {
       std::shared_ptr<temper_std::JsonTextProducer> p3 = temper_std::JsonTextProducer::make(core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::instance()));
@@ -134,11 +152,11 @@ void global_init_init() {
     }
     {
       core::Str s4 = TEMPER_STR("{\"x\":null,\"y\":123,\"z\":123456789012}");
-      auto parseJsonResult3 = temper_std::parseJson(s4);
-      if (!parseJsonResult3.has_value()) {
-        core::uncaught_failure(parseJsonResult3.error());
+      auto parseJsonResult4 = temper_std::parseJson(s4);
+      if (!parseJsonResult4.has_value()) {
+        core::uncaught_failure(parseJsonResult4.error());
       }
-      std::shared_ptr<temper_std::JsonSyntaxTree> ast = *parseJsonResult3;
+      std::shared_ptr<temper_std::JsonSyntaxTree> ast = *parseJsonResult4;
       std::shared_ptr<temper_std::JsonObject> obj = core::checked_cast<temper_std::JsonObject>(ast);
       auto propertyValueOrThrowResult = obj->propertyValueOrThrow(TEMPER_STR("x"));
       if (!propertyValueOrThrowResult.has_value()) {
@@ -153,16 +171,16 @@ void global_init_init() {
       core::Console::log(console, "for x, got JSON null: " + core::Boolean::toString(dynamic_cast<temper_std::JsonNull const *>(xAst.get()) != nullptr));
       core::Console::log(console, "for y, got JSON numeric: " + core::Boolean::toString(dynamic_cast<temper_std::JsonNumeric const *>(yAst.get()) != nullptr));
       std::shared_ptr<temper_std::OrNullJsonAdapter<int32_t>> intOrNullAdapter2 = temper_std::OrNullJsonAdapter<int32_t>::make(temper_std::int32JsonAdapter());
-      auto decodeFromJsonResult2 = intOrNullAdapter2->decodeFromJson(xAst, core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::instance()));
-      if (!decodeFromJsonResult2.has_value()) {
-        core::uncaught_failure(decodeFromJsonResult2.error());
-      }
-      core::NullableParam<int32_t> x2 = *decodeFromJsonResult2;
-      auto decodeFromJsonResult3 = intOrNullAdapter2->decodeFromJson(yAst, core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::instance()));
+      auto decodeFromJsonResult3 = intOrNullAdapter2->decodeFromJson(xAst, core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::instance()));
       if (!decodeFromJsonResult3.has_value()) {
         core::uncaught_failure(decodeFromJsonResult3.error());
       }
-      core::NullableParam<int32_t> y2 = *decodeFromJsonResult3;
+      core::NullableParam<int32_t> x2 = *decodeFromJsonResult3;
+      auto decodeFromJsonResult4 = intOrNullAdapter2->decodeFromJson(yAst, core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::instance()));
+      if (!decodeFromJsonResult4.has_value()) {
+        core::uncaught_failure(decodeFromJsonResult4.error());
+      }
+      core::NullableParam<int32_t> y2 = *decodeFromJsonResult4;
       core::Console::log(console, "x ?\? -1 -> " + std::to_string(x2 == nullptr ? -1 : x2.value));
       core::Console::log(console, "y ?\? -1 -> " + std::to_string(y2 == nullptr ? -1 : y2.value));
       auto propertyValueOrThrowResult3 = obj->propertyValueOrThrow(TEMPER_STR("z"));
@@ -171,11 +189,11 @@ void global_init_init() {
       }
       std::shared_ptr<temper_std::JsonSyntaxTree> zAst = *propertyValueOrThrowResult3;
       std::shared_ptr<temper_std::OrNullJsonAdapter<int64_t>> int64OrNullAdapter = temper_std::OrNullJsonAdapter<int64_t>::make(temper_std::int64JsonAdapter());
-      auto decodeFromJsonResult4 = int64OrNullAdapter->decodeFromJson(zAst, core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::instance()));
-      if (!decodeFromJsonResult4.has_value()) {
-        core::uncaught_failure(decodeFromJsonResult4.error());
+      auto decodeFromJsonResult5 = int64OrNullAdapter->decodeFromJson(zAst, core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::instance()));
+      if (!decodeFromJsonResult5.has_value()) {
+        core::uncaught_failure(decodeFromJsonResult5.error());
       }
-      core::NullableParam<int64_t> z = *decodeFromJsonResult4;
+      core::NullableParam<int64_t> z = *decodeFromJsonResult5;
       core::Console::log(console, "z ?\? -1 -> " + std::to_string(z == nullptr ? int64_t{-1} : z.value));
     }
     std::shared_ptr<temper_std::JsonTextProducer> normalJson = temper_std::JsonTextProducer::make();

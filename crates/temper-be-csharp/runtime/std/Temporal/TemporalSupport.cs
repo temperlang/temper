@@ -34,16 +34,18 @@ namespace TemperLang.Std.Temporal
             out var date
         ) ? date : throw new InvalidIsoDate();
 
-        /// The date, throwing std's InvalidDate where there's no such date.
+        /// The date, throwing std's InvalidDate where there's no such date,
+        /// caused by .NET's exception, as Temper's `throw new` in a handler
+        /// would be.
         public static DateTime Date(int year, int month, int day)
         {
             try
             {
                 return new DateTime(year, month, day);
             }
-            catch (ArgumentOutOfRangeException)
+            catch (ArgumentOutOfRangeException e)
             {
-                throw new InvalidDate();
+                throw new InvalidDate(e);
             }
         }
     }

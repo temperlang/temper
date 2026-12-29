@@ -105,10 +105,12 @@ uses std 0.0.0-alpha.0.0 {
   module temporal {
     connected class Date {
       connected method toString~5(): String;
-      connected constructor constructor~7(year: Int32, month: Int32, day: Int32): Date throws TemporalError;
-      connected static fromIsoString(isoString: String): Date throws TemporalError;
+      connected constructor constructor~7(year: Int32, month: Int32, day: Int32): Date throws InvalidDate;
+      connected static fromIsoString(isoString: String): Date throws InvalidIsoDate;
     }
+    class InvalidDate extends TemporalError {}
     interface TemporalError extends Error {}
+    class InvalidIsoDate extends TemporalError {}
   }
 }
 

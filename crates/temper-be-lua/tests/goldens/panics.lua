@@ -14,7 +14,8 @@ local JsonTextProducer = require("std/json").JsonTextProducer
 local JsonSyntaxError = require("std/json").JsonSyntaxError
 local parseJson = require("std/json").parseJson
 local Date = require("std/temporal").Date
-local TemporalError = require("std/temporal").TemporalError
+local InvalidDate = require("std/temporal").InvalidDate
+local InvalidIsoDate = require("std/temporal").InvalidIsoDate
 
 ---@class panics.Shape
 
@@ -277,14 +278,14 @@ end
 local s
 if not temper.catch(function()
   s = temper.date_tostring(temper.date_constructor(2023, 2, 30))
-end, TemporalError) then
+end, InvalidDate) then
   s = "no date"
 end
 ---@type string
 local t
 if not temper.catch(function()
   t = temper.date_tostring(temper.date_fromisostring("2023-13-01"))
-end, TemporalError) then
+end, InvalidIsoDate) then
   t = "bad date"
 end
 ---@type string

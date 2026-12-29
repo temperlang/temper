@@ -15,6 +15,7 @@ but we don't auto-run those on all backends as of this writing: 2024-8)
       NullInterchangeContext,
       int32JsonAdapter,
       int64JsonAdapter,
+      listJsonAdapter,
       parseJson,
       parseJsonToProducer,
     } = import("std/json");
@@ -78,6 +79,17 @@ type's, both under *JsonError*. Neither echoes the text.
 json syntax error (problem: Expected JSON value)
 json shape error (problem: expected Int)
 7
+```
+
+A list's adapter wants a JSON array:
+
+    let notArray = listJsonAdapter(int32JsonAdapter())
+      .decodeFromJson(parseJson("7") orelse panic(), NullInterchangeContext.instance)
+      .length.toString() catch (e) { e.message };
+    console.log(notArray);
+
+```log
+json shape error (problem: expected JSON array)
 ```
 
 ## String encoding

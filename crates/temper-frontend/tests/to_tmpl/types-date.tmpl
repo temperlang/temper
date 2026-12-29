@@ -3,17 +3,19 @@ tmpl 1 model 1 library date 0.0.0
 uses std 0.0.0-alpha.0.0 {
   module temporal {
     connected class Date {
-      connected constructor constructor(year: Int32, month: Int32, day: Int32): Date throws TemporalError;
+      connected constructor constructor(year: Int32, month: Int32, day: Int32): Date throws InvalidDate;
       connected let year: Int32;
       connected let month: Int32;
       connected let day: Int32;
       connected get dayOfWeek(): Int32;
       connected method toString(): String;
-      connected static fromIsoString(isoString: String): Date throws TemporalError;
+      connected static fromIsoString(isoString: String): Date throws InvalidIsoDate;
       connected static today(): Date;
       connected static yearsBetween(start: Date, end: Date): Int32;
     }
+    class InvalidDate extends TemporalError {}
     interface TemporalError extends Error {}
+    class InvalidIsoDate extends TemporalError {}
   }
 }
 
@@ -25,6 +27,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   interface Listed<T~2> {}
   interface Error {
     connected get message(): String;
+    connected get cause(): Error?;
   }
   interface Console {
     connected method log(message: String): Void;
@@ -48,10 +51,18 @@ module date {
   let yonksAgo: Date;
 
   fn checkDate(year~2: Int32, month~2: Int32, day~2: Int32): String {
-    return (catch(new constructor(year~2, month~2, day~2)^.toString(), e: TemporalError, ((upcast(e)): Error).message())): String;
+    return (catch(new constructor(year~2, month~2, day~2)^.toString(), e: InvalidDate, ((upcast(e)): Error).message())): String;
   }
 
   let parsed: List<String>;
+
+  fn dateCause(year~3: Int32, month~3: Int32, day~3: Int32): String {
+    return (catch(new constructor(year~3, month~3, day~3)^.toString(), e~2: InvalidDate, (value { let invalid: InvalidDate = e~2; (if (isNull(((upcast(invalid)): Error).cause())) "no cause" else "a host cause"): String }): String)): String;
+  }
+
+  fn parseCause(s: String): String {
+    return (catch(fromIsoString(s)^.toString(), e~3: InvalidIsoDate, (value { let invalid~2: InvalidIsoDate = e~3; (value { let subject: String? = (value { let subject~2: Error? = ((upcast(invalid~2)): Error).cause(); (if (isNull(subject~2)) (null): String? else (asNullable(((nonNull(subject~2)): Error).message())): String?): String? }): String?; (if (isNull(subject)) "no cause" else (nonNull(subject)): String): String }): String }): String)): String;
+  }
 
   let start: Date;
 
@@ -80,12 +91,13 @@ module date {
       }
     }
     ~console.log(%String.cat(%String.cat(checkDate(2024, 2, 29), " "), checkDate(2023, 2, 29)));
-    init parsed = listedMap<String, String, Never<Error>>((upcast((list("2024-02-29", "2023-02-29", "2023-2-1")): List<String>)): Listed<String>, (fn ~fn(s: String): String {
-      return (orelse(fromIsoString(s)^.toString(), "none")): String;
+    init parsed = listedMap<String, String, Never<Error>>((upcast((list("2024-02-29", "2023-02-29", "2023-2-1")): List<String>)): Listed<String>, (fn ~fn(s~2: String): String {
+      return (orelse(fromIsoString(s~2)^.toString(), "none")): String;
     }): Mapper<String, String, Never<Error>>);
     ~console.log(listedJoin<String, Never<Error>>((upcast(parsed)): Listed<String>, " ", (fn ~fn~2(it: String): String {
       return it;
     }): Mapper<String, String, Never<Error>>));
+    ~console.log(%String.cat(%String.cat(dateCause(2023, 2, 30), "; parsed: "), parseCause("2023-02-30")));
     today();
     init start = new constructor(2010, 3, 21)^;
     init firstYears = yearsBetween(start, new constructor(2012, 3, 20)^);

@@ -5,7 +5,7 @@ This tests common date operations.
 A *Date* is a {year, month, day} triple representing a
 day in the proleptic Gregorian calendar.
 
-    let { Date } = import("std/temporal");
+    let { Date, InvalidDate, InvalidIsoDate } = import("std/temporal");
 
 Date values need to connect to target languages' backend
 types.
@@ -119,6 +119,39 @@ given.
 ```log
 2024-02-29 invalid date
 2024-02-29 none none
+```
+
+Each says it throws only that error, so a handler's binding has its
+type. Where the host's own date throws for no such day (C#, Java, and
+Python), its exception is the *InvalidDate*'s cause, as a `throw new` in
+a handler's would be. Where std's Temper code parses (C++, Rust, and
+the interpreter), the *InvalidIsoDate*'s cause is what its handler
+caught; a host's parser leaves none, as its message would echo the text:
+
+    let dateCause(year: Int, month: Int, day: Int): String {
+      new Date(year, month, day).toString() catch (e) {
+        let invalid: InvalidDate = e;
+        if (invalid.cause == null) { "no cause" } else { "a host cause" }
+      }
+    }
+    let parseCause(s: String): String {
+      Date.fromIsoString(s).toString() catch (e) {
+        let invalid: InvalidIsoDate = e;
+        invalid.cause?.message ?? "no cause"
+      }
+    }
+    console.log("${dateCause(2023, 2, 30)}; parsed: ${parseCause("2023-02-30")}");
+
+```log csharp java py
+a host cause; parsed: no cause
+```
+
+```log js lua
+no cause; parsed: no cause
+```
+
+```log cpp interp rust
+no cause; parsed: invalid date
 ```
 
 ## Current date

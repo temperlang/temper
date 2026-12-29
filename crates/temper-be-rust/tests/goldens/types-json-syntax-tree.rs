@@ -100,6 +100,25 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     println!("{decoded}");
                 }
             }
+            let not_array = (|| {
+                Ok::<_, temper_std::json::JsonError>(Arc::new(
+                    temper_core::ListedTrait::len(
+                        &temper_std::json::JsonAdapterTrait::decode_from_json(
+                            &temper_std::json::list_json_adapter(
+                                temper_std::json::int32_json_adapter(),
+                            ),
+                            temper_std::json::parse_json("7")
+                                .unwrap_or_else(|e| panic!("panic\ncaused by: {e}")),
+                            temper_std::json::InterchangeContext::new(
+                                temper_std::json::NullInterchangeContext::instance(),
+                            ),
+                        )?,
+                    )
+                    .to_string(),
+                ))
+            })()
+            .unwrap_or_else(|e2| e2.message());
+            println!("{not_array}");
             let select_code_points = Arc::new(
                 "\0\u{1}\u{2}\u{3}\u{4}\u{5}\u{6}\u{7}\u{8}\t\n\u{b}\u{c}\r\u{e}\u{f}\u{10}\u{11}\u{12}\u{13}\u{14}\u{15}\u{16}\u{17}\u{18}\u{19}\u{1a}\u{1b}\u{1c}\u{1d}\u{1e}\u{1f} -𐀀--퟿  \u{85}"
                     .to_string(),

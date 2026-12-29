@@ -1029,12 +1029,15 @@ say what went wrong:
   `MissingKey` a `KeyError`, so plain `except ValueError` catches a
   failed conversion.
 - std `temporal`: `new Date(year, month, day)` throws `InvalidDate`, and
-  `Date.fromIsoString` `InvalidIsoDate`, both under `TemporalError`.
-  Neither has fields, as core's errors don't, so neither's message
-  repeats the input (`invalid date`, `invalid iso date`).
+  `Date.fromIsoString` `InvalidIsoDate`, both under `TemporalError`, each
+  declaring only its own. Neither has fields, as core's errors don't, so
+  neither's message repeats the input (`invalid date`, `invalid iso
+  date`). On C#, Java, and Python, an `InvalidDate`'s cause is the host
+  date's own exception.
 - std `json`: `parseJson` throws `JsonSyntaxError`, and decoding JSON of
   another shape, by an adapter or `@json`'s, `JsonShapeError`, both under
-  `JsonError`; `JsonObject.propertyValueOrBubble` is now
+  `JsonError`, and the list adapter's says `expected JSON array`;
+  `JsonObject.propertyValueOrBubble` is now
   `propertyValueOrThrow`, throwing `JsonShapeError` for a missing
   property; `JsonNumeric.asInt32()` and its siblings throw
   `ParseError`; `JsonTextProducer.toJsonString()` throws

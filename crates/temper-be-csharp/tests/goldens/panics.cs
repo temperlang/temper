@@ -258,7 +258,7 @@ public static class PanicsGlobal
         {
             s = TemporalSupport.Date(2023, 2, 30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
-        catch (TemporalException)
+        catch (InvalidDate)
         {
             s = "no date";
         }
@@ -267,7 +267,7 @@ public static class PanicsGlobal
         {
             t = TemporalSupport.FromIsoString("2023-13-01").ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
-        catch (TemporalException)
+        catch (InvalidIsoDate)
         {
             t = "bad date";
         }

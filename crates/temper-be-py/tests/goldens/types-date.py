@@ -6,13 +6,17 @@ from temper_core import (
     date_of as _date_of,
     date_to_string as _date_to_string,
     date_today as _date_today,
+    error_cause as _error_cause,
     int_add as _int_add,
     list_get as _list_get,
     list_join as _list_join,
     list_map as _list_map,
     years_between as _years_between,
 )
-from temper_std.temporal import TemporalError as _TemporalError
+from temper_std.temporal import (
+    InvalidDate as _InvalidDate,
+    InvalidIsoDate as _InvalidIsoDate,
+)
 
 __all__ = ()
 
@@ -20,8 +24,24 @@ __all__ = ()
 def _check_date(year: int, month: int, day: int, /) -> str:
     try:
         return _date_to_string(_date_of(year, month, day))
-    except _TemporalError as e:
+    except _InvalidDate as e:
         return str(e)
+
+
+def _date_cause(year: int, month: int, day: int, /) -> str:
+    try:
+        return _date_to_string(_date_of(year, month, day))
+    except _InvalidDate as e:
+        invalid = e
+        return 'no cause' if _error_cause(invalid) is None else 'a host cause'
+
+
+def _parse_cause(s: str, /) -> str:
+    try:
+        return _date_to_string(_date_from_iso_string(s))
+    except _InvalidIsoDate as e:
+        invalid = e
+        return 'no cause' if (subject := None if (subject2 := _error_cause(invalid)) is None else str(subject2)) is None else subject
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
@@ -45,12 +65,13 @@ _t_0 = ('2024-02-29', '2023-02-29', '2023-2-1')
 def _fn(s: str, /) -> str:
     try:
         return _date_to_string(_date_from_iso_string(s))
-    except _TemporalError:
+    except _InvalidIsoDate:
         return 'none'
 
 
 _parsed: _Sequence[str] = _list_map(_t_0, _fn)
 _console.log(_list_join(_parsed, ' ', lambda it: it))
+_console.log(f"{_date_cause(2023, 2, 30)}; parsed: {_parse_cause('2023-02-30')}")
 _date_today()
 _start: _date = _date_of(2010, 3, 21)
 _first_years: int = _years_between(_start, _date_of(2012, 3, 20))
@@ -60,6 +81,6 @@ _console.log(f'Second years between: {_second_years}')
 _rdc: _date
 try:
     _rdc = _date_from_iso_string('1596-03-31')
-except _TemporalError as _failure:
+except _InvalidIsoDate as _failure:
     raise BaseException('panic') from _failure
 _console.log(f'Happy birthday, René: day={_rdc.day}, month={_rdc.month}, year={_rdc.year}')

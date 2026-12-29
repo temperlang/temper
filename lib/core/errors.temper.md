@@ -42,7 +42,9 @@ no caller should handle, is a [snippet/builtin/panic] instead.
        * thrown, by a `throw new` in a `catch` block or an
        * [snippet/builtin/orelse] fallback, or [snippet/builtin/null]:
        * none. Throwing an error that already exists never changes its
-       * cause.
+       * cause. Where a runtime throws an error for a host's own
+       * exception, that may be its cause, as for std's *InvalidDate* on
+       * C#, Java, and Python.
        */
       @connected
       public get cause(): Error?;

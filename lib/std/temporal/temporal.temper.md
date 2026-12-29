@@ -124,7 +124,7 @@ Here's just enough of a Date type to get us started.
 
       /** Throws an *InvalidDate* where there's no such day. */
       @connected
-      public constructor(year: Int, month: Int, day: Int): Void throws TemporalError {
+      public constructor(year: Int, month: Int, day: Int): Void throws InvalidDate {
         if (1 <= month && month <= 12 &&
             1 <= day && (
               if (month != 2 || day != 29) {
@@ -159,7 +159,7 @@ Here's just enough of a Date type to get us started.
        * names no day.
        */
       @connected
-      public static fromIsoString(isoString: String): Date throws TemporalError {
+      public static fromIsoString(isoString: String): Date throws InvalidIsoDate {
         let end = isoString.end;
         var strIndex = isoString.prev(isoString.prev(end));
         // strIndex at '^'
@@ -180,10 +180,13 @@ Here's just enough of a Date type to get us started.
             !isoString.hasAtLeast(String.begin, strIndex, 4)) {
           throw new InvalidIsoDate();
         }
-        let day = isoString.slice(beforeDay, end).toInt32(10) orelse throw new InvalidIsoDate();
-        let month = isoString.slice(beforeMonth, afterMonth).toInt32(10) orelse throw new InvalidIsoDate();
-        let year = isoString.slice(String.begin, strIndex).toInt32(10) orelse throw new InvalidIsoDate();
-        return new Date(year, month, day) orelse throw new InvalidIsoDate();
+        // Fields that aren't numbers, or name no day, fail alike.
+        return do {
+          let day = isoString.slice(beforeDay, end).toInt32(10);
+          let month = isoString.slice(beforeMonth, afterMonth).toInt32(10);
+          let year = isoString.slice(String.begin, strIndex).toInt32(10);
+          new Date(year, month, day)
+        } orelse throw new InvalidIsoDate();
       }
 
       /**

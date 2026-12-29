@@ -1,4 +1,5 @@
 use std::sync::{Arc, OnceLock};
+use temper_core::ToArcString;
 
 pub(crate) fn init() -> temper_core::Result<()> {
     static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
@@ -40,7 +41,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 ]),
                 &(|s: Arc<String>| {
                     (|| {
-                        Ok::<_, temper_std::temporal::TemporalError>(
+                        Ok::<_, temper_std::temporal::InvalidIsoDate>(
                             temper_std::temporal::Date::from_iso_string(s.clone())?.to_string(),
                         )
                     })()
@@ -54,6 +55,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     Arc::new(" ".to_string()),
                     &(|it: Arc<String>| it.clone()),
                 )
+            );
+            println!(
+                "{}; parsed: {}",
+                date_cause(2023, 2, 30),
+                parse_cause("2023-02-30")
             );
             temper_std::temporal::today().unwrap();
             let start = temper_std::temporal::Date::new(2010, 3, 21)?;
@@ -82,9 +88,46 @@ pub(crate) fn init() -> temper_core::Result<()> {
 
 pub(crate) fn check_date(year: i32, month: i32, day: i32) -> Arc<String> {
     (|| {
-        Ok::<_, temper_std::temporal::TemporalError>(
+        Ok::<_, temper_std::temporal::InvalidDate>(
             temper_std::temporal::Date::new(year, month, day)?.to_string(),
         )
     })()
     .unwrap_or_else(|e| e.message())
+}
+
+pub(crate) fn date_cause(year: i32, month: i32, day: i32) -> Arc<String> {
+    (|| {
+        Ok::<_, temper_std::temporal::InvalidDate>(
+            temper_std::temporal::Date::new(year, month, day)?.to_string(),
+        )
+    })()
+    .unwrap_or_else(|e| {
+        let invalid = e.clone();
+        if temper_core::Failure::cause(&invalid).is_none() {
+            Arc::new("no cause".to_string())
+        } else {
+            Arc::new("a host cause".to_string())
+        }
+    })
+}
+
+pub(crate) fn parse_cause(s: impl ToArcString) -> Arc<String> {
+    let s = s.to_arc_string();
+    (|| {
+        Ok::<_, temper_std::temporal::InvalidIsoDate>(
+            temper_std::temporal::Date::from_iso_string(s.clone())?.to_string(),
+        )
+    })()
+    .unwrap_or_else(|e| {
+        let invalid = e.clone();
+        {
+            let subject = {
+                let subject = temper_core::Failure::cause(&invalid);
+                subject.as_ref().map(|subject| subject.message())
+            };
+            subject
+                .clone()
+                .unwrap_or_else(|| Arc::new("no cause".to_string()))
+        }
+    })
 }

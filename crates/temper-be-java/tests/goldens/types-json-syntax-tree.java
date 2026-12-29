@@ -5,6 +5,7 @@ import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Nullable;
+import temper.std.json.JsonAdapter;
 import temper.std.json.JsonArray;
 import temper.std.json.JsonException;
 import temper.std.json.JsonGlobal;
@@ -75,17 +76,31 @@ public final class JsonSyntaxTreeGlobal {
                 console.log(decoded);
             }
         }
+        String notArray;
+        try {
+            JsonAdapter<List<Integer>> t = JsonGlobal.listJsonAdapter(JsonGlobal.int32JsonAdapter());
+            JsonSyntaxTree t2;
+            try {
+                t2 = JsonGlobal.parseJson("7");
+            } catch (JsonSyntaxException failure) {
+                throw new AssertionError("panic", failure);
+            }
+            notArray = Integer.toString(t.decodeFromJson(t2, NullInterchangeContext.getInstance()).size());
+        } catch (JsonException e2) {
+            notArray = Core.errorMessage(e2);
+        }
+        console.log(notArray);
         String selectCodePoints = "\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f -𐀀--퟿\u2028\u2029\u0085";
         {
             JsonTextProducer p2 = new JsonTextProducer(NullInterchangeContext.getInstance());
             p2.stringValue(selectCodePoints);
-            String t;
+            String t3;
             try {
-                t = p2.toJsonString();
+                t3 = p2.toJsonString();
             } catch (JsonSyntaxException ignored3) {
-                t = "?!";
+                t3 = "?!";
             }
-            console.log("string with select code points: " + t);
+            console.log("string with select code points: " + t3);
         }
         {
             JsonTextProducer p3 = new JsonTextProducer(NullInterchangeContext.getInstance());

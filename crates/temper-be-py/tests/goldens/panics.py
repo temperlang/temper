@@ -32,7 +32,10 @@ from temper_std.regex import (
     Regex as _Regex,
     Repeat as _Repeat,
 )
-from temper_std.temporal import TemporalError as _TemporalError
+from temper_std.temporal import (
+    InvalidDate as _InvalidDate,
+    InvalidIsoDate as _InvalidIsoDate,
+)
 
 __all__ = ()
 
@@ -222,12 +225,12 @@ except _MissingKey as _e4:
 _s: str
 try:
     _s = _date_to_string(_date_of(2023, 2, 30))
-except _TemporalError:
+except _InvalidDate:
     _s = 'no date'
 _t: str
 try:
     _t = _date_to_string(_date_from_iso_string('2023-13-01'))
-except _TemporalError:
+except _InvalidIsoDate:
     _t = 'bad date'
 _u: str
 try:

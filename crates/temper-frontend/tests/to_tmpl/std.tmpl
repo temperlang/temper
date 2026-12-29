@@ -1779,7 +1779,7 @@ module json in "json" {
     }
     method decodeFromJson~7(t~9: JsonSyntaxTree, ic~7: InterchangeContext): List<T~8> throws JsonError {
       let b~2: ListBuilder<T~8> = new constructor<T~8>();
-      let elements~3: List<JsonSyntaxTree> = (if (is(t~9, JsonArray)) ((downcast(t~9)): JsonArray).elements else (throw(shapeError("List"))^): List<JsonSyntaxTree>): List<JsonSyntaxTree>;
+      let elements~3: List<JsonSyntaxTree> = (if (is(t~9, JsonArray)) ((downcast(t~9)): JsonArray).elements else (throw(shapeError("JSON array"))^): List<JsonSyntaxTree>): List<JsonSyntaxTree>;
       let n~4: Int32 = elements~3.length();
       var i~21: Int32 = 0;
       ~loop~24: while (%Int32.lt(i~21, n~4)) {
@@ -1885,7 +1885,7 @@ module temporal in "temporal" {
     connected let year~2: Int32;
     connected let month: Int32;
     connected let day: Int32;
-    connected constructor constructor~50(year~3: Int32, month~2: Int32, day~2: Int32): Date throws TemporalError {
+    connected constructor constructor~50(year~3: Int32, month~2: Int32, day~2: Int32): Date throws InvalidDate {
       if (%Int32.le(1, month~2) && (%Int32.le(month~2, 12) && (%Int32.le(1, day~2) && (if (%Boolean.not(%Int32.eq(month~2, 2)) || %Boolean.not(%Int32.eq(day~2, 29))) %Int32.le(day~2, daysInMonth.get(month~2)) else isLeapYear(year~3)): Boolean))) {
         this.year~2 = year~3;
         this.month = month~2;
@@ -1903,7 +1903,7 @@ module temporal in "temporal" {
       padTo(2, this.day, sb~4);
       return sb~4.toString();
     }
-    connected static fn fromIsoString(isoString: String): Date throws TemporalError {
+    connected static fn fromIsoString(isoString: String): Date throws InvalidIsoDate {
       let end~6: StringIndex = isoString.end();
       var strIndex: StringIndex = isoString.prev(isoString.prev(end~6));
       let beforeDay: StringIndex = strIndex;
@@ -1918,10 +1918,7 @@ module temporal in "temporal" {
       if (%Boolean.not(%Int32.eq(isoString.get~4(strIndex), 45)) || %Boolean.not(isoString.hasAtLeast(begin, strIndex, 4))) {
         (throw(new constructor~49())^): Void;
       }
-      let day~3: Int32 = (catch(isoString.slice(beforeDay, end~6).toInt32(10)^, ~failure~4: ParseError, (throw(new constructor~49(), ~failure~4)^): Int32)): Int32;
-      let month~3: Int32 = (catch(isoString.slice(beforeMonth, afterMonth).toInt32(10)^, ~failure~5: ParseError, (throw(new constructor~49(), ~failure~5)^): Int32)): Int32;
-      let year~4: Int32 = (catch(isoString.slice(begin, strIndex).toInt32(10)^, ~failure~6: ParseError, (throw(new constructor~49(), ~failure~6)^): Int32)): Int32;
-      return (catch(new constructor~50(year~4, month~3, day~3)^, ~failure~7: TemporalError, (throw(new constructor~49(), ~failure~7)^): Date)): Date;
+      return (catch((value { let day~3: Int32 = isoString.slice(beforeDay, end~6).toInt32(10)^; let month~3: Int32 = isoString.slice(beforeMonth, afterMonth).toInt32(10)^; let year~4: Int32 = isoString.slice(begin, strIndex).toInt32(10)^; new constructor~50(year~4, month~3, day~3)^ }): Date, ~failure~4: Error, (throw(new constructor~49(), ~failure~4)^): Date)): Date;
     }
     connected static fn yearsBetween(start~2: Date, end~7: Date): Int32 {
       let yearDelta: Int32 = %Int32.sub(end~7.year~2, start~2.year~2);
@@ -1950,7 +1947,7 @@ module temporal in "temporal" {
     }
     static fn decodeFromJson~9(t~11: JsonSyntaxTree, ic~9: InterchangeContext): Date throws JsonError {
       if (is(t~11, JsonString)) {
-        return (catch(fromIsoString(((downcast(t~11)): JsonString).content~3)^, ~failure~8: TemporalError, (throw(new constructor~28("expected Date"), ~failure~8)^): Date)): Date;
+        return (catch(fromIsoString(((downcast(t~11)): JsonString).content~3)^, ~failure~5: InvalidIsoDate, (throw(new constructor~28("expected Date"), ~failure~5)^): Date)): Date;
       } else {
         (throw(new constructor~28("expected Date"))^): Void;
       }

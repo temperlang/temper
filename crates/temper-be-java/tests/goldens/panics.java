@@ -22,7 +22,8 @@ import temper.std.regex.Group;
 import temper.std.regex.Match;
 import temper.std.regex.Regex;
 import temper.std.regex.Repeat;
-import temper.std.temporal.TemporalException;
+import temper.std.temporal.InvalidDate;
+import temper.std.temporal.InvalidIsoDate;
 
 public final class PanicsGlobal {
     private PanicsGlobal() {}
@@ -181,13 +182,13 @@ public final class PanicsGlobal {
         String s;
         try {
             s = temper.std.temporal.Core.dateOf(2023, 2, 30).toString();
-        } catch (TemporalException ignored12) {
+        } catch (InvalidDate ignored12) {
             s = "no date";
         }
         String t;
         try {
             t = temper.std.temporal.Core.dateFromIsoString("2023-13-01").toString();
-        } catch (TemporalException ignored13) {
+        } catch (InvalidIsoDate ignored13) {
             t = "bad date";
         }
         String u;

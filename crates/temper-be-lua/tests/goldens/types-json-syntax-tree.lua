@@ -3,20 +3,22 @@ local int64_neg1 = temper.int64_constructor(-1)
 local JsonTextProducer = require("std/json").JsonTextProducer
 local JsonProducer = require("std/json").JsonProducer
 local JsonSyntaxTree = require("std/json").JsonSyntaxTree
+local JsonSyntaxError = require("std/json").JsonSyntaxError
 local JsonError = require("std/json").JsonError
 local parseJson = require("std/json").parseJson
 local JsonArray = require("std/json").JsonArray
 local JsonSyntaxTreeProducer = require("std/json").JsonSyntaxTreeProducer
 local parseJsonToProducer = require("std/json").parseJsonToProducer
+local JsonAdapter = require("std/json").JsonAdapter
 local InterchangeContext = require("std/json").InterchangeContext
 local int32JsonAdapter = require("std/json").int32JsonAdapter
 local NullInterchangeContext = require("std/json").NullInterchangeContext
+local listJsonAdapter = require("std/json").listJsonAdapter
 local OrNullJsonAdapter = require("std/json").OrNullJsonAdapter
 local JsonObject = require("std/json").JsonObject
 local JsonNull = require("std/json").JsonNull
 local JsonNumeric = require("std/json").JsonNumeric
 local int64JsonAdapter = require("std/json").int64JsonAdapter
-local JsonSyntaxError = require("std/json").JsonSyntaxError
 
 do
   local list = { "[]", " [] ", " [ ] ", "[1]", "null" }
@@ -73,18 +75,36 @@ do
     temper.log(decoded)
   end
 end
+---@type string
+local notArray
+local t_3, e2 = temper.catch(function()
+  local jsonAdapter = listJsonAdapter(int32JsonAdapter())
+  ---@type std.json.JsonSyntaxTree
+  local t_1
+  local t_2, failure = temper.catch(function()
+    t_1 = parseJson("7")
+  end, JsonSyntaxError)
+  if not t_2 then
+    error("panic\ncaused by: " .. tostring(failure))
+  end
+  notArray = tostring(temper.list_length(jsonAdapter:decodeFromJson(t_1, NullInterchangeContext.instance)))
+end, JsonError)
+if not t_3 then
+  notArray = temper.error_message(e2)
+end
+temper.log(notArray)
 local selectCodePoints = "\000\001\002\003\004\005\006\007\008\t\n\011\012\r\014\015\016\017\018\019\020\021\022\023\024\025\026\027\028\029\030\031 -𐀀--퟿\226\128\168\226\128\169\194\133"
 do
   local p2 = JsonTextProducer(NullInterchangeContext.instance)
   p2:stringValue(selectCodePoints)
   ---@type string
-  local t_1
+  local t_4
   if not temper.catch(function()
-    t_1 = p2:toJsonString()
+    t_4 = p2:toJsonString()
   end, JsonSyntaxError) then
-    t_1 = "?!"
+    t_4 = "?!"
   end
-  temper.log("string with select code points: " .. t_1)
+  temper.log("string with select code points: " .. t_4)
 end
 do
   local p3 = JsonTextProducer(NullInterchangeContext.instance)

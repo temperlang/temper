@@ -33,11 +33,7 @@ import {
   RegexNode,
   Repeat,
 } from "@temperlang/std/regex";
-import {
-  InvalidDate,
-  InvalidIsoDate,
-  TemporalError,
-} from "@temperlang/std/temporal";
+import { InvalidDate, InvalidIsoDate } from "@temperlang/std/temporal";
 
 /**
  * @param {number} n
@@ -321,7 +317,7 @@ let s;
 try {
   s = dateConstructor(2023, 2, 30, InvalidDate).toISOString().split("T")[0];
 } catch (e$) {
-  if (!(e$ instanceof TemporalError)) throw e$;
+  if (!(e$ instanceof InvalidDate)) throw e$;
   s = "no date";
 }
 /** @type {string} */
@@ -329,7 +325,7 @@ let t;
 try {
   t = dateFromIsoString("2023-13-01", InvalidIsoDate).toISOString().split("T")[0];
 } catch (e$) {
-  if (!(e$ instanceof TemporalError)) throw e$;
+  if (!(e$ instanceof InvalidIsoDate)) throw e$;
   t = "bad date";
 }
 /** @type {string} */

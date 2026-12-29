@@ -8,7 +8,9 @@ import java.util.function.Function;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
-import temper.std.temporal.TemporalException;
+import temper.core.Nullable;
+import temper.std.temporal.InvalidDate;
+import temper.std.temporal.InvalidIsoDate;
 
 public final class DateGlobal {
     private DateGlobal() {}
@@ -16,8 +18,28 @@ public final class DateGlobal {
     static String checkDate(int year, int month, int day) {
         try {
             return temper.std.temporal.Core.dateOf(year, month, day).toString();
-        } catch (TemporalException e) {
+        } catch (InvalidDate e) {
             return Core.errorMessage(e);
+        }
+    }
+
+    static String dateCause(int year, int month, int day) {
+        try {
+            return temper.std.temporal.Core.dateOf(year, month, day).toString();
+        } catch (InvalidDate e) {
+            InvalidDate invalid = e;
+            return Core.errorCause(invalid) == null ? "no cause" : "a host cause";
+        }
+    }
+
+    static String parseCause(String s) {
+        try {
+            return temper.std.temporal.Core.dateFromIsoString(s).toString();
+        } catch (InvalidIsoDate e) {
+            InvalidIsoDate invalid = e;
+            @Nullable RuntimeException subject2 = Core.errorCause(invalid);
+            @Nullable String subject = subject2 == null ? null : Core.errorMessage(subject2);
+            return subject == null ? "no cause" : subject;
         }
     }
 
@@ -44,12 +66,13 @@ public final class DateGlobal {
         Function<String, String> fn = s -> {
             try {
                 return temper.std.temporal.Core.dateFromIsoString(s).toString();
-            } catch (TemporalException ignored) {
+            } catch (InvalidIsoDate ignored) {
                 return "none";
             }
         };
         List<String> parsed = Core.listMapObjToObj(t, fn);
         console.log(Core.listJoinObj(parsed, " ", it -> it));
+        console.log(dateCause(2023, 2, 30) + "; parsed: " + parseCause("2023-02-30"));
         LocalDate.now(ZoneOffset.UTC);
         LocalDate start = temper.std.temporal.Core.dateOf(2010, 3, 21);
         int firstYears = (int) ChronoUnit.YEARS.between(start, temper.std.temporal.Core.dateOf(2012, 3, 20));
@@ -59,7 +82,7 @@ public final class DateGlobal {
         LocalDate rdc;
         try {
             rdc = temper.std.temporal.Core.dateFromIsoString("1596-03-31");
-        } catch (TemporalException failure) {
+        } catch (InvalidIsoDate failure) {
             throw new AssertionError("panic", failure);
         }
         console.log("Happy birthday, René: day=" + rdc.getDayOfMonth() + ", month=" + rdc.getMonthValue() + ", year=" + rdc.getYear());

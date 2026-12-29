@@ -3,16 +3,13 @@ import {
   dateFromIsoString,
   dateToday,
   dateYearsBetween,
+  errorCause,
   listedGet,
   listedJoin,
   listedMap,
   panic,
 } from "@temperlang/core";
-import {
-  InvalidDate,
-  InvalidIsoDate,
-  TemporalError,
-} from "@temperlang/std/temporal";
+import { InvalidDate, InvalidIsoDate } from "@temperlang/std/temporal";
 
 /**
  * @param {number} year
@@ -24,8 +21,44 @@ function checkDate(year, month, day) {
   try {
     return dateConstructor(year, month, day, InvalidDate).toISOString().split("T")[0];
   } catch (e) {
-    if (!(e instanceof TemporalError)) throw e;
+    if (!(e instanceof InvalidDate)) throw e;
     return /** @type {Error} */ (/** @type {unknown} */ (e)).message;
+  }
+}
+
+/**
+ * @param {number} year
+ * @param {number} month
+ * @param {number} day
+ * @returns {string}
+ */
+function dateCause(year, month, day) {
+  try {
+    return dateConstructor(year, month, day, InvalidDate).toISOString().split("T")[0];
+  } catch (e) {
+    if (!(e instanceof InvalidDate)) throw e;
+    const invalid = e;
+    return errorCause(/** @type {Error} */ (/** @type {unknown} */ (invalid))) == null ? "no cause" : "a host cause";
+  }
+}
+
+/**
+ * @param {string} s
+ * @returns {string}
+ */
+function parseCause(s) {
+  try {
+    return dateFromIsoString(s, InvalidIsoDate).toISOString().split("T")[0];
+  } catch (e) {
+    if (!(e instanceof InvalidIsoDate)) throw e;
+    const invalid = e;
+    /** @type {string | null} */
+    let t$0;
+    {
+      const subject2 = errorCause(/** @type {Error} */ (/** @type {unknown} */ (invalid)));
+      t$0 = subject2 == null ? null : subject2.message;
+    }
+    return t$0 ?? "no cause";
   }
 }
 
@@ -56,7 +89,7 @@ function fn(s) {
   try {
     return dateFromIsoString(s, InvalidIsoDate).toISOString().split("T")[0];
   } catch (e$) {
-    if (!(e$ instanceof TemporalError)) throw e$;
+    if (!(e$ instanceof InvalidIsoDate)) throw e$;
     return "none";
   }
 }
@@ -64,6 +97,7 @@ function fn(s) {
 /** @type {readonly string[]} */
 const parsed = listedMap(/** @type {string[]} */ (Object.freeze(["2024-02-29", "2023-02-29", "2023-2-1"])), fn);
 console.log(listedJoin(/** @type {string[]} */ (parsed), " ", (it) => it));
+console.log(`${dateCause(2023, 2, 30)}; parsed: ${parseCause("2023-02-30")}`);
 dateToday();
 const start = dateConstructor(2010, 3, 21, InvalidDate);
 const firstYears = dateYearsBetween(start, dateConstructor(2012, 3, 20, InvalidDate));
@@ -75,7 +109,7 @@ let rdc;
 try {
   rdc = dateFromIsoString("1596-03-31", InvalidIsoDate);
 } catch (failure) {
-  if (!(failure instanceof TemporalError)) throw failure;
+  if (!(failure instanceof InvalidIsoDate)) throw failure;
   rdc = panic("panic", failure);
 }
 console.log(`Happy birthday, René: day=${rdc.getUTCDate()}, month=${rdc.getUTCMonth() + 1}, year=${rdc.getUTCFullYear()}`);

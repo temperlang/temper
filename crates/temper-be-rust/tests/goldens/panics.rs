@@ -61,13 +61,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
             })()
             .unwrap_or_else(|e4| e4.message());
             let s = (|| {
-                Ok::<_, temper_std::temporal::TemporalError>(
+                Ok::<_, temper_std::temporal::InvalidDate>(
                     temper_std::temporal::Date::new(2023, 2, 30)?.to_string(),
                 )
             })()
             .unwrap_or_else(|_| Arc::new("no date".to_string()));
             let t = (|| {
-                Ok::<_, temper_std::temporal::TemporalError>(
+                Ok::<_, temper_std::temporal::InvalidIsoDate>(
                     temper_std::temporal::Date::from_iso_string("2023-13-01")?.to_string(),
                 )
             })()

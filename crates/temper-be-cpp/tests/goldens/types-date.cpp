@@ -15,6 +15,7 @@ void global_init_init();
 // init.cpp
 #include <date/init.hpp>
 
+#include <temper-core/nullable_param.hpp>
 #include <temper-core/str.hpp>
 #include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
@@ -36,8 +37,32 @@ static core::Str checkDate(int32_t year, int32_t month, int32_t day) {
   if (dateResult.has_value()) {
     return core::Date::toString(*dateResult);
   } else {
-    std::shared_ptr<temper_std::TemporalError> e = dateResult.error();
+    std::shared_ptr<temper_std::InvalidDate> e = dateResult.error();
     return e->get_message();
+  }
+}
+
+static core::Str dateCause(int32_t year, int32_t month, int32_t day) {
+  auto dateResult = temper_std::Date::make(year, month, day);
+  if (dateResult.has_value()) {
+    return core::Date::toString(*dateResult);
+  } else {
+    std::shared_ptr<temper_std::InvalidDate> e = dateResult.error();
+    std::shared_ptr<temper_std::InvalidDate> invalid = e;
+    return invalid->get_cause() == nullptr ? TEMPER_STR("no cause") : TEMPER_STR("a host cause");
+  }
+}
+
+static core::Str parseCause(core::Str const & s) {
+  auto fromIsoStringResult = temper_std::Date::fromIsoString(s);
+  if (fromIsoStringResult.has_value()) {
+    return core::Date::toString(*fromIsoStringResult);
+  } else {
+    std::shared_ptr<temper_std::InvalidIsoDate> e = fromIsoStringResult.error();
+    std::shared_ptr<temper_std::InvalidIsoDate> invalid = e;
+    std::shared_ptr<core::Failure> subject2 = invalid->get_cause();
+    core::NullableParam<core::Str> subject = subject2 == nullptr ? nullptr : core::NullableParam<core::Str>(subject2->get_message());
+    return subject == nullptr ? TEMPER_STR("no cause") : subject.value;
   }
 }
 
@@ -90,6 +115,8 @@ void global_init_init() {
     };
     std::shared_ptr<std::vector<core::Str>> parsed = core::List::map(core::List::make<core::Str>(TEMPER_STR("2024-02-29"), TEMPER_STR("2023-02-29"), TEMPER_STR("2023-2-1")), fn);
     core::Console::log(console, core::List::join(parsed, TEMPER_STR(" "), [](core::Str it) -> core::Str { return it; }));
+    core::Str value = dateCause(2023, 2, 30);
+    core::Console::log(console, value + "; parsed: " + date::parseCause(TEMPER_STR("2023-02-30")));
     core::Date::today<temper_std::Date>();
     auto dateResult5 = temper_std::Date::make(2010, 3, 21);
     if (!dateResult5.has_value()) {

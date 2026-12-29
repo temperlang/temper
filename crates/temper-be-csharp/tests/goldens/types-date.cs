@@ -14,9 +14,38 @@ public static class DateGlobal
         {
             return TemporalSupport.Date(year, month, day).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
-        catch (TemporalException e)
+        catch (InvalidDate e)
         {
             return e.Message;
+        }
+    }
+
+    internal static string DateCause(int year, int month, int day)
+    {
+        try
+        {
+            return TemporalSupport.Date(year, month, day).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+        catch (InvalidDate e)
+        {
+            InvalidDate invalid = e;
+            return invalid.InnerException == null ? "no cause" : "a host cause";
+        }
+    }
+
+    internal static string ParseCause(string s)
+    {
+        try
+        {
+            return TemporalSupport.FromIsoString(s).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+        catch (InvalidIsoDate e)
+        {
+            InvalidIsoDate invalid = e;
+            string? subject;
+            Exception? subject2 = invalid.InnerException;
+            subject = subject2 == null ? null : subject2.Message;
+            return subject == null ? "no cause" : subject;
         }
     }
 
@@ -47,13 +76,14 @@ public static class DateGlobal
             {
                 return TemporalSupport.FromIsoString(s).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             }
-            catch (TemporalException)
+            catch (InvalidIsoDate)
             {
                 return "none";
             }
         }
         IReadOnlyList<string> parsed = Listed.Map(Listed.CreateReadOnlyList<string>("2024-02-29", "2023-02-29", "2023-2-1"), (Func<string, string>)fn);
         console.Log(Listed.Join(parsed, " ", (string it) => it));
+        console.Log(DateCause(2023, 2, 30) + "; parsed: " + ParseCause("2023-02-30"));
         TemporalSupport.Today();
         DateTime start = TemporalSupport.Date(2010, 3, 21);
         int firstYears = TemporalSupport.YearsBetween(start, TemporalSupport.Date(2012, 3, 20));
@@ -65,7 +95,7 @@ public static class DateGlobal
         {
             rdc = TemporalSupport.FromIsoString("1596-03-31");
         }
-        catch (TemporalException failure)
+        catch (InvalidIsoDate failure)
         {
             throw Core.Panic("panic", failure);
         }

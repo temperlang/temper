@@ -205,6 +205,37 @@ let n = lookup("a") catch (e) { console.log(e.key); 0 };
     }
 }
 
+/// A `catch (e)` binding whose operand may fail with several error
+/// types has their closest common type: a sealed interface over
+/// sibling variants, or core's `Error` for errors under unrelated roots.
+#[test]
+fn hover_on_a_catch_binding_of_several_errors() {
+    const SOURCE: &str = r#"
+sealed interface LookupError extends Error {}
+class NotFound(public key: String) extends LookupError {}
+class Expired extends LookupError {}
+sealed interface FormatError extends Error {}
+class BadFormat extends FormatError {}
+let lookup(key: String): Int throws NotFound { throw new NotFound(key) }
+let renew(key: String): Int throws Expired { throw new Expired() }
+let format(n: Int): String throws BadFormat { throw new BadFormat() }
+let s = do { lookup("a"); renew("a") } catch (s1) { s1.message };
+let u = format(lookup("a")) catch (u1) { u1.message };
+"#;
+    let a = analyze(SOURCE);
+    assert!(a.diagnostics().is_empty(), "{:?}", a.diagnostics());
+    for (name, ty) in [("s1", "LookupError"), ("u1", "Error")] {
+        for offset in [
+            at(SOURCE, &format!("({name})"), 0, 1),
+            at(SOURCE, &format!("{name}.message"), 0, 0),
+        ] {
+            let h = a.hover(MAIN, offset).unwrap();
+            assert_eq!(h.name.as_deref(), Some(name));
+            assert_eq!(h.ty.as_deref(), Some(ty), "{name}");
+        }
+    }
+}
+
 #[test]
 fn hover_on_members() {
     let a = analyze(STACK);

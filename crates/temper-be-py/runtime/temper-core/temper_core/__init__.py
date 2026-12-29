@@ -586,7 +586,10 @@ def float64_mod(a: float, b: float) -> float:
 
 
 def mapped_get(mapping: Mapping[T, U], key: T) -> U:
-    "A key's value, raising `MissingKey` if the key is missing."
+    """
+    A key's value, raising `MissingKey` if the key is missing, with no
+    cause, as Python's `KeyError` says the key, which Temper's never echo.
+    """
     try:
         return mapping[key]
     except KeyError:
@@ -594,7 +597,7 @@ def mapped_get(mapping: Mapping[T, U], key: T) -> U:
 
 
 def map_builder_remove(mapping: Dict[T, U], key: T) -> U:
-    "Removes a key, giving its value, raising `MissingKey` if it's missing."
+    "Removes a key, giving its value, raising `MissingKey` if it's missing, as `mapped_get` does."
     try:
         return mapping.pop(key)
     except KeyError:
@@ -813,7 +816,8 @@ def date_from_iso_string(iso_string: str) -> Date:
     """
     Implements std/temporal's Date.fromIsoString, a date from text in
     YYYY-MM-DD form, raising std's `InvalidIsoDate` for other text, or no
-    such day, imported only then, as std imports this runtime.
+    such day, imported only then, as std imports this runtime. It keeps
+    no cause, as Python's error says the text, which Temper's never echo.
     """
     try:
         return Date.fromisoformat(iso_string)
@@ -826,13 +830,14 @@ def date_of(year: int, month: int, day: int) -> Date:
     """
     Implements std/temporal's Date constructor, raising std's
     `InvalidDate` for no such date, imported only then, as std imports
-    this runtime.
+    this runtime, caused by Python's error, as Temper's `throw new` in a
+    handler would be.
     """
     try:
         return Date(year, month, day)
-    except (ValueError, OverflowError):
+    except (ValueError, OverflowError) as e:
         invalid_date = getattr(import_module("temper_std.temporal"), "InvalidDate")
-        raise invalid_date() from None
+        raise invalid_date() from e
 
 
 utc = timezone.utc
@@ -950,7 +955,11 @@ def string_split(string: str, separator: str) -> Sequence[str]:
 
 
 def string_to_float64(string: str) -> float:
-    "Convert string to float following Temper rules, else raise ParseError"
+    """
+    Convert string to float following Temper rules, else raise ParseError,
+    with no cause, as Python's error says the text, which Temper's never
+    echo.
+    """
     # Presume the common case, which also handles "NaN" and "Infinity".
     try:
         result = float(string)

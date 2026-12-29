@@ -1387,7 +1387,7 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
       }
       public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): List<T> throws JsonError {
         let b = new ListBuilder<T>();
-        let elements = if (t is JsonArray) { t.elements } else { throw shapeError("List") };
+        let elements = if (t is JsonArray) { t.elements } else { throw shapeError("JSON array") };
         let n = elements.length;
         var i = 0;
         while (i < n) {

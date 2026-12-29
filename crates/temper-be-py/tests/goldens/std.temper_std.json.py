@@ -1251,7 +1251,7 @@ class _ListJsonAdapter(JsonAdapter[_Sequence[_T]], _Generic[_T]):
         if isinstance(t, JsonArray):
             t_0 = t.elements
         else:
-            raise _shape_error('List')
+            raise _shape_error('JSON array')
         elements = t_0
         n = len(elements)
         i = 0

@@ -2319,7 +2319,9 @@ The error that was being handled where this one was made and
 thrown, by a `throw new` in a `catch` block or an
 [*orelse*](builtins.md#orelse) fallback, or [*null*](builtins.md#null):
 none. Throwing an error that already exists never changes its
-cause.
+cause. Where a runtime throws an error for a host's own exception,
+that may be its cause, as for std's
+[*InvalidDate*](../std/temporal.md) on C#, Java, and Python.
 
 ### *Top*
 *Top* is a super-type of every type, including [*AnyValue*](#interface-anyvalue) and

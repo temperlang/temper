@@ -1,6 +1,7 @@
 local temper = require("temper-core")
 local Date = require("std/temporal").Date
-local TemporalError = require("std/temporal").TemporalError
+local InvalidDate = require("std/temporal").InvalidDate
+local InvalidIsoDate = require("std/temporal").InvalidIsoDate
 
 ---@param year integer
 ---@param month integer
@@ -11,9 +12,43 @@ local function checkDate(year, month, day)
   local t
   local t_1, e = temper.catch(function()
     t = temper.date_tostring(temper.date_constructor(year, month, day))
-  end, TemporalError)
+  end, InvalidDate)
   if not t_1 then
     t = temper.error_message(e)
+  end
+  return t
+end
+
+---@param year integer
+---@param month integer
+---@param day integer
+---@return string
+local function dateCause(year, month, day)
+  ---@type string
+  local t
+  local t_1, e = temper.catch(function()
+    t = temper.date_tostring(temper.date_constructor(year, month, day))
+  end, InvalidDate)
+  if not t_1 then
+    local invalid = e
+    t = temper.is_null(temper.error_cause(invalid)) and "no cause" or "a host cause"
+  end
+  return t
+end
+
+---@param s string
+---@return string
+local function parseCause(s)
+  ---@type string
+  local t
+  local t_1, e = temper.catch(function()
+    t = temper.date_tostring(temper.date_fromisostring(s))
+  end, InvalidIsoDate)
+  if not t_1 then
+    local invalid = e
+    local subject2 = temper.error_cause(invalid)
+    local subject = temper.is_null(subject2) and temper.null or temper.error_message(subject2 --[[@as any]])
+    t = temper.is_null(subject) and "no cause" or (subject --[[@as string]])
   end
   return t
 end
@@ -43,7 +78,7 @@ local function fn(s)
   local t
   if not temper.catch(function()
     t = temper.date_tostring(temper.date_fromisostring(s))
-  end, TemporalError) then
+  end, InvalidIsoDate) then
     t = "none"
   end
   return t
@@ -51,6 +86,7 @@ end
 
 local parsed = temper.listed_map({ "2024-02-29", "2023-02-29", "2023-2-1" }, fn)
 temper.log(temper.listed_join(parsed, " ", function(it) return it end))
+temper.log(dateCause(2023, 2, 30) .. "; parsed: " .. parseCause("2023-02-30"))
 temper.date_today()
 local start = temper.date_constructor(2010, 3, 21)
 local firstYears = temper.date_yearsbetween(start, temper.date_constructor(2012, 3, 20))
@@ -61,7 +97,7 @@ temper.log("Second years between: " .. secondYears)
 local rdc
 local t_1, failure = temper.catch(function()
   rdc = temper.date_fromisostring("1596-03-31")
-end, TemporalError)
+end, InvalidIsoDate)
 if not t_1 then
   error("panic\ncaused by: " .. tostring(failure))
 end

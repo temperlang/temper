@@ -324,7 +324,7 @@ fn try_is_required() {
             "{root}/a.temper:2:47: {message}\n\
              {root}/a.temper:3:46: {message}\n\
              {root}/a.temper:4:25: {message}\n\
-             {root}/a.temper:4:39: error: This call may fail with TemporalError; \
+             {root}/a.temper:4:39: error: This call may fail with InvalidDate; \
              write try before it (or handle it with orelse or catch)\n"
         )
     );

@@ -1,4 +1,4 @@
-import { listedGet, requireInstanceOf } from "@temperlang/core";
+import { listedGet, panic, requireInstanceOf } from "@temperlang/core";
 import {
   InterchangeContext,
   JsonArray,
@@ -15,6 +15,7 @@ import {
   OrNullJsonAdapter,
   int32JsonAdapter,
   int64JsonAdapter,
+  listJsonAdapter,
   parseJson,
   parseJsonToProducer,
 } from "@temperlang/std/json";
@@ -79,19 +80,36 @@ import {
     console.log(decoded);
   }
 }
+/** @type {string} */
+let notArray;
+try {
+  /** @type {JsonSyntaxTree} */
+  let t$0;
+  try {
+    t$0 = parseJson("7");
+  } catch (failure) {
+    if (!(failure instanceof JsonSyntaxError)) throw failure;
+    t$0 = panic("panic", failure);
+  }
+  notArray = listJsonAdapter(int32JsonAdapter()).decodeFromJson(t$0, /** @type {InterchangeContext} */ (/** @type {unknown} */ (NullInterchangeContext.instance))).length.toString();
+} catch (e2) {
+  if (!(e2 instanceof JsonError)) throw e2;
+  notArray = /** @type {Error} */ (/** @type {unknown} */ (e2)).message;
+}
+console.log(notArray);
 const selectCodePoints = "\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f -𐀀--퟿\u2028\u2029\x85";
 {
   const p2 = new JsonTextProducer(/** @type {InterchangeContext} */ (/** @type {unknown} */ (NullInterchangeContext.instance)));
   p2.stringValue(selectCodePoints);
   /** @type {string} */
-  let t$0;
+  let t$1;
   try {
-    t$0 = p2.toJsonString();
+    t$1 = p2.toJsonString();
   } catch (e$) {
     if (!(e$ instanceof JsonSyntaxError)) throw e$;
-    t$0 = "?!";
+    t$1 = "?!";
   }
-  console.log(`string with select code points: ${t$0}`);
+  console.log(`string with select code points: ${t$1}`);
 }
 {
   const p3 = new JsonTextProducer(/** @type {InterchangeContext} */ (/** @type {unknown} */ (NullInterchangeContext.instance)));
