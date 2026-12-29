@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 296" width="720" height="296" role="img" aria-labelledby="t d">
 <title id="t">Settling every Temper file (ms)</title>
-<desc id="d">local: 126–136 ms at first, 220–226 ms latest (06a7e0a); GitHub: 85.1 ms at first, 189 ms latest (12cf420).</desc>
+<desc id="d">local: 126–136 ms at first, 220–226 ms latest (06a7e0a); GitHub: 85.1 ms at first, 188–189 ms latest (12cf420).</desc>
 <style>
   svg { --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --grid: #e4e3df;
         --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
@@ -116,7 +116,8 @@
 <circle cx="352.2" cy="148.2" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 0e7260f with changes (2026-10-29): 229–240 ms</title></circle>
 <circle cx="362.1" cy="119.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, d106e3b with changes (2026-10-29): 275–320 ms</title></circle>
 <circle cx="372.0" cy="153.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 06a7e0a (2026-10-30): 220–226 ms</title></circle>
-<path d="M381.9,216.9 L391.8,207.9 L401.6,208.6 L411.5,189.3 L421.4,203.4 L431.2,184.0 L441.1,195.9 L451.0,189.3 L460.9,196.1 L470.8,197.8 L480.6,188.9 L490.5,194.1 L500.4,176.0 L510.2,203.6 L520.1,194.1 L530.0,169.1" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
+<line x1="530.0" x2="530.0" y1="169.6" y2="169.1" stroke="var(--s2)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<path d="M381.9,216.9 L391.8,207.9 L401.6,208.6 L411.5,189.3 L421.4,203.4 L431.2,184.0 L441.1,195.9 L451.0,189.3 L460.9,196.1 L470.8,197.8 L480.6,188.9 L490.5,194.1 L500.4,176.0 L510.2,203.6 L520.1,194.1 L530.0,169.3" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="381.9" cy="216.9" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, f0f0715 (2026-11-24): 85.1 ms</title></circle>
 <circle cx="391.8" cy="207.9" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 9672d64 (2026-12-01): 105 ms</title></circle>
 <circle cx="401.6" cy="208.6" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, edad115 (2026-12-05): 103 ms</title></circle>
@@ -132,7 +133,7 @@
 <circle cx="500.4" cy="176.0" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 6930b3d (2026-12-23): 174 ms</title></circle>
 <circle cx="510.2" cy="203.6" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 2bb2da0 (2026-12-24): 114 ms</title></circle>
 <circle cx="520.1" cy="194.1" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 0cdb75b (2026-12-27): 134 ms</title></circle>
-<circle cx="530.0" cy="169.1" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 12cf420 (2026-12-29): 189 ms</title></circle>
+<circle cx="530.0" cy="169.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 12cf420 (2026-12-29): 188–189 ms</title></circle>
 <text class="label" x="542" y="157.4">local: 223</text>
-<text class="label" x="542" y="173.4">GitHub: 189</text>
+<text class="label" x="542" y="173.4">GitHub: 188</text>
 </svg>

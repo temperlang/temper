@@ -2814,3 +2814,72 @@ date,commit,what,value,value_max,unit,conditions,notes
 2026-12-29,12cf420,peak-memory-settle-all,10.4,,MiB,run=rust;files=171;lines=19189;tokens=96214;ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,measure_size.py
 2026-12-29,12cf420,lex-parse-module-ms,71.3,,ms,run=rust;files=171;lines=19189;tokens=96214;features=net;build=release;ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,"bench_settle.py, median of 5 runs' medians of 10 rounds (71.2–71.6)"
 2026-12-29,12cf420,lex-parse-module-settle-ms,189.0,,ms,run=rust;files=171;lines=19189;tokens=96214;features=net;build=release;ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,"bench_settle.py, median of 5 runs' medians of 10 rounds (186.4–190.4)"
+2026-12-29,12cf420,build-tempest-release-s,96.2,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,build-tempest-release-cpu-s,370.2,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,build-tempest-incremental-s,32.1,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,build-tempest-incremental-cpu-s,101.5,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,build-tests-s,64.8,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,build-tests-cpu-s,247.3,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,clippy-s,22.6,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,clippy-cpu-s,76.7,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-analysis-s,13.4,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-analysis-cpu-s,27.5,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,funtest-cpp-s,197.1,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,funtest-cpp-cpu-s,622.9,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,funtest-csharp-s,43.9,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,funtest-csharp-cpu-s,74.0,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,funtest-java-s,56.1,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,funtest-java-cpu-s,157.9,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,funtest-js-s,25.8,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,funtest-js-cpu-s,50.3,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,funtest-lua-s,30.4,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,funtest-lua-cpu-s,55.7,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,funtest-py-s,28.3,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,funtest-py-cpu-s,55.9,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,funtest-rust-s,46.4,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,funtest-rust-cpu-s,153.6,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-be-testkit-s,16.2,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-be-testkit-cpu-s,32.7,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-bundle-s,3.1,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-bundle-cpu-s,6.1,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-driver-s,27.3,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-driver-cpu-s,53.6,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-file-names-s,0.1,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-file-names-cpu-s,0.1,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-frontend-s,103.6,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-frontend-cpu-s,152.4,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-funtests-s,0.1,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-funtests-cpu-s,0.1,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-lsp-s,14.0,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-lsp-cpu-s,20.1,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-os-s,0.3,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-os-cpu-s,0.6,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-semver-s,0.2,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-semver-cpu-s,0.2,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-syntax-s,53.2,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-syntax-cpu-s,74.5,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-tmpl-s,16.3,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-tmpl-cpu-s,18.4,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-wasm-s,8.3,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-temper-wasm-cpu-s,16.7,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-tempest-s,195.3,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,test-tempest-cpu-s,603.7,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,build-wasm-small-s,37.2,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,build-wasm-small-cpu-s,117.0,,s,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,record_times.py --steps
+2026-12-29,12cf420,lex-tokens-small,413872,,bytes,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,measure_size.py
+2026-12-29,12cf420,lex-tokens-release,673952,,bytes,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,measure_size.py
+2026-12-29,12cf420,parse-tree-small,513536,,bytes,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,measure_size.py
+2026-12-29,12cf420,parse-tree-release,846040,,bytes,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,measure_size.py
+2026-12-29,12cf420,ast-tree-small,713344,,bytes,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,measure_size.py
+2026-12-29,12cf420,ast-tree-release,1191880,,bytes,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,measure_size.py
+2026-12-29,12cf420,run-temper-small,4162432,,bytes,features=net;ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,measure_size.py
+2026-12-29,12cf420,run-temper-release,7811152,,bytes,features=net;ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,measure_size.py
+2026-12-29,12cf420,tempest-small,10177160,,bytes,features=net;ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,measure_size.py
+2026-12-29,12cf420,tempest-release,19582040,,bytes,features=net;ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,measure_size.py
+2026-12-29,12cf420,wasm-small,5262129,,bytes,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,measure_size.py
+2026-12-29,12cf420,wasm-small-gzip,1770421,,bytes,ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,measure_size.py
+2026-12-29,12cf420,peak-memory-parse-all,4.1,,MiB,run=rust;files=171;lines=19189;tokens=96214;ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,measure_size.py
+2026-12-29,12cf420,peak-memory-ast-all,6.7,,MiB,run=rust;files=171;lines=19189;tokens=96214;ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,measure_size.py
+2026-12-29,12cf420,peak-memory-settle-all,10.4,,MiB,run=rust;files=171;lines=19189;tokens=96214;ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,measure_size.py
+2026-12-29,12cf420,lex-parse-module-ms,71.0,,ms,run=rust;files=171;lines=19189;tokens=96214;features=net;build=release;ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,"bench_settle.py, median of 5 runs' medians of 10 rounds (71.0–71.6)"
+2026-12-29,12cf420,lex-parse-module-settle-ms,187.8,,ms,run=rust;files=171;lines=19189;tokens=96214;features=net;build=release;ci=github;cpu=AMD EPYC 7763 64-Core Processor;cores=4,"bench_settle.py, median of 5 runs' medians of 10 rounds (185.7–188.9)"

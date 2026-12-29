@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 296" width="720" height="296" role="img" aria-labelledby="t d">
 <title id="t">Settling every Temper file, per 1,000 lines (ms per 1,000 lines)</title>
-<desc id="d">GitHub: 5.6 ms per 1,000 lines at first, 9.8 ms per 1,000 lines latest (12cf420).</desc>
+<desc id="d">GitHub: 5.6 ms per 1,000 lines at first, 9.8–9.8 ms per 1,000 lines latest (12cf420).</desc>
 <style>
   svg { --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --grid: #e4e3df;
         --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
@@ -44,7 +44,8 @@
 <text x="466.8" y="276" text-anchor="middle">12-24</text>
 <text x="498.4" y="276" text-anchor="middle">12-27</text>
 <text x="530.0" y="276" text-anchor="middle">12-29</text>
-<path d="M56.0,152.7 L87.6,142.3 L119.2,144.1 L150.8,98.5 L182.4,131.7 L214.0,88.5 L245.6,122.8 L277.2,108.3 L308.8,123.2 L340.4,127.1 L372.0,107.4 L403.6,122.7 L435.2,83.7 L466.8,143.2 L498.4,123.8 L530.0,74.8" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
+<line x1="530.0" x2="530.0" y1="75.9" y2="74.8" stroke="var(--s2)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<path d="M56.0,152.7 L87.6,142.3 L119.2,144.1 L150.8,98.5 L182.4,131.7 L214.0,88.5 L245.6,122.8 L277.2,108.3 L308.8,123.2 L340.4,127.1 L372.0,107.4 L403.6,122.7 L435.2,83.7 L466.8,143.2 L498.4,123.8 L530.0,75.3" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="152.7" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, f0f0715 (2026-11-24): 5.6 ms per 1,000 lines</title></circle>
 <circle cx="87.6" cy="142.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 9672d64 (2026-12-01): 6.2 ms per 1,000 lines</title></circle>
 <circle cx="119.2" cy="144.1" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, edad115 (2026-12-05): 6.1 ms per 1,000 lines</title></circle>
@@ -60,6 +61,6 @@
 <circle cx="435.2" cy="83.7" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 6930b3d (2026-12-23): 9.4 ms per 1,000 lines</title></circle>
 <circle cx="466.8" cy="143.2" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 2bb2da0 (2026-12-24): 6.1 ms per 1,000 lines</title></circle>
 <circle cx="498.4" cy="123.8" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 0cdb75b (2026-12-27): 7.2 ms per 1,000 lines</title></circle>
-<circle cx="530.0" cy="74.8" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 12cf420 (2026-12-29): 9.8 ms per 1,000 lines</title></circle>
-<text class="label" x="542" y="78.8">GitHub: 9.8</text>
+<circle cx="530.0" cy="75.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 12cf420 (2026-12-29): 9.8–9.8 ms per 1,000 lines</title></circle>
+<text class="label" x="542" y="79.3">GitHub: 9.8</text>
 </svg>
