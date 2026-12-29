@@ -84,24 +84,28 @@ pub struct Classes {
 }
 
 /// What a config says, settled: its string exports, in order; its values
-/// for each config class, by key, as checked; its problems; and where
-/// each export's name is.
+/// for each config class, by key, as checked; its problems; where each
+/// export's name is; and where each export's initializer is, for those
+/// that have one, so a tool can rewrite a value (`temper bump`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Said {
     pub exports: Vec<(String, String)>,
     pub configs: Vec<(String, Vec<(String, ConfigValue)>)>,
     pub problems: Vec<Problem>,
     pub keys: Vec<(String, Span)>,
+    pub values: Vec<(String, Span)>,
 }
 
 /// The prelude's module, beside the configs' (`config0`, `config1`, …).
 const PRELUDE: &str = "config-classes";
 
 /// Where a top-level export is in its config's text, for problems with
-/// it: its name, and each property's value that an object literal sets,
-/// with its items' places if it's a list literal.
+/// it: its name; its initializer, if it has one; and each property's
+/// value that an object literal sets, with its items' places if it's a
+/// list literal.
 struct Place {
     key: Span,
+    value: Option<Span>,
     properties: Vec<(String, Span, Vec<Span>)>,
 }
 
@@ -287,6 +291,7 @@ fn settle_anew(texts: &[&str], classes: &Classes) -> Vec<Said> {
             };
             let unplaced = Place {
                 key: at,
+                value: None,
                 properties: Vec::new(),
             };
             let place = places
@@ -294,6 +299,14 @@ fn settle_anew(texts: &[&str], classes: &Classes) -> Vec<Said> {
                 .find(|p| p.key.start == at.start)
                 .unwrap_or(&unplaced);
             said[i].keys.push((key.to_string(), place.key));
+            // Where the initializer is, so a tool can change a value in
+            // place: knowing where `export let version = "…";`'s literal
+            // is lets `temper bump` replace just that literal in the
+            // common case, where it's a plain string, and leave the rest
+            // of the file, Markdown and all, as it was.
+            if let Some(value) = place.value {
+                said[i].values.push((key.to_string(), value));
+            }
             if !has_error(decl) {
                 let value = session.global(&s, symbol);
                 reader.read(key, value, place, &mut said[i]);
@@ -372,6 +385,7 @@ fn prepare(lib: &mut Library, file: FileId, elsewhere: &[&str]) -> Vec<Place> {
                         .collect();
                     places.push(Place {
                         key: in_file(lib.tree.span(parts[0])),
+                        value: init.map(|init| in_file(lib.tree.span(init))),
                         properties,
                     });
                     false

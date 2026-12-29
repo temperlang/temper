@@ -244,7 +244,10 @@ add these to the config to try them out. These include the following:
   it; `alpha.N`, `beta.N`, and `rc.N` pre-releases carry over most exactly,
   and other pre-releases limit what some registries will take later
   ([pre-releases on package registries](../../backends/README.md#pre-releases)).
-  [Bump specifiers](../../tools/cli.md#bump-specifiers) say how to change it.
+  [`temper bump`](../../tools/cli.md#bump) changes it, by a
+  [bump specifier](../../tools/cli.md#bump-specifiers), as
+  `temper bump geometry@minor`; for that, write it as a plain string,
+  `export let version = "1.2.3";`.
 - `license`: The license of your library. Where possible, we recommend using a
   [SPDX identifier](https://spdx.org/licenses/).
 - `description`, `authors`, `homepage`, and `repository`: A line about your

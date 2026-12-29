@@ -11,6 +11,11 @@ pub const COMMANDS: &[(&str, &str, bool)] = &[
         true,
     ),
     (
+        "bump",
+        "Changes libraries' versions in their configs, by bump specifiers.",
+        true,
+    ),
+    (
         "bundle",
         "Builds the work root, then makes its libraries' bundles for publishing.",
         true,
@@ -164,6 +169,23 @@ pub fn command(name: &str) -> Option<String> {
              {BACKEND}\
              \x20           Defaults to csharp, java, js, lua, py, and rust.\n\
              {NO_CONNECTED}{PROD}{VERBOSE}{LOGFORMAT}{STD}{TIMINGS}"
+        ),
+        "bump" => format!(
+            "usage: temper bump [OPTION]... NAME@SPEC...\n\
+             \n\
+             Changes each library's version, in its config.temper.md, by a bump\n\
+             specifier: NAME is the library's dashed name, and SPEC changes\n\
+             separated by commas, as my-lib@patch or 'my-lib@major, pre=wip'.\n\
+             It changes only the version's string literal; a version that is\n\
+             computed, or a config with none, is refused, saying where. It\n\
+             prints each version's line as it was and as it is. If any library\n\
+             can't be bumped, it says why for each, and changes nothing.\n\
+             \n\
+             Options:\n\
+             \x20   --dry-run\n\
+             \x20           Check everything and print what would change, but\n\
+             \x20           write nothing.\n\
+             {WORKROOT}{LOGFORMAT}{STD}{TIMINGS}"
         ),
         "bundle" => format!(
             "usage: temper bundle -o DIR [OPTION]...\n\

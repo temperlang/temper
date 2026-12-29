@@ -12,6 +12,9 @@
 //! `js`, `lua`, `py`, and `rust`), all on by default.
 
 pub mod build;
+// Not in the wasm, which writes no files.
+#[cfg(any(unix, windows))]
+pub mod bump;
 // Not in the wasm, which runs no git or tools.
 #[cfg(any(unix, windows))]
 pub mod bundle;

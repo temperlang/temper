@@ -610,6 +610,7 @@ dependencies = [
  "temper-bundle",
  "temper-frontend",
  "temper-os",
+ "temper-semver",
  "temper-syntax",
  "temper-tmpl",
 ]

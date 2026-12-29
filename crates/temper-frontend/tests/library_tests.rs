@@ -431,6 +431,22 @@ fn library_names() {
     assert_eq!(Config::read(CONFIG, "").version_or_default(), "0.0.1");
 }
 
+/// Config settling keeps where each export's initializer is, in the
+/// config's text, as `temper bump` needs to rewrite a version.
+#[test]
+fn configs_keep_initializers_spans() {
+    let text = "# A\n\n    export let name = \"a\";\n    export let version = \"1.2.0\";\n\
+                \n    let v = \"3\";\n    export let computed = \"${v}.0.0\";\n";
+    let config = Config::read(text, "");
+    let value = |key: &str| {
+        let (_, span) = config.values.iter().find(|(k, _)| k == key).unwrap();
+        &text[span.start as usize..span.end as usize]
+    };
+    assert_eq!(value("name"), "\"a\"");
+    assert_eq!(value("version"), "\"1.2.0\"");
+    assert_eq!(value("computed"), "\"${v}.0.0\"");
+}
+
 /// A library imports another by its name, as `import("other-lib/sub")`,
 /// and each runs only its own tests.
 #[test]
