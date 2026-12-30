@@ -71,7 +71,7 @@ paragraph), make `blog/index.html`; and blog/images/ is copied.
 Writes to `--out DIR` (default `site/_out/site/`): `index.html` from
 README.md, `docs/…` from docs/, `blog/…`, `assets/site.css` (style.css,
 then site/shared's header.css), `assets/header.js`, `assets/tabs.js`
-(tabs.js), and the licenses as `.txt`.
+(tabs.js), the icons in icons/ under `assets/`, and the licenses as `.txt`.
 The header, the footer, and the theme toggle are site/shared's,
 which the playground's build uses too. The playground goes in
 `playground/` beside them, built by site/playground/build.py. Then it
@@ -1056,7 +1056,8 @@ class Site:
             extra = (f'Blog posts are licensed <a href="{relative("blog/LICENSE.txt", page)}">CC BY-NC-SA 4.0</a>', kelpto)
         before, side, layout = "", self.sidebar(src, page), "layout"
         if src == "README.md":  # the landing page: the docs' pages in a drawer, closed, so the page leads
-            before, side, layout = f'<details class="side-drawer"><summary>Documentation</summary>{side}</details>', "", "layout home"
+            summary = '<summary title="Documentation"><span class="drawer-icon" aria-hidden="true"></span><span class="visually-hidden">Documentation</span></summary>'
+            before, side, layout = f'<details class="side-drawer">{summary}{side}</details>', "", "layout home"
         return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -1143,6 +1144,8 @@ class Site:
         (self.out / "assets" / "site.css").write_text((HERE / "style.css").read_text() + "\n" + shared.CSS.read_text())
         shutil.copyfile(shared.JS, self.out / "assets" / "header.js")
         shutil.copyfile(HERE / "tabs.js", self.out / "assets" / "tabs.js")
+        for icon in (HERE / "icons").glob("*.svg"):  # style.css's url()s, which the link check doesn't follow
+            shutil.copyfile(icon, self.out / "assets" / icon.name)
         return len(bodies)
 
 
