@@ -58,18 +58,43 @@ public final class BlocksGlobal {
 
     static int held() {
         int t = 0;
-        List<Integer> list = counts();
-        int length = list.size();
-        int i = 0;
-        while (i < length) {
-            int c = Core.listGet(list, i);
-            i = i + 1;
-            t = t + c;
+        {
+            List<Integer> list = counts();
+            int length = list.size();
+            int i = 0;
+            while (i < length) {
+                int c = Core.listGet(list, i);
+                i = i + 1;
+                t = t + c;
+            }
         }
         List<Integer> b = new ArrayList<>();
         while (b.size() < 3) {
             t = t + 1;
             b.add(t);
+        }
+        {
+            List<Integer> list = counts();
+            int length = list.size();
+            int i = 0;
+            outer: while (i < length) {
+                int c = Core.listGet(list, i);
+                i = i + 1;
+                List<Integer> list2 = counts();
+                int length2 = list2.size();
+                int i2 = 0;
+                while (i2 < length2) {
+                    int d = Core.listGet(list2, i2);
+                    i2 = i2 + 1;
+                    if (d > c) {
+                        continue outer;
+                    }
+                    if (c == 3) {
+                        break outer;
+                    }
+                    t = t + d;
+                }
+            }
         }
         return t;
     }

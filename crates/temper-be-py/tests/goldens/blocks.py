@@ -3,6 +3,7 @@ from collections.abc import (
     Sequence as _Sequence,
 )
 from temper_core import (
+    LabelPair as _LabelPair,
     LoggingConsole as _LoggingConsole,
     int_add as _int_add,
     int_mul as _int_mul,
@@ -51,7 +52,7 @@ def _counts() -> _Sequence[int]:
 
 def _held() -> int:
     t = 0
-    list_ = _counts()
+    list_: _Sequence[int] = _counts()
     length = len(list_)
     i = 0
     while i < length:
@@ -62,6 +63,25 @@ def _held() -> int:
     while len(b) < 3:
         t = _int_add(t, 1)
         b.append(t)
+    list_ = _counts()
+    length = len(list_)
+    i = 0
+    with _LabelPair() as outer:
+        while i < length:
+            with outer.continuing:
+                c = _list_get(list_, i)
+                i = _int_add(i, 1)
+                list_2 = _counts()
+                length2 = len(list_2)
+                i2 = 0
+                while i2 < length2:
+                    d = _list_get(list_2, i2)
+                    i2 = _int_add(i2, 1)
+                    if d > c:
+                        outer.continue_()
+                    if c == 3:
+                        outer.break_()
+                    t = _int_add(t, d)
     return t
 
 

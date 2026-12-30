@@ -1081,6 +1081,59 @@ fn copyable_classes_and_spread_copies() {
     });
 }
 
+/// Which blocks carry scope marks: `do { … }` is an explicit scope, also
+/// in a loop's body; a `for` loop's block is a freeing scope where its
+/// initializer declares anything but `Int`s and string indices (one
+/// object among `Int`s is enough), or a `for … of` holds its list or
+/// string, a call's or a `var`'s, but not one over a `let`'s or a
+/// parameter's, which it reads directly.
+#[test]
+fn scope_marks() {
+    with_stack(|| {
+        let source = "
+    let counts(): List<Int> { [1, 2, 3] }
+    export let marks(xs: List<Int>, s: String): Int {
+      var t = 0;
+      for (var i = 0, n = 2; i < n; ++i) { t += i; }
+      for (var j = String.begin; s.hasIndex(j); j = s.next(j)) { t += 1; }
+      for (var k = 0, b = new ListBuilder<Int>(); k < 2; ++k) { b.add(k); t += b.length; }
+      for (let x of xs) { t += x; }
+      for (let c of counts()) { do { let d = c * 2; t += d; } }
+      var ys = xs;
+      for (let y of ys) { t += y; }
+      for (let cp of s) { t += cp; }
+      do { let z = t; t = z + 1; }
+      t
+    }
+";
+        let program = translate_source("marks", source);
+        let written = without_ids(&text::write(&program));
+        let start = written.find("fn marks(").unwrap();
+        let body = &written[start..];
+        let body = &body[..body.find("\n  }\n").unwrap()];
+        // Each statement-level block's opening, in order.
+        let opens: Vec<&str> = (body.lines())
+            .map(str::trim)
+            .filter(|l| matches!(*l, "{" | "do {" | "do free {"))
+            .collect();
+        assert_eq!(
+            opens,
+            [
+                "{",
+                "{",
+                "do free {",
+                "{",
+                "do free {",
+                "do {",
+                "do free {",
+                "{",
+                "do {"
+            ],
+            "{body}"
+        );
+    });
+}
+
 /// tmpl text without its `#1` ids.
 fn without_ids(text: &str) -> String {
     let mut out = String::new();

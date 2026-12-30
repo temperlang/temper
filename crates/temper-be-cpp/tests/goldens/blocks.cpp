@@ -98,6 +98,35 @@ static int32_t held() {
       core::ListBuilder::add<int32_t>(b, t);
     }
   }
+  {
+    std::shared_ptr<std::vector<int32_t>> list = counts();
+    int32_t length = core::List::length<int32_t>(list);
+    int32_t i = 0;
+    while (i < length) {
+      {
+        int32_t c = core::List::get<int32_t>(list, i);
+        i = core::Int::add(i, 1);
+        {
+          std::shared_ptr<std::vector<int32_t>> list2 = counts();
+          int32_t length2 = core::List::length<int32_t>(list2);
+          int32_t i2 = 0;
+          while (i2 < length2) {
+            int32_t d = core::List::get<int32_t>(list2, i2);
+            i2 = core::Int::add(i2, 1);
+            if (d > c) {
+              goto outerNext;
+            }
+            if (c == 3) {
+              goto outerEnd;
+            }
+            t = core::Int::add(t, d);
+          }
+        }
+      }
+      outerNext:;
+    }
+    outerEnd:;
+  }
   return t;
 }
 

@@ -56,20 +56,47 @@ function counts() {
 /** @returns {number} */
 function held() {
   let t = 0;
-  /** @type {readonly number[]} */
-  const list = counts();
-  const length = list.length;
-  let i = 0;
-  while (i < length) {
-    const c = listedGet(/** @type {number[]} */ (list), i);
-    i = (i + 1) | 0;
-    t = (t + c) | 0;
+  {
+    /** @type {readonly number[]} */
+    const list = counts();
+    const length = list.length;
+    let i = 0;
+    while (i < length) {
+      const c = listedGet(/** @type {number[]} */ (list), i);
+      i = (i + 1) | 0;
+      t = (t + c) | 0;
+    }
   }
   /** @type {number[]} */
   const b = [];
   while (b.length < 3) {
     t = (t + 1) | 0;
     b.push(t);
+  }
+  {
+    /** @type {readonly number[]} */
+    const list = counts();
+    const length = list.length;
+    let i = 0;
+    outer: while (i < length) {
+      const c = listedGet(/** @type {number[]} */ (list), i);
+      i = (i + 1) | 0;
+      /** @type {readonly number[]} */
+      const list2 = counts();
+      const length2 = list2.length;
+      let i2 = 0;
+      while (i2 < length2) {
+        const d = listedGet(/** @type {number[]} */ (list2), i2);
+        i2 = (i2 + 1) | 0;
+        if (d > c) {
+          continue outer;
+        }
+        if (c === 3) {
+          break outer;
+        }
+        t = (t + d) | 0;
+      }
+    }
   }
   return t;
 }

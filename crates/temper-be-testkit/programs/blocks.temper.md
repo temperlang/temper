@@ -14,7 +14,8 @@ a local. A `for` loop whose initializer declares anything but `Int`s,
 like `held`'s `for … of` over a call's list and its `for` over a
 `ListBuilder`, keeps its block in C++ and Rust, which free the list and
 the builder where their loops end, and joins its parent in C#, Java,
-and JS, whose runtimes find where values die. A local declared without
+and JS, whose runtimes find where values die; `held`'s nested loops
+`continue` and `break` the outer one from within both kept blocks. A local declared without
 a value is set by every branch of an
 `if … else if … else`, and one is set again after, which Rust writes as
 `let x: T = if …`, `mut` only for the second; one is set by one branch
@@ -71,6 +72,13 @@ log is what the interpreter gives.
       }
       for (let b = new ListBuilder<Int>(); b.length < 3; b.add(t)) {
         t += 1;
+      }
+      outer: for (let c of counts()) {
+        for (let d of counts()) {
+          if (d > c) { continue outer; }
+          if (c == 3) { break outer; }
+          t += d;
+        }
       }
       t
     }
@@ -129,7 +137,7 @@ log is what the interpreter gives.
 shadowed 6
 redeclared 2ab
 scoped 10
-held 9
+held 13
 chain 10 12 14
 again 3 4
 none

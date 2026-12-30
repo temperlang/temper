@@ -895,6 +895,65 @@ fn explicit_only_children_join() {
     }
 }
 
+/// A scope stays where the block around it joins its own parent: an
+/// explicit scope a lowering's block holds alone, which leaves that
+/// block its mark, and one inside a freeing scope that joins, or a
+/// loop's body; nothing it declares moves out of it.
+#[test]
+fn scopes_inside_joining_blocks_stay() {
+    let text = "  fn inside#1(n#2: Int32): Int32 {
+    var t#3: Int32 = 0;
+    {
+      do {
+        let a#4: Int32 = n#2;
+        t#3 = %Int32.add(t#3, a#4);
+      }
+    }
+    do free {
+      let b#5: Int32 = n#2;
+      do {
+        let c#6: Int32 = b#5;
+        t#3 = %Int32.add(t#3, c#6);
+      }
+    }
+    ~l#7: while (%Int32.lt(t#3, 10)) {
+      do {
+        let d#8: Int32 = t#3;
+        t#3 = %Int32.add(d#8, 1);
+      }
+      continue ~l#7;
+    }
+    return t#3;
+  }
+";
+    let want = library(
+        "  fn inside#1(n#2: Int32): Int32 {
+    var t#3: Int32 = 0;
+    do {
+      let a#4: Int32 = n#2;
+      t#3 = %Int32.add(t#3, a#4);
+    }
+    let b#5: Int32 = n#2;
+    do {
+      let c#6: Int32 = b#5;
+      t#3 = %Int32.add(t#3, c#6);
+    }
+    ~l#7: while (%Int32.lt(t#3, 10)) {
+      do {
+        let d#8: Int32 = t#3;
+        t#3 = %Int32.add(d#8, 1);
+      }
+      continue ~l#7;
+    }
+    return t#3;
+  }
+",
+    );
+    for rules in [JOINED, REDECLARES] {
+        assert_eq!(denested(text, rules), want, "{rules:?}");
+    }
+}
+
 /// Every node that stays keeps its span, under every rule: each node of
 /// the input given a span of its own, each node of the output has the
 /// span of an input node of its kind, but a voided statement now a block

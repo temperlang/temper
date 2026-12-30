@@ -62,20 +62,51 @@ public static class BlocksGlobal
     internal static int Held()
     {
         int t = 0;
-        IReadOnlyList<int> list = Counts();
-        int length = list.Count;
-        int i = 0;
-        while (i < length)
         {
-            int c = Listed.Get(list, i);
-            i = i + 1;
-            t = t + c;
+            IReadOnlyList<int> list = Counts();
+            int length = list.Count;
+            int i = 0;
+            while (i < length)
+            {
+                int c = Listed.Get(list, i);
+                i = i + 1;
+                t = t + c;
+            }
         }
         IList<int> b = new List<int>();
         while (b.Count < 3)
         {
             t = t + 1;
             b.Add(t);
+        }
+        {
+            IReadOnlyList<int> list = Counts();
+            int length = list.Count;
+            int i = 0;
+            while (i < length)
+            {
+                int c = Listed.Get(list, i);
+                i = i + 1;
+                IReadOnlyList<int> list2 = Counts();
+                int length2 = list2.Count;
+                int i2 = 0;
+                while (i2 < length2)
+                {
+                    int d = Listed.Get(list2, i2);
+                    i2 = i2 + 1;
+                    if (d > c)
+                    {
+                        goto outerNext;
+                    }
+                    if (c == 3)
+                    {
+                        goto outerEnd;
+                    }
+                    t = t + d;
+                }
+                outerNext: ;
+            }
+            outerEnd: ;
         }
         return t;
     }

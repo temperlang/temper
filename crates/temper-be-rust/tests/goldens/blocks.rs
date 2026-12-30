@@ -81,6 +81,31 @@ pub(crate) fn held() -> i32 {
             temper_core::listed::add(&b, t, None);
         }
     }
+    {
+        let list: temper_core::List<i32> = counts();
+        let length = temper_core::ListedTrait::len(&list);
+        let mut i: i32 = 0;
+        'outer: while i < length {
+            let c = temper_core::ListedTrait::get(&list, i);
+            i = i.wrapping_add(1);
+            {
+                let list2: temper_core::List<i32> = counts();
+                let length2 = temper_core::ListedTrait::len(&list2);
+                let mut i2: i32 = 0;
+                while i2 < length2 {
+                    let d = temper_core::ListedTrait::get(&list2, i2);
+                    i2 = i2.wrapping_add(1);
+                    if d > c {
+                        continue 'outer;
+                    }
+                    if c == 3 {
+                        break 'outer;
+                    }
+                    t = t.wrapping_add(d);
+                }
+            }
+        }
+    }
     t
 }
 

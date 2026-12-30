@@ -91,38 +91,65 @@ module blocks {
         b.add(t~3, omitted);
       }
     }
+    {
+      do free {
+        let ~list~2: List<Int32> = counts();
+        let ~length~2: Int32 = ~list~2.length();
+        var ~i~2: Int32 = 0;
+        ~loop~4: while (%Int32.lt(~i~2, ~length~2)) {
+          let c~2: Int32 = ~list~2.get(~i~2);
+          ~i~2 = %Int32.add(~i~2, 1);
+          do free {
+            let ~list~3: List<Int32> = counts();
+            let ~length~3: Int32 = ~list~3.length();
+            var ~i~3: Int32 = 0;
+            ~loop~5: while (%Int32.lt(~i~3, ~length~3)) {
+              let d: Int32 = ~list~3.get(~i~3);
+              ~i~3 = %Int32.add(~i~3, 1);
+              if (%Int32.gt(d, c~2)) {
+                continue ~loop~4;
+              }
+              if (%Int32.eq(c~2, 3)) {
+                break ~loop~4;
+              }
+              t~3 = %Int32.add(t~3, d);
+            }
+          }
+        }
+      }
+    }
     return t~3;
   }
 
   fn chain(n~2: Int32): Int32 {
-    let d: Int32;
+    let d~2: Int32;
     if (%Int32.eq(n~2, 0)) {
-      d = 10;
+      d~2 = 10;
     } else if (%Int32.eq(n~2, 1)) {
-      d = 11;
+      d~2 = 11;
     } else {
-      d = 12;
+      d~2 = 12;
     }
-    return %Int32.add(d, n~2);
+    return %Int32.add(d~2, n~2);
   }
 
   fn again(n~3: Int32): Int32 {
-    var d~2: Int32;
+    var d~3: Int32;
     if (%Int32.gt(n~3, 0)) {
-      d~2 = n~3;
+      d~3 = n~3;
     } else {
-      d~2 = %Int32.neg(n~3);
+      d~3 = %Int32.neg(n~3);
     }
-    d~2 = %Int32.add(d~2, 1);
-    return d~2;
+    d~3 = %Int32.add(d~3, 1);
+    return d~3;
   }
 
   fn partial(n~4: Int32): Int32 {
     var total: Int32 = 0;
-    var d~3: Int32;
+    var d~4: Int32;
     if (%Int32.gt(n~4, 0)) {
-      d~3 = n~4;
-      total = %Int32.add(total, d~3);
+      d~4 = n~4;
+      total = %Int32.add(total, d~4);
     } else {
       ~console.log("none");
     }
@@ -130,9 +157,9 @@ module blocks {
   }
 
   fn unset(n~5: Int32): Int32 {
-    let d~4: Int32;
+    let d~5: Int32;
     if (%Int32.gt(n~5, 0)) {
-      d~4 = %Int32.mul(n~5, 2);
+      d~5 = %Int32.mul(n~5, 2);
     } else {
       ~console.log("unset");
     }

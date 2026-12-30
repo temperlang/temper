@@ -73,6 +73,42 @@ local function held()
       temper.listbuilder_add(b, t)
     end
   end
+  do
+    local list = counts()
+    local length = temper.list_length(list)
+    local i = 0
+    while i < length do
+      local jump
+      repeat
+        local c = temper.list_get(list, i)
+        i = temper.int32_add(i, 1)
+        do
+          local list2 = counts()
+          local length2 = temper.list_length(list2)
+          local i2 = 0
+          while i2 < length2 do
+            local d = temper.list_get(list2, i2)
+            i2 = temper.int32_add(i2, 1)
+            if d > c then
+              jump = "continue"
+              break
+            end
+            if c == 3 then
+              jump = "break"
+              break
+            end
+            t = temper.int32_add(t, d)
+          end
+          if jump then
+            break
+          end
+        end
+      until true
+      if jump == "break" then
+        break
+      end
+    end
+  end
   return t
 end
 

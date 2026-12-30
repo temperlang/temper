@@ -27,7 +27,8 @@
 //! ([`Flags::FREEING_SCOPE`]): an explicit scope by backends whose scopes
 //! free values (C++ and Rust, by deterministic destruction), and any
 //! block elsewhere, as a JIT or a collector finds where values die
-//! (Java, C#, JS). Rule 3 relies on two facts: naming keeps a local
+//! (Java, C#, JS). A scope that joins its parent by rule 1 leaves the
+//! parent its mark, so its locals still end where it did. Rule 3 relies on two facts: naming keeps a local
 //! off any module-level or imported name its function refers to
 //! anywhere (`referred`), and the names backends make (`temporary`,
 //! `fresh`) avoid every name in the function, not only those in scope.
@@ -76,20 +77,27 @@ pub fn denest(p: Program, names: &NameMap, rules: Rules, frees: bool) -> Program
         return p;
     }
     let mut b = Builder::from_program(p);
-    for (id, stmts, value) in changes {
+    for (id, stmts, value, marks) in changes {
         let made = match value {
             Some((ty, value)) => b.block_value(ty, &stmts, value),
             None => b.block(&stmts),
         };
         b.replace_with(id, made);
+        if marks.contains(Flags::EXPLICIT_SCOPE) {
+            b.explicit_scope(id);
+        }
+        if marks.contains(Flags::FREEING_SCOPE) {
+            b.freeing_scope(id);
+        }
     }
     b.renumber();
     b.finish()
 }
 
 /// Each block or block's value that changes, with its statements after,
-/// and its type and value, if a block's value.
-type Change = (NodeId, Vec<NodeId>, Option<(TypeId, NodeId)>);
+/// its type and value, if a block's value, and the scope marks it takes
+/// from a lone scope that joins it.
+type Change = (NodeId, Vec<NodeId>, Option<(TypeId, NodeId)>, Flags);
 
 fn changes(p: &Program, names: &NameMap, rules: Rules, frees: bool) -> Vec<Change> {
     let scopes = match frees {
@@ -104,6 +112,7 @@ fn changes(p: &Program, names: &NameMap, rules: Rules, frees: bool) -> Vec<Chang
         counts: HashMap::new(),
         flat: HashSet::new(),
         voided: HashSet::new(),
+        marks: HashMap::new(),
         changed: Vec::new(),
     };
     for m in &p.modules {
@@ -132,7 +141,8 @@ fn changes(p: &Program, names: &NameMap, rules: Rules, frees: bool) -> Vec<Chang
                 Node::BlockValue { value, .. } => Some((p.nodes.ty(id), value)),
                 _ => None,
             };
-            (id, stmts, value)
+            let marks = pass.marks.get(&id).copied().unwrap_or(Flags(0));
+            (id, stmts, value, marks)
         })
         .collect()
 }
@@ -151,6 +161,9 @@ struct Pass<'p> {
     /// The `void` blocks' values standing as statements, which become
     /// blocks: their `ExprStatement`s.
     voided: HashSet<NodeId>,
+    /// The blocks a lone explicit or freeing scope joins, with its marks,
+    /// so they're that scope now.
+    marks: HashMap<NodeId, Flags>,
     /// The blocks and blocks' values, and those statements, that remain
     /// with other statements than they had.
     changed: Vec<NodeId>,
@@ -232,7 +245,7 @@ impl<'p> Pass<'p> {
                 }
             };
             let own = self.block(s, inner, true);
-            let explicit = self.p.nodes.flags(s).0 & self.scopes.0 != 0;
+            let explicit = self.marks_of(s).0 & self.scopes.0 != 0;
             let joins = match self.rules {
                 _ if explicit => !own.declares,
                 Rules::UniqueNames => own.unique,
@@ -258,11 +271,21 @@ impl<'p> Pass<'p> {
             changed = true;
             sum = Summary::EMPTY;
             sum.join(own);
+            let marks = self.marks_of(s);
+            if marks.0 != 0 {
+                self.marks.insert(id, marks);
+            }
         }
         if changed || self.voided.contains(&id) {
             self.changed.push(id);
         }
         sum
+    }
+
+    /// A block's scope marks, its own and any a lone scope gave it.
+    fn marks_of(&self, s: NodeId) -> Flags {
+        let own = self.p.nodes.flags(s).0 & (Flags::EXPLICIT_SCOPE.0 | Flags::FREEING_SCOPE.0);
+        Flags(own | self.marks.get(&s).map_or(0, |m| m.0))
     }
 
     /// A block's statements, if a statement is a block: a `Block`, or a
