@@ -53,6 +53,12 @@ attributes, inline styles, comments). Each removal must be on the list
 in site/docs/removals.txt, with its reason, or the build fails, so
 content isn't lost from a page unnoticed.
 
+Two mistakes that render without complaint fail the build too. One is
+Markdown left as text (LeftoverMarkdown), as inside a raw HTML block
+with no blank line after its opening tag. The other is a fence tagged
+with a language neither Temper's grammars nor Pygments know, as a typo
+would be; tag plain text `text`.
+
 The blog is temperlang/temperlang-blog, a submodule at blog/ with its
 own license (CC BY-NC-SA 4.0, named in its pages' footer): each post
 in blog/posts/ that isn't `draft: true` in its front matter goes at the
@@ -89,6 +95,7 @@ import sys
 import time
 import unicodedata
 from datetime import date
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import quote, unquote
 
@@ -487,6 +494,20 @@ class Highlighter:
         out.append(code[at:])
         return "".join(out)
 
+    def knows(self, lang: str) -> bool:
+        """Whether a fence tagged `lang` can be highlighted: Temper's
+        grammars, else Pygments has a lexer by that name."""
+        from pygments.lexers import get_lexer_by_name
+        from pygments.util import ClassNotFound
+
+        if lang in self.tokenizers:
+            return True
+        try:
+            get_lexer_by_name(lang)
+            return True
+        except ClassNotFound:
+            return False
+
     def pygments(self, lang: str, code: str) -> str | None:
         """`code` highlighted by Pygments' lexer for `lang`, or None for
         a language it doesn't know, or one with nothing to highlight."""
@@ -839,7 +860,10 @@ class Site:
 
     CODE_BLOCK = re.compile(r'<pre><code(?: class="language-([^"]+)")?>(.*?)</code></pre>', re.S)
 
-    def code_blocks(self, body: str) -> str:
+    def code_blocks(self, body: str, src: str) -> str:
+        """Fences highlighted, and Mermaid drawn; a fence tagged with a
+        language nothing here knows is a problem (in self.outside), not
+        left plain, as a typo would be. An untagged fence is plain."""
         headings = [(h.end(), text_of(h.group(1))) for h in re.finditer(r"<h[1-6][^>]*>(.*?)</h[1-6]>", body, re.S)]
         used: dict[str, int] = {}
 
@@ -871,7 +895,9 @@ class Site:
                 lit = self.highlighter.highlight("temper", html.unescape(code))
                 label = f'<span class="inert-label" title="{INERT_TITLE}">inert</span>'
                 return f'<pre class="inert">{label}<code class="language-temper">{lit if lit is not None else code}</code></pre>'
-            lit = self.highlighter.highlight(lang, html.unescape(code))
+            if lang and not self.highlighter.knows(html.unescape(lang)):
+                self.outside.append(f"{src}: a fence tagged {html.unescape(lang)!r}, which names no language Pygments or Temper's grammars know")
+            lit =self.highlighter.highlight(lang, html.unescape(code))
             cls = f' class="language-{lang}"' if lang else ""
             return f"<pre><code{cls}>{lit if lit is not None else code}</code></pre>"
 
@@ -1069,10 +1095,11 @@ class Site:
         excerpts = {}
         for src, body in bodies.items():
             page = self.out_paths[src]
-            body = self.code_blocks(body)
+            body = self.code_blocks(body, src)
             body = self.alerts(body)
             body = tabbed(body, src, self.outside)
             body = self.heading_ids(body, src)
+            self.outside += leftover_markdown(body, src)
             if src in self.posts:
                 # The excerpt: after the title, to the marker, else the first paragraph.
                 after = body.partition("</h1>")[2]
@@ -1153,6 +1180,65 @@ def check_removals(removed: list[str], allowed_text: str) -> list[str]:
             problems.append(f"site/docs/removals.txt: `{page}: {what}` matches nothing removed; remove it")
     return problems
 
+class LeftoverMarkdown(HTMLParser):
+    """Markdown that reached a page as text, as it does inside a raw HTML
+    block (`<figure>` with no blank line after it): images, links, bold,
+    code, headings, and fences. Only text outside code, scripts, styles,
+    and SVG is read, never attributes, and as written: a character
+    reference (`&#93;(`) is how to mean the characters themselves."""
+
+    SKIP = {"pre", "code", "script", "style", "svg", "textarea"}
+    SIGNS = [
+        ("an image", re.compile(r"!\[")),
+        ("a link", re.compile(r"\]\([^()\s]*\)")),
+        ("bold", re.compile(r"\*\*\S[^*]*\*\*")),
+        ("code", re.compile(r"`[^`\n]+`")),
+        ("a heading", re.compile(r"^#{1,6} \S", re.M)),
+        ("a fence", re.compile(r"^(?:```|~~~)", re.M)),
+    ]
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.skipping = 0
+        self.run: list[str] = []  # text since the last tag
+        self.found: list[str] = []
+
+    def flush(self) -> None:
+        text, self.run = "".join(self.run), []
+        for what, sign in self.SIGNS:
+            if m := sign.search(text):
+                line = text[text.rfind("\n", 0, m.start()) + 1 :].split("\n", 1)[0].strip()
+                self.found.append(f"{what}'s Markdown, not rendered: {line[:70]}{'…' if len(line) > 70 else ''}")
+                return
+
+    def handle_starttag(self, tag: str, attrs: list) -> None:
+        self.flush()
+        if tag in self.SKIP:
+            self.skipping += 1
+
+    def handle_endtag(self, tag: str) -> None:
+        self.flush()
+        if tag in self.SKIP and self.skipping:
+            self.skipping -= 1
+
+    def handle_data(self, data: str) -> None:
+        if not self.skipping:
+            self.run.append(data)
+
+    def handle_entityref(self, name: str) -> None:
+        self.handle_data("\0")  # stands for the reference, which no sign matches
+
+    def handle_charref(self, name: str) -> None:
+        self.handle_data("\0")
+
+
+def leftover_markdown(body: str, src: str) -> list[str]:
+    """Problems: Markdown in a page's body that wasn't rendered."""
+    parser = LeftoverMarkdown()
+    parser.feed(body)
+    parser.close()
+    parser.flush()
+    return [f"{src}: {f}" for f in parser.found]
 
 
 def check(out: Path) -> tuple[list[str], int, list[str]]:

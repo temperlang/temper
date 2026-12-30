@@ -384,7 +384,7 @@ too (but not its own directory, where its patterns start); a file named
 on the command line is formatted all the same. For a check in CI, with
 this `.fmtignore`:
 
-```gitignore
+```text
 # Golden inputs, kept as written
 tests/inputs/
 # Code that doesn't parse, on purpose

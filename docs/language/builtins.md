@@ -1403,8 +1403,8 @@ This is the same as how these loops operate in many other languages.
 `do` differs in Temper that it can be used without a condition to do something once.
 This can be useful when you need a block in the middle of a larger expression.
 
-<table markdown="1"><tr markdown="1"><th markdown="1">`do`</th><th markdown="1">`while`</th></tr>
-<tr markdown="1"><td markdown="1">
+<table><tr><th><code>do</code></th><th><code>while</code></th></tr>
+<tr><td>
 
 ```mermaid
 stateDiagram-v2
@@ -1414,7 +1414,7 @@ stateDiagram-v2
   Condition --> [*] : false
 ```
 
-</td><td markdown="1">
+</td><td>
 
 ```mermaid
 stateDiagram-v2
