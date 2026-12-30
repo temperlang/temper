@@ -17,12 +17,10 @@ final class Hub<T extends @Nullable Object> {
     }
 
     public void actionPerformed(T item) {
-        {
-            int i = 0;
-            while (i < this.handlers.size()) {
-                Core.listGet(this.handlers, i).apply(item);
-                i = i + 1;
-            }
+        int i = 0;
+        while (i < this.handlers.size()) {
+            Core.listGet(this.handlers, i).apply(item);
+            i = i + 1;
         }
     }
 }

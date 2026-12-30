@@ -183,29 +183,56 @@ module machine in "machine" {
   init {}
 }
 
+module garage in "garage" {
+  interface Engine~2 {}
+
+  class Diesel extends Engine~2 {
+    let n~8: Int32;
+    constructor constructor~8(n~9: Int32): Diesel {
+      this.n~8 = n~9;
+    }
+  }
+
+  fn kind(engine~2: Engine~2): String {
+    if (is(engine~2, Diesel)) {
+      return %String.cat("diesel ", ((downcast(engine~2)): Diesel).n~8.toString(omitted));
+    } else {
+      return "other";
+    }
+  }
+
+  export fn garage~2(): String {
+    let parts~2: Ratio = new constructor(1, 2);
+    let state~3: State = new constructor~2(3);
+    return %String.cat(%String.cat(%String.cat(%String.cat(kind((upcast(new constructor~8(%Int32.add(firstId, 1)))): Engine~2), " parts "), parts~2.d~2.toString(omitted)), " state "), state~3.id.toString(omitted));
+  }
+
+  init {}
+}
+
 module modules {
   let ~console~2: Console;
 
   let calls~2: Int32;
 
-  class Engine~2 {
+  class Engine~3 {
     let name~3: String;
-    constructor constructor~8(name~4: String): Engine~2 {
+    constructor constructor~9(name~4: String): Engine~3 {
       this.name~3 = name~4;
     }
   }
 
   let base~2: Int32;
 
-  export fn sum(n~8: Int32): Int32 {
-    return %Int32.add(%Int32.add(twice(n~8), base), base~2);
+  export fn sum(n~10: Int32): Int32 {
+    return %Int32.add(%Int32.add(twice(n~10), base), base~2);
   }
 
-  export fn ruled(n~9: Int32): Int32 {
+  export fn ruled(n~11: Int32): Int32 {
     let rule~2: Rule = (fn ~fn~2(x~8: Int32): Int32 {
       return %Int32.add(x~8, 3);
     }): Rule;
-    return applied(rule~2, n~9);
+    return applied(rule~2, n~11);
   }
 
   let half: Ratio;
@@ -225,7 +252,7 @@ module modules {
     ~console~2.log(greet("modules"));
     ~console~2.log(%String.cat("sum ", sum(3).toString(omitted)));
     ~console~2.log(%String.cat(%String.cat(%String.cat("share ", share(7, 2).toString(omitted)), " "), intDoubled(21).toString(omitted)));
-    ~console~2.log(%String.cat(%String.cat(new constructor~8("own").name~3, ", "), describe()));
+    ~console~2.log(%String.cat(%String.cat(new constructor~9("own").name~3, ", "), describe()));
     bump();
     bump();
     ~console~2.log(%String.cat("calls ", calls~2.toString(omitted)));
@@ -238,12 +265,13 @@ module modules {
     init both = (value { let spread~3: Both<String?> = new constructor~7<String?>((null): String?, (asNullable("b")): String?); new constructor~7<String?>(copy(spread~3.first), (asNullable("c")): String?) }): Both<String?>;
     init names = %String.cat(%String.cat(%String.cat(%String.cat((value { let subject: String? = tag.name; (if (isNull(subject)) "-" else (nonNull(subject)): String): String }): String, " "), (value { let subject~2: String? = both.first; (if (isNull(subject~2)) "-" else (nonNull(subject~2)): String): String }): String), " "), (value { let subject~3: String? = both.second; (if (isNull(subject~3)) "-" else (nonNull(subject~3)): String): String }): String);
     ~console~2.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("spot ", moved.x~6.toString(omitted)), " "), moved.y.toString(omitted)), " "), names), " "), tag.with(1).toString(omitted)));
+    ~console~2.log(garage~2());
   }
 }
 
 module client in "client" {
-  export fn sumTwice(n~10: Int32): Int32 {
-    return %Int32.mul(sum(n~10), 2);
+  export fn sumTwice(n~12: Int32): Int32 {
+    return %Int32.mul(sum(n~12), 2);
   }
 
   init {}

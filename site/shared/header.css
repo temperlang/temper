@@ -1,9 +1,13 @@
 /* The site's header, shared by the docs and the playground (header.py
    makes it): the logo, the sections, and the theme toggle, with its own
    colors so it looks the same on both. The theme is the system's, unless
-   the toggle sets data-theme on <html> (header.js). */
+   the toggle sets data-theme on <html> (header.js). Its sizes follow the
+   reader's font size, in rem, as the docs' do (site/docs/style.css);
+   --top-height is the header's height, which the docs' sticky sidebar
+   and headings' scroll margins leave room for. */
 
 :root {
+  --top-height: 3.25rem;
   --top-bg: #ffffff;
   --top-fg: #1d2433;
   --top-muted: #5b6475;
@@ -53,26 +57,26 @@
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: 20px;
-  min-height: 51px;
-  padding: 8px 24px;
+  gap: 1.25rem;
+  min-height: var(--top-height);
+  padding: 0.5rem clamp(1rem, 3vw, 3rem);
   background: var(--top-bg);
   color: var(--top-fg);
   border-bottom: 1px solid var(--top-line);
-  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font: 0.9375rem/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 /* The playground's: shorter, to leave the editor the height. */
-.top.compact { gap: 16px; min-height: 41px; padding: 4px 16px; }
+.top.compact { gap: 1rem; min-height: 2.6rem; padding: 0.25rem 1rem; }
 
 .top :focus-visible { outline: 2px solid var(--top-link); outline-offset: 2px; }
 
 .top .brand { display: flex; flex: none; border-radius: 4px; }
-.top .brand .logo { width: auto; height: 30px; }
-.top.compact .brand .logo { height: 24px; }
+.top .brand .logo { width: auto; height: 1.875rem; }
+.top.compact .brand .logo { height: 1.5rem; }
 
 .top .sections {
   display: flex;
-  gap: 4px;
+  gap: 0.25rem;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -81,7 +85,7 @@
 
 .top .sections a {
   flex: none;
-  padding: 4px 10px;
+  padding: 0.25rem 0.625rem;
   border-radius: 6px;
   color: var(--top-fg);
   text-decoration: none;
@@ -91,39 +95,39 @@
 .top .sections a[aria-current] { background: var(--top-hover); color: var(--top-accent); font-weight: 600; }
 /* Narrower windows: tighter links, so every section fits before the
    phone menu takes over. */
-@media (max-width: 1120px) {
-  .top { gap: 12px; padding-left: 16px; padding-right: 16px; }
+@media (max-width: 70em) {
+  .top { gap: 0.75rem; padding-left: 1rem; padding-right: 1rem; }
   .top .sections { gap: 0; }
-  .top .sections a { padding: 4px 7px; }
+  .top .sections a { padding: 0.25rem 0.45rem; }
 }
 /* The playground's link (.play) is styled as any other: it's last, and
    marked only when current, so it never looks selected elsewhere. */
 
-.top-tools { display: flex; flex: none; align-items: center; gap: 6px; margin-left: auto; }
+.top-tools { display: flex; flex: none; align-items: center; gap: 0.375rem; margin-left: auto; }
 
 .top .top-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 30px;
-  padding: 0 10px;
+  height: 1.875rem;
+  padding: 0 0.625rem;
   border: 1px solid var(--top-line);
   border-radius: 6px;
   background: transparent;
   color: var(--top-fg);
   font: inherit;
-  font-size: 14px;
+  font-size: 0.875rem;
   cursor: pointer;
 }
-.top.compact .top-button { height: 28px; }
+.top.compact .top-button { height: 1.75rem; }
 .top .top-button:hover, .about .top-button:hover { background: var(--top-hover); border-color: var(--top-muted); }
 
-.theme-toggle.top-button { width: 30px; padding: 0; }
-.top.compact .theme-toggle.top-button { width: 28px; }
+.theme-toggle.top-button { width: 1.875rem; padding: 0; }
+.top.compact .theme-toggle.top-button { width: 1.75rem; }
 .theme-toggle .icon {
   display: none;
-  width: 16px;
-  height: 16px;
+  width: 1rem;
+  height: 1rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
@@ -140,23 +144,23 @@
 /* About: the playground's, a popover below the header. */
 .about {
   position: fixed;
-  inset: 48px 12px auto auto;
-  width: min(23rem, calc(100vw - 24px));
+  inset: 3rem 0.75rem auto auto;
+  width: min(23rem, calc(100vw - 1.5rem));
   margin: 0;
-  padding: 10px 16px 12px;
+  padding: 0.625rem 1rem 0.75rem;
   border: 1px solid var(--top-line);
   border-radius: 8px;
   background: var(--top-bg);
   color: var(--top-fg);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
-  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font: 0.875rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 .about :focus-visible { outline: 2px solid var(--top-link); outline-offset: 2px; }
-.about-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.about h2 { margin: 0; font-size: 15px; }
+.about-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.about h2 { margin: 0; font-size: 1.0714em; }
 .about .top-button {
-  height: 26px;
-  padding: 0 8px;
+  height: 1.625rem;
+  padding: 0 0.5rem;
   border: 1px solid var(--top-line);
   border-radius: 6px;
   background: transparent;
@@ -164,20 +168,20 @@
   font: inherit;
   cursor: pointer;
 }
-.about ul { margin: 8px 0 0; padding-left: 1.1em; }
-.about li + li { margin-top: 4px; }
+.about ul { margin: 0.5rem 0 0; padding-left: 1.1em; }
+.about li + li { margin-top: 0.25rem; }
 .about a { color: var(--top-link); }
 .about code { font-size: 0.95em; }
 
 /* Phones and narrow windows: the sections behind a Menu button (with a
    script; without one, they wrap below the logo). */
-@media (max-width: 980px) {
-  .top { position: relative; flex-wrap: wrap; gap: 8px 10px; padding: 8px 16px; min-height: 0; }
-  .top.compact { padding: 4px 16px; }
-  .top .brand .logo { height: 26px; }
-  .top.compact .brand .logo { height: 24px; }
-  html:not(.js) .top .sections { order: 3; flex-basis: 100%; flex-wrap: wrap; gap: 2px; overflow: visible; margin-left: -8px; }
-  html:not(.js) .top .sections a { padding: 2px 8px; font-size: 14px; }
+@media (max-width: 61.25em) {
+  .top { position: relative; flex-wrap: wrap; gap: 0.5rem 0.625rem; padding: 0.5rem 1rem; min-height: 0; }
+  .top.compact { padding: 0.25rem 1rem; }
+  .top .brand .logo { height: 1.625rem; }
+  .top.compact .brand .logo { height: 1.5rem; }
+  html:not(.js) .top .sections { order: 3; flex-basis: 100%; flex-wrap: wrap; gap: 0.125rem; overflow: visible; margin-left: -0.5rem; }
+  html:not(.js) .top .sections a { padding: 0.125rem 0.5rem; font-size: 0.875rem; }
   .js .menu-button.top-button { display: inline-flex; margin-left: auto; }
   .js .top-tools { margin-left: 0; }
   .js .top .sections {
@@ -188,12 +192,12 @@
     right: 0;
     flex-direction: column;
     gap: 0;
-    padding: 6px 8px 10px;
+    padding: 0.375rem 0.5rem 0.625rem;
     background: var(--top-bg);
     border-bottom: 1px solid var(--top-line);
     box-shadow: 0 10px 20px rgba(0, 0, 0, 0.12);
   }
   .js .top.open .sections { display: flex; }
-  .js .top .sections a { padding: 9px 12px; font-size: 16px; }
+  .js .top .sections a { padding: 0.5625rem 0.75rem; font-size: 1rem; }
   .menu-button[aria-expanded="true"] { background: var(--top-hover); }
 }

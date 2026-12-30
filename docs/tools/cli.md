@@ -14,6 +14,7 @@ what isn't available yet says so.
 | [`test`](#test) | Runs the libraries' tests on each backend given, or on the interpreter by default |
 | [`run`](#run) | Builds the work root, then runs a library's top level with a backend's language |
 | [`bundle`](#bundle) | Builds the work root, then makes each library's bundle for publishing: its source, its translations, and what's in them |
+| [`bump`](#bump) | Changes libraries' versions in their configs, by [bump specifiers](#bump-specifiers) |
 | [`repl`](repl.md) | An interactive shell for Temper (a backend language's own, with `-b`, isn't available yet) |
 | [`init`](#init) | Creates a new library: a `config.temper.md` and a first source file |
 | [`fmt`](#fmt) | Lays out Temper source in the standard style |
@@ -36,18 +37,18 @@ the same wherever they're taken:
 
 | Option | Taken by | Meaning |
 |---|---|---|
-| `-w DIR`, `--workroot DIR` | `build`, `test`, `run`, `bundle`, `repl` | The [work root](#the-work-root) |
+| `-w DIR`, `--workroot DIR` | `build`, `test`, `run`, `bundle`, `bump`, `repl` | The [work root](#the-work-root) |
 | `-ign FILE`, `--ignorefile FILE` | `build`, `test`, `run`, `repl`, `fmt` | An [ignore file](#ignore-files) with the last word |
 | `-b BACKEND`, `--backend BACKEND` | `build`, `test`, `run`, `bundle` | A backend: `cpp`, `csharp`, `java`, `js`, `lua`, `py`, or `rust` ([target languages](../backends/README.md)), or `interp`, the interpreter, for `test` and `run`. `build`, `test`, and `bundle` take it more than once |
 | `--no-connected` | `build`, `test`, `run` | Use the Temper bodies of `@connected` functions, where they have them, instead of each language's own code |
 | `-v`, `--verbose` | `build`, `test`, `run` | Say more: what was written, every test's result, what the code logs, and [hints](#diagnostics) |
-| `--logformat text\|json` | `build`, `test`, `run`, `bundle` | [How it reports](#logging) |
+| `--logformat text\|json` | `build`, `test`, `run`, `bundle`, `bump` | [How it reports](#logging) |
 | `-o DIR`, `--output-directory DIR` | `init`, `build`, `run`, `bundle` | Where to write |
 | `--library NAME` | `test`, `run`, `bundle` | A library, by its dashed name (`foo-bar`). `bundle` takes it more than once |
-| `--std DIR` | `build`, `test`, `run`, `bundle`, `repl`, `serve` | Read Temper's std library from DIR instead of the copy built in |
+| `--std DIR` | `build`, `test`, `run`, `bundle`, `bump`, `repl`, `serve` | Read Temper's std library from DIR instead of the copy built in |
 | `--prod` | `build`, `bundle` | A production build ([Temper RFC 685](https://github.com/temperlang/rfcs/blob/main/rfcs/685-testonly/README.md)), which doesn't exist yet, so for now it changes nothing |
 | `--timeout S\|none` | `test`, `run` | Seconds each command a backend's tools start may take ([below](#what-tools-start)) |
-| `--timings` | `build`, `test`, `run`, `bundle` | At the end, print [how long each phase took](#timings) |
+| `--timings` | `build`, `test`, `run`, `bundle`, `bump` | At the end, print [how long each phase took](#timings) |
 
 Backends of Temper's earlier releases that aren't available yet
 (`cppv`, `data`, `java8`, and `mypyc`) [say so](#not-available-yet).
@@ -265,6 +266,12 @@ What `test -b` and `run -b` start (`lua`, `python3`, Node and Mocha,
   `TEMPER_TIMEOUT`'s, 600 by default; `none` lifts it. One that runs
   over is killed and fails, "timed out after S s", with the end of what
   it printed.
+- **Why a tool failed.** Where a step's output is captured, as a
+  build's or a test run's, and it fails, `temper` says how it ended
+  (its exit status or code, or a signal) and quotes the end of what it
+  printed, up to 30 lines, indented, with control characters, as
+  color codes, shown as replacement characters (`�`). A program's own output, as `run` streams
+  it, isn't repeated.
 - **Nothing left behind.** Each command runs in a process group of its
   own, which is killed when it ends or times out, and if `temper` gets
   SIGINT (Ctrl-C), SIGTERM, or SIGHUP; so what it started, such as
@@ -375,6 +382,65 @@ something out. A tarball keeps no owner and gives every file mode
 0644; `tar -xpf` applies the umask, so a script that wants files only
 its user can read sets `umask 077` first.
 
+## `bump`
+
+    temper bump [--dry-run] [-w DIR] [--logformat text|json] NAME@SPEC...
+
+Changes each named library's version, in its `config.temper.md`, by a
+[bump specifier](#bump-specifiers). `NAME` is the library's dashed
+name. Quote an argument with spaces: `'my-lib@patch, pre+=wip'`.
+
+    $ temper bump 'my-lib@patch, pre+=wip'
+    src/config.temper.md:7: export let version = "1.0.1";
+    src/config.temper.md:7: export let version = "1.0.2-wip";
+
+- It prints each version's line as it was and as it is, after
+  `path:line:`, which editors link.
+- It changes the version's string literal, and nothing else in the
+  file.
+- It's all or nothing. If any library can't be bumped, it says why for
+  each, exits with 1, and changes no file.
+- `--dry-run` checks everything and prints the same lines, but writes
+  nothing.
+- An empty specifier, as `my-lib@`, reads the version and changes
+  nothing, so it works on any version, computed or not:
+
+      $ temper bump my-lib@
+      src/config.temper.md:7: my-lib's version is 1.0.1
+
+  With `--dry-run` and a specifier, it says what the version would be.
+  Either way, a workflow can learn versions without changing files.
+- With `--logformat json`, each library's version is a
+  [record](#logging) on standard output, in place of the lines, at the
+  version's literal:
+
+  ```text
+  { "level": "info", "template": "VersionAfterBump", "pos": { "loc": "src/config.temper.md", "left": 120, "right": 131 }, "values": [ "my-lib", "1.0.1", "1.0.2-wip", "src/config.temper.md", 7 ], "message": "src/config.temper.md:7: my-lib's version is now 1.0.2-wip, from 1.0.1" }
+  ```
+
+  The values are the library, its old and new versions, its config's
+  path, and the line. A dry run's message says "would be" instead of
+  "is now". For an empty specifier, the old and new versions are the
+  same, and the message says "is".
+
+<details>
+<summary>What it refuses</summary>
+
+- **A version that isn't a plain string literal,** unless the specifier
+  is empty. To be changed, the version MUST be written as
+  `export let version = "1.2.3";`. A computed version, or one using
+  escapes or `${…}`, is refused, with its line, since changing its text
+  could change what it computes.
+- **A config with no version,** for now. Add `export let version =
+  "0.0.0";` after the library's name, then bump. Adding it for you is
+  planned.
+- **A library named twice,** or one that isn't under the work root.
+- **A specifier that doesn't parse,** or whose result isn't a version.
+
+It doesn't commit or tag; that's for you, or a publishing workflow.
+
+</details>
+
 ## `init`
 
     temper init [-o DIR]
@@ -475,10 +541,9 @@ so a script can tell them from a failure:
 A *bump specifier* says how to change a library's
 [semantic version](https://semver.org/spec/v2.0.0.html): changes
 separated by commas, applied in order. Spaces around the commas are
-ignored, so `'patch, pre+=wip'` is `patch,pre+=wip`. The coming `temper
-bump` will apply one to a library's version, or to `0.0.0` if it has
-none, and write the result into its `config.temper.md`; it isn't
-available yet.
+ignored, so `'patch, pre+=wip'` is `patch,pre+=wip`. [`temper
+bump`](#bump) applies one to a library's version and writes the result
+into its `config.temper.md`.
 
 | Change | What it does |
 |---|---|
@@ -529,10 +594,11 @@ messages, have `/` between their parts, on Windows too):
 
 ## Logging
 
-With `--logformat json`, `build`, `test`, `run`, and `bundle` write one
-JSON record per line, for tools, all on standard error, in place of
-their text (what `run`'s program prints, and the bundles `bundle`
-lists, still go to standard output):
+With `--logformat json`, `build`, `test`, `run`, `bundle`, and `bump`
+write one JSON record per line, for tools, all on standard error, in
+place of their text (what `run`'s program prints and the bundles
+`bundle` lists still go to standard output, and `bump`'s versions are
+records there instead of its lines):
 
 ```text
 { "level": "error", "template": "UndeclaredName", "pos": { "loc": "lib/a.temper", "left": 51, "right": 57 }, "values": [], "message": "tripel has not been declared" }

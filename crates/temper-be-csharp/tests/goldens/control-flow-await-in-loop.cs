@@ -20,40 +20,38 @@ public static class AwaitInLoopGlobal
         later = new TaskCompletionSource<string>();
         IEnumerable<Tuple<object?>> fnSteps1()
         {
+            int i = 0;
+            while (i < 2)
             {
-                int i = 0;
-                while (i < 2)
+                string s;
                 {
-                    string s;
+                    Task<string> promise1;
+                    try
                     {
-                        Task<string> promise1;
-                        try
-                        {
-                            promise1 = once.Task;
-                        }
-                        catch
-                        {
-                            goto CATCH1;
-                        }
-                        yield return global::TemperLang.Core.Async.AwakeUpon(promise1);
-                        try
-                        {
-                            s = promise1.Result;
-                        }
-                        catch
-                        {
-                            goto CATCH1;
-                        }
-                        goto OK1;
-                        CATCH1: ;
-                        {
-                            s = "?";
-                        }
-                        OK1: ;
+                        promise1 = once.Task;
                     }
-                    console.Log(s + " " + i.ToString(CultureInfo.InvariantCulture));
-                    i = i + 1;
+                    catch
+                    {
+                        goto CATCH1;
+                    }
+                    yield return global::TemperLang.Core.Async.AwakeUpon(promise1);
+                    try
+                    {
+                        s = promise1.Result;
+                    }
+                    catch
+                    {
+                        goto CATCH1;
+                    }
+                    goto OK1;
+                    CATCH1: ;
+                    {
+                        s = "?";
+                    }
+                    OK1: ;
                 }
+                console.Log(s + " " + i.ToString(CultureInfo.InvariantCulture));
+                i = i + 1;
             }
             int j = 0;
             while (j < 2)

@@ -1,7 +1,15 @@
 /* The docs site's styles: light and dark, by prefers-color-scheme unless
    the header's toggle picks one (data-theme on <html>); no fonts or
    scripts from elsewhere. Colors are the Temper logo's. The header's own
-   styles are site/shared/header.css, appended to this in assets/site.css. */
+   styles are site/shared/header.css, appended to this in assets/site.css.
+
+   Sizes follow the reader's font size: text is in rem or em, from the
+   browser's own default rather than a fixed 16px, and so are widths,
+   spacing, and breakpoints (media queries' em is the browser's default
+   font size), so a reader who sets a large font gets the same layout,
+   scaled, and the phone layout once columns would be cramped.  Only
+   hairlines (borders, radii, outlines) stay in px.  The content isn't
+   capped: past the section's pages, it takes the window's width. */
 
 :root {
   --bg: #ffffff;
@@ -92,10 +100,10 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
-  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font: 100%/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-a { color: var(--link); text-underline-offset: 2px; }
+a { color: var(--link); text-underline-offset: 0.125em; }
 a:hover { text-decoration-thickness: 2px; }
 
 code, pre, kbd, samp {
@@ -104,35 +112,34 @@ code, pre, kbd, samp {
 }
 
 .skip { position: absolute; left: -999px; }
-.skip:focus { left: 8px; top: 8px; z-index: 30; background: var(--bg); padding: 4px 8px; }
+.skip:focus { left: 0.5rem; top: 0.5rem; z-index: 30; background: var(--bg); padding: 0.25rem 0.5rem; }
 
-/* The page: content, and the section's pages beside it. */
+/* The page: the section's pages, as wide as their titles need, scaled
+   with the font, and the content, taking the rest of the window. */
 
 .layout {
   display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
+  grid-template-columns: clamp(13rem, 18vw, 20rem) minmax(0, 1fr);
   grid-template-areas: "side doc";
-  gap: 40px;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 0 24px;
+  gap: clamp(1.5rem, 3vw, 3.5rem);
+  padding: 0 clamp(1rem, 3vw, 3rem);
 }
 
-.doc { grid-area: doc; min-width: 0; max-width: 820px; padding: 8px 0 48px; }
+.doc { grid-area: doc; min-width: 0; padding: 0.5rem 0 3rem; }
 
 .side {
   grid-area: side;
   position: sticky;
-  top: 52px;
+  top: var(--top-height);
   align-self: start;
-  max-height: calc(100vh - 52px);
+  max-height: calc(100vh - var(--top-height));
   overflow-y: auto;
-  padding: 24px 0 32px;
-  font-size: 14px;
+  padding: 1.5rem 0 2rem;
+  font-size: 0.875rem;
 }
 .side-title {
-  margin: 0 0 8px;
-  font-size: 12px;
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -141,7 +148,7 @@ code, pre, kbd, samp {
 .side ul { list-style: none; margin: 0; padding: 0; }
 .side li a {
   display: block;
-  padding: 3px 10px;
+  padding: 0.2em 0.7em;
   border-left: 2px solid var(--line);
   color: var(--fg);
   text-decoration: none;
@@ -149,19 +156,86 @@ code, pre, kbd, samp {
 }
 .side li a:hover { color: var(--link); }
 .side li a[aria-current] { border-left-color: var(--accent); color: var(--accent); font-weight: 600; }
-.side li.depth-1 > a { padding-left: 22px; }
-.side li.depth-2 > a { padding-left: 34px; }
-.side .toc a { padding-left: 22px; font-size: 13px; color: var(--muted); }
-.side li.depth-1 .toc a { padding-left: 34px; }
+.side li.depth-1 > a { padding-left: 1.6em; }
+.side li.depth-2 > a { padding-left: 2.4em; }
+.side li.depth-3 > a { padding-left: 3.2em; }
+.side .toc a { padding-left: 1.6em; font-size: 0.9286em; color: var(--muted); }
+.side li.depth-1 .toc a { padding-left: 2.6em; }
+.side li.depth-2 .toc a { padding-left: 3.4em; }
+.side li.depth-3 .toc a { padding-left: 4.2em; }
+.side-title a { color: inherit; text-decoration: none; }
+.side-title a:hover, .side-title a[aria-current] { color: var(--accent); }
+.side-group {
+  margin: 1rem 0 0.35rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.side-title + .side-group { margin-top: 0.25rem; }
+
+/* The landing page: the docs' pages in a drawer at the left, closed at
+   first, that opens over the content, so the page has the width. */
+
+.layout.home { grid-template-columns: auto minmax(0, 1fr); }
+.side-drawer {
+  grid-area: side;
+  position: sticky;
+  top: var(--top-height);
+  align-self: start;
+  z-index: 10;
+  padding-top: 1.5rem;
+  font-size: 0.875rem;
+}
+.side-drawer > summary {
+  display: flex;
+  list-style: none;
+  cursor: pointer;
+  color: var(--muted);
+  border-radius: 4px;
+}
+.side-drawer > summary::-webkit-details-marker { display: none; }
+.side-drawer > summary:hover, .side-drawer[open] > summary { color: var(--accent); }
+.side-drawer > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Material Symbols' left_panel_open and left_panel_close (icons/), as
+   masks, so they're the summary's color. */
+.drawer-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  background-color: currentColor;
+  mask: url("left_panel_open.svg") center / contain no-repeat;
+}
+.side-drawer[open] .drawer-icon { mask-image: url("left_panel_close.svg"); }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.side-drawer > .side {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  width: clamp(13rem, 18vw, 20rem);
+  max-height: calc(100vh - var(--top-height) - 4rem);
+  padding: 0.25rem 1rem 1rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.15);
+  font-size: 1em;
+}
+.side-drawer .side-title { display: none; }  /* the summary says it */
 
 .foot {
   border-top: 1px solid var(--line);
-  padding: 16px 24px 32px;
+  padding: 1rem clamp(1rem, 3vw, 3rem) 2rem;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   text-align: center;
 }
-.foot p { margin: 0 auto; max-width: 720px; }
+.foot p { margin: 0 auto; max-width: 60em; }
 .foot code { font-size: 1em; }
 
 /* Content */
@@ -169,7 +243,7 @@ code, pre, kbd, samp {
 .doc h1, .doc h2, .doc h3, .doc h4, .doc h5, .doc h6 {
   line-height: 1.25;
   margin: 1.6em 0 0.6em;
-  scroll-margin-top: 64px;
+  scroll-margin-top: calc(var(--top-height) + 0.75rem);
 }
 .doc h1 { font-size: 2em; margin-top: 0.8em; color: var(--navy); }
 .doc h2 { font-size: 1.45em; padding-bottom: 0.25em; border-bottom: 1px solid var(--line); }
@@ -206,9 +280,9 @@ code, pre, kbd, samp {
 
 .doc .inert-label {
   position: absolute;
-  top: 6px;
-  right: 8px;
-  padding: 0 6px;
+  top: 0.4rem;
+  right: 0.5rem;
+  padding: 0 0.4rem;
   border: 1px solid var(--line);
   border-radius: 4px;
   font-size: 0.72em;
@@ -229,7 +303,7 @@ code, pre, kbd, samp {
   background: var(--code-bg);
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 12px 16px;
+  padding: 0.75rem 1rem;
   overflow-x: auto;
   line-height: 1.45;
 }
@@ -237,7 +311,7 @@ code, pre, kbd, samp {
 
 .doc blockquote {
   margin-left: 0;
-  padding: 2px 16px;
+  padding: 0.125rem 1rem;
   border-left: 4px solid var(--line);
   color: var(--muted);
 }
@@ -246,7 +320,7 @@ code, pre, kbd, samp {
 .table-wrap { overflow-x: auto; margin: 0 0 1em; }
 .table-wrap table { margin: 0; }
 .doc table { border-collapse: collapse; font-size: 0.95em; }
-.doc th, .doc td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; }
+.doc th, .doc td { border: 1px solid var(--line); padding: 0.4em 0.8em; vertical-align: top; }
 .doc th { background: var(--panel); text-align: left; }
 .doc td[align="center"], .doc th[align="center"] { text-align: center; }
 .doc td[align="right"], .doc th[align="right"] { text-align: right; }
@@ -256,21 +330,21 @@ code, pre, kbd, samp {
 .doc details {
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 0 14px;
+  padding: 0 0.875rem;
 }
 .doc details > summary {
   cursor: pointer;
-  padding: 8px 0;
+  padding: 0.5rem 0;
   font-weight: 600;
 }
-.doc details[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 12px; }
-.doc details > pre:last-child { margin-bottom: 14px; }
+.doc details[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 0.75rem; }
+.doc details > pre:last-child { margin-bottom: 0.875rem; }
 
 /* GitHub's alerts */
 
 .alert {
   margin: 0 0 1em;
-  padding: 8px 16px;
+  padding: 0.5rem 1rem;
   border-left: 4px solid var(--alert);
   border-radius: 0 6px 6px 0;
   background: color-mix(in srgb, var(--alert) 7%, transparent);
@@ -287,7 +361,7 @@ code, pre, kbd, samp {
    source below; or, built with --no-diagrams, the source alone. */
 
 .diagram { margin: 0 0 1em; }
-.diagram-art { overflow-x: auto; padding: 4px 0; }
+.diagram-art { overflow-x: auto; padding: 0.25rem 0; }
 .diagram-art svg { display: block; height: auto; margin: 0 auto; }
 .diagram-dark, .only-dark { display: none; }
 @media (prefers-color-scheme: dark) {
@@ -296,22 +370,65 @@ code, pre, kbd, samp {
 }
 :root[data-theme="dark"] :is(.diagram-light, .only-light) { display: none; }
 :root[data-theme="dark"] :is(.diagram-dark, .only-dark) { display: block; }
-.diagram-source summary { color: var(--muted); font-size: 13px; cursor: pointer; }
-.diagram-source pre { margin: 6px 0 0; }
+.diagram-source summary { color: var(--muted); font-size: 0.8125rem; cursor: pointer; }
+.diagram-source pre { margin: 0.4rem 0 0; }
 .diagram figcaption {
   display: inline-block;
   margin-bottom: -1px;
-  padding: 2px 10px;
+  padding: 0.125rem 0.625rem;
   border: 1px solid var(--line);
   border-bottom: 0;
   border-radius: 6px 6px 0 0;
   background: var(--panel);
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .diagram figcaption + pre { margin: 0; border-top-left-radius: 0; }
 
-/* Temper highlighting */
+/* Tabs (build.py's TABBED; tabs.js). Without the script, each panel
+   shows under its label; with it, the labels are tabs over the panels. */
+
+.tabbed { margin: 0 0 1em; }
+.tab-label {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin: 0 0 0.25rem;
+}
+.tab-panel > :last-child { margin-bottom: 0; }
+.tab-pair + .tab-pair { margin-top: 0.75rem; }
+.tabbed.tabs-on .tab-label { display: none; }
+.tabbed.tabs-on .tab-pair + .tab-pair { margin-top: 0; }
+.tab-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 0.5rem;
+}
+.tab {
+  margin-bottom: -1px;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 6px 6px 0 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.tab:hover { color: var(--fg); }
+.tab[aria-selected="true"] {
+  border-color: var(--line);
+  border-bottom-color: var(--bg);
+  background: var(--bg);
+  color: var(--fg);
+  font-weight: 600;
+}
+.tab:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+
+/* Highlighting: Temper's, from its grammar's scopes, and other languages',
+   from Pygments' tokens (build.py's SCOPE_CLASSES and TOKEN_CLASSES). */
 
 .c { color: var(--hl-comment); font-style: italic; }
 .s { color: var(--hl-string); }
@@ -323,23 +440,27 @@ code, pre, kbd, samp {
 .d { color: var(--hl-decorator); }
 .e { color: var(--hl-embed); }
 
-/* Phones and narrow windows: the content first, the section's pages after. */
+/* Phones and narrow windows, or a large font in a window too narrow for
+   both columns: the content first, the section's pages after. */
 
-@media (max-width: 860px) {
-  .doc h1, .doc h2, .doc h3, .doc h4, .doc h5, .doc h6 { scroll-margin-top: 12px; }
+@media (max-width: 54em) {
+  .doc h1, .doc h2, .doc h3, .doc h4, .doc h5, .doc h6 { scroll-margin-top: 0.75rem; }
   .layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "doc" "side";
     gap: 0;
-    padding: 0 16px;
+    padding: 0 1rem;
   }
   .side {
     position: static;
     max-height: none;
     border-top: 1px solid var(--line);
-    padding-top: 20px;
+    padding-top: 1.25rem;
   }
-  .doc { padding-bottom: 24px; }
+  .layout.home { grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "doc"; }
+  .side-drawer { position: static; padding-top: 1rem; }
+  .side-drawer > .side { position: static; width: auto; max-height: none; margin-top: 0.5rem; border-top: 1px solid var(--line); }
+  .doc { padding-bottom: 1.5rem; }
   .doc h1 { font-size: 1.7em; }
   .hash { opacity: 0.6; }
 }

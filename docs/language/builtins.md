@@ -1403,8 +1403,8 @@ This is the same as how these loops operate in many other languages.
 `do` differs in Temper that it can be used without a condition to do something once.
 This can be useful when you need a block in the middle of a larger expression.
 
-<table markdown="1"><tr markdown="1"><th markdown="1">`do`</th><th markdown="1">`while`</th></tr>
-<tr markdown="1"><td markdown="1">
+<table><tr><th><code>do</code></th><th><code>while</code></th></tr>
+<tr><td>
 
 ```mermaid
 stateDiagram-v2
@@ -1414,7 +1414,7 @@ stateDiagram-v2
   Condition --> [*] : false
 ```
 
-</td><td markdown="1">
+</td><td>
 
 ```mermaid
 stateDiagram-v2
@@ -1835,6 +1835,17 @@ to name a member the module doesn't export, or to export, type, or
 a local of the same name shadows it, as any name. A class is constructed
 through one as `new temporal.Date(2024, 2, 29)`; only a namespace may
 qualify the class after `new`.
+
+`let { ... } = import(PATH);` imports every export under its own name,
+and `...` beside named ones, as `let { a as b, ... }`, every export not
+named. A wildcard's names give way: any explicit name at the module's
+top level, in any of its files, wins without an error, whether it's a
+declaration of the module's own, a named import, or a namespace. Two
+wildcards that bring different exports under one name are an error only
+where the name is used; import the one you mean by name, or declare it.
+Explicit names that clash, as two named imports of different exports, or
+a declaration and a named import, are errors, as is any top-level name
+declared twice.
 
 A bare `import("./tests");` statement, with nothing destructured, only
 makes that module part of the library, as for a module of tests that

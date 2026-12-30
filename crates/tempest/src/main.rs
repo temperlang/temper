@@ -78,7 +78,7 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::process::ExitCode;
 use std::sync::OnceLock;
-use temper_driver::{NOT_YET, Registry, build, bundle, init, run, test_run};
+use temper_driver::{NOT_YET, Registry, build, bump, bundle, init, run, test_run};
 use temper_frontend::ignore::IgnoreFile;
 use temper_frontend::interp::TEST_FUEL;
 use temper_frontend::library_tests::{Tally, TestOptions, test_libraries};
@@ -141,6 +141,7 @@ fn run_command(args: &[String]) -> u8 {
     // docs: if-change(docs/tools/cli.md#command-table)
     let code = match name.as_str() {
         "build" => build_command(rest),
+        "bump" => bump_command(rest),
         "bundle" => bundle_command(rest),
         "test" => test_command(rest),
         "run" => run_library(rest),
@@ -204,6 +205,7 @@ struct Flags {
     libraries: Vec<String>,
     bundle_extras: Option<String>,
     strict_rev: bool,
+    dry_run: bool,
     clean: bool,
     verbose: bool,
     log: LogFormat,
@@ -236,6 +238,7 @@ const OPTIONS: &[(&str, Option<&str>, bool)] = &[
     ("exclude-library", None, true),
     ("bundle-extras", None, true),
     ("strict-rev", None, false),
+    ("dry-run", None, false),
     ("clean", None, false),
     ("verbose", Some("v"), false),
     ("logformat", None, true),
@@ -320,6 +323,7 @@ fn parse(command: &str, args: &[String], allowed: &[&str], positional: usize) ->
             "exclude-library" => flags.exclude_libraries.push(value),
             "bundle-extras" => once(&mut flags.bundle_extras)?,
             "strict-rev" => flags.strict_rev = true,
+            "dry-run" => flags.dry_run = true,
             "backend" => {
                 if !flags.backends.contains(&value) {
                     flags.backends.push(value);
@@ -587,6 +591,45 @@ fn test_command(args: &[String]) -> u8 {
     }
     let _ = out.flush();
     finish(flags.log, "Test", all_ok)
+}
+
+/// `temper bump`: changes libraries' versions in their configs, each
+/// `NAME@SPEC` by a bump specifier (temper_driver::bump). With
+/// `--dry-run`, it says what it would change, and writes nothing.
+fn bump_command(args: &[String]) -> u8 {
+    let allowed = ["std", "workroot", "dry-run", "logformat", "timings"];
+    let flags = match parse("bump", args, &allowed, usize::MAX) {
+        Ok(flags) => flags,
+        Err(code) => return code,
+    };
+    let sources = flags.sources();
+    let root = flags.root(&sources, ".");
+    let mut err = io::stderr();
+    let mut problems = bundle::Problems::new(flags.log, &mut err);
+    let Some(edits) = bump::plan(&sources, &root, &flags.positional, &mut problems) else {
+        if flags.log == LogFormat::Text && problems.count > 1 {
+            eprintln!(
+                "temper bump: {} problems, so no version was changed",
+                problems.count
+            );
+        }
+        return finish(flags.log, "Bump", false);
+    };
+    if !flags.dry_run
+        && let Err(problem) = bump::write(&edits)
+    {
+        problems.report(&problem);
+        return finish(flags.log, "Bump", false);
+    }
+    // Each library's version: with JSON, its record, on stdout in place
+    // of the lines, for workflows to read.
+    for edit in &edits {
+        match flags.log {
+            LogFormat::Json => println!("{}", edit.record(flags.dry_run)),
+            LogFormat::Text => print!("{}", edit.lines(flags.dry_run)),
+        }
+    }
+    finish(flags.log, "Bump", true)
 }
 
 /// `temper bundle`: a library's published bundle (temper_driver::bundle).

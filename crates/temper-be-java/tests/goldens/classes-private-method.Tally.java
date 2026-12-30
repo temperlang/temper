@@ -11,12 +11,10 @@ final class Tally {
     public Tally(int size, @Nullable Tally parent, List<Tally> children) {
         this.depth = parent == null ? 0 : parent.depth + 1;
         int sum = size;
-        {
-            int i = 0;
-            while (i < children.size()) {
-                sum = sum + Core.listGet(children, i).size;
-                i = i + 1;
-            }
+        int i = 0;
+        while (i < children.size()) {
+            sum = sum + Core.listGet(children, i).size;
+            i = i + 1;
         }
         this.size = sum + this.depth;
     }

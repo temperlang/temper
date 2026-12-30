@@ -4,6 +4,7 @@
 - [🚨Breaking change: file names every system can hold](#breaking-change-file-names-every-system-can-hold)
 - [A library's `version` may be any semantic version](#a-librarys-version-may-be-any-semantic-version)
 - [🚨Breaking change: a module's top-level names are declared once](#breaking-change-a-modules-top-level-names-are-declared-once)
+- [Explicit names beat wildcard imports](#explicit-names-beat-wildcard-imports)
 - [🚨Breaking change: map walks are a `Map`'s; list walks see changes](#breaking-change-map-walks-are-a-maps-list-walks-see-changes)
 - [🚨Breaking change: Rest parameter syntax removed.](#breaking-change-rest-parameter-syntax-removed)
 - [Auto operator implementation](#auto-operator-implementation)
@@ -35,8 +36,10 @@
 - [Fixes for code Temper 0.6.0 accepted](#fixes-for-code-temper-060-accepted)
 - [🚨Breaking change: stricter checks of generic types and arguments](#breaking-change-stricter-checks-of-generic-types-and-arguments)
 - [Classes' `==`](#classes-)
+- [Fewer nested blocks in generated code](#fewer-nested-blocks-in-generated-code)
 - [Lua: `Int64` on LuaJIT and Lua 5.1](#lua-int64-on-luajit-and-lua-51)
 - [Lua: faster sorting](#lua-faster-sorting)
+- [Faster `parseJson`](#faster-parsejson)
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
 - [C#: a bounded type parameter's `T?` is `T?`](#c-a-bounded-type-parameters-t-is-t)
 - [Java: nullness that null checkers read](#java-nullness-that-null-checkers-read)
@@ -90,7 +93,8 @@ silently won, even for uses that came before it. A module's top-level
 declarations are reordered, and merged across all the module's
 `.temper` and `.temper.md` files, test files included, so there's no
 order a reader could follow to tell which declaration a use means.
-Declaring a name that the module also imports is the same error, and so
+Declaring a name that the module also imports by name is the same error
+(a wildcard import's names give way instead; see below), and so
 is setting a config class, such as `export let java`, twice in
 `config.temper.md`. A module namespace, as `let rx =
 import("std/regex")`, counts as a top-level name too. Two files may
@@ -116,6 +120,18 @@ export let letters = do {
   builder.toList()
 };
 ```
+
+## Explicit names beat wildcard imports
+
+A module's explicit top-level names now always beat the names a
+wildcard import, `let { ... } = import("../m")`, brings, without an
+error, in any of the module's files and in any order: a declaration of
+the module's own, a named import, or a namespace. So a module may
+declare a name that a module it imports whole also exports, where
+before whichever declaration was read last won, even across files. Two
+wildcard imports that bring different exports under one name are an
+error where the name is used, naming both modules; unused, the name is
+harmless.
 
 ## 🚨Breaking change: map walks are a `Map`'s; list walks see changes
 
@@ -874,6 +890,13 @@ as in Temper 0.6.0, where the backends failed on it.
   so: "P does not support infix `==`; give it a method marked
   `@operator("==")`", instead of a mismatch with `Int32`'s signature.
 
+## Fewer nested blocks in generated code
+
+Generated code no longer wraps statements in braces (or Lua's
+`do … end`) that scope nothing: a block whose locals can't clash with
+the code around it is written as plain statements in its parent, in
+every backend that writes blocks. Behavior is unchanged.
+
 ## Lua: `Int64` on LuaJIT and Lua 5.1
 
 `Int64` works on LuaJIT and Lua 5.1, as in earlier releases, and more
@@ -896,6 +919,17 @@ long runs sorts about as fast as before on LuaJIT, at times a little
 slower. A comparison that fails now leaves the list as it was, instead
 of partly sorted. The runtime no longer has a `temper-core/powersort`
 module.
+
+## Faster `parseJson`
+
+std/json's parser finds the end of a string with no escapes by
+searching for the closing quote and slices it once, and reads integers
+of up to 9 digits as an `Int`, with no `Int64` or `Float64` work per
+digit. Trees, number kinds, and error messages are the same as before
+for text Temper can make. On a 2.6 MB document, `parseJson` takes about
+0.63 of its old time on Python, 0.80 on Lua, and 0.82 on C++ (about a
+sixth faster), and about the same on Rust. JS, Java, and C# weren't
+measured; the speed study expected about the same speed there.
 
 ## C++: `Float64.toString` as on the JVM
 

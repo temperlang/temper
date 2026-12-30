@@ -7,7 +7,8 @@ Scripts that check and measure this repository. Run each with
 
 - [check_anchors.py](check_anchors.py): the docs' links lead somewhere.
 - [check_doc_examples.py](check_doc_examples.py): the docs' Temper
-  examples run as they say.
+  examples run as they say, and their translations, in tabs, are what
+  `temper build` writes.
 - [fmt_doc_examples.py](fmt_doc_examples.py): formats the docs' Temper
   examples with `temper fmt`, or checks them.
 - [check_functional.py](check_functional.py): the functional tests on

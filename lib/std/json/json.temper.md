@@ -774,7 +774,7 @@ failed.
       when (sourceText[i]) {
         char'{' -> parseJsonObject(sourceText, i, out);
         char'[' -> parseJsonArray(sourceText, i, out);
-        char'"' -> parseJsonString(sourceText, i, out);
+        char'"' -> parseJsonString(sourceText, i, out, false);
         char't', char'f' -> parseJsonBoolean(sourceText, i, out);
         char'n' -> parseJsonNull(sourceText, i, out);
         else -> parseJsonNumber(sourceText, i, out);
@@ -796,10 +796,8 @@ After the last property or lone '{', there must be a '}'.
       i = skipJsonSpaces(sourceText, sourceText.next(i));
       if (sourceText.hasIndex(i) && sourceText[i] != char'}') {
         while (true) {
-          let keyBuffer = new StringBuilder();
-          let afterKey = parseJsonStringTo(sourceText, i, keyBuffer, out);
+          let afterKey = parseJsonString(sourceText, i, out, true);
           if (!(afterKey is StringIndex)) { return StringIndex.none; }
-          out.objectKey(keyBuffer.toString());
           i = skipJsonSpaces(sourceText, afterKey as StringIndex orelse panic());
           if (sourceText.hasIndex(i) && sourceText[i] == char':') {
             i = sourceText.next(i);
@@ -885,13 +883,40 @@ treated as multiple code points.  This implementation collapses them into
 a single code-point for consistency with backends with native UTF-16 strings
 where such a distinction is not possible to represent.
 
+Most strings have no escapes. For those, two searches (*indexOf*) find
+the closing quote and check for a backslash, and one slice gives the
+content. The rest, and any errors, take the general loop. The two paths
+differ only on host strings Temper can't make: raw (unescaped) surrogate
+code points pass through the slice unchanged, while the general loop
+combines a raw lead and trail into one code point (in Python and Lua)
+and panics on a raw lone lead.
+
     let parseJsonString(
-      sourceText: String, var i: StringIndex, out: JsonProducer
+      sourceText: String,
+      i: StringIndex,
+      out: JsonProducer,
+      isKey: Boolean,
     ): StringIndexOption {
-      let sb = new StringBuilder();
-      let after = parseJsonStringTo(sourceText, i, sb, out);
+      var after: StringIndexOption = StringIndex.none;
+      var content = "";
+      if (sourceText.hasIndex(i) && sourceText[i] == char'"') {
+        let start = sourceText.next(i);
+        let quote = sourceText.indexOf("\"", start);
+        if (quote is StringIndex) {
+          let slice = sourceText.slice(start, quote);
+          if (!(slice.indexOf("\\") is StringIndex)) {
+            content = slice;
+            after = sourceText.next(quote);
+          }
+        }
+      }
+      if (!(after is StringIndex)) {
+        let sb = new StringBuilder();
+        after = parseJsonStringTo(sourceText, i, sb, out);
+        content = sb.toString();
+      }
       if (after is StringIndex) {
-        out.stringValue(sb.toString());
+        if (isKey) { out.objectKey(content) } else { out.stringValue(content) }
       }
       return after;
     }
@@ -1102,9 +1127,10 @@ where such a distinction is not possible to represent.
     }
 
 As usual, the number grammar is the single largest sub-grammar.
-We accumulate an integer portion separately from a decimal portion.
-If either of those is past the common representability limits for *Int*
-or *Float64*, then we use the lossless numeric syntax tree variant.
+An integer of up to 9 digits always fits an *Int*, so it accumulates in
+one; a longer one is read again as an *Int64*. A number with a fraction or
+an exponent is read from its text with *toFloat64*. Past the limits of
+*Int64* or *Float64*, we use the lossless numeric syntax tree variant.
 
     let parseJsonNumber(
       sourceText: String, var i: StringIndex, out: JsonProducer
@@ -1130,38 +1156,25 @@ or *Float64*, then we use the lossless numeric syntax tree variant.
         expectedTokenError(sourceText, i, out, error);
         return StringIndex.none;
       }
+      let startOfWhole = i;
       i = sourceText.next(i);
       var nDigits = 1;
-      var tentativeFloat64 = (digit0 - char'0').toFloat64();
-      var tentativeInt64 = (digit0 - char'0').toInt64();
-      var overflowInt64 = false;
+      var smallInt = digit0 - char'0';
       if (char'0' != digit0) {
         while (sourceText.hasIndex(i)) {
           let possibleDigit = sourceText[i];
           if (char'0' <= possibleDigit && possibleDigit <= char'9') {
             i = sourceText.next(i);
             nDigits += 1;
-            let nextDigit = possibleDigit - char'0';
-            tentativeFloat64 = tentativeFloat64 * 10.0 + nextDigit.toFloat64();
-            let oldInt64 = tentativeInt64;
-            tentativeInt64 = tentativeInt64 * 10i64 + nextDigit.toInt64();
-            if (tentativeInt64 < oldInt64) {
-              // Overflow happened.
-              if (
-                minInt64 - oldInt64 == -nextDigit.toInt64() &&
-                  isNegative &&
-                  oldInt64 > 0i64
-              ) {
-                // Ok because we landed exactly once on min int64.
-              } else {
-                overflowInt64 = true;
-              }
+            if (nDigits <= 9) {
+              smallInt = smallInt * 10 + (possibleDigit - char'0');
             }
           } else {
             break;
           }
         }
       }
+      let afterWhole = i;
 
       // optional fraction component
       // '.' [0-9]+
@@ -1173,10 +1186,7 @@ or *Float64*, then we use the lossless numeric syntax tree variant.
           let possibleDigit = sourceText[i];
           if (char'0' <= possibleDigit && possibleDigit <= char'9') {
             i = sourceText.next(i);
-            nDigits += 1;
             nDigitsAfterPoint += 1;
-            tentativeFloat64 = tentativeFloat64 * 10.0 +
-              (possibleDigit - char'0').toFloat64();
           } else {
             break;
           }
@@ -1215,19 +1225,43 @@ or *Float64*, then we use the lossless numeric syntax tree variant.
           return StringIndex.none;
         }
       }
-      let afterExponent = i;
 
       // TODO Allow exponents within range and/or explicit zero fractions for ints.
-      if (nExponentDigits == 0 && nDigitsAfterPoint == 0 && !overflowInt64) {
+      if (nExponentDigits == 0 && nDigitsAfterPoint == 0) {
         // An integer literal.
-        let value = if (isNegative) { -tentativeInt64 } else { tentativeInt64 };
-        if (-0x8000_0000_i64 <= value && value <= 0x7fff_ffff_i64) {
-          // Guaranteed representable int value.
-          out.int32Value(value.toInt32Unsafe());
-        } else {
-          out.int64Value(value);
+        if (nDigits <= 9) {
+          out.int32Value(if (isNegative) { -smallInt } else { smallInt });
+          return i;
         }
-        return i;
+        var tentativeInt64 = 0i64;
+        var overflowInt64 = false;
+        for (var k = startOfWhole; k < afterWhole; k = sourceText.next(k)) {
+          let nextDigit = sourceText[k] - char'0';
+          let oldInt64 = tentativeInt64;
+          tentativeInt64 = tentativeInt64 * 10i64 + nextDigit.toInt64();
+          if (tentativeInt64 < oldInt64) {
+            // Overflow happened.
+            if (
+              minInt64 - oldInt64 == -nextDigit.toInt64() &&
+                isNegative &&
+                oldInt64 > 0i64
+            ) {
+              // Ok because we landed exactly once on min int64.
+            } else {
+              overflowInt64 = true;
+            }
+          }
+        }
+        if (!overflowInt64) {
+          let value = if (isNegative) { -tentativeInt64 } else { tentativeInt64 };
+          if (-0x8000_0000_i64 <= value && value <= 0x7fff_ffff_i64) {
+            // Guaranteed representable int value.
+            out.int32Value(value.toInt32Unsafe());
+          } else {
+            out.int64Value(value);
+          }
+          return i;
+        }
       }
 
       let numericTokenString = sourceText.slice(startOfNumber, i);

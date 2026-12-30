@@ -54,6 +54,19 @@ module `module-state` {
     ticks = %Int32.add(ticks, 1);
   }
 
+  var steps: Int32;
+
+  fn stepTwice(): Int32 {
+    steps = %Int32.add(steps, 1);
+    let stepped: Int32 = step();
+    return %Int32.add(stepped, steps);
+  }
+
+  fn step(): Int32 {
+    steps = %Int32.add(steps, 1);
+    return steps;
+  }
+
   export fn report(): String {
     return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(greeting, " "), bump().toString(omitted)), " of "), limit.toString(omitted)), " "), total.toString(omitted));
   }
@@ -69,10 +82,12 @@ module `module-state` {
     init prefixes = (list("p-")): List<String>;
     init warm = named("warm");
     init favorite = warm;
+    init steps = 0;
     local = %Int32.add(local, limit);
     ~console.log(report());
     ~console.log(report());
     ~console.log(%String.cat("local ", local.toString(omitted)));
     ~console.log(%String.cat(%String.cat(warm.name, " "), favorite.name));
+    ~console.log(%String.cat("then ", stepTwice().toString(omitted)));
   }
 }

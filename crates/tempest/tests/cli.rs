@@ -92,8 +92,8 @@ fn help() {
             "{out}"
         );
         for command in [
-            "build", "bundle", "doc", "fmt", "help", "init", "license", "licenses", "lsp", "repl",
-            "run", "serve", "test", "version", "watch",
+            "build", "bump", "bundle", "doc", "fmt", "help", "init", "license", "licenses", "lsp",
+            "repl", "run", "serve", "test", "version", "watch",
         ] {
             assert!(
                 out.contains(&format!("\n    {command} - ")),
@@ -286,8 +286,15 @@ fn with_library(test: &str, files: &[(&str, &str)], f: impl FnOnce(&str)) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, text).unwrap();
     }
-    f(&dir.to_string_lossy());
-    let _ = fs::remove_dir_all(&dir);
+    // Removed even if the test fails.
+    struct Removed(PathBuf);
+    impl Drop for Removed {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    let dir = Removed(dir);
+    f(&dir.0.to_string_lossy());
 }
 
 /// `name`, `/`-separated, under `dir`, as the CLI shows it, in
@@ -2413,7 +2420,7 @@ fn library_without_root_module(backend: &str) {
                 "1 of 2",
             ),
             "lua" => (
-                Some("  failed  a/tests/y-test.lua - no test results: "),
+                Some("  failed  a/tests/y-test.lua - no test results ("),
                 "1 of 2",
             ),
             "java" => (Some("  failed  y - panic"), "1 of 2"),
@@ -2842,6 +2849,84 @@ fn run_a_library() {
         assert!(out.starts_with("before\n"), "{out}");
         assert!(err.contains("nope has not been declared"), "{err}");
         assert_eq!(code, 1);
+    });
+}
+
+/// Where a backend's tool fails, its output captured, as a build's, what
+/// tempest says quotes the end of what it printed, after how it ended,
+/// so a CI log shows why. Every tool here is a fake one, named by its
+/// variable (`CARGO`, `DOTNET`, ...), that prints a line on each stream
+/// and exits 3; a run's program, whose output streams, isn't quoted.
+#[cfg(unix)]
+#[test]
+fn failing_tools_say_why() {
+    use std::os::unix::fs::PermissionsExt;
+    let files = [(
+        "a.temper",
+        "test(\"a\") { assert(true) }\nconsole.log(\"hi\");\n",
+    )];
+    with_library("failing-tools", &files, |dir| {
+        let fake = Path::new(dir).join("fake-tool");
+        fs::write(
+            &fake,
+            "#!/bin/sh\necho out tail\necho err tail >&2\nexit 3\n",
+        )
+        .unwrap();
+        fs::set_permissions(&fake, fs::Permissions::from_mode(0o755)).unwrap();
+        let tools = [
+            "CARGO", "CMAKE", "DOTNET", "JAVA", "JAVAC", "LUA", "MOCHA", "MVN", "NODE", "NPM",
+            "PYTHON",
+        ];
+        let quoted = "(exit status: 3)\n    out tail\n    err tail\n";
+        let temper = |args: &[&str]| {
+            let mut command = Command::new(env!("CARGO_BIN_EXE_temper"));
+            command.args(args).env_remove("TEMPER_STRICT_WARNINGS");
+            for var in tools {
+                command.env(var, &fake);
+            }
+            let output = command.output().unwrap();
+            let text = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
+            (
+                output.status.code(),
+                text(&output.stdout) + &text(&output.stderr),
+            )
+        };
+        for backend in ["py", "js", "lua", "rust", "java", "cpp", "csharp"] {
+            if !built_in(backend) {
+                continue;
+            }
+            let (code, said) = temper(&["test", "-b", backend, dir]);
+            assert_eq!(code, Some(1), "{backend}: {said}");
+            // Lua's says what it first printed first, for reports that
+            // show only a failure's first line.
+            let quoted = match backend {
+                "lua" => format!("(exit status: 3): out tail\n{}", &quoted[17..]),
+                _ => quoted.to_string(),
+            };
+            assert!(said.contains(&quoted), "{backend} test:\n{said}");
+            let (code, said) = temper(&["run", "-w", dir, "--library", "a", "-b", backend]);
+            assert_eq!(code, Some(1), "{backend}: {said}");
+            match backend {
+                // Those that build before running the program.
+                "rust" | "java" | "cpp" | "csharp" => {
+                    assert!(said.contains(&quoted), "{backend} run:\n{said}");
+                }
+                // The program, here the interpreter, whose output streams
+                // as it runs, and isn't repeated.
+                _ => {
+                    assert_eq!(
+                        said.matches("out tail").count(),
+                        1,
+                        "{backend} run:\n{said}"
+                    );
+                    assert_eq!(
+                        said.matches("err tail").count(),
+                        1,
+                        "{backend} run:\n{said}"
+                    );
+                }
+            }
+        }
     });
 }
 
@@ -3907,13 +3992,20 @@ fn fmt_ignores_and_named_directories() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// `git` in `dir`, as a test's fixed author.
+/// `git` in `dir`, as a test's fixed author, ignoring the user's and the
+/// system's Git config, so their signing, hooks, templates, and the like
+/// don't touch the test's commits.  The global config is an empty file,
+/// not `/dev/null`, which Windows lacks.
 #[cfg(feature = "js")]
 fn git(dir: &str, args: &[&str]) {
+    let empty = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("empty.gitconfig");
+    fs::write(&empty, "").unwrap();
     let status = Command::new("git")
         .arg("-C")
         .arg(dir)
         .args(args)
+        .env("GIT_CONFIG_GLOBAL", &empty)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
         .envs([
             ("GIT_AUTHOR_NAME", "Test"),
             ("GIT_AUTHOR_EMAIL", "test@example.com"),
@@ -3947,6 +4039,120 @@ fn unbundleable_names_are_errors() {
                 "{args:?}: {stderr}"
             );
         }
+    });
+}
+
+#[cfg(feature = "js")]
+/// `temper bump` changes only each version's string literal, says what
+/// it changed, writes nothing with `--dry-run`, and changes nothing if
+/// any library named can't be bumped.  An empty specifier reads a
+/// version, even a computed one, and with JSON, versions are records on
+/// stdout.
+#[test]
+fn bump_changes_versions_in_configs() {
+    let config = "# A\n\nProse.\n\n    export let name = \"a\";\n    export let version = \"1.0.1\";\n\nMore.\n";
+    let files = [
+        ("config.temper.md", config),
+        ("a.temper.md", "    export let x = 1;\n"),
+        (
+            "b/config.temper.md",
+            "    export let name = \"b\";\n    export let version = \"2.0.0-rc.1\";\n",
+        ),
+        ("b/b.temper.md", "    export let y = 2;\n"),
+        (
+            "computed/config.temper.md",
+            "    export let name = \"computed\";\n    let major = \"3\";\n    \
+             export let version = \"${major}.0.0\";\n",
+        ),
+        ("computed/c.temper.md", "    export let z = 3;\n"),
+        ("none/config.temper.md", "    export let name = \"none\";\n"),
+        ("none/n.temper.md", "    export let w = 4;\n"),
+    ];
+    with_library("bump", &files, |dir| {
+        let a = slashed_path(dir, "config.temper.md");
+        let b = slashed_path(dir, "b/config.temper.md");
+        let read = |path: &str| fs::read_to_string(path).unwrap();
+        let said = format!(
+            "{a}:6: export let version = \"1.0.1\";\n\
+             {a}:6: export let version = \"1.0.2-wip\";\n\
+             {b}:2: export let version = \"2.0.0-rc.1\";\n\
+             {b}:2: export let version = \"2.0.0-rc.2\";\n"
+        );
+        let args = ["bump", "-w", dir, "a@patch, pre+=wip", "b@pre=rc.2"];
+        // A dry run says the same, and writes nothing.
+        let mut dry = args.to_vec();
+        dry.insert(1, "--dry-run");
+        let (code, stdout, stderr) = tempest(&dry);
+        assert_eq!((code, stdout.as_str()), (0, said.as_str()), "{stderr}");
+        assert_eq!(read(&a), config);
+        let (code, stdout, stderr) = tempest(&args);
+        assert_eq!((code, stdout.as_str()), (0, said.as_str()), "{stderr}");
+        assert_eq!(read(&a), config.replace("\"1.0.1\"", "\"1.0.2-wip\""));
+        assert!(read(&b).contains("version = \"2.0.0-rc.2\";"));
+        // With JSON, each new version is a record, on stdout in place of
+        // the lines, at its literal.
+        let (code, stdout, stderr) = tempest(&["bump", "-w", dir, "--logformat", "json", "a@pre="]);
+        assert_eq!(code, 0, "{stderr}");
+        let left = config.find("\"1.0.1\"").unwrap();
+        let record = format!(
+            "{{ \"level\": \"info\", \"template\": \"VersionAfterBump\", \
+             \"pos\": {{ \"loc\": {a:?}, \"left\": {left}, \"right\": {} }}, \
+             \"values\": [ \"a\", \"1.0.2-wip\", \"1.0.2\", {a:?}, 6 ], \
+             \"message\": \"{a}:6: a's version is now 1.0.2, from 1.0.2-wip\" }}\n",
+            left + 7
+        );
+        assert_eq!(stdout, record);
+        assert_eq!(stderr, "{ \"task\": \"Bump\", \"ok\": true }\n");
+        // An empty specifier reads the version and writes nothing, so a
+        // computed version is fine; with JSON, its record is at its
+        // initializer, with the same old and new versions.
+        let computed = slashed_path(dir, "computed/config.temper.md");
+        let computed_config = read(&computed);
+        let (code, stdout, stderr) = tempest(&["bump", "-w", dir, "a@", "computed@"]);
+        assert_eq!(code, 0, "{stderr}");
+        assert_eq!(
+            stdout,
+            format!("{a}:6: a's version is 1.0.2\n{computed}:3: computed's version is 3.0.0\n")
+        );
+        assert_eq!(read(&computed), computed_config);
+        let (code, stdout, stderr) =
+            tempest(&["bump", "-w", dir, "--logformat", "json", "computed@"]);
+        assert_eq!(code, 0, "{stderr}");
+        let left = computed_config.find("\"${major}").unwrap();
+        let right = left + "\"${major}.0.0\"".len();
+        let record = format!(
+            "{{ \"level\": \"info\", \"template\": \"VersionAfterBump\", \
+             \"pos\": {{ \"loc\": {computed:?}, \"left\": {left}, \"right\": {right} }}, \
+             \"values\": [ \"computed\", \"3.0.0\", \"3.0.0\", {computed:?}, 3 ], \
+             \"message\": \"{computed}:3: computed's version is 3.0.0\" }}\n"
+        );
+        assert_eq!(stdout, record);
+        // Any problem changes nothing, and each is said.
+        let (code, stdout, stderr) = tempest(&[
+            "bump",
+            "-w",
+            dir,
+            "a@minor",
+            "computed@patch",
+            "none@patch",
+            "nosuch@patch",
+            "b@nonsense",
+        ]);
+        assert_eq!((code, stdout.as_str()), (1, ""), "{stderr}");
+        for expected in [
+            format!("{computed}:3: computed's version isn't a string literal"),
+            "none has no version for temper bump to change".to_string(),
+            "no library named nosuch under the work root; there are a, b, computed, none"
+                .to_string(),
+            "b@nonsense: `nonsense` isn't a change".to_string(),
+            "4 problems, so no version was changed".to_string(),
+        ] {
+            assert!(stderr.contains(&expected), "{expected}: {stderr}");
+        }
+        assert!(read(&a).contains("version = \"1.0.2\";"));
+        // Naming nothing is a mistake too.
+        let (code, _, stderr) = tempest(&["bump", "-w", dir]);
+        assert_eq!(code, 1, "{stderr}");
     });
 }
 

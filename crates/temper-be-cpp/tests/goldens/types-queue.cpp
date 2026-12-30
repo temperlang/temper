@@ -66,21 +66,19 @@ void global_init_init() {
     checkEmpty();
     std::shared_ptr<std::deque<core::NullableParam<int32_t>>> numbers = core::Queue::make<core::NullableParam<int32_t>>();
     int32_t sum = 0;
-    {
-      int32_t i = 0;
-      while (i < 100) {
-        core::Queue::add<core::NullableParam<int32_t>>(numbers, i);
-        core::Queue::add<core::NullableParam<int32_t>>(numbers, nullptr);
-        if (i % 3 == 0) {
-          int32_t int32 = sum;
-          core::NullableParam<int32_t> subject = core::Queue::removeFirst<core::NullableParam<int32_t>>(numbers);
-          sum = core::Int::add(int32, subject == nullptr ? -1000 : subject.value);
-          int32_t value = sum;
-          core::NullableParam<int32_t> subject2 = core::Queue::removeFirst<core::NullableParam<int32_t>>(numbers);
-          sum = core::Int::add(value, subject2 == nullptr ? 1 : subject2.value);
-        }
-        i = core::Int::add(i, 1);
+    int32_t i = 0;
+    while (i < 100) {
+      core::Queue::add<core::NullableParam<int32_t>>(numbers, i);
+      core::Queue::add<core::NullableParam<int32_t>>(numbers, nullptr);
+      if (i % 3 == 0) {
+        int32_t int32 = sum;
+        core::NullableParam<int32_t> subject = core::Queue::removeFirst<core::NullableParam<int32_t>>(numbers);
+        sum = core::Int::add(int32, subject == nullptr ? -1000 : subject.value);
+        int32_t value = sum;
+        core::NullableParam<int32_t> subject2 = core::Queue::removeFirst<core::NullableParam<int32_t>>(numbers);
+        sum = core::Int::add(value, subject2 == nullptr ? 1 : subject2.value);
       }
+      i = core::Int::add(i, 1);
     }
     bool order = true;
     int32_t expected = 34;

@@ -83,8 +83,8 @@ pub struct LibrarySources {
 /// What a library's config file says, settled as Temper with a build's
 /// config classes ([`settle_configs`], [`crate::config`]): the string
 /// values it exports, in order; its values for each config class, by
-/// key; its problems; where each export's name is; and the library's
-/// name.
+/// key; its problems; where each export's name and initializer are; and
+/// the library's name.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Config {
     /// The library's name (see the module docs).
@@ -93,6 +93,8 @@ pub struct Config {
     pub configs: Vec<(String, Vec<(String, temper_tmpl::ConfigValue)>)>,
     pub problems: Vec<crate::config::Problem>,
     pub keys: Vec<(String, temper_syntax::tree::Span)>,
+    /// Where each export's initializer is, for those with one.
+    pub values: Vec<(String, temper_syntax::tree::Span)>,
     /// Its text, which spans are in.
     pub text: String,
 }
@@ -190,6 +192,7 @@ pub fn settle_configs<'a>(
         config.configs = said.configs;
         config.problems = said.problems;
         config.keys = said.keys;
+        config.values = said.values;
     }
     let metadata: Vec<temper_tmpl::Metadata> = configs.iter().map(|c| c.metadata()).collect();
     for t in &classes.types {

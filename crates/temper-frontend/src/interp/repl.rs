@@ -418,6 +418,14 @@ pub(crate) fn quote(text: &str, out: &mut String) {
     quote_within(text, out, usize::MAX)
 }
 
+/// A string as a Temper string literal, quotes and all, with the escapes
+/// [`quote_within`] uses, so it reads back as exactly `text`.
+pub fn string_literal(text: &str) -> String {
+    let mut out = String::new();
+    quote_within(text, &mut out, usize::MAX);
+    out
+}
+
 /// A string as a Temper string literal, with Kotlin's `temperEscaper`'s
 /// escapes: `\"`, `\\`, `\n`, `\r`, `\t`, and `\u{…}` for `$` and for
 /// what isn't graphic, runs of them sharing one, as `\u{24,a0}`. Once

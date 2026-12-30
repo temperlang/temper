@@ -1,5 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
+# dependencies = ["pygments==2.21.1"]
 # ///
 """Builds the docs site: README.md and docs/, rendered by Kelpto.
 
@@ -13,14 +14,17 @@ libraries (kelpto-core, kelpto-md, kelpto-html, and kelpto) from
 `--kelpto DIR` (default `../kelpto`, beside this repository; CI checks
 out the commit in `site/docs/kelpto-ref`) into `site/_out/kelpto/`,
 runs `temper build -b py` there, and imports the result. Nothing else
-in Python is needed but its standard library; diagrams need Node (below).
+in Python is needed but Pygments, which `uv run` installs from the
+script's header; diagrams need Node (below).
 
 Each page is parsed as GitHub Flavored Markdown, with raw HTML parsed as
 HTML, and rendered by Kelpto's `renderSafe`. Then this script adds what
 Kelpto doesn't do (yet): GitHub's heading anchors, GitHub's alerts,
-Temper highlighting (with the VS Code extension's grammar, through
-editors/vscode/check_grammar.py's tokenizer), and links rewritten for
-the site: `.md` to `.html` (`README.md` to `index.html`), and links to
+tabs (TABBED, below), highlighting (Temper with the VS Code
+extension's grammar, through editors/vscode/check_grammar.py's
+tokenizer, so the site and the editor agree; other languages with
+Pygments, by the fence's language), and links rewritten for the site:
+`.md` to `.html` (`README.md` to `index.html`), and links to
 temperlang.dev (as the playground's), and the blog's links from the
 site's root, to relative paths. Links to files outside
 docs/ (sources in the repository) go to them on GitHub, at REPO_URL, at
@@ -49,6 +53,12 @@ attributes, inline styles, comments). Each removal must be on the list
 in site/docs/removals.txt, with its reason, or the build fails, so
 content isn't lost from a page unnoticed.
 
+Two mistakes that render without complaint fail the build too. One is
+Markdown left as text (LeftoverMarkdown), as inside a raw HTML block
+with no blank line after its opening tag. The other is a fence tagged
+with a language neither Temper's grammars nor Pygments know, as a typo
+would be; tag plain text `text`.
+
 The blog is temperlang/temperlang-blog, a submodule at blog/ with its
 own license (CC BY-NC-SA 4.0, named in its pages' footer): each post
 in blog/posts/ that isn't `draft: true` in its front matter goes at the
@@ -60,14 +70,16 @@ paragraph), make `blog/index.html`; and blog/images/ is copied.
 
 Writes to `--out DIR` (default `site/_out/site/`): `index.html` from
 README.md, `docs/…` from docs/, `blog/…`, `assets/site.css` (style.css,
-then site/shared's header.css), `assets/header.js`, and the licenses as
-`.txt`. The header, the footer, and the theme toggle are site/shared's,
+then site/shared's header.css), `assets/header.js`, `assets/tabs.js`
+(tabs.js), the icons in icons/ under `assets/`, and the licenses as `.txt`.
+The header, the footer, and the theme toggle are site/shared's,
 which the playground's build uses too. The playground goes in
 `playground/` beside them, built by site/playground/build.py. Then it
 checks that every link in the site leads to a page, file, and heading
 that exist, and each repository link to a file or directory at that
 commit, in git's own objects, with its `#L12` or `#L10-L20` within the
 file and its heading in a `.md` file; it exits with 1 if not.
+
 """
 
 import argparse
@@ -83,6 +95,7 @@ import sys
 import time
 import unicodedata
 from datetime import date
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import quote, unquote
 
@@ -128,11 +141,111 @@ SCOPE_CLASSES = [
     ("keyword", "k"),
 ]
 GRAMMARS = {"temper": "source.temper", "tempermd": "text.html.markdown.temper"}
+# Pygments' token types to the same classes, for other languages, most
+# specific first: a token gets the first whose type it is or is under.
+TOKEN_CLASSES = [
+    ("Comment", "c"),
+    ("Literal.String.Interpol", "e"),
+    ("Literal.String", "s"),
+    ("Literal.Number", "n"),
+    ("Keyword.Type", "t"),
+    ("Keyword", "k"),
+    ("Operator.Word", "k"),
+    ("Operator", "o"),
+    ("Name.Decorator", "d"),
+    ("Name.Function", "f"),
+    ("Name.Class", "t"),
+    ("Name.Tag", "k"),
+    ("Name.Builtin", "t"),
+    ("Generic.Prompt", "c"),
+    ("Generic.Heading", "k"),
+    ("Generic.Subheading", "k"),
+    ("Generic.Inserted", "s"),
+    ("Generic.Deleted", "e"),
+]
 # The blog, a submodule, and where a post's excerpt ends: a line of its
 # own, kept through rendering as a paragraph of this word.
 BLOG = ROOT / "blog"
 MORE = re.compile(r"^<!-- more -->[ \t]*$", re.M)
 MORE_WORD = "temper-blog-more"
+
+
+# Tabs
+
+# Alternatives, such as one example in several languages, shown one at a
+# time: a bulleted list in a div of class `tabbed`, blank lines apart so
+# the div and the list are each their own block:
+#
+#     <div class="tabbed">
+#
+#     - Python
+#
+#       ```py
+#       ...
+#       ```
+#
+#     </div>
+#
+# Each item's first paragraph (or, in a tight list, its text before its
+# first block) is a tab's label; the rest is what the tab shows. On
+# GitHub, and without scripts, it's a list of labeled alternatives; here
+# each item becomes a pair, label and panel, in their own elements:
+#
+#     <div class="tabbed"><div class="tab-pair"><div class="tab-label">
+#     Python</div><div class="tab-panel"><pre>...</pre></div></div></div>
+#
+# and tabs.js makes them tabs. A tabbed div that isn't one bulleted list,
+# or an item missing a label or a panel, is a problem.
+TABBED = re.compile(r'<div class="tabbed">')
+BLOCK_START = re.compile(r"<(?:p|pre|ul|ol|div|table|blockquote|h[1-6]|figure|details|hr)\b")
+
+
+def element_end(html_text: str, start: int, tag: str) -> int | None:
+    """Where the `tag` element whose start tag is at `start` ends (past its
+    end tag), counting nested ones; None if it doesn't."""
+    depth = 0
+    for m in re.finditer(rf"<(/?){tag}\b[^>]*>", html_text[start:]):
+        depth += -1 if m.group(1) else 1
+        if depth == 0:
+            return start + m.end()
+    return None
+
+
+def tabbed(body: str, src: str, problems: list[str]) -> str:
+    """Each tabbed div's list as label and panel pairs (TABBED)."""
+    out, at = [], 0
+    for m in TABBED.finditer(body):
+        if m.start() < at:
+            continue  # in a panel of one done, and done with it
+        end = element_end(body, m.start(), "div")
+        inner = body[m.end() : end - len("</div>")].strip() if end else ""
+        whole = element_end(inner, 0, "ul") if inner.startswith("<ul>") else None
+        if whole is None or inner[whole:].strip():
+            problems.append(f"{src}: a tabbed div must hold one bulleted list, and nothing else, blank lines apart")
+            continue
+        pairs, ok, list_inner, i = [], True, inner[len("<ul>") : whole - len("</ul>")], 0
+        while (li := list_inner.find("<li>", i)) >= 0:
+            li_end = element_end(list_inner, li, "li")
+            item = list_inner[li + len("<li>") : li_end - len("</li>")].strip()
+            i = li_end
+            if item.startswith("<p>"):
+                close = item.index("</p>")
+                label, panel = item[len("<p>") : close], item[close + len("</p>") :]
+            else:
+                block = BLOCK_START.search(item)
+                label, panel = (item[: block.start()], item[block.start() :]) if block else (item, "")
+            name = text_of(label)
+            if not name or not panel.strip():
+                problems.append(f"{src}: tab {name or len(pairs) + 1!r} needs " + ("a label, its first paragraph" if not name else "something to show after its label"))
+                ok = False
+            pairs.append(
+                f'<div class="tab-pair"><div class="tab-label">{label.strip()}</div>'
+                f'<div class="tab-panel">{tabbed(panel.strip(), src, problems)}</div></div>'
+            )
+        if ok:
+            out.append(body[at : m.start()] + '<div class="tabbed">' + "".join(pairs) + "</div>")
+            at = end
+    return "".join(out) + body[at:]
 
 
 # Inert blocks
@@ -359,7 +472,7 @@ class Highlighter:
         """`code` as HTML with spans, or None to leave it plain."""
         tokenizer = self.tokenizers.get(lang)
         if tokenizer is None:
-            return None
+            return self.pygments(lang, code)
         try:
             tokens = tokenizer.tokenize(code)
         except Exception:  # a grammar the small tokenizer can't follow
@@ -380,6 +493,50 @@ class Highlighter:
             return None
         out.append(code[at:])
         return "".join(out)
+
+    def knows(self, lang: str) -> bool:
+        """Whether a fence tagged `lang` can be highlighted: Temper's
+        grammars, else Pygments has a lexer by that name."""
+        from pygments.lexers import get_lexer_by_name
+        from pygments.util import ClassNotFound
+
+        if lang in self.tokenizers:
+            return True
+        try:
+            get_lexer_by_name(lang)
+            return True
+        except ClassNotFound:
+            return False
+
+    def pygments(self, lang: str, code: str) -> str | None:
+        """`code` highlighted by Pygments' lexer for `lang`, or None for
+        a language it doesn't know, or one with nothing to highlight."""
+        from pygments.lexers import get_lexer_by_name
+        from pygments.token import string_to_tokentype
+        from pygments.util import ClassNotFound
+
+        try:
+            lexer = get_lexer_by_name(lang, stripnl=False, ensurenl=False) if lang else None
+        except ClassNotFound:
+            lexer = None
+        if lexer is None:
+            return None
+        types = [(string_to_tokentype(name), cls) for name, cls in TOKEN_CLASSES]
+        runs: list[tuple[str | None, str]] = []  # adjacent tokens of a class as one
+        for token, text in lexer.get_tokens(code):
+            cls = next((cls for t, cls in types if token in t), None) if text.strip() else None
+            if runs and runs[-1][0] == cls:
+                runs[-1] = (cls, runs[-1][1] + text)
+            else:
+                runs.append((cls, text))
+        if "".join(text for _, text in runs) != code:  # a lexer that changed the text isn't trusted
+            return None
+        if all(cls is None for cls, _ in runs):
+            return None
+        return "".join(
+            f'<span class="{cls}">{html.escape(text, quote=False)}</span>' if cls else html.escape(text, quote=False)
+            for cls, text in runs
+        )
 
 
 # Pages
@@ -570,7 +727,7 @@ class Site:
         self.highlighter = highlighter
         self.out = out
         self.sources = ["README.md"] + sorted(p.relative_to(ROOT).as_posix() for p in DOCS.rglob("*.md"))
-        self.outside: list[str] = []  # links outside the repository, images not on the site, and unknown authors
+        self.outside: list[str] = []  # links outside the repository, images not on the site, unknown authors, and malformed tabs
         self.posts, self.drafts = self.blog_posts()
         self.sources += ["blog/index.md", *self.posts]
         self.out_paths = {s: out_path(s) for s in self.sources} | {s: post["page"] for s, post in self.posts.items()}
@@ -703,7 +860,10 @@ class Site:
 
     CODE_BLOCK = re.compile(r'<pre><code(?: class="language-([^"]+)")?>(.*?)</code></pre>', re.S)
 
-    def code_blocks(self, body: str) -> str:
+    def code_blocks(self, body: str, src: str) -> str:
+        """Fences highlighted, and Mermaid drawn; a fence tagged with a
+        language nothing here knows is a problem (in self.outside), not
+        left plain, as a typo would be. An untagged fence is plain."""
         headings = [(h.end(), text_of(h.group(1))) for h in re.finditer(r"<h[1-6][^>]*>(.*?)</h[1-6]>", body, re.S)]
         used: dict[str, int] = {}
 
@@ -735,7 +895,9 @@ class Site:
                 lit = self.highlighter.highlight("temper", html.unescape(code))
                 label = f'<span class="inert-label" title="{INERT_TITLE}">inert</span>'
                 return f'<pre class="inert">{label}<code class="language-temper">{lit if lit is not None else code}</code></pre>'
-            lit = self.highlighter.highlight(lang, html.unescape(code))
+            if lang and not self.highlighter.knows(html.unescape(lang)):
+                self.outside.append(f"{src}: a fence tagged {html.unescape(lang)!r}, which names no language Pygments or Temper's grammars know")
+            lit =self.highlighter.highlight(lang, html.unescape(code))
             cls = f' class="language-{lang}"' if lang else ""
             return f"<pre><code{cls}>{lit if lit is not None else code}</code></pre>"
 
@@ -818,41 +980,84 @@ class Site:
                     order.append(s)
         return order + [s for s in pages if s not in order]
 
+    def overview(self) -> list[tuple[str, list[tuple[str, str]]]]:
+        """docs/README.md's groups, for the sidebar: each `##` heading
+        over a bulleted list, with each item's first link, as the page it
+        leads to and the link's text. Headings without a list (questions,
+        the license) aren't groups."""
+        if hasattr(self, "_overview"):
+            return self._overview
+        index = "docs/README.md"
+        by_out = {out: s for s, out in self.out_paths.items()}
+        groups = []
+        for part in re.split(r"^## ", (ROOT / index).read_text(), flags=re.M)[1:]:
+            heading, _, rest = part.partition("\n")
+            items = []
+            for bullet in re.findall(r"^- (.*(?:\n  .*)*)", rest, re.M):
+                link = re.search(r"\[([^\]]+)\]\(([^)\s]+)\)", bullet)
+                target = self.target(link.group(2), index)[0] if link else None
+                src = by_out.get((target or "").partition("#")[0])
+                if src:
+                    items.append((src, re.sub(r"[*_`]", "", link.group(1))))
+            if items:
+                groups.append((heading.strip(), items))
+        self._overview = groups
+        return groups
+
     def sidebar(self, src: str, page: str) -> str:
-        section = self.section_of(src)
-        if section:
-            label = dict(SECTIONS)[section]
-            pages = self.section_pages(section)
-        elif src.startswith("blog/"):
-            label = "Blog"
-            pages = ["blog/index.md", *self.posts]
-        else:
-            label = "Documentation"
-            pages = ["docs/README.md"] + [f"docs/{s}/README.md" for s, _ in SECTIONS] + ["docs/inconsistencies.md"]
-        items = []
-        for s in pages:
-            depth = s.count("/") - (2 if section else 1) - (1 if s.endswith("/README.md") else 0)
-            title = self.titles.get(s, s)
+        """The blog's posts, on its pages; else docs/README.md's groups
+        (overview), with the current section's other pages under the item
+        that leads to its README, and the current page's headings under
+        it."""
+
+        def item(s: str, title: str, depth: int) -> str:
             current = ' aria-current="page"' if s == src else ""
             sub = ""
             if s == src and len(self.headings.get(s, [])) > 1:
                 links = "".join(f'<li><a href="#{i}">{html.escape(t)}</a></li>' for i, t in self.headings[s])
                 sub = f'<ul class="toc">{links}</ul>'
-            items.append(
-                f'<li class="depth-{max(depth, 0)}"><a href="{relative(self.out_paths[s], page)}"{current}>'
+            return (
+                f'<li class="depth-{min(depth, 3)}"><a href="{relative(self.out_paths[s], page)}"{current}>'
                 f"{html.escape(title)}</a>{sub}</li>"
             )
-        return f'<nav class="side" aria-label="{label}"><p class="side-title">{label}</p><ul>{"".join(items)}</ul></nav>'
+
+        if src.startswith("blog/"):
+            items = "".join(item(s, self.titles.get(s, s), 0) for s in ["blog/index.md", *self.posts])
+            return f'<nav class="side" aria-label="Blog"><p class="side-title">Blog</p><ul>{items}</ul></nav>'
+        groups = self.overview()
+        listed = {s for _, items in groups for s, _ in items}
+        section = self.section_of(src)
+        index = f"docs/{section}/README.md" if section else None
+        parts = []
+        for heading, items in groups:
+            lis = []
+            for s, text in items:
+                lis.append(item(s, text, 0))
+                if s == index:
+                    for other in self.section_pages(section):
+                        if other not in listed:
+                            depth = other.count("/") - 2 - (1 if other.endswith("/README.md") else 0)
+                            lis.append(item(other, self.titles.get(other, other), 1 + max(depth, 0)))
+            parts.append(f'<p class="side-group">{html.escape(heading)}</p><ul>{"".join(lis)}</ul>')
+        overview = "docs/README.md"
+        current = ' aria-current="page"' if src == overview else ""
+        title = f'<a href="{relative(self.out_paths[overview], page)}"{current}>Documentation</a>'
+        return f'<nav class="side" aria-label="Documentation"><p class="side-title">{title}</p>{"".join(parts)}</nav>'
 
     def page(self, src: str, body: str) -> str:
         page = self.out_paths[src]
         title = "Temper" if src == "README.md" else f"{self.titles.get(src, src)} · Temper"
         css = relative("assets/site.css", page)
         js = relative("assets/header.js", page)
+        tabs = relative("assets/tabs.js", page)
         kelpto = 'Rendered by <a href="https://github.com/temperlang/kelpto">Kelpto</a>'
         extra = (kelpto,)
         if src.startswith("blog/"):
             extra = (f'Blog posts are licensed <a href="{relative("blog/LICENSE.txt", page)}">CC BY-NC-SA 4.0</a>', kelpto)
+        before, side, layout = "", self.sidebar(src, page), "layout"
+        if src == "README.md":  # the landing page: the docs' pages in a drawer, closed, so the page leads
+            summary = '<summary title="Documentation"><span class="drawer-icon" aria-hidden="true"></span><span class="visually-hidden">Documentation</span></summary>'
+            before, side, layout = f'<details class="side-drawer">{summary}{side}</details>', "", "layout home"
         return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -862,15 +1067,16 @@ class Site:
 <title>{html.escape(title)}</title>
 <link rel="stylesheet" href="{css}">
 <script src="{js}"></script>
+<script src="{tabs}" defer></script>
 </head>
 <body>
 <a class="skip" href="#content">Skip to the content</a>
 {shared.header(page, self.section_of(src) or (shared.BLOG if src.startswith(shared.BLOG + "/") else None))}
-<div class="layout">
+<div class="{layout}">{before}
 <main id="content" class="doc">
 {body}
 </main>
-{self.sidebar(src, page)}
+{side}
 </div>
 {shared.footer(page, self.repo.commit, extra)}
 </body>
@@ -893,9 +1099,11 @@ class Site:
         excerpts = {}
         for src, body in bodies.items():
             page = self.out_paths[src]
-            body = self.code_blocks(body)
+            body = self.code_blocks(body, src)
             body = self.alerts(body)
+            body = tabbed(body, src, self.outside)
             body = self.heading_ids(body, src)
+            self.outside += leftover_markdown(body, src)
             if src in self.posts:
                 # The excerpt: after the title, to the marker, else the first paragraph.
                 after = body.partition("</h1>")[2]
@@ -919,7 +1127,7 @@ class Site:
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text(self.page(src, body))
         for f in DOCS.rglob("*"):
-            if f.is_file() and f.suffix != ".md":
+            if f.is_file() and f.suffix != ".md" and not f.name.endswith("~"):  # Emacs' backups
                 dest = self.out / f.relative_to(ROOT)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(f, dest)
@@ -935,6 +1143,9 @@ class Site:
         (self.out / "assets").mkdir(exist_ok=True)
         (self.out / "assets" / "site.css").write_text((HERE / "style.css").read_text() + "\n" + shared.CSS.read_text())
         shutil.copyfile(shared.JS, self.out / "assets" / "header.js")
+        shutil.copyfile(HERE / "tabs.js", self.out / "assets" / "tabs.js")
+        for icon in (HERE / "icons").glob("*.svg"):  # style.css's url()s, which the link check doesn't follow
+            shutil.copyfile(icon, self.out / "assets" / icon.name)
         return len(bodies)
 
 
@@ -975,6 +1186,65 @@ def check_removals(removed: list[str], allowed_text: str) -> list[str]:
             problems.append(f"site/docs/removals.txt: `{page}: {what}` matches nothing removed; remove it")
     return problems
 
+class LeftoverMarkdown(HTMLParser):
+    """Markdown that reached a page as text, as it does inside a raw HTML
+    block (`<figure>` with no blank line after it): images, links, bold,
+    code, headings, and fences. Only text outside code, scripts, styles,
+    and SVG is read, never attributes, and as written: a character
+    reference (`&#93;(`) is how to mean the characters themselves."""
+
+    SKIP = {"pre", "code", "script", "style", "svg", "textarea"}
+    SIGNS = [
+        ("an image", re.compile(r"!\[")),
+        ("a link", re.compile(r"\]\([^()\s]*\)")),
+        ("bold", re.compile(r"\*\*\S[^*]*\*\*")),
+        ("code", re.compile(r"`[^`\n]+`")),
+        ("a heading", re.compile(r"^#{1,6} \S", re.M)),
+        ("a fence", re.compile(r"^(?:```|~~~)", re.M)),
+    ]
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.skipping = 0
+        self.run: list[str] = []  # text since the last tag
+        self.found: list[str] = []
+
+    def flush(self) -> None:
+        text, self.run = "".join(self.run), []
+        for what, sign in self.SIGNS:
+            if m := sign.search(text):
+                line = text[text.rfind("\n", 0, m.start()) + 1 :].split("\n", 1)[0].strip()
+                self.found.append(f"{what}'s Markdown, not rendered: {line[:70]}{'…' if len(line) > 70 else ''}")
+                return
+
+    def handle_starttag(self, tag: str, attrs: list) -> None:
+        self.flush()
+        if tag in self.SKIP:
+            self.skipping += 1
+
+    def handle_endtag(self, tag: str) -> None:
+        self.flush()
+        if tag in self.SKIP and self.skipping:
+            self.skipping -= 1
+
+    def handle_data(self, data: str) -> None:
+        if not self.skipping:
+            self.run.append(data)
+
+    def handle_entityref(self, name: str) -> None:
+        self.handle_data("\0")  # stands for the reference, which no sign matches
+
+    def handle_charref(self, name: str) -> None:
+        self.handle_data("\0")
+
+
+def leftover_markdown(body: str, src: str) -> list[str]:
+    """Problems: Markdown in a page's body that wasn't rendered."""
+    parser = LeftoverMarkdown()
+    parser.feed(body)
+    parser.close()
+    parser.flush()
+    return [f"{src}: {f}" for f in parser.found]
 
 
 def check(out: Path) -> tuple[list[str], int, list[str]]:

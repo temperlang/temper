@@ -14,6 +14,7 @@ public static class ModuleStateGlobal
     internal static readonly IReadOnlyList<string> prefixes;
     internal static readonly Palette paletteWarm;
     public static readonly Palette Favorite;
+    internal static volatile int steps;
     private static readonly object moduleLock = new();
 
     internal static int Bump()
@@ -34,6 +35,25 @@ public static class ModuleStateGlobal
         }
     }
 
+    internal static int StepTwice()
+    {
+        lock (moduleLock)
+        {
+            steps = steps + 1;
+        }
+        int stepped = Step();
+        return stepped + steps;
+    }
+
+    internal static int Step()
+    {
+        lock (moduleLock)
+        {
+            steps = steps + 1;
+        }
+        return steps;
+    }
+
     public static string Report()
     {
         return string.Create(CultureInfo.InvariantCulture, $"{Greeting} {Bump()} of {limit} {Total}");
@@ -51,10 +71,12 @@ public static class ModuleStateGlobal
         prefixes = Listed.CreateReadOnlyList<string>("p-");
         paletteWarm = Palette.Named("warm");
         Favorite = paletteWarm;
+        steps = 0;
         local = local + limit;
         console.Log(Report());
         console.Log(Report());
         console.Log("local " + local.ToString(CultureInfo.InvariantCulture));
         console.Log(paletteWarm.Name + " " + Favorite.Name);
+        console.Log("then " + StepTwice().ToString(CultureInfo.InvariantCulture));
     }
 }

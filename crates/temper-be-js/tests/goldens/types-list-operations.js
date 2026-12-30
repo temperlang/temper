@@ -107,14 +107,12 @@ const triangleOfFooBar = listedMap(/** @type {(readonly string[])[]} */ (Object.
   }
 }
 listBuilderReverse(triangleOfFooBar);
-{
-  let j2 = 0;
-  while (j2 < triangleOfFooBar.length) {
-    /** @type {string[]} */
-    const row2 = listedGet(triangleOfFooBar, j2);
-    console.log(`Back [${listedJoin(row2, " ", (x) => x)}]`);
-    j2 = (j2 + 1) | 0;
-  }
+let j2 = 0;
+while (j2 < triangleOfFooBar.length) {
+  /** @type {string[]} */
+  const row2 = listedGet(triangleOfFooBar, j2);
+  console.log(`Back [${listedJoin(row2, " ", (x) => x)}]`);
+  j2 = (j2 + 1) | 0;
 }
 /** @type {string[]} */
 const messageBuilder = [];
@@ -143,12 +141,10 @@ console.log(listedJoin(copyThat, " ", (x) => x));
 listBuilderClear(messageBuilder);
 messageBuilder.push("Bye");
 console.log(listedJoin(messageBuilder, " ", (x) => x));
-{
-  let i2 = -2;
-  while (i2 <= 10) {
-    console.log(`Slice(${i2}, ${(i2 + 2) | 0}): [${listedJoin(/** @type {number[]} */ (listedSlice(/** @type {number[]} */ (ls), i2, (i2 + 2) | 0)), ", ", (x) => x.toString())}]`);
-    i2 = (i2 + 1) | 0;
-  }
+let i2 = -2;
+while (i2 <= 10) {
+  console.log(`Slice(${i2}, ${(i2 + 2) | 0}): [${listedJoin(/** @type {number[]} */ (listedSlice(/** @type {number[]} */ (ls), i2, (i2 + 2) | 0)), ", ", (x) => x.toString())}]`);
+  i2 = (i2 + 1) | 0;
 }
 console.log(`Outside fallback: ${listedGetOr(/** @type {number[]} */ (ls), ls.length, 123)}`);
 {

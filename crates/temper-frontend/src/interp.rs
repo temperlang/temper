@@ -37,6 +37,7 @@ mod numbers;
 mod promises;
 mod regexes;
 pub(crate) mod repl;
+pub use repl::string_literal;
 mod strings;
 
 use crate::builtins::{Builtin, Constant, Function, TYPES};

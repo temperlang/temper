@@ -639,6 +639,453 @@ fn namespaces_conflict_with_other_top_levels() {
     });
 }
 
+/// A library of `app/m`, exporting a sealed interface `Foo` and a
+/// function `other`, `app/m2`, exporting a class `Foo`, `app/m3`,
+/// exporting a class `Foo` and a function `other`, and the files given,
+/// in their order, for the wildcard import tests: its errors, each with
+/// the text it points at, what running it logs, and the kinds of the
+/// top-level declarations of `Foo` in its settled `app/n` module: a
+/// `Let` for an import, a `Class` for an interface or class.
+fn wildcard_case(files: &[(&str, &str)]) -> (Vec<(String, String)>, Vec<String>, Vec<NodeKind>) {
+    wildcard_case_of(files, "Foo")
+}
+
+/// [`wildcard_case`], with the declarations of `name`.
+fn wildcard_case_of(
+    files: &[(&str, &str)],
+    name: &str,
+) -> (Vec<(String, String)>, Vec<String>, Vec<NodeKind>) {
+    let mut library = Library::new();
+    let m = "export sealed interface Foo {}\nexport class FooA() extends Foo {}\n\
+             export let other(): String { \"m\" }";
+    library.add_file("app/m/m.temper", m, SourceKind::Standalone);
+    let m2 = "export class Foo(public y: Int) {}";
+    library.add_file("app/m2/m2.temper", m2, SourceKind::Standalone);
+    let m3 = "export class Foo() {}\nexport let other(): String { \"m3\" }";
+    library.add_file("app/m3/m3.temper", m3, SourceKind::Standalone);
+    for (path, text) in files {
+        library.add_file(path, text, source_kind(path));
+    }
+    let settled = settle(library);
+    let lib = &settled.library;
+    let errors = (lib.diagnostics.iter())
+        .filter(|d| d.level == Level::Error)
+        .map(|d| (d.message.text(), lib.source_text(d.span).to_string()))
+        .collect();
+    let named_foo = lib.names.find(name);
+    let declared = (lib.files.iter())
+        .filter(|f| f.path.starts_with("app/n/"))
+        .flat_map(|f| lib.tree.children(f.root).to_vec())
+        .filter(|&s| matches!(lib.tree.kind(s), NodeKind::Let | NodeKind::Class))
+        .filter(|&s| lib.name(lib.tree.children(s)[0]) == named_foo)
+        .map(|s| lib.tree.kind(s))
+        .collect();
+    let output = run(&settled, Some(1_000_000)).output;
+    (errors, output, declared)
+}
+
+/// Any explicit declaration of a name at a module's top level, in any of
+/// its files, beats a wildcard import's, `let { ... } = import(…)`,
+/// without an error, whichever file or statement comes first: the
+/// module's own declaration, a named import, or a namespace. The
+/// wildcard's declaration is dropped, so backends see one `Foo` (t2106:
+/// the module's own sealed `Foo` lost to `../m`'s, which `Bar` then
+/// couldn't extend).
+#[test]
+fn explicit_names_beat_wildcard_imports() {
+    with_stack(|| {
+        let own = "export sealed interface Foo {}\nexport class Bar(public x: Int) extends Foo {}";
+        let wild = "let { ... } = import(\"../m\");\nexport let make(): Foo { new Bar(1) }\n\
+                    console.log(other());";
+        let clean = |files: &[(&str, &str)], kind: NodeKind| {
+            let (errors, output, declared) = wildcard_case(files);
+            assert_eq!(errors, Vec::<(String, String)>::new(), "{files:?}");
+            assert_eq!(declared, [kind], "{files:?}");
+            output
+        };
+        // The module's own declaration, in another file, either order.
+        let m = vec!["m".to_string()];
+        assert_eq!(
+            clean(
+                &[("app/n/a.temper", own), ("app/n/b.temper", wild)],
+                NodeKind::Class
+            ),
+            m
+        );
+        assert_eq!(
+            clean(
+                &[("app/n/b.temper", wild), ("app/n/a.temper", own)],
+                NodeKind::Class
+            ),
+            m
+        );
+        // In a Markdown file.
+        let md = format!("# Own\n\n    {}\n", own.replace('\n', "\n    "));
+        assert_eq!(
+            clean(
+                &[("app/n/a.temper.md", &md), ("app/n/b.temper", wild)],
+                NodeKind::Class
+            ),
+            m
+        );
+        // And in the same file, before or after the import.
+        let after = format!("{wild}\n{own}");
+        let before = format!("{own}\n{wild}");
+        assert_eq!(clean(&[("app/n/n.temper", &after)], NodeKind::Class), m);
+        assert_eq!(clean(&[("app/n/n.temper", &before)], NodeKind::Class), m);
+        // A named import, in another file or the same one.
+        let named = "let { Foo } = import(\"../m2\");";
+        let use_it = "let { ... } = import(\"../m\");\n\
+                      console.log(\"${new Foo(5).y} ${other()}\");";
+        let five = vec!["5 m".to_string()];
+        assert_eq!(
+            clean(
+                &[("app/n/a.temper", named), ("app/n/b.temper", use_it)],
+                NodeKind::Let
+            ),
+            five
+        );
+        assert_eq!(
+            clean(
+                &[("app/n/b.temper", use_it), ("app/n/a.temper", named)],
+                NodeKind::Let
+            ),
+            five
+        );
+        assert_eq!(
+            clean(
+                &[("app/n/n.temper", &format!("{use_it}\n{named}"))],
+                NodeKind::Let
+            ),
+            five
+        );
+        // A named import renamed to the wildcard's name: one `other`,
+        // the named import's.
+        let renamed = "let { FooA as other } = import(\"../m\");\n\
+                       let { ... } = import(\"../m\");\nlet f: Foo = new other();\n\
+                       console.log(\"renamed\");";
+        let (errors, output, declared) = wildcard_case_of(&[("app/n/n.temper", renamed)], "other");
+        assert_eq!(errors, Vec::<(String, String)>::new());
+        assert_eq!(output, ["renamed"]);
+        assert_eq!(declared, [NodeKind::Let]);
+        // A namespace, which leaves no `other` declared, in either order,
+        // in one file or two.
+        let wild = "let { ... } = import(\"../m\");";
+        let ns = "let other = import(\"../m2\");\nconsole.log(\"${new other.Foo(2).y}\");";
+        let one = |a: &str, b: &str| vec![("app/n/n.temper".to_string(), format!("{a}\n{b}"))];
+        let two = |a: &str, b: &str| {
+            vec![
+                ("app/n/a.temper".to_string(), a.to_string()),
+                ("app/n/b.temper".to_string(), b.to_string()),
+            ]
+        };
+        for files in [one(wild, ns), one(ns, wild), two(wild, ns), two(ns, wild)] {
+            let files: Vec<(&str, &str)> = (files.iter())
+                .map(|(p, t)| (p.as_str(), t.as_str()))
+                .collect();
+            let (errors, output, declared) = wildcard_case_of(&files, "other");
+            assert_eq!(errors, Vec::<(String, String)>::new(), "{files:?}");
+            assert_eq!(output, ["2"], "{files:?}");
+            assert_eq!(declared, Vec::<NodeKind>::new(), "{files:?}");
+        }
+    });
+}
+
+/// A module's own class beats a wildcard import's of the same name for
+/// an object literal without a class, too, which finds its class by the
+/// names its constructor takes.
+#[test]
+fn own_classes_beat_wildcard_imports_for_object_literals() {
+    with_stack(|| {
+        let own = "class Foo(public y: Int) { public get tag(): String { \"own\" } }";
+        let wild = "let { ... } = import(\"../m2\");";
+        let uses = "let p = { y: 4 };\nconsole.log(\"${p.y} ${p.tag}\");";
+        for text in [
+            format!("{own}\n{wild}\n{uses}"),
+            format!("{wild}\n{own}\n{uses}"),
+        ] {
+            let (errors, output, declared) = wildcard_case(&[("app/n/n.temper", &text)]);
+            assert_eq!(errors, Vec::<(String, String)>::new(), "{text}");
+            assert_eq!(output, ["4 own"], "{text}");
+            assert_eq!(declared, [NodeKind::Class], "{text}");
+        }
+    });
+}
+
+/// Every order of three files, a wildcard import, uses, and the module's
+/// own declaration, means the module's own `Foo`, in a top-level
+/// initializer, a function body, a type annotation, `extends`, and `is`.
+#[test]
+fn own_names_beat_wildcards_in_any_file_order() {
+    with_stack(|| {
+        let wild = "let { ... } = import(\"../m\");";
+        let uses = "export class Bar() extends Foo {}\nlet b: Foo = new Bar();\n\
+                    let isFoo(x: AnyValue): Boolean { x is Foo }\n\
+                    let made(): Foo { new Bar() }\n\
+                    console.log(\"${isFoo(b)} ${made() is Bar} ${other()}\");";
+        let own = "export sealed interface Foo {}";
+        let texts = [wild, uses, own];
+        for order in [
+            [0, 1, 2],
+            [0, 2, 1],
+            [1, 0, 2],
+            [1, 2, 0],
+            [2, 0, 1],
+            [2, 1, 0],
+        ] {
+            let paths = ["app/n/a.temper", "app/n/b.temper", "app/n/c.temper"];
+            let files: Vec<(&str, &str)> = paths.into_iter().zip(order.map(|i| texts[i])).collect();
+            let (errors, output, declared) = wildcard_case(&files);
+            assert_eq!(errors, Vec::<(String, String)>::new(), "{files:?}");
+            assert_eq!(output, ["true true m"], "{files:?}");
+            assert_eq!(declared, [NodeKind::Class], "{files:?}");
+        }
+    });
+}
+
+/// Two wildcard imports that bring different exports under one name are
+/// an error only where the name is used, naming both modules; unused,
+/// the name is harmless. Two that bring the same export, as when two
+/// files each import a module whole, mean the same thing.
+#[test]
+fn wildcard_imports_of_one_name_clash_where_used() {
+    with_stack(|| {
+        let both = "let { ... } = import(\"../m\");\nlet { ... } = import(\"../m2\");";
+        let used = format!("{both}\nexport let f(x: Foo): String {{ other() }}");
+        let (errors, _, _) = wildcard_case(&[("app/n/n.temper", &used)]);
+        let message = "Foo is imported by `let { ... }` from both ../m and ../m2; \
+                       import it by name, or declare it, to say which";
+        assert_eq!(errors, [(message.to_string(), "Foo".to_string())]);
+        // In two files, the use in a third.
+        let (errors, _, _) = wildcard_case(&[
+            ("app/n/a.temper", "let { ... } = import(\"../m\");"),
+            ("app/n/b.temper", "let { ... } = import(\"../m2\");"),
+            ("app/n/c.temper", "export let g(): Foo? { null }"),
+        ]);
+        assert_eq!(errors, [(message.to_string(), "Foo".to_string())]);
+        // Unused, only `other`, which just ../m brings.
+        let unused = format!("{both}\nconsole.log(other());");
+        let (errors, output, declared) = wildcard_case(&[("app/n/n.temper", &unused)]);
+        assert_eq!(errors, Vec::<(String, String)>::new());
+        assert_eq!(
+            (output, declared),
+            (vec!["m".to_string()], vec![NodeKind::Let])
+        );
+        // The same module whole in two files.
+        let (errors, output, declared) = wildcard_case(&[
+            ("app/n/a.temper", "let { ... } = import(\"../m2\");"),
+            (
+                "app/n/b.temper",
+                "let { ... } = import(\"../m2\");\nconsole.log(new Foo(3).y.toString());",
+            ),
+        ]);
+        assert_eq!(errors, Vec::<(String, String)>::new());
+        assert_eq!(
+            (output, declared),
+            (vec!["3".to_string()], vec![NodeKind::Let])
+        );
+    });
+}
+
+/// More on two wildcard imports of different exports under one name:
+/// an explicit name settles it, wherever it is; uses anywhere else are
+/// errors, each, in any position, whichever file they're in; a local or
+/// parameter of the name shadows it; one module under two spellings, or
+/// a module whose own name beats its wildcard, brings one export.
+#[test]
+fn wildcard_ambiguity_where_used() {
+    with_stack(|| {
+        let none = Vec::<(String, String)>::new;
+        let both = "let { ... } = import(\"../m\");\nlet { ... } = import(\"../m2\");";
+        let message = |paths: &str, name: &str| {
+            format!(
+                "{name} is imported by `let {{ ... }}` from {paths}; \
+                 import it by name, or declare it, to say which"
+            )
+        };
+        let m_m2 = message("both ../m and ../m2", "Foo");
+        // Settled by an own declaration, or a named import, in another
+        // file, before or after.
+        let use_it = "console.log(new Foo(7).y.toString());";
+        for explicit in [
+            "class Foo(public y: Int) {}",
+            "let { Foo } = import(\"../m2\");",
+        ] {
+            for files in [
+                [("app/n/a.temper", explicit), ("app/n/b.temper", both)],
+                [("app/n/a.temper", both), ("app/n/b.temper", explicit)],
+            ] {
+                let mut files = files.to_vec();
+                files.push(("app/n/c.temper", use_it));
+                let (errors, output, _) = wildcard_case(&files);
+                assert_eq!(errors, none(), "{files:?}");
+                assert_eq!(output, ["7"], "{files:?}");
+            }
+        }
+        // A use before the second wildcard in file order, and a use only
+        // in a body, in a file before both.
+        let early = "let { ... } = import(\"../m\");\nlet g: Foo? = null;\n\
+                     let { ... } = import(\"../m2\");";
+        let (errors, _, _) = wildcard_case(&[("app/n/n.temper", early)]);
+        assert_eq!(errors, [(m_m2.clone(), "Foo".to_string())]);
+        let (errors, _, _) = wildcard_case(&[
+            ("app/n/a.temper", "let g(): Void { let f: Foo? = null; }"),
+            ("app/n/b.temper", "let { ... } = import(\"../m\");"),
+            ("app/n/c.temper", "let { ... } = import(\"../m2\");"),
+        ]);
+        assert_eq!(errors, [(m_m2.clone(), "Foo".to_string())]);
+        // In value position, each use: a call and `new`.
+        let m_m3 = |name: &str| message("both ../m3 and ../m", name);
+        let values = "let { ... } = import(\"../m3\");\nlet { ... } = import(\"../m\");\n\
+                      let a = other();\nlet g(): String { other() }\n\
+                      let { ... } = import(\"../m2\");\nlet f(): Void { new Foo(); }";
+        let (errors, _, _) = wildcard_case(&[("app/n/n.temper", values)]);
+        let other = (m_m3("other"), "other".to_string());
+        let foo = message("../m3, ../m, and ../m2", "Foo");
+        assert_eq!(
+            errors,
+            [other.clone(), other, (foo, "Foo".to_string())],
+            "{values}"
+        );
+        // `extends` and `is`, with nothing following from either `Foo`,
+        // which is then no type at all, rather than the first module's.
+        let (errors, _, _) = wildcard_case(&[(
+            "app/n/n.temper",
+            &format!(
+                "{both}\nclass Z() extends Foo {{}}\nlet t(x: AnyValue): Boolean {{ x is Foo }}"
+            ),
+        )]);
+        let foo = (m_m2.clone(), "Foo".to_string());
+        assert_eq!(errors, [foo.clone(), foo]);
+        // Locals and parameters of the name shadow it.
+        let shadowed = "let { ... } = import(\"../m\");\nlet { ... } = import(\"../m3\");\n\
+                        let f(other: Int): Int { other + 1 }\n\
+                        let g(): Int { let other = 2; other }\n\
+                        console.log(\"${f(1)} ${g()}\");";
+        let (errors, output, _) = wildcard_case(&[("app/n/n.temper", shadowed)]);
+        assert_eq!((errors, output), (none(), vec!["2 2".to_string()]));
+        // One module under two spellings.
+        let spelled = "let { ... } = import(\"../m\");\nlet { ... } = import(\"../../app/m\");\n\
+                       console.log(other());";
+        let (errors, output, declared) = wildcard_case_of(&[("app/n/n.temper", spelled)], "other");
+        assert_eq!(errors, none());
+        assert_eq!(
+            (output, declared),
+            (vec!["m".to_string()], vec![NodeKind::Let])
+        );
+        // Named once each in the error, under its first spelling.
+        let spelled = "let { ... } = import(\"../m2\");\nlet { ... } = import(\"../m\");\n\
+                       let { ... } = import(\"../../app/m\");\nlet g: Foo? = null;";
+        let (errors, _, _) = wildcard_case(&[("app/n/n.temper", spelled)]);
+        let m2_m = message("both ../m2 and ../m", "Foo");
+        assert_eq!(errors, [(m2_m, "Foo".to_string())]);
+        // A module whose own `other` beats its wildcard of `m`'s: `n`
+        // whole gets `r`'s, but `m` whole too is ambiguous.
+        let r = (
+            "app/r/r.temper",
+            "let { ... } = import(\"../m\");\nexport let other(): String { \"r\" }",
+        );
+        let chained = "let { ... } = import(\"../r\");\nconsole.log(other());";
+        let (errors, output, _) = wildcard_case(&[r, ("app/n/n.temper", chained)]);
+        assert_eq!((errors, output), (none(), vec!["r".to_string()]));
+        let chained = format!("let {{ ... }} = import(\"../m\");\n{chained}");
+        let (errors, _, _) = wildcard_case(&[r, ("app/n/n.temper", &chained)]);
+        let message = message("both ../m and ../r", "other");
+        assert_eq!(errors, [(message, "other".to_string())]);
+    });
+}
+
+/// Two wildcard imports of different exports under one name are
+/// ambiguous where the name is used indirectly too: an instance
+/// extension's call, `x.name()`, and an object literal without a class
+/// whose names only that class's constructor takes. An explicit name
+/// still settles each.
+#[test]
+fn wildcard_ambiguity_without_the_name_written() {
+    with_stack(|| {
+        let none = Vec::<(String, String)>::new;
+        let message = |paths: &str, name: &str| {
+            format!(
+                "{name} is imported by `let {{ ... }}` from {paths}; \
+                 import it by name, or declare it, to say which"
+            )
+        };
+        let shout = |tag: &str| {
+            format!(
+                "@extension(\"shout\")\nexport let shout(s: String): String {{ \"{tag} ${{s}}\" }}"
+            )
+        };
+        let (e1, e2) = (shout("e1"), shout("e2"));
+        let extensions = [("app/e1/e1.temper", &e1[..]), ("app/e2/e2.temper", &e2[..])];
+        let both = "let { ... } = import(\"../e1\");\nlet { ... } = import(\"../e2\");";
+        let called = format!("{both}\nconsole.log(\"x\".shout());");
+        let (errors, _, _) =
+            wildcard_case(&[extensions[0], extensions[1], ("app/n/n.temper", &called)]);
+        let e1_e2 = message("both ../e1 and ../e2", "shout");
+        assert_eq!(errors, [(e1_e2, "shout".to_string())]);
+        let named = format!("let {{ shout }} = import(\"../e2\");\n{called}");
+        let (errors, output, _) =
+            wildcard_case(&[extensions[0], extensions[1], ("app/n/n.temper", &named)]);
+        assert_eq!((errors, output), (none(), vec!["e2 x".to_string()]));
+        // An object literal, `m2`'s `Foo` and `q`'s each taking `y`.
+        let q = ("app/q/q.temper", "export class Foo(public y: Int) {}");
+        let literal = "let o = { y: 1 };\nconsole.log(o.y.toString());";
+        for (first, second) in [("m2", "q"), ("q", "m2")] {
+            let text = format!(
+                "let {{ ... }} = import(\"../{first}\");\n\
+                 let {{ ... }} = import(\"../{second}\");\n{literal}"
+            );
+            let (errors, _, _) = wildcard_case(&[q, ("app/n/n.temper", &text)]);
+            let paths = format!("both ../{first} and ../{second}");
+            assert_eq!(
+                errors,
+                [(message(&paths, "Foo"), "{ y: 1 }".to_string())],
+                "{text}"
+            );
+        }
+        // With the type written, the error is the type's alone.
+        let typed = "let { ... } = import(\"../m2\");\nlet { ... } = import(\"../q\");\n\
+                     let o: Foo = { y: 1 };";
+        let (errors, _, _) = wildcard_case(&[q, ("app/n/n.temper", typed)]);
+        let m2_q = message("both ../m2 and ../q", "Foo");
+        assert_eq!(errors, [(m2_q, "Foo".to_string())]);
+        let settled =
+            format!("let {{ Foo }} = import(\"../q\");\n{typed}\nconsole.log(o.y.toString());");
+        let (errors, output, _) = wildcard_case(&[q, ("app/n/n.temper", &settled)]);
+        assert_eq!((errors, output), (none(), vec!["1".to_string()]));
+    });
+}
+
+/// Explicit names that clash stay errors, as
+/// [`top_level_names_declared_twice_are_errors`] has them, with a
+/// wildcard import beside them or not: two named imports of different
+/// exports, and a declaration and a named import, across files.
+#[test]
+fn explicit_names_still_clash_beside_wildcards() {
+    with_stack(|| {
+        for files in [
+            [
+                ("app/n/a.temper", "let { Foo } = import(\"../m\");"),
+                ("app/n/b.temper", "let { Foo } = import(\"../m2\");"),
+            ],
+            [
+                ("app/n/a.temper", "let { Foo } = import(\"../m\");"),
+                ("app/n/b.temper", "export class Foo {}"),
+            ],
+        ] {
+            for wild in [false, true] {
+                let mut files = files.to_vec();
+                if wild {
+                    files.push(("app/n/c.temper", "let { ... } = import(\"../m2\");"));
+                }
+                let (errors, _, _) = wildcard_case(&files);
+                let message = "Foo is already declared in this module".to_string();
+                assert_eq!(errors, [(message, "Foo".to_string())], "{files:?}");
+            }
+        }
+    });
+}
+
 /// `test` and `assert`, over a small stand-in for std's `testing`, and
 /// running the tests after the program.
 #[test]

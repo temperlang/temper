@@ -12,13 +12,11 @@ internal class Tally
     {
         this.depth = parent == null ? 0 : parent.depth + 1;
         int sum = size;
+        int i = 0;
+        while (i < children.Count)
         {
-            int i = 0;
-            while (i < children.Count)
-            {
-                sum = sum + Listed.Get(children, i).size;
-                i = i + 1;
-            }
+            sum = sum + Listed.Get(children, i).size;
+            i = i + 1;
         }
         this.size = sum + this.depth;
     }

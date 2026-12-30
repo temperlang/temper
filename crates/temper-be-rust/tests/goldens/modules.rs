@@ -79,6 +79,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 }
             ));
             println!("spot {} {} {names} {}", moved.x(), moved.y(), tag.with(1));
+            println!("{}", crate::garage::garage());
             Ok(())
         })
         .clone()

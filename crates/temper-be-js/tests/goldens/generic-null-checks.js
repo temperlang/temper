@@ -16,12 +16,10 @@ export function isNull(x) {
  * @returns {T}
  */
 export function orElse(x, y) {
-  {
-    if (x == null) {
-      return y;
-    } else {
-      return x;
-    }
+  if (x == null) {
+    return y;
+  } else {
+    return x;
   }
 }
 

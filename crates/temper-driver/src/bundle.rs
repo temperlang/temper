@@ -103,6 +103,22 @@ impl<'w> Problems<'w> {
         problem(self.log, self.err, template, text, values);
         self.count += 1;
     }
+
+    /// Says one that knows how to say itself: its text, or its record.
+    pub fn report(&mut self, problem: &dyn Problem) {
+        self.say(problem.template(), &problem.to_string(), &problem.values());
+    }
+}
+
+/// A problem a command reports, which knows how to say itself: what it
+/// displays is its text, for people, and its template and values, its
+/// kind and what the text is made from, are for `--logformat json`'s
+/// records.  The code that finds a problem picks one; it doesn't word it.
+pub trait Problem: std::fmt::Display {
+    /// Its kind, as records name it, as `NoSuchLibrary`.
+    fn template(&self) -> &'static str;
+    /// What its text is made from, in order.
+    fn values(&self) -> Vec<Value>;
 }
 
 /// What goes in bundles that isn't source, as `--bundle-extras` gives

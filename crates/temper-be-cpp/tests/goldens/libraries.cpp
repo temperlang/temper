@@ -306,14 +306,12 @@ T Bundle<T>::get_first() const {
 
 template <class T>
 int32_t joinEffects(std::shared_ptr<std::vector<std::shared_ptr<Effect<T>>>> const & into, std::shared_ptr<std::vector<std::shared_ptr<Effect<T>>>> const & more) {
-  {
-    int32_t length = temper::core::List::length<std::shared_ptr<Effect<T>>>(more);
-    int32_t i = 0;
-    while (i < length) {
-      std::shared_ptr<Effect<T>> e = temper::core::List::get<std::shared_ptr<Effect<T>>>(more, i);
-      i = temper::core::Int::add(i, 1);
-      temper::core::ListBuilder::add<std::shared_ptr<Effect<T>>>(into, e);
-    }
+  int32_t length = temper::core::List::length<std::shared_ptr<Effect<T>>>(more);
+  int32_t i = 0;
+  while (i < length) {
+    std::shared_ptr<Effect<T>> e = temper::core::List::get<std::shared_ptr<Effect<T>>>(more, i);
+    i = temper::core::Int::add(i, 1);
+    temper::core::ListBuilder::add<std::shared_ptr<Effect<T>>>(into, e);
   }
   return temper::core::List::length<std::shared_ptr<Effect<T>>>(into);
 }
@@ -326,18 +324,16 @@ temper::core::Str effectsOf(temper::core::Str const & text, T event, T other) {
   libraries::joinEffects<T>(into, temper::core::List::make<std::shared_ptr<Effect<T>>>(temper::core::to_base<Effect<T>>(Plain<T>::make(text))));
   libraries::joinEffects<T>(into, temper::core::List::make<std::shared_ptr<Effect<T>>>(temper::core::to_base<Effect<T>>(Happened<T>::make(event)), temper::core::to_base<Effect<T>>(Plain<T>::make(TEMPER_STR("!"))), temper::core::to_base<Effect<T>>(Happened<T>::make(other))));
   temper::core::Str shown = temper::core::Str();
-  {
-    std::shared_ptr<std::vector<std::shared_ptr<Effect<T>>>> list = temper::core::List::toList<std::shared_ptr<Effect<T>>>(into);
-    int32_t length = temper::core::List::length<std::shared_ptr<Effect<T>>>(list);
-    int32_t i = 0;
-    while (i < length) {
-      std::shared_ptr<Effect<T>> e = temper::core::List::get<std::shared_ptr<Effect<T>>>(list, i);
-      i = temper::core::Int::add(i, 1);
-      if (dynamic_cast<Plain<T> const *>(e.get()) != nullptr) {
-        shown = shown + temper::core::checked_cast<Plain<T>>(e)->text;
-      } else {
-        shown = shown + "*";
-      }
+  std::shared_ptr<std::vector<std::shared_ptr<Effect<T>>>> list = temper::core::List::toList<std::shared_ptr<Effect<T>>>(into);
+  int32_t length = temper::core::List::length<std::shared_ptr<Effect<T>>>(list);
+  int32_t i = 0;
+  while (i < length) {
+    std::shared_ptr<Effect<T>> e = temper::core::List::get<std::shared_ptr<Effect<T>>>(list, i);
+    i = temper::core::Int::add(i, 1);
+    if (dynamic_cast<Plain<T> const *>(e.get()) != nullptr) {
+      shown = shown + temper::core::checked_cast<Plain<T>>(e)->text;
+    } else {
+      shown = shown + "*";
     }
   }
   return shown;
@@ -491,13 +487,11 @@ std::shared_ptr<Dot> Dot::get_bigger() const {
 
 core::NullableParam<int32_t> Dot::get_grown() const {
   std::shared_ptr<Dot const> self = std::shared_ptr<Dot const>(shared_from_this(), this);
-  {
-    std::shared_ptr<Dot> subject = self->get_bigger();
-    if (subject == nullptr) {
-      return nullptr;
-    } else {
-      return subject->scaled(10);
-    }
+  std::shared_ptr<Dot> subject = self->get_bigger();
+  if (subject == nullptr) {
+    return nullptr;
+  } else {
+    return subject->scaled(10);
   }
 }
 
@@ -604,12 +598,10 @@ static std::shared_ptr<std::vector<double>> cubes(std::shared_ptr<Grid> const & 
 }
 
 static void each(std::shared_ptr<std::vector<double>> const & values, std::function<void(double)> const & f) {
-  {
-    int32_t i = 0;
-    while (i < core::List::length<double>(values)) {
-      f(core::List::get<double>(values, i));
-      i = core::Int::add(i, 1);
-    }
+  int32_t i = 0;
+  while (i < core::List::length<double>(values)) {
+    f(core::List::get<double>(values, i));
+    i = core::Int::add(i, 1);
   }
 }
 
@@ -891,10 +883,8 @@ static int32_t sumParsed(std::shared_ptr<std::vector<core::Str>> const & xs) {
       } catch (core::TemperBubble const &) {
       }
       if (held == nullptr) {
-        {
-          i = core::Int::add(i, 1);
-          continue;
-        }
+        i = core::Int::add(i, 1);
+        continue;
       } else {
         n = held.value;
       }
@@ -927,15 +917,13 @@ static int32_t sumParsed(std::shared_ptr<std::vector<core::Str>> const & xs) {
 
 static int32_t backwards(std::shared_ptr<std::vector<int32_t>> const & xs) {
   int32_t t = 0;
-  {
-    int32_t i = core::List::length<int32_t>(xs);
-    while (true) {
-      i = core::Int::sub(i, 1);
-      if (i < 0) {
-        break;
-      }
-      t = core::Int::add(core::Int::mul(t, 10), core::List::get<int32_t>(xs, i));
+  int32_t i = core::List::length<int32_t>(xs);
+  while (true) {
+    i = core::Int::sub(i, 1);
+    if (i < 0) {
+      break;
     }
+    t = core::Int::add(core::Int::mul(t, 10), core::List::get<int32_t>(xs, i));
   }
   return t;
 }

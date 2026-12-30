@@ -27,7 +27,9 @@
 // kept across a reload; and at 390 px, the sections behind Menu, with
 // the playground's controls in view and no sideways scrolling. With
 // SITE, a docs page's header is the same, and a theme picked there
-// carries to the playground and back.
+// carries to the playground and back; and the docs' tabs (tabs.js) work:
+// a click and the arrow keys choose a tab, and the choice carries to
+// another page's tabs.
 // Throughout, no console errors, page errors, or failed requests.
 // Chromium is PATH, else $TEMPER_CHROMIUM, else Playwright's own
 // (`npx playwright-core install --only-shell chromium` in
@@ -527,8 +529,57 @@ try {
     const homeTheme = await themeOf();
     if (homeTheme.join() !== "system,") siteProblems.push(`the system's on the playground isn't on the docs' home (${homeTheme})`);
     step("docs site: same header, theme carries", [...siteProblems, ...quiet()]);
+
+    // Tabs (site/docs/tabs.js): the tour's translations as tabs, the
+    // first chosen; a click, and the arrow keys, choose another, which
+    // is remembered, so the introduction's tabs open on it too.
+    const TAB_KEY = "temper-tab";
+    const tabProblems = [];
+    /** Each tab group's tabs, the chosen one, and the shown panels' tabs. */
+    const tabState = () => page.$$eval(".tabbed", (gs) => gs.map((g) => ({
+      on: g.classList.contains("tabs-on"),
+      tabs: [...g.querySelectorAll(":scope > .tab-list > [role=tab]")].map((t) => t.textContent.trim()),
+      chosen: [...g.querySelectorAll(":scope > .tab-list > [aria-selected=true]")].map((t) => t.textContent.trim()),
+      shown: [...g.querySelectorAll(":scope > .tab-pair > .tab-panel")].filter((p) => p.offsetHeight > 0)
+        .map((p) => document.getElementById(p.getAttribute("aria-labelledby"))?.textContent.trim()),
+      labels: [...g.querySelectorAll(".tab-label")].filter((l) => l.offsetHeight > 0).length,
+    })));
+    const chosenIn = async (where) => {
+      const groups = await tabState();
+      if (groups.length !== 1) tabProblems.push(`${where}: ${groups.length} tab groups, not 1`);
+      return groups[0] ?? { on: false, tabs: [], chosen: [], shown: [], labels: 0 };
+    };
+    await page.evaluate((key) => localStorage.removeItem(key), TAB_KEY);
+    await page.goto(`${origin}${SITE_PREFIX}docs/guide/tour.html`);
+    const first = await chosenIn("the tour");
+    if (!first.on || first.tabs.length < 2) tabProblems.push(`the tour's tabs: ${JSON.stringify(first.tabs)}`);
+    if (first.labels) tabProblems.push(`${first.labels} labels still shown beside the tabs`);
+    if (first.chosen.join() !== first.tabs[0] || first.shown.join() !== first.tabs[0]) {
+      tabProblems.push(`at first ${JSON.stringify(first.chosen)} chosen, ${JSON.stringify(first.shown)} shown, not ${first.tabs[0]}`);
+    }
+    await page.click(".tabbed [role=tab] >> text=Java");
+    const clicked = await chosenIn("the tour");
+    if (clicked.chosen.join() !== "Java" || clicked.shown.join() !== "Java") {
+      tabProblems.push(`after clicking Java, ${JSON.stringify(clicked.chosen)} chosen, ${JSON.stringify(clicked.shown)} shown`);
+    }
+    await page.keyboard.press("ArrowRight");
+    const next = first.tabs[(first.tabs.indexOf("Java") + 1) % first.tabs.length];
+    const arrowed = await chosenIn("the tour");
+    const focused = await page.evaluate(() => document.activeElement?.textContent.trim());
+    if (arrowed.chosen.join() !== next || focused !== next) tabProblems.push(`ArrowRight chose ${JSON.stringify(arrowed.chosen)}, focused ${focused}, not ${next}`);
+    await page.keyboard.press("ArrowLeft");
+    const stored = await page.evaluate((key) => localStorage.getItem(key), TAB_KEY);
+    if (stored !== "Java") tabProblems.push(`remembered ${JSON.stringify(stored)}, not "Java"`);
+    await page.goto(`${origin}${SITE_PREFIX}docs/guide/introduction.html`);
+    const carried = await chosenIn("the introduction");
+    if (carried.chosen.join() !== "Java" || carried.shown.join() !== "Java") {
+      tabProblems.push(`the introduction opened on ${JSON.stringify(carried.chosen)}, showing ${JSON.stringify(carried.shown)}, not Java`);
+    }
+    await page.evaluate((key) => localStorage.removeItem(key), TAB_KEY);
+    step("docs site: tabs", [...tabProblems, ...quiet()]);
   } else {
     console.log("skip docs site: same header, theme carries (no --site)");
+    console.log("skip docs site: tabs (no --site)");
   }
 } catch (e) {
   step("unexpected", [String(e.message ?? e).split("\n")[0]]);

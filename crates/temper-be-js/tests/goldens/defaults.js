@@ -39,12 +39,10 @@ function tag(text, mark) {
  */
 function named(name) {
   name ??= "nobody";
-  {
-    if (name == null) {
-      return "null";
-    } else {
-      return name;
-    }
+  if (name == null) {
+    return "null";
+  } else {
+    return name;
   }
 }
 
@@ -93,12 +91,10 @@ class Greeter extends type() {
     name ??= "world";
     times ??= 1;
     let out = "";
-    {
-      let i = 0;
-      while (i < times) {
-        out = `${out}${this.#greeting}, ${name}${this.#punct}`;
-        i = (i + 1) | 0;
-      }
+    let i = 0;
+    while (i < times) {
+      out = `${out}${this.#greeting}, ${name}${this.#punct}`;
+      i = (i + 1) | 0;
     }
     return out;
   }
