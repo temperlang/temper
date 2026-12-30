@@ -76,7 +76,7 @@ module `json-syntax-tree` {
 
   init {
     init ~console = getConsole(omitted);
-    do free {
+    do {
       let ~list: List<String> = (list("[]", " [] ", " [ ] ", "[1]", "null")): List<String>;
       let ~length: Int32 = ~list.length();
       var ~i: Int32 = 0;
@@ -87,7 +87,7 @@ module `json-syntax-tree` {
         ~console.log(%String.cat(%String.cat(%String.cat("`", s), "` is empty array: "), (%Boolean.not(isNull(jsonValue)) && is((nonNull(jsonValue)): JsonSyntaxTree, JsonArray) && ((downcast((nonNull(jsonValue)): JsonSyntaxTree)): JsonArray).elements.isEmpty()).toString()));
       }
     }
-    do free {
+    do {
       let ~list~2: List<String> = (list("[", "]", "[,]", "[]]", "[1,]", "[1,,2]")): List<String>;
       let ~length~2: Int32 = ~list~2.length();
       var ~i~2: Int32 = 0;

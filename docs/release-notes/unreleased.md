@@ -894,9 +894,9 @@ as in Temper 0.6.0, where the backends failed on it.
 Generated code no longer wraps statements in braces (or Lua's
 `do … end`) that scope nothing: a block whose locals can't clash with
 the code around it is written as plain statements in its parent, in
-every backend that writes blocks. A `do { … }` block you write that
-declares locals keeps its braces, so its locals end with it: Rust drops
-them and C++ destroys them there. In Rust and C++, so does a `for` loop
+every backend that writes blocks. In Rust and C++, a `do { … }` block
+you write that declares locals keeps its braces, so Rust drops its
+locals and C++ destroys them where it ends, and so does a `for` loop
 that holds more than numbers, Booleans, and string indices, such as a
 `for … of` over a call's list, so that value is freed where the loop
 ends. Behavior is unchanged.

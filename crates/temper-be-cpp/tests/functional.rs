@@ -134,7 +134,7 @@ const HIDING: &str = "# Hiding
 /// A write to module state, then a local whose initializer calls: the
 /// write takes the lock alone, once, and the call runs outside it, also
 /// with a local that calls nothing between them (`h`); and a read then a
-/// write in an explicit scope, `do { … }`, which take one lock, the run
+/// write in a scope, `do { … }`, which take one lock, the run
 /// reaching the scope's end (`bump`).
 const LOCK_RUNS: &str = "# Lock runs
 

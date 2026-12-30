@@ -74,7 +74,7 @@ module blocks {
 
   fn held(): Int32 {
     var t~3: Int32 = 0;
-    do free {
+    do {
       let ~list: List<Int32> = counts();
       let ~length: Int32 = ~list.length();
       var ~i: Int32 = 0;
@@ -84,7 +84,7 @@ module blocks {
         t~3 = %Int32.add(t~3, c);
       }
     }
-    do free {
+    do {
       let b: ListBuilder<Int32> = new constructor<Int32>();
       ~loop~3: while (%Int32.lt(b.length~2(), 3)) {
         t~3 = %Int32.add(t~3, 1);
@@ -92,14 +92,14 @@ module blocks {
       }
     }
     {
-      do free {
+      do {
         let ~list~2: List<Int32> = counts();
         let ~length~2: Int32 = ~list~2.length();
         var ~i~2: Int32 = 0;
         ~loop~4: while (%Int32.lt(~i~2, ~length~2)) {
           let c~2: Int32 = ~list~2.get(~i~2);
           ~i~2 = %Int32.add(~i~2, 1);
-          do free {
+          do {
             let ~list~3: List<Int32> = counts();
             let ~length~3: Int32 = ~list~3.length();
             var ~i~3: Int32 = 0;

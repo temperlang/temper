@@ -98,9 +98,9 @@ pub const RULES: NamingRules = NamingRules {
 /// gives two locals alive at once one name, so all join.
 pub const BLOCKS: temper_tmpl::blocks::Rules = temper_tmpl::blocks::Rules::Redeclares;
 
-/// Whether a block's end frees its locals' values, so denesting keeps
-/// a freeing scope (`temper_tmpl::Flags::FREEING_SCOPE`): Rust drops
-/// locals where their block ends.
+/// Whether a block's end frees its locals' values, so denesting keeps a
+/// scope (`temper_tmpl::Flags::SCOPE`): Rust drops locals where their
+/// block ends.
 pub const SCOPES_FREE: bool = true;
 
 /// The crate name cargo gives a package: dashes become underscores, as

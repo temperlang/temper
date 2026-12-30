@@ -6,11 +6,11 @@
 //! sorted by writing order, each with its rule's code. Subset A's rules:
 //!
 //! - **S1** children fit the kind's fields, come before their parent,
-//!   only calls carry `MAY_BUBBLE`, and only blocks `EXPLICIT_SCOPE` or
-//!   `FREEING_SCOPE`; **S2** one parent per node; **S3** statements,
-//!   expressions, blocks, parameters, and module items in their places,
-//!   `InitLet` only in an init block, and `Omitted` only as a call's
-//!   argument; **S4** the profile allows each kind.
+//!   only calls carry `MAY_BUBBLE`, and only blocks `SCOPE`; **S2** one
+//!   parent per node; **S3** statements, expressions, blocks,
+//!   parameters, and module items in their places, `InitLet` only in an
+//!   init block, and `Omitted` only as a call's argument; **S4** the
+//!   profile allows each kind.
 //! - **T1** typed expressions and declarations; **T2** the local rules'
 //!   types; **T3** each child's type is its role's exactly, a receiver's
 //!   its method's owner's, and `Omitted` only for optional parameters;
@@ -521,12 +521,8 @@ impl Validator {
             let message = format!("{} can't be marked a spread's copy", kind.name());
             self.node_problem(Rule::S1, id, message);
         }
-        if p.nodes.flags(id).contains(Flags::EXPLICIT_SCOPE) && kind != Kind::Block {
-            let message = format!("{} can't be marked an explicit scope", kind.name());
-            self.node_problem(Rule::S1, id, message);
-        }
-        if p.nodes.flags(id).contains(Flags::FREEING_SCOPE) && kind != Kind::Block {
-            let message = format!("{} can't be marked a freeing scope", kind.name());
+        if p.nodes.flags(id).contains(Flags::SCOPE) && kind != Kind::Block {
+            let message = format!("{} can't be marked a scope", kind.name());
             self.node_problem(Rule::S1, id, message);
         }
         let Some(parts) = p.nodes.parts(id) else {

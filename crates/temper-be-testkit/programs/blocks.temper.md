@@ -2,20 +2,20 @@
 
 Blocks that each backend may write as their statements or must keep
 (`temper_tmpl::blocks`), and locals set after they're declared. Blocks
-written `do { … }` are explicit scopes, which every backend that writes
-blocks keeps where they declare a local, so Rust and C++ free it where
-the block ends: a local that shadows a module-level function called
-after the block, sibling blocks that each declare `x`, an `Int` then a
-`String` (Python, which has no blocks, names the second `x2`), and
-`doubled`, whose name is its function's alone. The block a `for` loop
-makes for its `i`, and a `do` block declaring nothing, join their
-parent, but for the `for` loop's in Lua, which keeps any block declaring
-a local. A `for` loop whose initializer declares anything but `Int`s,
-like `held`'s `for … of` over a call's list and its `for` over a
-`ListBuilder`, keeps its block in C++ and Rust, which free the list and
-the builder where their loops end, and joins its parent in C#, Java,
-and JS, whose runtimes find where values die; `held`'s nested loops
-`continue` and `break` the outer one from within both kept blocks.
+written `do { … }` are scopes, which C++ and Rust keep where they
+declare a local, so they free it where the block ends, and so does a
+`for` loop whose initializer declares anything but `Int`s, like
+`held`'s `for … of` over a call's list and its `for` over a
+`ListBuilder`. C#, Java, and JS, whose runtimes find where values die,
+join them to their parent where names let them, and Lua keeps any block
+declaring a local. The `do` blocks hold a local that shadows a
+module-level function called after the block, sibling blocks that each
+declare `x`, an `Int` then a `String` (Python, which has no blocks,
+names the second `x2`), and `doubled`, whose name is its function's
+alone. The block a `for` loop makes for its `i`, and a `do` block
+declaring nothing, join their parent, but for the `for` loop's in Lua.
+`held`'s nested loops `continue` and `break` the outer one from within
+both kept blocks.
 A local declared without a value is set by every branch of an
 `if … else if … else`, and one is set again after, which Rust writes as
 `let x: T = if …`, `mut` only for the second; one is set by one branch

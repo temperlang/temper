@@ -215,7 +215,7 @@ module `content-tags` {
     method appendSafe(x~6: String): Void {
       let after: After = propagateOver(propagator(), this.inQuote~3, (asNullable(x~6)): String?, sameStatePredicate(), (ref(ignore)): Callout);
       this.inQuote~3 = after.stateAfter;
-      do free {
+      do {
         let ~list: List<Effect> = after.effects;
         let ~length: Int32 = ~list.length();
         var ~i: Int32 = 0;

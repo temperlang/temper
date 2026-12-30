@@ -243,7 +243,7 @@ module sorting {
       ~loop~8: while (%Int32.lt(~i~4, ~length~4)) {
         let name~3: String = shapeNames.get~2(~i~4);
         ~i~4 = %Int32.add(~i~4, 1);
-        do free {
+        do {
           let ~list: List<Int32> = (list(2, 13, 100, 1000)): List<Int32>;
           let ~length~5: Int32 = ~list.length~2();
           var ~i~5: Int32 = 0;
@@ -314,7 +314,7 @@ module sorting {
         let name~4: String = shapeNames.get~2(~i~6);
         ~i~6 = %Int32.add(~i~6, 1);
         var passed: Int32 = 0;
-        do free {
+        do {
           let ~list~2: List<Int32> = sizes.toList();
           let ~length~7: Int32 = ~list~2.length~2();
           var ~i~7: Int32 = 0;

@@ -128,7 +128,7 @@ module `myers-diff` {
       let rightIndex~5: Int32 = (value { let subject~2: Int32? = (if (isNull(diffPath)) (null): Int32? else (asNullable(((nonNull(diffPath)): DiffPath).rightIndex~3)): Int32?): Int32?; (if (isNull(subject~2)) 0 else (nonNull(subject~2)): Int32): Int32 }): Int32;
       if (%Int32.eq(leftIndex~5, leftLength) && %Int32.eq(rightIndex~5, rightLength)) {
         let pathElements: ListBuilder<DiffPath> = new constructor<DiffPath>();
-        do free {
+        do {
           var pathElement: DiffPath? = diffPath;
           ~loop~4: while (%Boolean.not(isNull(pathElement))) {
             let path: DiffPath = (as(pathElement)^): DiffPath;

@@ -17,10 +17,8 @@ public final class BlocksGlobal {
 
     static int shadowed() {
         int t = 0;
-        {
-            int helper2 = 5;
-            t = t + helper2;
-        }
+        int helper2 = 5;
+        t = t + helper2;
         return t + helper();
     }
 
@@ -39,10 +37,8 @@ public final class BlocksGlobal {
 
     static int scoped(int n) {
         int t = 0;
-        {
-            int doubled = n * 2;
-            t = t + doubled;
-        }
+        int doubled = n * 2;
+        t = t + doubled;
         int i = 0;
         while (i < n) {
             t = t + i;

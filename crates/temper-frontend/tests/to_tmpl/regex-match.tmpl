@@ -267,7 +267,7 @@ module match {
     init ownFull = ownFullMatch.groups.get~2("full")^.value;
     ~console.log(%String.cat(%String.cat(%String.cat("Own full: ", ownFull), " vs "), ownFullMatch.full.value));
     init comboLines = "It was the best\nof times.\r\n\rIt was the worst of times.";
-    do free {
+    do {
       let ~list: List<String> = ((upcast(new constructor((list((upcast(new constructor~5("\n"))): RegexNode, (upcast(new constructor~2((list((upcast(new constructor~5("\r"))): RegexNode, (upcast(new constructor~3((upcast(new constructor~5("\n"))): RegexNode, 0, (asNullable(1)): Int32?, (asNullable(false)): Boolean?))): RegexNode)): List<RegexNode>))): RegexNode)): List<RegexNode>))): RegexNode).compiled().split(comboLines);
       let ~length~2: Int32 = ~list.length();
       var ~i~2: Int32 = 0;

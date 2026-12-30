@@ -1,5 +1,5 @@
 //! Denesting blocks ([`temper_tmpl::blocks::denest`]), text in, text
-//! out: each rule, explicit scopes (`do { … }`), a `void` block's value
+//! out: each rule, scopes (`do { … }`), a `void` block's value
 //! standing alone, a block's value's statements, spans kept, a second
 //! run changing nothing, no two locals of one name in nesting scopes
 //! after (checked on every output, and on generated programs), and work
@@ -777,13 +777,13 @@ const EXPLICIT: &str = "  fn explicit#1(n#2: Int32): Int32 {
   }
 ";
 
-/// A block written as `do { … }`, an explicit scope, stays where it
-/// declares something, under every rule, so Rust and C++ free its
-/// locals where it ends, and a block it holds alone joins it, which
-/// stays `do`; one declaring nothing joins, as do blocks lowerings
-/// make.
+/// A scope (`do { … }`: one the source wrote, or a `for` loop's that
+/// holds more than plain values) stays where it declares something by a
+/// backend whose scopes free (C++, Rust), under every rule, so they free
+/// its locals where it ends, and a block it holds alone joins it, which
+/// stays `do`; one declaring nothing joins. Elsewhere it's any block.
 #[test]
-fn explicit_scopes_with_locals_stay() {
+fn scopes_stay_where_scopes_free() {
     let want = |made: &str| {
         library(&format!(
             "  fn explicit#1(n#2: Int32): Int32 {{
@@ -811,71 +811,36 @@ fn explicit_scopes_with_locals_stay() {
       t#3 = %Int32.add(t#3, i#5);
     }
 ";
-    assert_eq!(denested(EXPLICIT, JOINED), want(joined));
-    assert_eq!(denested(EXPLICIT, REDECLARES), want(joined));
-    assert_eq!(denested(EXPLICIT, KEEP_LETS), want(kept));
-}
-
-const FREEING: &str = "  fn freeing#1(n#2: Int32): Int32 {
+    let flat = library(
+        "  fn explicit#1(n#2: Int32): Int32 {
     var t#3: Int32 = 0;
-    do free {
-      let b#4: Int32 = n#2;
-      t#3 = %Int32.add(t#3, b#4);
-    }
-    do free {
-      t#3 = %Int32.add(t#3, 1);
-    }
+    let doubled#4: Int32 = %Int32.mul(n#2, 2);
+    t#3 = %Int32.add(t#3, doubled#4);
+    let i#5: Int32 = n#2;
+    t#3 = %Int32.add(t#3, i#5);
+    t#3 = %Int32.add(t#3, 1);
+    let k#6: Int32 = 1;
+    t#3 = %Int32.add(t#3, k#6);
+    t#3 = (value { let v#7: Int32 = t#3; t#3 = %Int32.add(v#7, 1); t#3 }): Int32;
     return t#3;
   }
-";
-
-/// A block lowerings keep so its locals are freed where it ends
-/// (`do free { … }`), as a `for` loop's, stays where it declares
-/// something by a backend whose scopes free (C++, Rust), as an explicit
-/// scope does, and joins by its rules elsewhere.
-#[test]
-fn freeing_scopes_stay_where_scopes_free() {
-    let want = |made: &str| {
-        library(&format!(
-            "  fn freeing#1(n#2: Int32): Int32 {{
-    var t#3: Int32 = 0;
-{made}    t#3 = %Int32.add(t#3, 1);
-    return t#3;
-  }}
-"
-        ))
-    };
-    let kept = |word: &str| {
-        format!(
-            "    {word}{{
-      let b#4: Int32 = n#2;
-      t#3 = %Int32.add(t#3, b#4);
-    }}
-"
-        )
-    };
-    let joined = "    let b#4: Int32 = n#2;
-    t#3 = %Int32.add(t#3, b#4);
-";
+",
+    );
     for rules in [JOINED, REDECLARES] {
-        let freed = want(&kept("do free "));
-        assert_eq!(denested_freeing(FREEING, rules, true), freed, "{rules:?}");
-        assert_eq!(
-            denested_freeing(FREEING, rules, false),
-            want(joined),
-            "{rules:?}"
-        );
+        let freed = denested_freeing(EXPLICIT, rules, true);
+        assert_eq!(freed, want(joined), "{rules:?}");
+        assert_eq!(denested_freeing(EXPLICIT, rules, false), flat, "{rules:?}");
     }
     for frees in [true, false] {
-        let got = denested_freeing(FREEING, KEEP_LETS, frees);
-        assert_eq!(got, want(&kept("do free ")), "{frees}");
+        let got = denested_freeing(EXPLICIT, KEEP_LETS, frees);
+        assert_eq!(got, want(kept), "{frees}");
     }
 }
 
-/// An explicit scope that's all its parent holds joins it, as its
-/// locals live as long either way.
+/// A scope that's all its parent holds joins it, as its locals live as
+/// long either way.
 #[test]
-fn explicit_only_children_join() {
+fn lone_scopes_join() {
     let text = "  fn lone#1(n#2: Int32): Int32 {
     do {
       let a#3: Int32 = n#2;
@@ -891,14 +856,17 @@ fn explicit_only_children_join() {
 ",
     );
     for rules in [JOINED, REDECLARES, KEEP_LETS] {
-        assert_eq!(denested(text, rules), want, "{rules:?}");
+        for frees in [true, false] {
+            let got = denested_freeing(text, rules, frees);
+            assert_eq!(got, want, "{rules:?} {frees}");
+        }
     }
 }
 
-/// A scope stays where the block around it joins its own parent: an
-/// explicit scope a lowering's block holds alone, which leaves that
-/// block its mark, and one inside a freeing scope that joins, or a
-/// loop's body; nothing it declares moves out of it.
+/// Where scopes free, a scope stays where the block around it joins its
+/// own parent: one a lowering's block holds alone, which leaves that
+/// block its mark, one beside a local in a block that joins, and a loop
+/// body's; nothing it declares moves out of it.
 #[test]
 fn scopes_inside_joining_blocks_stay() {
     let text = "  fn inside#1(n#2: Int32): Int32 {
@@ -909,7 +877,7 @@ fn scopes_inside_joining_blocks_stay() {
         t#3 = %Int32.add(t#3, a#4);
       }
     }
-    do free {
+    {
       let b#5: Int32 = n#2;
       do {
         let c#6: Int32 = b#5;
@@ -950,7 +918,7 @@ fn scopes_inside_joining_blocks_stay() {
 ",
     );
     for rules in [JOINED, REDECLARES] {
-        assert_eq!(denested(text, rules), want, "{rules:?}");
+        assert_eq!(denested_freeing(text, rules, true), want, "{rules:?}");
     }
 }
 
@@ -1073,8 +1041,10 @@ fn generated_programs_keep_names_apart() {
     for seed in 1..=100 {
         let items = Gen::new(seed).items();
         for rules in [JOINED, REDECLARES, KEEP_LETS] {
-            let result = std::panic::catch_unwind(|| denested(&items, rules));
-            assert!(result.is_ok(), "seed {seed}, {rules:?}:\n{items}");
+            for frees in [true, false] {
+                let result = std::panic::catch_unwind(|| denested_freeing(&items, rules, frees));
+                assert!(result.is_ok(), "seed {seed}, {rules:?}, {frees}:\n{items}");
+            }
         }
     }
 }

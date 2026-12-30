@@ -54,7 +54,7 @@ module date {
     init yonksAgo = new constructor(12, 11, 10)^;
     ~console.log(%String.cat("ISO 8601 yonks: ", yonksAgo.toString()));
     ~console.log(%String.cat("yonksAgo.year = ", yonksAgo.year.toString~2(omitted)));
-    do free {
+    do {
       let ~list: List<Int32> = (list(1700, 1800, 1900, 2000, 2100, 2400)): List<Int32>;
       let ~length: Int32 = ~list.length();
       var ~i: Int32 = 0;

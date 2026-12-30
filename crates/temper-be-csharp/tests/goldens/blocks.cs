@@ -16,10 +16,8 @@ public static class BlocksGlobal
     internal static int Shadowed()
     {
         int t = 0;
-        {
-            int helper = 5;
-            t = t + helper;
-        }
+        int helper = 5;
+        t = t + helper;
         return t + Helper();
     }
 
@@ -40,10 +38,8 @@ public static class BlocksGlobal
     internal static int Scoped(int n)
     {
         int t = 0;
-        {
-            int doubled = n * 2;
-            t = t + doubled;
-        }
+        int doubled = n * 2;
+        t = t + doubled;
         int i = 0;
         while (i < n)
         {

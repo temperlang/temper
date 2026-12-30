@@ -8,10 +8,8 @@ function helper() {
 /** @returns {number} */
 function shadowed() {
   let t = 0;
-  {
-    const helper2 = 5;
-    t = (t + helper2) | 0;
-  }
+  const helper2 = 5;
+  t = (t + helper2) | 0;
   return (t + helper()) | 0;
 }
 
@@ -35,10 +33,8 @@ function redeclared() {
  */
 function scoped(n) {
   let t = 0;
-  {
-    const doubled = Math.imul(n, 2);
-    t = (t + doubled) | 0;
-  }
+  const doubled = Math.imul(n, 2);
+  t = (t + doubled) | 0;
   let i = 0;
   while (i < n) {
     t = (t + i) | 0;

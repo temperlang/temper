@@ -95,12 +95,12 @@ impl Builder {
 
     /// Makes `node` a copy of `from`, keeping `node`'s span, where its
     /// parent points at it, and, where a block replaces a block, its
-    /// mark as an explicit or freeing scope; `from` stays as it was.
+    /// scope mark; `from` stays as it was.
     pub fn replace_with(&mut self, node: NodeId, from: NodeId) {
         let n = &self.p.nodes;
         let (kind, ty, slots, mut flags) = (n.kind(from), n.ty(from), n.slots(from), n.flags(from));
-        if kind == Kind::Block {
-            flags = flags | (n.flags(node) & Flags::SCOPES);
+        if kind == Kind::Block && n.flags(node).contains(Flags::SCOPE) {
+            flags = flags | Flags::SCOPE;
         }
         let kids = n.kids(from).to_vec();
         self.p.nodes.replace(node, kind, ty, slots, flags, &kids);
@@ -758,14 +758,9 @@ impl Builder {
         self.raw(Kind::New, result, (ctor.0, ta.0), flags, args)
     }
 
-    /// Marks a `Block` as an explicit scope ([`Flags::EXPLICIT_SCOPE`]).
-    pub fn explicit_scope(&mut self, block: NodeId) {
-        self.p.nodes.add_flags(block, Flags::EXPLICIT_SCOPE);
-    }
-
-    /// Marks a `Block` as a freeing scope ([`Flags::FREEING_SCOPE`]).
-    pub fn freeing_scope(&mut self, block: NodeId) {
-        self.p.nodes.add_flags(block, Flags::FREEING_SCOPE);
+    /// Marks a `Block` as a scope of its own ([`Flags::SCOPE`]).
+    pub fn scope(&mut self, block: NodeId) {
+        self.p.nodes.add_flags(block, Flags::SCOPE);
     }
 
     /// Marks a `GetField` as a spread's copy ([`Flags::SPREAD_COPY`]).

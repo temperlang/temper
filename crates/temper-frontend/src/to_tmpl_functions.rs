@@ -628,7 +628,7 @@ impl Translator<'_> {
         // scopes free values (`Translator::mark_scope`); its `Int`s
         // alone cost nothing to keep.
         if held.is_some() {
-            self.b.freeing_scope(block);
+            self.b.scope(block);
         }
         Ok(self.made(block, at))
     }

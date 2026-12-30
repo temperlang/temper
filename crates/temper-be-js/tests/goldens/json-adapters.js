@@ -63,10 +63,8 @@ function roundTrip(adapter, value) {
 /** @returns {number} */
 function shadowsImport() {
   let t = 0;
-  {
-    const parseJson2 = 2;
-    t = (t + parseJson2) | 0;
-  }
+  const parseJson2 = 2;
+  t = (t + parseJson2) | 0;
   /** @type {JsonSyntaxTree} */
   let tree;
   try {

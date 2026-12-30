@@ -18,13 +18,11 @@
 //!    ([`Rules::Redeclares`]).
 //!
 //! Lua's [`Rules::KeepLets`] takes rules 1 and 2 only. So does, under
-//! any rules, an explicit scope: a block the source wrote as `do { … }`
-//! ([`Flags::EXPLICIT_SCOPE`]), whose locals end with it, so a backend
-//! that frees values at a scope's end frees them there. A freeing scope
-//! ([`Flags::FREEING_SCOPE`]), the block a `for` loop makes where it
-//! declares more than plain values, is an explicit scope where the
-//! backend's scopes free values (`frees`), and any block elsewhere, as
-//! a collector finds where values die. A scope that joins its parent by
+//! any rules, a scope ([`Flags::SCOPE`]: a block the source wrote as
+//! `do { … }`, or a `for` loop's that declares more than plain values)
+//! where the backend's scopes free their locals' values (`frees`), so
+//! they're freed where it ends; elsewhere it's any block, as a
+//! collector finds where values die. A scope that joins its parent by
 //! rule 1 gives the parent its mark, so its locals still end where it
 //! did.
 //!
@@ -69,26 +67,23 @@ pub enum Rules {
 }
 
 /// The program with blocks denested by `rules`, given the output names
-/// naming gave it, keeping freeing scopes where the backend's scopes
-/// free their locals' values (`frees`); built in place, and as it was
-/// where nothing changes.
+/// naming gave it, keeping scopes where the backend's scopes free their
+/// locals' values (`frees`); built in place, and as it was where
+/// nothing changes.
 pub fn denest(p: Program, names: &NameMap, rules: Rules, frees: bool) -> Program {
     let changes = changes(&p, names, rules, frees);
     if changes.is_empty() {
         return p;
     }
     let mut b = Builder::from_program(p);
-    for (id, stmts, value, marks) in changes {
+    for (id, stmts, value, scope) in changes {
         let made = match value {
             Some((ty, value)) => b.block_value(ty, &stmts, value),
             None => b.block(&stmts),
         };
         b.replace_with(id, made);
-        if marks.contains(Flags::EXPLICIT_SCOPE) {
-            b.explicit_scope(id);
-        }
-        if marks.contains(Flags::FREEING_SCOPE) {
-            b.freeing_scope(id);
+        if scope {
+            b.scope(id);
         }
     }
     b.renumber();
@@ -96,24 +91,20 @@ pub fn denest(p: Program, names: &NameMap, rules: Rules, frees: bool) -> Program
 }
 
 /// Each block or block's value that changes, with its statements after,
-/// its type and value, if a block's value, and the scope marks it takes
-/// from a lone scope that joins it.
-type Change = (NodeId, Vec<NodeId>, Option<(TypeId, NodeId)>, Flags);
+/// its type and value, if a block's value, and whether it's a scope now,
+/// as a lone scope joins it.
+type Change = (NodeId, Vec<NodeId>, Option<(TypeId, NodeId)>, bool);
 
 fn changes(p: &Program, names: &NameMap, rules: Rules, frees: bool) -> Vec<Change> {
-    let scopes = match frees {
-        true => Flags::SCOPES,
-        false => Flags::EXPLICIT_SCOPE,
-    };
     let mut pass = Pass {
         p,
         names,
         rules,
-        scopes,
+        frees,
         counts: HashMap::new(),
         flat: HashSet::new(),
         voided: HashSet::new(),
-        marks: HashMap::new(),
+        scoped: HashSet::new(),
         changed: Vec::new(),
     };
     for m in &p.modules {
@@ -142,8 +133,7 @@ fn changes(p: &Program, names: &NameMap, rules: Rules, frees: bool) -> Vec<Chang
                 Node::BlockValue { value, .. } => Some((p.nodes.ty(id), value)),
                 _ => None,
             };
-            let marks = pass.marks.get(&id).copied().unwrap_or(Flags::NONE);
-            (id, stmts, value, marks)
+            (id, stmts, value, pass.scoped.contains(&id))
         })
         .collect()
 }
@@ -152,9 +142,9 @@ struct Pass<'p> {
     p: &'p Program,
     names: &'p NameMap,
     rules: Rules,
-    /// The marks that make a block an explicit scope here: a freeing
-    /// scope's too, by a backend whose scopes free values.
-    scopes: Flags,
+    /// Whether the backend's scopes free their locals' values, so scopes
+    /// stay.
+    frees: bool,
     /// How many of the scope's declarations have each output name.
     counts: HashMap<&'p str, u32>,
     /// The blocks whose statements join their parent's.
@@ -162,9 +152,8 @@ struct Pass<'p> {
     /// The `void` blocks' values standing as statements, which become
     /// blocks: their `ExprStatement`s.
     voided: HashSet<NodeId>,
-    /// The blocks a lone explicit or freeing scope joins, with its marks,
-    /// so they're that scope now.
-    marks: HashMap<NodeId, Flags>,
+    /// The blocks a lone scope joins, which are scopes now.
+    scoped: HashSet<NodeId>,
     /// The blocks and blocks' values, and those statements, that remain
     /// with other statements than they had.
     changed: Vec<NodeId>,
@@ -246,9 +235,8 @@ impl<'p> Pass<'p> {
                 }
             };
             let own = self.block(s, inner, true);
-            let explicit = self.marks_of(s) & self.scopes != Flags::NONE;
             let joins = match self.rules {
-                _ if explicit => !own.declares,
+                _ if self.frees && self.is_scope(s) => !own.declares,
                 Rules::UniqueNames => own.unique,
                 Rules::Redeclares => true,
                 Rules::KeepLets => !own.declares,
@@ -272,9 +260,8 @@ impl<'p> Pass<'p> {
             changed = true;
             sum = Summary::EMPTY;
             sum.join(own);
-            let marks = self.marks_of(s);
-            if marks != Flags::NONE {
-                self.marks.insert(id, marks);
+            if self.is_scope(s) {
+                self.scoped.insert(id);
             }
         }
         if changed || self.voided.contains(&id) {
@@ -283,10 +270,9 @@ impl<'p> Pass<'p> {
         sum
     }
 
-    /// A block's scope marks, its own and any a lone scope gave it.
-    fn marks_of(&self, s: NodeId) -> Flags {
-        let given = self.marks.get(&s).copied().unwrap_or(Flags::NONE);
-        (self.p.nodes.flags(s) & Flags::SCOPES) | given
+    /// Whether a block is a scope, by its own mark or a lone scope's.
+    fn is_scope(&self, s: NodeId) -> bool {
+        self.p.nodes.flags(s).contains(Flags::SCOPE) || self.scoped.contains(&s)
     }
 
     /// A block's statements, if a statement is a block: a `Block`, or a

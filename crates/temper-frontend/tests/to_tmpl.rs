@@ -1081,12 +1081,12 @@ fn copyable_classes_and_spread_copies() {
     });
 }
 
-/// Which blocks carry scope marks: `do { … }` is an explicit scope, also
-/// in a loop's body; a `for` loop's block is a freeing scope where its
-/// initializer declares anything but numbers, Booleans, and string
-/// indices (one object among `Int`s is enough), or a `for … of` holds its list or
-/// string, a call's or a `var`'s, but not one over a `let`'s or a
-/// parameter's, which it reads directly.
+/// Which blocks carry the scope mark: `do { … }`, also in a loop's body,
+/// and a `for` loop's block where its initializer declares anything but
+/// numbers, Booleans, and string indices (one object among `Int`s is
+/// enough), or a `for … of` holds its list or string, a call's or a
+/// `var`'s, but not one over a `let`'s or a parameter's, which it reads
+/// directly.
 #[test]
 fn scope_marks() {
     with_stack(|| {
@@ -1115,21 +1115,12 @@ fn scope_marks() {
         // Each statement-level block's opening, in order.
         let opens: Vec<&str> = (body.lines())
             .map(str::trim)
-            .filter(|l| matches!(*l, "{" | "do {" | "do free {"))
+            .filter(|l| matches!(*l, "{" | "do {"))
             .collect();
         assert_eq!(
             opens,
             [
-                "{",
-                "{",
-                "{",
-                "do free {",
-                "{",
-                "do free {",
-                "do {",
-                "do free {",
-                "{",
-                "do {"
+                "{", "{", "{", "do {", "{", "do {", "do {", "do {", "{", "do {"
             ],
             "{body}"
         );

@@ -647,11 +647,8 @@ impl Writer {
     fn stmt(&mut self, p: &Program, id: NodeId) {
         match p.nodes.get(id) {
             Node::Block { stmts } => {
-                let flags = p.nodes.flags(id);
-                if flags.contains(Flags::EXPLICIT_SCOPE) {
+                if p.nodes.flags(id).contains(Flags::SCOPE) {
                     self.out.push_str("do ");
-                } else if flags.contains(Flags::FREEING_SCOPE) {
-                    self.out.push_str("do free ");
                 }
                 self.stmts_in_braces(p, stmts)
             }

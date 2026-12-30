@@ -43,12 +43,12 @@ pub const LET_TYPE: u32 = 2;
 pub const LET_INIT: u32 = 4;
 
 /// A `Block` written as `do { … }`, a scope of its own, which backends
-/// keep where it declares anything (`temper_tmpl::blocks`).
+/// whose scopes free values keep where it declares anything
+/// (`temper_tmpl::blocks`).
 pub const BLOCK_SCOPE: u32 = 1;
-/// The `Block` a `for (init; …)` loop makes for its initializer, which
-/// is a scope of its own where `init` declares more than numbers,
-/// Booleans, or string indices and the backend's scopes free values:
-/// its locals end with the loop.
+/// The `Block` a `for (init; …)` loop makes for its initializer, a scope
+/// as `do { … }` is where `init` declares more than numbers, Booleans,
+/// or string indices: its locals end with the loop.
 pub const BLOCK_FOR: u32 = 2;
 
 /// A `Loop` with a part to run after each pass.

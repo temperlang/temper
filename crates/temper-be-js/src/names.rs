@@ -227,9 +227,9 @@ pub const RULES: NamingRules = NamingRules {
 /// parent's where its names let it.
 pub const BLOCKS: temper_tmpl::blocks::Rules = temper_tmpl::blocks::Rules::UniqueNames;
 
-/// Whether a block's end frees its locals' values, so denesting keeps
-/// a freeing scope (`temper_tmpl::Flags::FREEING_SCOPE`): no, as the
-/// engine finds where values die.
+/// Whether a block's end frees its locals' values, so denesting keeps a
+/// scope (`temper_tmpl::Flags::SCOPE`): no, as the engine finds where
+/// values die.
 pub const SCOPES_FREE: bool = false;
 
 /// A module's file name, without `.js`: the library's name with `_` for

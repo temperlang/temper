@@ -49,10 +49,8 @@ public static class JsonAdaptersGlobal
     internal static int ShadowsImport()
     {
         int t = 0;
-        {
-            int parseJson = 2;
-            t = t + parseJson;
-        }
+        int parseJson = 2;
+        t = t + parseJson;
         IJsonSyntaxTree tree;
         try
         {

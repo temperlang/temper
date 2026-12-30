@@ -2489,18 +2489,16 @@ impl Translator<'_> {
         }
     }
 
-    /// Marks `block`, translated from `node`, as an explicit scope
-    /// ([`temper_tmpl::Flags::EXPLICIT_SCOPE`]) where the source wrote
-    /// `do { … }` ([`BLOCK_SCOPE`]), or as a freeing scope
-    /// ([`temper_tmpl::Flags::FREEING_SCOPE`]) where it's a `for` loop's
-    /// ([`BLOCK_FOR`]) and declares other than plain values: those cost
-    /// nothing to keep, and most loops declare only them.
+    /// Marks `block`, translated from `node`, as a scope
+    /// ([`temper_tmpl::Flags::SCOPE`]) where the source wrote `do { … }`
+    /// ([`BLOCK_SCOPE`]), or where it's a `for` loop's ([`BLOCK_FOR`])
+    /// and declares other than plain values: those cost nothing to keep,
+    /// and most loops declare only them.
     fn mark_scope(&mut self, node: FNode, block: NodeId) {
         let data = self.data(node);
-        if data & BLOCK_SCOPE != 0 {
-            self.b.explicit_scope(block);
-        } else if data & BLOCK_FOR != 0 && !self.declares_only_plain(block) {
-            self.b.freeing_scope(block);
+        let looping = data & BLOCK_FOR != 0 && !self.declares_only_plain(block);
+        if data & BLOCK_SCOPE != 0 || looping {
+            self.b.scope(block);
         }
     }
 

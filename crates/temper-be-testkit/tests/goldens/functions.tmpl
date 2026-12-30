@@ -1264,7 +1264,7 @@ module functions {
     shortCut(%Int32.neg(1));
     shortCut(100);
     branchedLast(1000);
-    do free {
+    do {
       let ~list: List<Int32> = (list(1, 2)): List<Int32>;
       let ~length~7: Int32 = ~list.length();
       var ~i~7: Int32 = 0;
@@ -1273,7 +1273,7 @@ module functions {
         ~i~7 = %Int32.add(~i~7, 1);
       }
     }
-    do free {
+    do {
       let ~list~2: List<Int32> = (list(20000, 0)): List<Int32>;
       let ~length~8: Int32 = ~list~2.length();
       var ~i~8: Int32 = 0;
