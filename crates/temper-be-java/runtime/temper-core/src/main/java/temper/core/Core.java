@@ -294,6 +294,44 @@ public final class Core {
     }
 
     /**
+     * Services (Temper RFC 674): providers of implementations, by
+     * interfaces' qnames.
+     */
+    private static final Map<String, java.util.function.Supplier<?>> services =
+        new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Makes provider what later {@code linkService(qname, ...)}s call. */
+    public static void provideService(String qname, java.util.function.Supplier<?> provider) {
+        services.put(qname, provider);
+    }
+
+    /**
+     * What an interface's provider makes, by the interface's qname.
+     *
+     * @param init the interface's module's {@code initStatics}, which loads
+     *     its class, whose static initializer provides any default
+     * @throws RuntimeException as a bubble, if there's no provider or it
+     *     makes something else
+     */
+    public static <T> T linkService(String qname, Class<T> type, Runnable init) {
+        init.run();
+        java.util.function.Supplier<?> provider = services.get(qname);
+        Object implementation = provider != null ? provider.get() : null;
+        if (!type.isInstance(implementation)) {
+            throw bubble();
+        }
+        return type.cast(implementation);
+    }
+
+    private static final java.security.SecureRandom strongRandom =
+        new java.security.SecureRandom();
+
+    /** 64 random bits, for std/random's SystemStrongRandom. */
+    public static long systemStrongRandomInt64() {
+        return strongRandom.nextLong();
+    }
+
+    /**
      * <p>Throws an exception for Temper bubbling.
      * </p>
      * @param <T> an arbitrary type; allows this expression to effectively return bottom

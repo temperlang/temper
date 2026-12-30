@@ -2453,6 +2453,30 @@ impl<'a> Translator<'a> {
                 }
             }
             Node::Is { ty, value } => self.is(ty, value)?,
+            // Services, by their interfaces' qnames (RFC 674), cast to the
+            // interface's handle.
+            Node::LinkService { may_bubble } => {
+                let Some(interface) = temper_tmpl::analysis::nominal_decl(p, ty) else {
+                    return not_yet("a service of a type that isn't an interface's");
+                };
+                let qname = Expr::Str(self.qname(interface));
+                let handle = self.ty(ty)?;
+                let link = Expr::path(format!("temper_core::services::link_service::<{handle}>"))
+                    .call(vec![qname]);
+                if may_bubble {
+                    link.try_()
+                } else {
+                    link.method("unwrap", Vec::new())
+                }
+            }
+            Node::ProvideService { interface, value } => {
+                let Some(decl) = temper_tmpl::analysis::nominal_decl(p, interface) else {
+                    return not_yet("a service of a type that isn't an interface's");
+                };
+                let qname = Expr::Str(self.qname(decl));
+                let value = self.expr(value, Want::Owned)?;
+                Expr::path("temper_core::services::provide_service").call(vec![qname, value])
+            }
             Node::Identical { left, right } => self.identical(left, right)?,
             Node::Null {} => Expr::path("None"),
             Node::IsNull { value } => {

@@ -210,6 +210,18 @@ impl<'a> Exprs<'a> {
                 }
                 return;
             }
+            // A service's interface is a type, not a value; what provides
+            // one is.
+            Some(Function::LinkService | Function::ProvideService) => {
+                out.push(Expr {
+                    node,
+                    resolves: false,
+                });
+                if let Some(&value) = args.get(1) {
+                    self.value(value, out);
+                }
+                return;
+            }
             // Unary `+`, which tmpl translates as its operand, calls
             // nothing.
             Some(Function::Add) if args.len() == 1 => {

@@ -2117,6 +2117,39 @@ impl Validator {
                     self.node_problem(Rule::F4, id, message);
                 }
             }
+            Node::LinkService { may_bubble, .. } => {
+                self.nominal(p, id, ty, "the service's interface");
+                if !may_bubble {
+                    let message = "linkService may bubble, but isn't marked".into();
+                    self.node_problem(Rule::F3, id, message);
+                } else if !self.body.may_bubble {
+                    let message = format!(
+                        "linkService may bubble, but {} can't",
+                        show(p, self.body.owner)
+                    );
+                    self.node_problem(Rule::F4, id, message);
+                }
+            }
+            Node::ProvideService { interface, value } => {
+                self.expr(p, value, flow);
+                self.nominal(p, id, interface, "the service's interface");
+                // The provider, a `Supplier<I>` that makes an `I`.
+                let have = p.nodes.ty(value);
+                let made = match p.types.get(have) {
+                    TypeData::Nominal { decl, args } if p.name(decl) == "Supplier" => {
+                        p.types.list(args).first().copied()
+                    }
+                    _ => None,
+                };
+                if !made.is_some_and(|made| crate::analysis::is_subtype(p, made, interface)) {
+                    let message = format!(
+                        "{} isn't a Supplier of {}",
+                        p.show_type(have),
+                        p.show_type(interface)
+                    );
+                    self.node_problem(Rule::C3, id, message);
+                }
+            }
             Node::Is { ty: of, value } => {
                 self.expr(p, value, flow);
                 self.nominal(p, id, of, "the type checked");

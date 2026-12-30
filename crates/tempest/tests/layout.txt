@@ -27,6 +27,7 @@ cpp * temper-core/nullable_param.hpp
 cpp * temper-core/pair.hpp
 cpp * temper-core/promise.hpp
 cpp * temper-core/regex.hpp
+cpp * temper-core/services.hpp
 cpp * temper-core/str.hpp
 cpp * temper-core/string.hpp
 cpp * temper-core/string_builder.hpp
@@ -652,6 +653,7 @@ js * temper-core/net.js
 js * temper-core/package.json
 js * temper-core/pair.js
 js * temper-core/regex.js
+js * temper-core/services.js
 js * temper-core/string.js
 js * temper-core/tsconfig.json
 js algos/fibonacci .temper-manifest
@@ -1153,6 +1155,7 @@ rust * temper-core/src/lib.rs
 rust * temper-core/src/listed.rs
 rust * temper-core/src/mapped.rs
 rust * temper-core/src/promise.rs
+rust * temper-core/src/services.rs
 rust * temper-core/src/string.rs
 rust algos/fibonacci .temper-manifest
 rust algos/fibonacci fibonacci/Cargo.toml

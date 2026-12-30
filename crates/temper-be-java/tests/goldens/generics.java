@@ -164,6 +164,8 @@ public final class GenericsGlobal {
         return Core.listGet(a, 0).intValue() == Core.listGet(b, 0);
     }
 
+    public static void initStatics() {}
+
     static {
         console = Core.getConsole(Logger.getLogger("generics"));
         List<Integer> ns = List.<Integer>of(1, 2, 3);

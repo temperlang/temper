@@ -375,6 +375,18 @@ impl Settle {
             let wanted = self.wanted_type(call, forced)?;
             return Ok(wanted.and_then(|t| self.wanted_element(t)));
         }
+        // `provideService(I, provider)`'s provider is a `Supplier<I>`.
+        if self.scopes.resolved_builtin(children[0])
+            == Some(Builtin::Function(Function::ProvideService))
+        {
+            return Ok(match (index, args.first()) {
+                (1, Some(&ty)) => {
+                    let t = self.eval_type(ty);
+                    Some(self.provider_type(t))
+                }
+                _ => None,
+            });
+        }
         if let Some((type_args, _)) = self.list_of_parts(call) {
             if let [t] = *type_args {
                 return Ok(Some(self.eval_type(t)));

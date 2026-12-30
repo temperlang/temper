@@ -205,6 +205,7 @@ impl Scopes {
             Function::FnType,
             Function::Angle,
             Function::List,
+            Function::LinkService,
         ] {
             let builtin = Builtin::Function(function);
             let name = names.intern(builtin.name());

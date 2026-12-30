@@ -117,6 +117,8 @@ public final class ContentTagsGlobal {
         return accumulator.getAccumulated();
     }
 
+    public static void initStatics() {}
+
     static {
         console = Core.getConsole(Logger.getLogger("content_tags"));
         console.log(greet("Ann", "Bob"));

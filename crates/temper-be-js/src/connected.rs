@@ -441,6 +441,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Helper("netResponseGetStatus"),
     ),
     (
+        "std/random.systemStrongRandomInt64()",
+        Connection::Helper("systemStrongRandomInt64"),
+    ),
+    (
         "std/regex.type Regex.compiledFind()",
         Connection::Helper("regexCompiledFind"),
     ),
@@ -1082,6 +1086,7 @@ pub const STD: &[&str] = &[
     "std/net.type NetResponse.get bodyContent()",
     "std/net.type NetResponse.get contentType()",
     "std/net.type NetResponse.get status()",
+    "std/random.systemStrongRandomInt64()",
     "std/regex.type Regex.compiledFind()",
     "std/regex.type Regex.compiledFound()",
     "std/regex.type Regex.compiledReplace()",

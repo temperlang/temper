@@ -355,6 +355,7 @@ mod tests {
                 "config.temper.md",
                 "json/",
                 "net/",
+                "random/",
                 "regex/",
                 "temporal/",
                 "testing/"

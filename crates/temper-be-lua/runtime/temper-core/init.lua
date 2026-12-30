@@ -2701,6 +2701,46 @@ function temper.instance_of(thing, ...)
     return false
 end
 
+-- Services (Temper RFC 674): providers of interfaces' implementations,
+-- by the interfaces' qnames.
+local services = {}
+
+function temper.provide_service(qname, provider)
+    services[qname] = provider
+end
+
+-- What the interface's provider makes, bubbling if there's no provider
+-- or it makes something else.
+function temper.link_service(qname, type)
+    local provider = services[qname]
+    local implementation = provider and provider()
+    if implementation == nil or not is_of(implementation, type) then
+        return temper.bubble("no service provides " .. qname)
+    end
+    return implementation
+end
+
+-- 64 random bits for std/random's SystemStrongRandom: from /dev/urandom
+-- where there is one; else from `math.random`, which isn't strong.
+function temper.systemstrongrandomint64()
+    local hi, lo
+    local urandom = io and io.open and io.open("/dev/urandom", "rb")
+    if urandom then
+        local bytes = urandom:read(8)
+        urandom:close()
+        if bytes and #bytes == 8 then
+            local b1, b2, b3, b4, b5, b6, b7, b8 = string.byte(bytes, 1, 8)
+            hi = ((b1 * 256 + b2) * 256 + b3) * 256 + b4
+            lo = ((b5 * 256 + b6) * 256 + b7) * 256 + b8
+        end
+    end
+    if hi == nil then
+        hi = math.random(0, 0xffff) * 0x10000 + math.random(0, 0xffff)
+        lo = math.random(0, 0xffff) * 0x10000 + math.random(0, 0xffff)
+    end
+    return temper.int64_constructor(hi, lo)
+end
+
 function temper.test_bail()
     return temper.bubble()
 end

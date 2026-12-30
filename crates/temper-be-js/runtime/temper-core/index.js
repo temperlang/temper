@@ -12,4 +12,5 @@ export * from "./mapped.js";
 export * from "./net.js";
 export * from "./pair.js";
 export * from "./regex.js";
+export * from "./services.js";
 export * from "./string.js";

@@ -47,6 +47,10 @@ pub const FILES: &[(&str, &str)] = &[
     ("pair.js", include_str!("../runtime/temper-core/pair.js")),
     ("regex.js", include_str!("../runtime/temper-core/regex.js")),
     (
+        "services.js",
+        include_str!("../runtime/temper-core/services.js"),
+    ),
+    (
         "string.js",
         include_str!("../runtime/temper-core/string.js"),
     ),

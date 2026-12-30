@@ -130,6 +130,7 @@ pub const PRINTED: &[&str] = &[
     "int64ToFloat64Unsafe",
     "int64ToInt32",
     "int64ToInt32Unsafe",
+    "linkService",
     "listBuilderAdd",
     "listBuilderAddAll",
     "listBuilderClear",
@@ -164,6 +165,7 @@ pub const PRINTED: &[&str] = &[
     "netResponseGetStatus",
     "pairConstructor",
     "panic",
+    "provideService",
     "regexCompiledFind",
     "regexCompiledFound",
     "regexCompiledReplace",
@@ -190,6 +192,7 @@ pub const PRINTED: &[&str] = &[
     "stringToFloat64",
     "stringToInt32",
     "stringToInt64",
+    "systemStrongRandomInt64",
     "undefined",
 ];
 

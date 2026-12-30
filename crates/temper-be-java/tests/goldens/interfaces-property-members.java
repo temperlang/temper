@@ -35,6 +35,8 @@ public final class PropertyMembersGlobal {
         return Integer.signum(a.length() - b.length());
     }
 
+    public static void initStatics() {}
+
     static {
         Console console = Core.getConsole(Logger.getLogger("property_members"));
         C a = new C("foo");

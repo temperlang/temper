@@ -270,7 +270,9 @@ pub(crate) fn named_but(
             Node::New { ctor: d, .. }
             | Node::GetStatic { target: d }
             | Node::InitStatic { target: d, .. } => found(d),
-            Node::Is { ty, .. } | Node::TypeValue { of: ty } => {
+            Node::Is { ty, .. }
+            | Node::TypeValue { of: ty }
+            | Node::ProvideService { interface: ty, .. } => {
                 let mut types = Vec::new();
                 nominals(p, ty, &mut types);
                 for t in types {
@@ -284,6 +286,7 @@ pub(crate) fn named_but(
             node,
             Node::Upcast { .. }
                 | Node::Downcast { .. }
+                | Node::LinkService { .. }
                 | Node::Null {}
                 | Node::NonNull { .. }
                 | Node::FunctionLiteral { .. }
