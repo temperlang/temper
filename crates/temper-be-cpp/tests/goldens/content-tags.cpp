@@ -428,13 +428,15 @@ void Quoting::appendSafe(core::Str const & x) {
   std::shared_ptr<Quoting> self = std::shared_ptr<Quoting>(shared_from_this(), this);
   std::shared_ptr<After> after = content_tags::propagateOver(Quoting::propagator(), self->inQuote, x, Quoting::sameStatePredicate(), ignore);
   self->inQuote = after->stateAfter;
-  std::shared_ptr<std::vector<std::shared_ptr<Effect>>> list = after->effects;
-  int32_t length = core::List::length<std::shared_ptr<Effect>>(list);
-  int32_t i = 0;
-  while (i < length) {
-    std::shared_ptr<Effect> e = core::List::get<std::shared_ptr<Effect>>(list, i);
-    i = core::Int::add(i, 1);
-    e->enactOn(self->collector);
+  {
+    std::shared_ptr<std::vector<std::shared_ptr<Effect>>> list = after->effects;
+    int32_t length = core::List::length<std::shared_ptr<Effect>>(list);
+    int32_t i = 0;
+    while (i < length) {
+      std::shared_ptr<Effect> e = core::List::get<std::shared_ptr<Effect>>(list, i);
+      i = core::Int::add(i, 1);
+      e->enactOn(self->collector);
+    }
   }
 }
 

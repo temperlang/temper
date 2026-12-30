@@ -48,6 +48,34 @@ local function scoped(n)
   return t
 end
 
+---@return integer[]
+local function counts()
+  return { 1, 2, 3 }
+end
+
+---@return integer
+local function held()
+  local t = 0
+  do
+    local list = counts()
+    local length = temper.list_length(list)
+    local i = 0
+    while i < length do
+      local c = temper.list_get(list, i)
+      i = temper.int32_add(i, 1)
+      t = temper.int32_add(t, c)
+    end
+  end
+  do
+    local b = temper.listbuilder_constructor()
+    while temper.listbuilder_length(b) < 3 do
+      t = temper.int32_add(t, 1)
+      temper.listbuilder_add(b, t)
+    end
+  end
+  return t
+end
+
 ---@param n integer
 ---@return integer
 local function chain(n)
@@ -108,6 +136,7 @@ end
 temper.log("shadowed " .. shadowed())
 temper.log("redeclared " .. redeclared())
 temper.log("scoped " .. scoped(3))
+temper.log("held " .. held())
 temper.log("chain " .. chain(0) .. " " .. chain(1) .. " " .. chain(2))
 temper.log("again " .. again(2) .. " " .. again(-3))
 temper.log("partial " .. partial(2) .. " " .. partial(0))

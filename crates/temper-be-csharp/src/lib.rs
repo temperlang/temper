@@ -236,7 +236,7 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     let names = assign_checked(p, &variant.rules).map_err(|what| NotYet { what })?;
     // Blocks that scope nothing as their statements, last, after naming
     // (`temper_tmpl::blocks`).
-    let p = &temper_tmpl::blocks::denest(parted, &names, names::BLOCKS);
+    let p = &temper_tmpl::blocks::denest(parted, &names, names::BLOCKS, names::SCOPES_FREE);
     let library = &p.library.name;
     let root = translate::library_namespace(p, library);
     let mut sources = Vec::new();

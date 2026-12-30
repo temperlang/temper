@@ -1014,7 +1014,7 @@ module json in "json" {
     }
     method produce~3(p~3: JsonProducer): Void {
       p~3.startArray();
-      {
+      do free {
         let ~list: List<JsonSyntaxTree> = this.elements;
         let ~length~2: Int32 = ~list.length();
         var ~i~2: Int32 = 0;
@@ -1378,7 +1378,7 @@ module json in "json" {
       }
       let multis~2: MapBuilder<String, ListBuilder<JsonSyntaxTree>>? = multis;
       if (%Boolean.not(isNull(multis~2))) {
-        {
+        do free {
           let ~list~2: List<Pair<String, ListBuilder<JsonSyntaxTree>>> = ((nonNull(multis~2)): MapBuilder<String, ListBuilder<JsonSyntaxTree>>).toList~2();
           let ~length~3: Int32 = ~list~2.length();
           var ~i~3: Int32 = 0;

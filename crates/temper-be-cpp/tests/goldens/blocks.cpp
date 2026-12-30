@@ -14,12 +14,15 @@ void global_init_init();
 #include <blocks/init.hpp>
 
 #include <temper-core/str.hpp>
+#include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
+#include <temper-core/list_builder.hpp>
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace blocks {
 
@@ -69,6 +72,32 @@ static int32_t scoped(int32_t n) {
     i = core::Int::add(i, 1);
   }
   t = core::Int::add(t, 1);
+  return t;
+}
+
+static std::shared_ptr<std::vector<int32_t>> counts() {
+  return core::List::make<int32_t>(1, 2, 3);
+}
+
+static int32_t held() {
+  int32_t t = 0;
+  {
+    std::shared_ptr<std::vector<int32_t>> list = counts();
+    int32_t length = core::List::length<int32_t>(list);
+    int32_t i = 0;
+    while (i < length) {
+      int32_t c = core::List::get<int32_t>(list, i);
+      i = core::Int::add(i, 1);
+      t = core::Int::add(t, c);
+    }
+  }
+  {
+    std::shared_ptr<std::vector<int32_t>> b = core::ListBuilder::make<int32_t>();
+    while (core::List::length<int32_t>(b) < 3) {
+      t = core::Int::add(t, 1);
+      core::ListBuilder::add<int32_t>(b, t);
+    }
+  }
   return t;
 }
 
@@ -125,6 +154,7 @@ void global_init_init() {
     core::Console::log(temper_globals::console.value, "shadowed " + std::to_string(shadowed()));
     core::Console::log(temper_globals::console.value, "redeclared " + redeclared());
     core::Console::log(temper_globals::console.value, "scoped " + std::to_string(scoped(3)));
+    core::Console::log(temper_globals::console.value, "held " + std::to_string(held()));
     core::Console::log(temper_globals::console.value, "chain " + std::to_string(chain(0)) + " " + std::to_string(chain(1)) + " " + std::to_string(chain(2)));
     core::Console::log(temper_globals::console.value, "again " + std::to_string(again(2)) + " " + std::to_string(again(-3)));
     int32_t int32 = partial(2);

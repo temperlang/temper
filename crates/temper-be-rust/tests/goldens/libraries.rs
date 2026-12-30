@@ -1141,19 +1141,21 @@ pub fn effects_of<T: Clone + Send + Sync + 'static>(
         ]),
     );
     let mut shown = Arc::new(String::new());
-    let list: temper_core::List<Effect<T>> = temper_core::ListedTrait::to_list(&into);
-    let length = temper_core::ListedTrait::len(&list);
-    let mut i: i32 = 0;
-    while i < length {
-        let e: Effect<T> = temper_core::ListedTrait::get(&list, i);
-        i = i.wrapping_add(1);
-        if temper_core::is::<Plain<T>>(e.clone()) {
-            shown = Arc::new(format!(
-                "{shown}{}",
-                temper_core::cast::<Plain<T>>(e.clone()).unwrap().0.text
-            ));
-        } else {
-            shown = Arc::new(format!("{shown}*"));
+    {
+        let list: temper_core::List<Effect<T>> = temper_core::ListedTrait::to_list(&into);
+        let length = temper_core::ListedTrait::len(&list);
+        let mut i: i32 = 0;
+        while i < length {
+            let e: Effect<T> = temper_core::ListedTrait::get(&list, i);
+            i = i.wrapping_add(1);
+            if temper_core::is::<Plain<T>>(e.clone()) {
+                shown = Arc::new(format!(
+                    "{shown}{}",
+                    temper_core::cast::<Plain<T>>(e.clone()).unwrap().0.text
+                ));
+            } else {
+                shown = Arc::new(format!("{shown}*"));
+            }
         }
     }
     shown.clone()

@@ -1626,8 +1626,13 @@ impl Reader {
             return self.block();
         }
         if self.eat_word("do") {
+            let freeing = self.eat_word("free");
             let block = self.block()?;
-            self.b.explicit_scope(block);
+            if freeing {
+                self.b.freeing_scope(block);
+            } else {
+                self.b.explicit_scope(block);
+            }
             return Ok(block);
         }
         if matches!(self.peek(), Tok::Decl { .. }) && *self.peek_at(1) == Tok::Punct(":") {

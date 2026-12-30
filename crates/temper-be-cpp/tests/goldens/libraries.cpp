@@ -324,16 +324,18 @@ temper::core::Str effectsOf(temper::core::Str const & text, T event, T other) {
   libraries::joinEffects<T>(into, temper::core::List::make<std::shared_ptr<Effect<T>>>(temper::core::to_base<Effect<T>>(Plain<T>::make(text))));
   libraries::joinEffects<T>(into, temper::core::List::make<std::shared_ptr<Effect<T>>>(temper::core::to_base<Effect<T>>(Happened<T>::make(event)), temper::core::to_base<Effect<T>>(Plain<T>::make(TEMPER_STR("!"))), temper::core::to_base<Effect<T>>(Happened<T>::make(other))));
   temper::core::Str shown = temper::core::Str();
-  std::shared_ptr<std::vector<std::shared_ptr<Effect<T>>>> list = temper::core::List::toList<std::shared_ptr<Effect<T>>>(into);
-  int32_t length = temper::core::List::length<std::shared_ptr<Effect<T>>>(list);
-  int32_t i = 0;
-  while (i < length) {
-    std::shared_ptr<Effect<T>> e = temper::core::List::get<std::shared_ptr<Effect<T>>>(list, i);
-    i = temper::core::Int::add(i, 1);
-    if (dynamic_cast<Plain<T> const *>(e.get()) != nullptr) {
-      shown = shown + temper::core::checked_cast<Plain<T>>(e)->text;
-    } else {
-      shown = shown + "*";
+  {
+    std::shared_ptr<std::vector<std::shared_ptr<Effect<T>>>> list = temper::core::List::toList<std::shared_ptr<Effect<T>>>(into);
+    int32_t length = temper::core::List::length<std::shared_ptr<Effect<T>>>(list);
+    int32_t i = 0;
+    while (i < length) {
+      std::shared_ptr<Effect<T>> e = temper::core::List::get<std::shared_ptr<Effect<T>>>(list, i);
+      i = temper::core::Int::add(i, 1);
+      if (dynamic_cast<Plain<T> const *>(e.get()) != nullptr) {
+        shown = shown + temper::core::checked_cast<Plain<T>>(e)->text;
+      } else {
+        shown = shown + "*";
+      }
     }
   }
   return shown;

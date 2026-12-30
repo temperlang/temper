@@ -1,3 +1,5 @@
+import { listedGet } from "@temperlang/core";
+
 /** @returns {number} */
 function helper() {
   return 1;
@@ -43,6 +45,32 @@ function scoped(n) {
     i = (i + 1) | 0;
   }
   t = (t + 1) | 0;
+  return t;
+}
+
+/** @returns {readonly number[]} */
+function counts() {
+  return Object.freeze([1, 2, 3]);
+}
+
+/** @returns {number} */
+function held() {
+  let t = 0;
+  /** @type {readonly number[]} */
+  const list = counts();
+  const length = list.length;
+  let i = 0;
+  while (i < length) {
+    const c = listedGet(/** @type {number[]} */ (list), i);
+    i = (i + 1) | 0;
+    t = (t + c) | 0;
+  }
+  /** @type {number[]} */
+  const b = [];
+  while (b.length < 3) {
+    t = (t + 1) | 0;
+    b.push(t);
+  }
   return t;
 }
 
@@ -114,6 +142,7 @@ function unset(n) {
 console.log(`shadowed ${shadowed()}`);
 console.log(`redeclared ${redeclared()}`);
 console.log(`scoped ${scoped(3)}`);
+console.log(`held ${held()}`);
 console.log(`chain ${chain(0)} ${chain(1)} ${chain(2)}`);
 console.log(`again ${again(2)} ${again(-3)}`);
 console.log(`partial ${partial(2)} ${partial(0)}`);

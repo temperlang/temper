@@ -89,7 +89,7 @@ module indices {
     comparePositions("cookie", 101, 120);
     comparePositions("cookie", 120, 121);
     init s~8 = "cookie";
-    {
+    do free {
       let ~list: List<Int32> = (list(111, 105, 122)): List<Int32>;
       let ~length: Int32 = ~list.length();
       var ~i: Int32 = 0;

@@ -1152,21 +1152,25 @@ void global_init_init() {
     shortCut(-1);
     shortCut(100);
     branchedLast(1000);
-    std::shared_ptr<std::vector<int32_t>> list = core::List::make<int32_t>(1, 2);
-    int32_t length2 = core::List::length<int32_t>(list);
-    int32_t i3 = 0;
-    while (i3 < length2) {
-      int32_t n2 = core::List::get<int32_t>(list, i3);
-      static_cast<void>(n2);
-      i3 = core::Int::add(i3, 1);
+    {
+      std::shared_ptr<std::vector<int32_t>> list = core::List::make<int32_t>(1, 2);
+      int32_t length2 = core::List::length<int32_t>(list);
+      int32_t i3 = 0;
+      while (i3 < length2) {
+        int32_t n2 = core::List::get<int32_t>(list, i3);
+        static_cast<void>(n2);
+        i3 = core::Int::add(i3, 1);
+      }
     }
-    std::shared_ptr<std::vector<int32_t>> list2 = core::List::make<int32_t>(20000, 0);
-    int32_t length3 = core::List::length<int32_t>(list2);
-    int32_t i4 = 0;
-    while (i4 < length3) {
-      int32_t n3 = core::List::get<int32_t>(list2, i4);
-      i4 = core::Int::add(i4, 1);
-      bumpedBy(n3);
+    {
+      std::shared_ptr<std::vector<int32_t>> list2 = core::List::make<int32_t>(20000, 0);
+      int32_t length3 = core::List::length<int32_t>(list2);
+      int32_t i4 = 0;
+      while (i4 < length3) {
+        int32_t n3 = core::List::get<int32_t>(list2, i4);
+        i4 = core::Int::add(i4, 1);
+        bumpedBy(n3);
+      }
     }
     core::Console::log(temper_globals::console.value, "voided " + std::to_string(temper_globals::voided.value));
     std::shared_ptr<core::AnyValueBase> anyPositive = core::any_box(positive);

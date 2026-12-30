@@ -37,7 +37,7 @@
 //! panics on a construct it doesn't know.
 
 use crate::builtins::{Builtin, Constant, Function};
-use crate::core::{self, BLOCK_SCOPE, LET_VAR, LOOP_EACH, LOOP_NEXT};
+use crate::core::{self, BLOCK_FOR, BLOCK_SCOPE, LET_VAR, LOOP_EACH, LOOP_NEXT};
 use crate::library::{Level, ModuleId};
 use crate::scope::{ScopeId, SymbolId};
 use crate::settle::Settled;
@@ -1811,9 +1811,7 @@ impl Translator<'_> {
             }
             NodeKind::Block => {
                 let block = self.block(node)?;
-                if self.data(node) & BLOCK_SCOPE != 0 {
-                    self.b.explicit_scope(block);
-                }
+                self.mark_scope(node, block);
                 block
             }
             NodeKind::Let if self.jumps_in_init(node) => {
@@ -2489,6 +2487,41 @@ impl Translator<'_> {
             [cond, body, els] if self.breaks_to(els, target) => Some((cond, body)),
             _ => None,
         }
+    }
+
+    /// Marks `block`, translated from `node`, as an explicit scope
+    /// ([`temper_tmpl::Flags::EXPLICIT_SCOPE`]) where the source wrote
+    /// `do { … }` ([`BLOCK_SCOPE`]), or as a freeing scope
+    /// ([`temper_tmpl::Flags::FREEING_SCOPE`]) where it's a `for` loop's
+    /// ([`BLOCK_FOR`]) and declares other than `Int`s or string indices:
+    /// those cost nothing to keep (a string index is an integer in every
+    /// backend), and most loops declare only them.
+    fn mark_scope(&mut self, node: FNode, block: NodeId) {
+        let data = self.data(node);
+        if data & BLOCK_SCOPE != 0 {
+            self.b.explicit_scope(block);
+        } else if data & BLOCK_FOR != 0 && !self.declares_only_ints(block) {
+            self.b.freeing_scope(block);
+        }
+    }
+
+    /// Whether every local `block`'s own statements declare is an `Int`
+    /// or a `StringIndex`.
+    fn declares_only_ints(&self, block: NodeId) -> bool {
+        let p = self.b.program();
+        let temper_tmpl::Node::Block { stmts } = p.nodes.get(block) else {
+            return true;
+        };
+        let index = catalog().keys.get("StringIndex");
+        let index = index.and_then(|c| self.externals.get(c)).copied();
+        p.nodes.list(stmts).iter().all(|&s| {
+            let temper_tmpl::Node::Let { local, .. } = p.nodes.get(s) else {
+                return true;
+            };
+            let ty = p.decls.get(local).ty;
+            ty == TypeId::INT32
+                || matches!(p.types.get(ty), TypeData::Nominal { decl, .. } if Some(decl) == index)
+        })
     }
 
     /// A loop: `while`, `do … while` without `continue`, or `for`, its

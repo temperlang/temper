@@ -7,6 +7,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!("shadowed {}", shadowed());
             println!("redeclared {}", redeclared());
             println!("scoped {}", scoped(3));
+            println!("held {}", held());
             println!("chain {} {} {}", chain(0), chain(1), chain(2));
             println!("again {} {}", again(2), again(-3));
             println!("partial {} {}", partial(2), partial(0));
@@ -54,6 +55,32 @@ pub(crate) fn scoped(n: i32) -> i32 {
         i = i.wrapping_add(1);
     }
     t = t.wrapping_add(1);
+    t
+}
+
+pub(crate) fn counts() -> temper_core::List<i32> {
+    Arc::new(vec![1, 2, 3])
+}
+
+pub(crate) fn held() -> i32 {
+    let mut t: i32 = 0;
+    {
+        let list: temper_core::List<i32> = counts();
+        let length = temper_core::ListedTrait::len(&list);
+        let mut i: i32 = 0;
+        while i < length {
+            let c = temper_core::ListedTrait::get(&list, i);
+            i = i.wrapping_add(1);
+            t = t.wrapping_add(c);
+        }
+    }
+    {
+        let b: temper_core::ListBuilder<i32> = temper_core::listed::new_builder();
+        while temper_core::ListedTrait::len(&b) < 3 {
+            t = t.wrapping_add(1);
+            temper_core::listed::add(&b, t, None);
+        }
+    }
     t
 }
 

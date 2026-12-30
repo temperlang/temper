@@ -142,11 +142,13 @@ std::shared_ptr<Patch<T>> diff(std::shared_ptr<std::vector<T>> const & left, std
     int32_t rightIndex = subject2 == nullptr ? 0 : subject2.value;
     if (leftIndex == leftLength && rightIndex == rightLength) {
       std::shared_ptr<std::vector<std::shared_ptr<DiffPath>>> pathElements = temper::core::ListBuilder::make<std::shared_ptr<DiffPath>>();
-      std::shared_ptr<DiffPath> pathElement = diffPath;
-      while (pathElement != nullptr) {
-        std::shared_ptr<DiffPath> path = temper::core::checked_cast<DiffPath>(pathElement);
-        temper::core::ListBuilder::add<std::shared_ptr<DiffPath>>(pathElements, path);
-        pathElement = path->previous;
+      {
+        std::shared_ptr<DiffPath> pathElement = diffPath;
+        while (pathElement != nullptr) {
+          std::shared_ptr<DiffPath> path = temper::core::checked_cast<DiffPath>(pathElement);
+          temper::core::ListBuilder::add<std::shared_ptr<DiffPath>>(pathElements, path);
+          pathElement = path->previous;
+        }
       }
       temper::core::ListBuilder::reverse<std::shared_ptr<DiffPath>>(pathElements);
       int32_t leftPatchIndex = 0;

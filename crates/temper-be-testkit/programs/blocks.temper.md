@@ -10,7 +10,12 @@ after the block, sibling blocks that each declare `x`, an `Int` then a
 `doubled`, whose name is its function's alone. The block a `for` loop
 makes for its `i`, and a `do` block declaring nothing, join their
 parent, but for the `for` loop's in Lua, which keeps any block declaring
-a local. A local declared without a value is set by every branch of an
+a local. A `for` loop whose initializer declares anything but `Int`s,
+like `held`'s `for … of` over a call's list and its `for` over a
+`ListBuilder`, keeps its block in C++ and Rust, which free the list and
+the builder where their loops end, and joins its parent in C#, Java,
+and JS, whose runtimes find where values die. A local declared without
+a value is set by every branch of an
 `if … else if … else`, and one is set again after, which Rust writes as
 `let x: T = if …`, `mut` only for the second; one is set by one branch
 only, the other logging, and one is read in the branch that sets it,
@@ -52,6 +57,19 @@ log is what the interpreter gives.
         t += i;
       }
       do {
+        t += 1;
+      }
+      t
+    }
+
+    let counts(): List<Int> { [1, 2, 3] }
+
+    let held(): Int {
+      var t = 0;
+      for (let c of counts()) {
+        t += c;
+      }
+      for (let b = new ListBuilder<Int>(); b.length < 3; b.add(t)) {
         t += 1;
       }
       t
@@ -101,6 +119,7 @@ log is what the interpreter gives.
     console.log("shadowed ${shadowed()}");
     console.log("redeclared ${redeclared()}");
     console.log("scoped ${scoped(3)}");
+    console.log("held ${held()}");
     console.log("chain ${chain(0)} ${chain(1)} ${chain(2)}");
     console.log("again ${again(2)} ${again(-3)}");
     console.log("partial ${partial(2)} ${partial(0)}");
@@ -110,6 +129,7 @@ log is what the interpreter gives.
 shadowed 6
 redeclared 2ab
 scoped 10
+held 9
 chain 10 12 14
 again 3 4
 none

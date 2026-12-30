@@ -12,22 +12,24 @@ pub(crate) fn init() -> temper_core::Result<()> {
             compare_positions("cookie", 101, 120);
             compare_positions("cookie", 120, 121);
             let s = Arc::new("cookie".to_string());
-            let list: temper_core::List<i32> = Arc::new(vec![111, 105, 122]);
-            let length = temper_core::ListedTrait::len(&list);
-            let mut i: i32 = 0;
-            while i < length {
-                let c = temper_core::ListedTrait::get(&list, i);
-                i = i.wrapping_add(1);
-                println!(
-                    "'{}' in \"{s}\": {}, {}, {}, {}, {}",
-                    temper_core::string::from_code_point(c)
-                        .unwrap_or_else(|_| Arc::new("?".to_string())),
-                    if has0(s.clone(), c) { "y" } else { "n" },
-                    if has1(s.clone(), c) { "y" } else { "n" },
-                    if has2(s.clone(), c) { "y" } else { "n" },
-                    if has3(s.clone(), c) { "y" } else { "n" },
-                    if has4(s.clone(), c) { "y" } else { "n" }
-                );
+            {
+                let list: temper_core::List<i32> = Arc::new(vec![111, 105, 122]);
+                let length = temper_core::ListedTrait::len(&list);
+                let mut i: i32 = 0;
+                while i < length {
+                    let c = temper_core::ListedTrait::get(&list, i);
+                    i = i.wrapping_add(1);
+                    println!(
+                        "'{}' in \"{s}\": {}, {}, {}, {}, {}",
+                        temper_core::string::from_code_point(c)
+                            .unwrap_or_else(|_| Arc::new("?".to_string())),
+                        if has0(s.clone(), c) { "y" } else { "n" },
+                        if has1(s.clone(), c) { "y" } else { "n" },
+                        if has2(s.clone(), c) { "y" } else { "n" },
+                        if has3(s.clone(), c) { "y" } else { "n" },
+                        if has4(s.clone(), c) { "y" } else { "n" }
+                    );
+                }
             }
             {
                 let string_builder = Arc::new(std::sync::RwLock::new(String::new()));

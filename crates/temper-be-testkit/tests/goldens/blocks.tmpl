@@ -1,8 +1,18 @@
 tmpl 1 model 1 library blocks 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
+  class List<T> extends Listed<T> {
+    connected get length(): Int32;
+    connected method get(index: Int32): T;
+  }
+  interface Listed<T~2> {}
   class Int32 {
     connected method toString(radix?: Int32): String;
+  }
+  class ListBuilder<T~3> extends Listed<T~3> {
+    connected constructor constructor(): ListBuilder<T~3>;
+    connected get length~2(): Int32;
+    connected method add(newValue: T~3, at?: Int32): Void;
   }
   interface Console {
     connected method log(message: String): Void;
@@ -58,6 +68,32 @@ module blocks {
     return t~2;
   }
 
+  fn counts(): List<Int32> {
+    return (list(1, 2, 3)): List<Int32>;
+  }
+
+  fn held(): Int32 {
+    var t~3: Int32 = 0;
+    do free {
+      let ~list: List<Int32> = counts();
+      let ~length: Int32 = ~list.length();
+      var ~i: Int32 = 0;
+      ~loop~2: while (%Int32.lt(~i, ~length)) {
+        let c: Int32 = ~list.get(~i);
+        ~i = %Int32.add(~i, 1);
+        t~3 = %Int32.add(t~3, c);
+      }
+    }
+    do free {
+      let b: ListBuilder<Int32> = new constructor<Int32>();
+      ~loop~3: while (%Int32.lt(b.length~2(), 3)) {
+        t~3 = %Int32.add(t~3, 1);
+        b.add(t~3, omitted);
+      }
+    }
+    return t~3;
+  }
+
   fn chain(n~2: Int32): Int32 {
     let d: Int32;
     if (%Int32.eq(n~2, 0)) {
@@ -108,6 +144,7 @@ module blocks {
     ~console.log(%String.cat("shadowed ", shadowed().toString(omitted)));
     ~console.log(%String.cat("redeclared ", redeclared()));
     ~console.log(%String.cat("scoped ", scoped(3).toString(omitted)));
+    ~console.log(%String.cat("held ", held().toString(omitted)));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("chain ", chain(0).toString(omitted)), " "), chain(1).toString(omitted)), " "), chain(2).toString(omitted)));
     ~console.log(%String.cat(%String.cat(%String.cat("again ", again(2).toString(omitted)), " "), again(%Int32.neg(3)).toString(omitted)));
     ~console.log(%String.cat(%String.cat(%String.cat("partial ", partial(2).toString(omitted)), " "), partial(0).toString(omitted)));

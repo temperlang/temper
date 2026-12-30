@@ -1,8 +1,13 @@
+from collections.abc import (
+    MutableSequence as _MutableSequence,
+    Sequence as _Sequence,
+)
 from temper_core import (
     LoggingConsole as _LoggingConsole,
     int_add as _int_add,
     int_mul as _int_mul,
     int_negate as _int_negate,
+    list_get as _list_get,
 )
 
 __all__ = ()
@@ -37,6 +42,26 @@ def _scoped(n: int, /) -> int:
         t = _int_add(t, i)
         i = _int_add(i, 1)
     t = _int_add(t, 1)
+    return t
+
+
+def _counts() -> _Sequence[int]:
+    return (1, 2, 3)
+
+
+def _held() -> int:
+    t = 0
+    list_ = _counts()
+    length = len(list_)
+    i = 0
+    while i < length:
+        c = _list_get(list_, i)
+        i = _int_add(i, 1)
+        t = _int_add(t, c)
+    b: _MutableSequence[int] = []
+    while len(b) < 3:
+        t = _int_add(t, 1)
+        b.append(t)
     return t
 
 
@@ -85,6 +110,7 @@ _console: _LoggingConsole = _LoggingConsole(__name__)
 _console.log(f'shadowed {_shadowed()}')
 _console.log(f'redeclared {_redeclared()}')
 _console.log(f'scoped {_scoped(3)}')
+_console.log(f'held {_held()}')
 _console.log(f'chain {_chain(0)} {_chain(1)} {_chain(2)}')
 _console.log(f'again {_again(2)} {_again(-3)}')
 _console.log(f'partial {_partial(2)} {_partial(0)}')

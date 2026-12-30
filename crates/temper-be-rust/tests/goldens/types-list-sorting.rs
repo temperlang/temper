@@ -93,19 +93,21 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 let name = temper_core::ListedTrait::get(&shape_names(), i2);
                 i2 = i2.wrapping_add(1);
                 let mut passed: i32 = 0;
-                let list: temper_core::List<i32> = temper_core::ListedTrait::to_list(&sizes);
-                let length2 = temper_core::ListedTrait::len(&list);
-                let mut i3: i32 = 0;
-                while i3 < length2 {
-                    let n2 = temper_core::ListedTrait::get(&list, i3);
-                    i3 = i3.wrapping_add(1);
-                    let ok = check_sorts(
-                        Arc::new(format!("{name} {n2}")),
-                        shape_items(name.clone(), n2, random()),
-                        Arc::new(move |a: Item, b: Item| a.0.key.wrapping_sub(b.0.key)),
-                    );
-                    if ok {
-                        passed = passed.wrapping_add(1);
+                {
+                    let list: temper_core::List<i32> = temper_core::ListedTrait::to_list(&sizes);
+                    let length2 = temper_core::ListedTrait::len(&list);
+                    let mut i3: i32 = 0;
+                    while i3 < length2 {
+                        let n2 = temper_core::ListedTrait::get(&list, i3);
+                        i3 = i3.wrapping_add(1);
+                        let ok = check_sorts(
+                            Arc::new(format!("{name} {n2}")),
+                            shape_items(name.clone(), n2, random()),
+                            Arc::new(move |a: Item, b: Item| a.0.key.wrapping_sub(b.0.key)),
+                        );
+                        if ok {
+                            passed = passed.wrapping_add(1);
+                        }
                     }
                 }
                 println!("{name}: {passed} sizes ok");
@@ -454,18 +456,20 @@ pub(crate) fn by_sign(
     while i < length {
         let name = temper_core::ListedTrait::get(&shape_names(), i);
         i = i.wrapping_add(1);
-        let list: temper_core::List<i32> = Arc::new(vec![2, 13, 100, 1000]);
-        let length2 = temper_core::ListedTrait::len(&list);
-        let mut i2: i32 = 0;
-        while i2 < length2 {
-            let n = temper_core::ListedTrait::get(&list, i2);
-            i2 = i2.wrapping_add(1);
-            if !check_sorts(
-                Arc::new(format!("{name} {n} by {label}")),
-                shape_items(name.clone(), n, random()),
-                compare.clone(),
-            ) {
-                ok = false;
+        {
+            let list: temper_core::List<i32> = Arc::new(vec![2, 13, 100, 1000]);
+            let length2 = temper_core::ListedTrait::len(&list);
+            let mut i2: i32 = 0;
+            while i2 < length2 {
+                let n = temper_core::ListedTrait::get(&list, i2);
+                i2 = i2.wrapping_add(1);
+                if !check_sorts(
+                    Arc::new(format!("{name} {n} by {label}")),
+                    shape_items(name.clone(), n, random()),
+                    compare.clone(),
+                ) {
+                    ok = false;
+                }
             }
         }
     }

@@ -37,36 +37,40 @@ void global_init_init() {
   core::init_once([] {
     temper_std::global_init_json();
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
-    std::shared_ptr<std::vector<core::Str>> list = core::List::make<core::Str>(TEMPER_STR("[]"), TEMPER_STR(" [] "), TEMPER_STR(" [ ] "), TEMPER_STR("[1]"), TEMPER_STR("null"));
-    int32_t length = core::List::length<core::Str>(list);
-    int32_t i = 0;
-    while (i < length) {
-      core::Str s = core::List::get<core::Str>(list, i);
-      i = core::Int::add(i, 1);
-      std::shared_ptr<temper_std::JsonSyntaxTree> jsonValue;
-      try {
-        jsonValue = temper_std::parseJson(s);
-      } catch (core::TemperBubble const &) {
-        jsonValue = nullptr;
+    {
+      std::shared_ptr<std::vector<core::Str>> list = core::List::make<core::Str>(TEMPER_STR("[]"), TEMPER_STR(" [] "), TEMPER_STR(" [ ] "), TEMPER_STR("[1]"), TEMPER_STR("null"));
+      int32_t length = core::List::length<core::Str>(list);
+      int32_t i = 0;
+      while (i < length) {
+        core::Str s = core::List::get<core::Str>(list, i);
+        i = core::Int::add(i, 1);
+        std::shared_ptr<temper_std::JsonSyntaxTree> jsonValue;
+        try {
+          jsonValue = temper_std::parseJson(s);
+        } catch (core::TemperBubble const &) {
+          jsonValue = nullptr;
+        }
+        core::Console::log(console, "`" + s + "` is empty array: " + core::Boolean::toString(jsonValue != nullptr && dynamic_cast<temper_std::JsonArray const *>(jsonValue.get()) != nullptr && core::List::isEmpty<std::shared_ptr<temper_std::JsonSyntaxTree>>(core::checked_cast<temper_std::JsonArray>(jsonValue)->elements)));
       }
-      core::Console::log(console, "`" + s + "` is empty array: " + core::Boolean::toString(jsonValue != nullptr && dynamic_cast<temper_std::JsonArray const *>(jsonValue.get()) != nullptr && core::List::isEmpty<std::shared_ptr<temper_std::JsonSyntaxTree>>(core::checked_cast<temper_std::JsonArray>(jsonValue)->elements)));
     }
-    std::shared_ptr<std::vector<core::Str>> list2 = core::List::make<core::Str>(TEMPER_STR("["), TEMPER_STR("]"), TEMPER_STR("[,]"), TEMPER_STR("[]]"), TEMPER_STR("[1,]"), TEMPER_STR("[1,,2]"));
-    int32_t length2 = core::List::length<core::Str>(list2);
-    int32_t i2 = 0;
-    while (i2 < length2) {
-      core::Str s2 = core::List::get<core::Str>(list2, i2);
-      i2 = core::Int::add(i2, 1);
-      bool bubbled = false;
-      std::shared_ptr<temper_std::JsonSyntaxTreeProducer> p = temper_std::JsonSyntaxTreeProducer::make();
-      temper_std::parseJsonToProducer(s2, core::to_base<temper_std::JsonProducer>(p));
-      try {
-        p->toJsonSyntaxTree();
-      } catch (core::TemperBubble const &) {
-        bubbled = true;
+    {
+      std::shared_ptr<std::vector<core::Str>> list2 = core::List::make<core::Str>(TEMPER_STR("["), TEMPER_STR("]"), TEMPER_STR("[,]"), TEMPER_STR("[]]"), TEMPER_STR("[1,]"), TEMPER_STR("[1,,2]"));
+      int32_t length2 = core::List::length<core::Str>(list2);
+      int32_t i2 = 0;
+      while (i2 < length2) {
+        core::Str s2 = core::List::get<core::Str>(list2, i2);
+        i2 = core::Int::add(i2, 1);
+        bool bubbled = false;
+        std::shared_ptr<temper_std::JsonSyntaxTreeProducer> p = temper_std::JsonSyntaxTreeProducer::make();
+        temper_std::parseJsonToProducer(s2, core::to_base<temper_std::JsonProducer>(p));
+        try {
+          p->toJsonSyntaxTree();
+        } catch (core::TemperBubble const &) {
+          bubbled = true;
+        }
+        core::NullableParam<core::Str> error = p->get_jsonError();
+        core::Console::log(console, "`" + s2 + "` has" + (bubbled ? core::Str() : TEMPER_STR(" no")) + " error: " + (error == nullptr ? TEMPER_STR("MISSING ERROR") : error.value));
       }
-      core::NullableParam<core::Str> error = p->get_jsonError();
-      core::Console::log(console, "`" + s2 + "` has" + (bubbled ? core::Str() : TEMPER_STR(" no")) + " error: " + (error == nullptr ? TEMPER_STR("MISSING ERROR") : error.value));
     }
     core::Str selectCodePoints = TEMPER_STR("\000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\u0008\t\n\u000B\u000C\r\u000E\u000F\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001A\u001B\u001C\u001D\u001E\u001F -𐀀-\uE000-퟿\u2028\u2029\u0085", 54);
     {

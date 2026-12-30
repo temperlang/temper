@@ -10,8 +10,8 @@
 
 use crate::builtins::{Builtin, Function, Macro};
 use crate::core::{
-    BLOCK_SCOPE, FN_LOOP_BODY, FN_NO_BODY, FN_OUT_TYPE, FN_SUPERS_SHIFT, LET_INIT, LET_TYPE,
-    LET_VAR, LOOP_EACH, LOOP_NEXT, MEMBER_CONNECTED, ROLE_TYPE_PARAM, TYPE_PARAMS_SHIFT,
+    BLOCK_FOR, BLOCK_SCOPE, FN_LOOP_BODY, FN_NO_BODY, FN_OUT_TYPE, FN_SUPERS_SHIFT, LET_INIT,
+    LET_TYPE, LET_VAR, LOOP_EACH, LOOP_NEXT, MEMBER_CONNECTED, ROLE_TYPE_PARAM, TYPE_PARAMS_SHIFT,
 };
 use crate::library::{Level, Message};
 use crate::scope::{Lookup, ScopeId, ScopeKind, SymbolKind};
@@ -2095,7 +2095,7 @@ impl Settle {
         );
         let mut statements: Vec<NodeId> = init.into_iter().collect();
         statements.push(looping);
-        self.rewrite(call, NodeKind::Block, 0, &statements);
+        self.rewrite(call, NodeKind::Block, BLOCK_FOR, &statements);
         true
     }
 

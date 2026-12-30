@@ -1,5 +1,7 @@
 package blocks;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -47,6 +49,28 @@ public final class BlocksGlobal {
             i = i + 1;
         }
         t = t + 1;
+        return t;
+    }
+
+    static List<Integer> counts() {
+        return List.<Integer>of(1, 2, 3);
+    }
+
+    static int held() {
+        int t = 0;
+        List<Integer> list = counts();
+        int length = list.size();
+        int i = 0;
+        while (i < length) {
+            int c = Core.listGet(list, i);
+            i = i + 1;
+            t = t + c;
+        }
+        List<Integer> b = new ArrayList<>();
+        while (b.size() < 3) {
+            t = t + 1;
+            b.add(t);
+        }
         return t;
     }
 
@@ -100,6 +124,7 @@ public final class BlocksGlobal {
         console.log("shadowed " + shadowed());
         console.log("redeclared " + redeclared());
         console.log("scoped " + scoped(3));
+        console.log("held " + held());
         console.log("chain " + chain(0) + " " + chain(1) + " " + chain(2));
         console.log("again " + again(2) + " " + again(-3));
         console.log("partial " + partial(2) + " " + partial(0));

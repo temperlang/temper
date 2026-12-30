@@ -205,6 +205,11 @@ pub const RULES: NamingRules = NamingRules {
 /// where its names let it.
 pub const BLOCKS: temper_tmpl::blocks::Rules = temper_tmpl::blocks::Rules::UniqueNames;
 
+/// Whether a block's end frees its locals' values, so denesting keeps
+/// a freeing scope (`temper_tmpl::Flags::FREEING_SCOPE`): C++ destroys
+/// locals where their block ends.
+pub const SCOPES_FREE: bool = true;
+
 /// Whether C++ reserves a name for its implementation: one with `__`, or
 /// one that starts with `_` and a capital letter.
 pub fn reserved_for_implementation(name: &str) -> bool {

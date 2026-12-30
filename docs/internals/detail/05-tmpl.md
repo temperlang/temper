@@ -460,10 +460,17 @@ Lua (`KeepLets`) takes the first two only, as `do … end` frees its
 locals' slots toward 200. So does, in every backend, a block the source
 wrote as `do { … }`, an explicit scope (`Flags::EXPLICIT_SCOPE`, `do {`
 in text): its locals end with it, so Rust drops them and C++ destroys
-them there, as written. Lowerings' blocks aren't marked, and Kotlin
-Temper joins every block. Unique names suffice because naming keeps a
-local off any module-level or imported name its function refers to
-anywhere (`referred`), and the names backends make (`temporary`,
+them there, as written. Of lowerings' blocks, only a `for` loop's is
+marked, where its initializer declares other than `Int`s or string
+indices: a `for … of` over a list or string held for the loop, or
+`for (let b = …; …)` of another type. It's a freeing scope
+(`Flags::FREEING_SCOPE`, `do free {` in text), kept as an explicit one
+only where the backend's scopes free values (`names::SCOPES_FREE`: C++
+and Rust), so that value ends with the loop; elsewhere it's any block,
+as a JIT or collector finds where values die (C#, Java, JS), and Lua
+keeps it anyway. Kotlin Temper joins every block. Unique names suffice because naming
+keeps a local off any module-level or imported name its function refers
+to anywhere (`referred`), and the names backends make (`temporary`,
 `fresh`) avoid every name in the function, not only those in scope.
 A `void` block's value standing as a statement is a block. Loop bodies,
 branches, and case bodies stay, so locals are fresh each time round.
@@ -587,7 +594,7 @@ and the files for classes (`to_tmpl_classes.rs`), function values
 | Model | The tables, spans, and the validator on programs text can't express | [`model.rs`](../../../crates/temper-tmpl/tests/model.rs) |
 | Core fixture | `core.tmpl` matches core's `lib/core/`: names, kinds, parameters, results, bubbling, connected marks | [`core_fixture.rs`](../../../crates/temper-tmpl/tests/core_fixture.rs) |
 | Lowerings | Coroutines' state machines, switches, spill, each result validated | [`coroutines.rs`](../../../crates/temper-tmpl/tests/coroutines.rs), [`switches.rs`](../../../crates/temper-tmpl/tests/switches.rs), [`spill.rs`](../../../crates/temper-tmpl/tests/spill.rs) |
-| Denesting | Each rule, explicit scopes, and what stays, names unchanged, nothing nesting under naming's own names, spans kept, a second run a no-op, on seeded generated programs too | [`blocks.rs`](../../../crates/temper-tmpl/tests/blocks.rs) |
+| Denesting | Each rule, explicit and freeing scopes, and what stays, names unchanged, nothing nesting under naming's own names, spans kept, a second run a no-op, on seeded generated programs too | [`blocks.rs`](../../../crates/temper-tmpl/tests/blocks.rs) |
 | Naming, qnames, host | Kotlin's cases, sharing, prefixes, escapes, suffixes only on clashes; Kotlin's qname examples; Kotlin's connected choice | [`naming.rs`](../../../crates/temper-tmpl/tests/naming.rs), [`qname.rs`](../../../crates/temper-tmpl/tests/qname.rs), [`host.rs`](../../../crates/temper-tmpl/tests/host.rs) |
 | Analyses | Which operands' order shows, and temporaries' names | [`analysis.rs`](../../../crates/temper-tmpl/tests/analysis.rs) |
 | `to_tmpl` goldens | Covered functional tests translate, validate, round-trip with spans, and match goldens in `tests/to_tmpl/` (viewed without ids); the state-machine goldens too | [`subset_a_goldens`](../../../crates/temper-frontend/tests/to_tmpl.rs) |

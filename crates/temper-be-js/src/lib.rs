@@ -255,7 +255,7 @@ fn generate(p: &Program, variant: &Variant, maps: Option<&str>) -> Result<Vec<Ou
     let names = assign_checked(p, &variant.rules).map_err(|what| NotYet { what })?;
     // Blocks that scope nothing as their statements, last, after naming
     // (`temper_tmpl::blocks`).
-    let p = &temper_tmpl::blocks::denest(parted, &names, names::BLOCKS);
+    let p = &temper_tmpl::blocks::denest(parted, &names, names::BLOCKS, names::SCOPES_FREE);
     let package = &p.library.name;
     let mut translator = translate::Translator::new(p, &names);
     let mut files = Vec::new();

@@ -166,15 +166,17 @@ void global_init_init() {
     core::Str ownFull = core::Mapped::get<core::Str, std::shared_ptr<temper_std::Group>>(ownFullMatch->groups, TEMPER_STR("full"))->value;
     core::Console::log(temper_globals::console.value, "Own full: " + ownFull + " vs " + ownFullMatch->full->value);
     core::Str comboLines = TEMPER_STR("It was the best\nof times.\r\n\rIt was the worst of times.");
-    std::shared_ptr<temper_std::RegexNode> value13 = core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("\n")));
-    std::shared_ptr<temper_std::RegexNode> value14 = core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("\r")));
-    std::shared_ptr<std::vector<core::Str>> list = temper_std::Or::make(core::List::make<std::shared_ptr<temper_std::RegexNode>>(value13, core::to_base<temper_std::RegexNode>(temper_std::Sequence::make(core::List::make<std::shared_ptr<temper_std::RegexNode>>(value14, core::to_base<temper_std::RegexNode>(temper_std::Repeat::make(core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("\n"))), 0, 1, false)))))))->compiled()->split(comboLines);
-    int32_t length2 = core::List::length<core::Str>(list);
-    int32_t i2 = 0;
-    while (i2 < length2) {
-      core::Str line = core::List::get<core::Str>(list, i2);
-      i2 = core::Int::add(i2, 1);
-      core::Console::log(temper_globals::console.value, line + ";");
+    {
+      std::shared_ptr<temper_std::RegexNode> value13 = core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("\n")));
+      std::shared_ptr<temper_std::RegexNode> value14 = core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("\r")));
+      std::shared_ptr<std::vector<core::Str>> list = temper_std::Or::make(core::List::make<std::shared_ptr<temper_std::RegexNode>>(value13, core::to_base<temper_std::RegexNode>(temper_std::Sequence::make(core::List::make<std::shared_ptr<temper_std::RegexNode>>(value14, core::to_base<temper_std::RegexNode>(temper_std::Repeat::make(core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("\n"))), 0, 1, false)))))))->compiled()->split(comboLines);
+      int32_t length2 = core::List::length<core::Str>(list);
+      int32_t i2 = 0;
+      while (i2 < length2) {
+        core::Str line = core::List::get<core::Str>(list, i2);
+        i2 = core::Int::add(i2, 1);
+        core::Console::log(temper_globals::console.value, line + ";");
+      }
     }
   });
 }

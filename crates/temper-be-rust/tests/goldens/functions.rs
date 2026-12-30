@@ -458,20 +458,24 @@ pub(crate) fn init() -> temper_core::Result<()> {
             short_cut(-1);
             short_cut(100);
             branched_last(1000);
-            let list: temper_core::List<i32> = Arc::new(vec![1, 2]);
-            let length2 = temper_core::ListedTrait::len(&list);
-            let mut i3: i32 = 0;
-            while i3 < length2 {
-                let _n2 = temper_core::ListedTrait::get(&list, i3);
-                i3 = i3.wrapping_add(1);
+            {
+                let list: temper_core::List<i32> = Arc::new(vec![1, 2]);
+                let length2 = temper_core::ListedTrait::len(&list);
+                let mut i3: i32 = 0;
+                while i3 < length2 {
+                    let _n2 = temper_core::ListedTrait::get(&list, i3);
+                    i3 = i3.wrapping_add(1);
+                }
             }
-            let list2: temper_core::List<i32> = Arc::new(vec![20000, 0]);
-            let length3 = temper_core::ListedTrait::len(&list2);
-            let mut i4: i32 = 0;
-            while i4 < length3 {
-                let n3 = temper_core::ListedTrait::get(&list2, i4);
-                i4 = i4.wrapping_add(1);
-                bumped_by(n3);
+            {
+                let list2: temper_core::List<i32> = Arc::new(vec![20000, 0]);
+                let length3 = temper_core::ListedTrait::len(&list2);
+                let mut i4: i32 = 0;
+                while i4 < length3 {
+                    let n3 = temper_core::ListedTrait::get(&list2, i4);
+                    i4 = i4.wrapping_add(1);
+                    bumped_by(n3);
+                }
             }
             println!("voided {}", voided());
             let any_positive = temper_core::fun_any_value(positive.clone());

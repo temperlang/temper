@@ -58,12 +58,23 @@ fn denested(items: &str, rules: Rules) -> String {
     denested_text(&library(items), rules)
 }
 
+/// [`denested`], by a backend whose scopes free their locals' values
+/// where `frees`.
+fn denested_freeing(items: &str, rules: Rules, frees: bool) -> String {
+    denested_by(&library(items), rules, frees)
+}
+
 /// [`denested`], of a whole program's text; checking too that the
 /// declarations are the same after, so the names naming gave still
 /// apply, and that, under them, no two locals or parameters of one name
 /// are in nesting scopes, where the backend may not declare a name again
 /// ([`clashes`]).
 fn denested_text(input: &str, rules: Rules) -> String {
+    denested_by(input, rules, false)
+}
+
+/// [`denested_text`], by a backend whose scopes free where `frees`.
+fn denested_by(input: &str, rules: Rules, frees: bool) -> String {
     let program = text::read(input).unwrap();
     let problems = validate(&program, &Profile::full());
     assert!(problems.is_empty(), "{problems:#?}");
@@ -71,7 +82,7 @@ fn denested_text(input: &str, rules: Rules) -> String {
     if rules != REDECLARES {
         assert_eq!(clashes(&program, &names), Vec::<String>::new(), "before");
     }
-    let out = denest(program.clone(), &names, rules);
+    let out = denest(program.clone(), &names, rules, frees);
     if text::write(&out) == input {
         return input.to_string();
     }
@@ -86,7 +97,7 @@ fn denested_text(input: &str, rules: Rules) -> String {
     // first. (Naming the output afresh may number fewer names apart, so
     // that more could join.)
     let out = text::write(&out);
-    let again = text::write(&denest(text::read(&out).unwrap(), &names, rules));
+    let again = text::write(&denest(text::read(&out).unwrap(), &names, rules, frees));
     assert_eq!(again, out, "a second run changed");
     out
 }
@@ -176,7 +187,7 @@ fn clashes(p: &Program, names: &NameMap) -> Vec<String> {
 
 /// The program denested by `rules`, where that changes it.
 fn run(p: &Program, rules: Rules) -> Option<Program> {
-    let out = denest(p.clone(), &assign(p, &NAMES), rules);
+    let out = denest(p.clone(), &assign(p, &NAMES), rules, false);
     (text::write(&out) != text::write(p)).then_some(out)
 }
 
@@ -805,6 +816,62 @@ fn explicit_scopes_with_locals_stay() {
     assert_eq!(denested(EXPLICIT, KEEP_LETS), want(kept));
 }
 
+const FREEING: &str = "  fn freeing#1(n#2: Int32): Int32 {
+    var t#3: Int32 = 0;
+    do free {
+      let b#4: Int32 = n#2;
+      t#3 = %Int32.add(t#3, b#4);
+    }
+    do free {
+      t#3 = %Int32.add(t#3, 1);
+    }
+    return t#3;
+  }
+";
+
+/// A block lowerings keep so its locals are freed where it ends
+/// (`do free { … }`), as a `for` loop's, stays where it declares
+/// something by a backend whose scopes free (C++, Rust), as an explicit
+/// scope does, and joins by its rules elsewhere.
+#[test]
+fn freeing_scopes_stay_where_scopes_free() {
+    let want = |made: &str| {
+        library(&format!(
+            "  fn freeing#1(n#2: Int32): Int32 {{
+    var t#3: Int32 = 0;
+{made}    t#3 = %Int32.add(t#3, 1);
+    return t#3;
+  }}
+"
+        ))
+    };
+    let kept = |word: &str| {
+        format!(
+            "    {word}{{
+      let b#4: Int32 = n#2;
+      t#3 = %Int32.add(t#3, b#4);
+    }}
+"
+        )
+    };
+    let joined = "    let b#4: Int32 = n#2;
+    t#3 = %Int32.add(t#3, b#4);
+";
+    for rules in [JOINED, REDECLARES] {
+        let freed = want(&kept("do free "));
+        assert_eq!(denested_freeing(FREEING, rules, true), freed, "{rules:?}");
+        assert_eq!(
+            denested_freeing(FREEING, rules, false),
+            want(joined),
+            "{rules:?}"
+        );
+    }
+    for frees in [true, false] {
+        let got = denested_freeing(FREEING, KEEP_LETS, frees);
+        assert_eq!(got, want(&kept("do free ")), "{frees}");
+    }
+}
+
 /// An explicit scope that's all its parent holds joins it, as its
 /// locals live as long either way.
 #[test]
@@ -931,7 +998,7 @@ fn spans_are_kept() {
 fn clashes_are_found() {
     let program = text::read(&library(SIBLINGS)).unwrap();
     let names = assign(&program, &NAMES);
-    let out = denest(program.clone(), &names, REDECLARES);
+    let out = denest(program.clone(), &names, REDECLARES, false);
     assert_eq!(clashes(&out, &names).len(), 1);
     assert_eq!(clashes(&program, &names), Vec::<String>::new());
 }
@@ -1140,7 +1207,7 @@ fn work_is_linear() {
             let program = text::read(&library(&items)).unwrap();
             let names = assign(&program, &NAMES);
             let before = temper_tmpl::kids_read();
-            denest(program, &names, JOINED);
+            denest(program, &names, JOINED, false);
             temper_tmpl::kids_read() - before
         };
         let (a, b, c) = (work(250), work(500), work(1000));

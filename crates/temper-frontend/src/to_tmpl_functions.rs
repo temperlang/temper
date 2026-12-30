@@ -624,6 +624,12 @@ impl Translator<'_> {
         let looped = self.b.while_loop(label, cond, body);
         stmts.push(self.own(looped, at));
         let block = self.b.block(&stmts);
+        // A list or string held for the loop ends with it, where
+        // scopes free values (`Translator::mark_scope`); its `Int`s
+        // alone cost nothing to keep.
+        if held.is_some() {
+            self.b.freeing_scope(block);
+        }
         Ok(self.made(block, at))
     }
 }

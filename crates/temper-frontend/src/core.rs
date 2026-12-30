@@ -4,7 +4,7 @@
 //!
 //! | Kind | Children | Data |
 //! |---|---|---|
-//! | `Block` | statements; its value is the last one's | |
+//! | `Block` | statements; its value is the last one's | [`BLOCK_SCOPE`], [`BLOCK_FOR`] |
 //! | `If` | condition, then, else (an empty block if none) | |
 //! | `Loop` | body, then `next` if any, run after the body and on `continue` | [`LOOP_NEXT`], [`LOOP_EACH`] |
 //! | `Break`, `Continue` | | the target `Block` or `Loop`, or for `continue` in `for … of`, its body `Fn` |
@@ -45,6 +45,11 @@ pub const LET_INIT: u32 = 4;
 /// A `Block` written as `do { … }`, a scope of its own, which backends
 /// keep where it declares anything (`temper_tmpl::blocks`).
 pub const BLOCK_SCOPE: u32 = 1;
+/// The `Block` a `for (init; …)` loop makes for its initializer, which
+/// is a scope of its own where `init` declares other than `Int`s or
+/// string indices and the backend's scopes free values: its locals end
+/// with the loop.
+pub const BLOCK_FOR: u32 = 2;
 
 /// A `Loop` with a part to run after each pass.
 pub const LOOP_NEXT: u32 = 1;

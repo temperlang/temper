@@ -403,7 +403,12 @@ fn statement_starts(p: &Program) -> Vec<Start> {
     );
     // Blocks denested as JS writes them, whose own braces aren't written.
     let names = temper_tmpl::naming::assign_checked(&parted, &JS.rules).unwrap();
-    let p = &temper_tmpl::blocks::denest(parted, &names, temper_be_js::names::BLOCKS);
+    let p = &temper_tmpl::blocks::denest(
+        parted,
+        &names,
+        temper_be_js::names::BLOCKS,
+        temper_be_js::names::SCOPES_FREE,
+    );
     let skipped = |d: DeclId| {
         let facts = p.decls.get(d).facts;
         facts.contains(Facts::FUN) || facts.contains(Facts::CONNECTED)

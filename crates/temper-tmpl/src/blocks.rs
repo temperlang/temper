@@ -6,7 +6,8 @@
 //! do, since each swaps one node for one.
 //!
 //! Each backend that writes blocks runs [`denest`] last, after naming,
-//! by its [`Rules`], and no name changes. A block's statements join its
+//! by its [`Rules`] and whether its scopes free their locals' values,
+//! and no name changes. A block's statements join its
 //! parent's when:
 //!
 //! 1. it's its parent block's only statement;
@@ -20,8 +21,13 @@
 //! Lua's [`Rules::KeepLets`] takes rules 1 and 2 only, and so does,
 //! under every backend's rules, a block the source wrote as `do { … }`
 //! ([`Flags::EXPLICIT_SCOPE`]): an explicit scope's locals end with it,
-//! which Rust and C++ free there, as the source says; blocks lowerings
-//! make aren't marked. Rule 3 relies on two facts: naming keeps a local
+//! which Rust and C++ free there, as the source says. Of blocks
+//! lowerings make, only a `for` loop's is marked, where it declares
+//! other than `Int`s or string indices, and as a freeing scope
+//! ([`Flags::FREEING_SCOPE`]): an explicit scope by backends whose scopes
+//! free values (C++ and Rust, by deterministic destruction), and any
+//! block elsewhere, as a JIT or a collector finds where values die
+//! (Java, C#, JS). Rule 3 relies on two facts: naming keeps a local
 //! off any module-level or imported name its function refers to
 //! anywhere (`referred`), and the names backends make (`temporary`,
 //! `fresh`) avoid every name in the function, not only those in scope.
@@ -62,9 +68,10 @@ pub enum Rules {
 }
 
 /// The program with blocks denested by `rules`, given the output names
-/// naming gave it; built in place, and as it was where nothing changes.
-pub fn denest(p: Program, names: &NameMap, rules: Rules) -> Program {
-    let changes = changes(&p, names, rules);
+/// naming gave it, keeping freeing scopes where the backend's scopes
+/// `frees` their locals' values; built in place, and as it was where nothing changes.
+pub fn denest(p: Program, names: &NameMap, rules: Rules, frees: bool) -> Program {
+    let changes = changes(&p, names, rules, frees);
     if changes.is_empty() {
         return p;
     }
@@ -84,11 +91,16 @@ pub fn denest(p: Program, names: &NameMap, rules: Rules) -> Program {
 /// and its type and value, if a block's value.
 type Change = (NodeId, Vec<NodeId>, Option<(TypeId, NodeId)>);
 
-fn changes(p: &Program, names: &NameMap, rules: Rules) -> Vec<Change> {
+fn changes(p: &Program, names: &NameMap, rules: Rules, frees: bool) -> Vec<Change> {
+    let scopes = match frees {
+        true => Flags(Flags::EXPLICIT_SCOPE.0 | Flags::FREEING_SCOPE.0),
+        false => Flags::EXPLICIT_SCOPE,
+    };
     let mut pass = Pass {
         p,
         names,
         rules,
+        scopes,
         counts: HashMap::new(),
         flat: HashSet::new(),
         voided: HashSet::new(),
@@ -129,6 +141,9 @@ struct Pass<'p> {
     p: &'p Program,
     names: &'p NameMap,
     rules: Rules,
+    /// The marks that make a block an explicit scope here: a freeing
+    /// scope's too, by a backend whose scopes free values.
+    scopes: Flags,
     /// How many of the scope's declarations have each output name.
     counts: HashMap<&'p str, u32>,
     /// The blocks whose statements join their parent's.
@@ -217,7 +232,7 @@ impl<'p> Pass<'p> {
                 }
             };
             let own = self.block(s, inner, true);
-            let explicit = self.p.nodes.flags(s).contains(Flags::EXPLICIT_SCOPE);
+            let explicit = self.p.nodes.flags(s).0 & self.scopes.0 != 0;
             let joins = match self.rules {
                 _ if explicit => !own.declares,
                 Rules::UniqueNames => own.unique,

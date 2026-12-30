@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using TemperLang.Core;
 
@@ -50,6 +51,32 @@ public static class BlocksGlobal
             i = i + 1;
         }
         t = t + 1;
+        return t;
+    }
+
+    internal static IReadOnlyList<int> Counts()
+    {
+        return Listed.CreateReadOnlyList<int>(1, 2, 3);
+    }
+
+    internal static int Held()
+    {
+        int t = 0;
+        IReadOnlyList<int> list = Counts();
+        int length = list.Count;
+        int i = 0;
+        while (i < length)
+        {
+            int c = Listed.Get(list, i);
+            i = i + 1;
+            t = t + c;
+        }
+        IList<int> b = new List<int>();
+        while (b.Count < 3)
+        {
+            t = t + 1;
+            b.Add(t);
+        }
         return t;
     }
 
@@ -122,6 +149,7 @@ public static class BlocksGlobal
         console.Log("shadowed " + Shadowed().ToString(CultureInfo.InvariantCulture));
         console.Log("redeclared " + Redeclared());
         console.Log("scoped " + Scoped(3).ToString(CultureInfo.InvariantCulture));
+        console.Log("held " + Held().ToString(CultureInfo.InvariantCulture));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"chain {Chain(0)} {Chain(1)} {Chain(2)}"));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"again {Again(2)} {Again(-3)}"));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"partial {Partial(2)} {Partial(0)}"));

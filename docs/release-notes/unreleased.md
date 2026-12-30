@@ -896,7 +896,10 @@ Generated code no longer wraps statements in braces (or Lua's
 the code around it is written as plain statements in its parent, in
 every backend that writes blocks. A `do { … }` block you write that
 declares locals keeps its braces, so its locals end with it: Rust drops
-them and C++ destroys them there. Behavior is unchanged.
+them and C++ destroys them there. In Rust and C++, so does a `for` loop
+whose initializer declares anything but `Int`s and string indices, such
+as a `for … of` over a call's list, so that value is freed where the
+loop ends. Behavior is unchanged.
 
 ## Lua: `Int64` on LuaJIT and Lua 5.1
 

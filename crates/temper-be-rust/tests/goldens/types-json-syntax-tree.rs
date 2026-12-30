@@ -4,67 +4,71 @@ pub(crate) fn init() -> temper_core::Result<()> {
     static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
     INIT_ONCE
         .get_or_init(|| {
-            let list: temper_core::List<Arc<String>> = Arc::new(vec![
-                Arc::new("[]".to_string()),
-                Arc::new(" [] ".to_string()),
-                Arc::new(" [ ] ".to_string()),
-                Arc::new("[1]".to_string()),
-                Arc::new("null".to_string()),
-            ]);
-            let length = temper_core::ListedTrait::len(&list);
-            let mut i: i32 = 0;
-            while i < length {
-                let s = temper_core::ListedTrait::get(&list, i);
-                i = i.wrapping_add(1);
-                let json_value = (|| {
-                    Ok::<_, temper_core::Error>(Some(temper_std::json::parse_json(s.clone())?))
-                })()
-                .unwrap_or(None);
-                println!(
-                    "`{s}` is empty array: {}",
-                    json_value.is_some() && temper_core::is::<temper_std::json::JsonArray>(
-                        json_value.clone().unwrap(),
-                    ) && temper_core::ListedTrait::is_empty(
-                        &temper_core::cast::<temper_std::json::JsonArray>(
+            {
+                let list: temper_core::List<Arc<String>> = Arc::new(vec![
+                    Arc::new("[]".to_string()),
+                    Arc::new(" [] ".to_string()),
+                    Arc::new(" [ ] ".to_string()),
+                    Arc::new("[1]".to_string()),
+                    Arc::new("null".to_string()),
+                ]);
+                let length = temper_core::ListedTrait::len(&list);
+                let mut i: i32 = 0;
+                while i < length {
+                    let s = temper_core::ListedTrait::get(&list, i);
+                    i = i.wrapping_add(1);
+                    let json_value = (|| {
+                        Ok::<_, temper_core::Error>(Some(temper_std::json::parse_json(s.clone())?))
+                    })()
+                    .unwrap_or(None);
+                    println!(
+                        "`{s}` is empty array: {}",
+                        json_value.is_some() && temper_core::is::<temper_std::json::JsonArray>(
                             json_value.clone().unwrap(),
+                        ) && temper_core::ListedTrait::is_empty(
+                            &temper_core::cast::<temper_std::json::JsonArray>(
+                                json_value.clone().unwrap(),
+                            )
+                            .unwrap()
+                            .elements(),
                         )
-                        .unwrap()
-                        .elements(),
-                    )
-                );
-            }
-            let list2: temper_core::List<Arc<String>> = Arc::new(vec![
-                Arc::new("[".to_string()),
-                Arc::new("]".to_string()),
-                Arc::new("[,]".to_string()),
-                Arc::new("[]]".to_string()),
-                Arc::new("[1,]".to_string()),
-                Arc::new("[1,,2]".to_string()),
-            ]);
-            let length2 = temper_core::ListedTrait::len(&list2);
-            let mut i2: i32 = 0;
-            while i2 < length2 {
-                let s2 = temper_core::ListedTrait::get(&list2, i2);
-                i2 = i2.wrapping_add(1);
-                let mut bubbled = false;
-                let p = temper_std::json::JsonSyntaxTreeProducer::new();
-                temper_std::json::parse_json_to_producer(
-                    s2.clone(),
-                    temper_std::json::JsonProducer::new(p.clone()),
-                );
-                if p.to_json_syntax_tree().is_err() {
-                    {
-                        bubbled = true;
-                    };
+                    );
                 }
-                let error = p.json_error();
-                println!(
-                    "`{s2}` has{} error: {}",
-                    if bubbled { "" } else { " no" },
-                    error
-                        .clone()
-                        .unwrap_or_else(|| Arc::new("MISSING ERROR".to_string()))
-                );
+            }
+            {
+                let list2: temper_core::List<Arc<String>> = Arc::new(vec![
+                    Arc::new("[".to_string()),
+                    Arc::new("]".to_string()),
+                    Arc::new("[,]".to_string()),
+                    Arc::new("[]]".to_string()),
+                    Arc::new("[1,]".to_string()),
+                    Arc::new("[1,,2]".to_string()),
+                ]);
+                let length2 = temper_core::ListedTrait::len(&list2);
+                let mut i2: i32 = 0;
+                while i2 < length2 {
+                    let s2 = temper_core::ListedTrait::get(&list2, i2);
+                    i2 = i2.wrapping_add(1);
+                    let mut bubbled = false;
+                    let p = temper_std::json::JsonSyntaxTreeProducer::new();
+                    temper_std::json::parse_json_to_producer(
+                        s2.clone(),
+                        temper_std::json::JsonProducer::new(p.clone()),
+                    );
+                    if p.to_json_syntax_tree().is_err() {
+                        {
+                            bubbled = true;
+                        };
+                    }
+                    let error = p.json_error();
+                    println!(
+                        "`{s2}` has{} error: {}",
+                        if bubbled { "" } else { " no" },
+                        error
+                            .clone()
+                            .unwrap_or_else(|| Arc::new("MISSING ERROR".to_string()))
+                    );
+                }
             }
             let select_code_points = Arc::new(
                 "\0\u{1}\u{2}\u{3}\u{4}\u{5}\u{6}\u{7}\u{8}\t\n\u{b}\u{c}\r\u{e}\u{f}\u{10}\u{11}\u{12}\u{13}\u{14}\u{15}\u{16}\u{17}\u{18}\u{19}\u{1a}\u{1b}\u{1c}\u{1d}\u{1e}\u{1f} -𐀀--퟿  \u{85}"

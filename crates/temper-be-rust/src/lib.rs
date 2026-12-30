@@ -343,7 +343,7 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     let names = assign_checked(p, &variant.rules).map_err(NotYet::new)?;
     // Blocks that scope nothing as their statements, last, after naming
     // (`temper_tmpl::blocks`).
-    let p = &temper_tmpl::blocks::denest(parted, &names, names::BLOCKS);
+    let p = &temper_tmpl::blocks::denest(parted, &names, names::BLOCKS, names::SCOPES_FREE);
     let package = &p.library.name;
     // std's package is `temper-std`, as Kotlin's, in `std/`; a config's
     // `RustConfig` name names another's, in the library's directory

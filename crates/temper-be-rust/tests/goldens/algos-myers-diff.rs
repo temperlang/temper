@@ -206,11 +206,13 @@ pub fn diff<T: Clone + Send + Sync + 'static>(
         if left_index == left_length && right_index == right_length {
             let path_elements: temper_core::ListBuilder<DiffPath> =
                 temper_core::listed::new_builder();
-            let mut path_element = diff_path.clone();
-            while path_element.is_some() {
-                let path = path_element.clone().ok_or_else(temper_core::Error::new)?;
-                temper_core::listed::add(&path_elements, path.clone(), None);
-                path_element = path.0.previous.clone();
+            {
+                let mut path_element = diff_path.clone();
+                while path_element.is_some() {
+                    let path = path_element.clone().ok_or_else(temper_core::Error::new)?;
+                    temper_core::listed::add(&path_elements, path.clone(), None);
+                    path_element = path.0.previous.clone();
+                }
             }
             temper_core::listed::reverse(&path_elements);
             let mut left_patch_index: i32 = 0;

@@ -6,7 +6,7 @@
 //! sorted by writing order, each with its rule's code. Subset A's rules:
 //!
 //! - **S1** children fit the kind's fields, come before their parent, and
-//!   only calls carry `MAY_BUBBLE`, only blocks `EXPLICIT_SCOPE`; **S2**
+//!   only calls carry `MAY_BUBBLE`, only blocks `EXPLICIT_SCOPE` or `FREEING_SCOPE`; **S2**
 //!   one parent per node; **S3** statements, expressions, blocks,
 //!   parameters, and module items in their places, `InitLet` only in an
 //!   init block, and `Omitted` only as a call's argument; **S4** the
@@ -523,6 +523,10 @@ impl Validator {
         }
         if p.nodes.flags(id).contains(Flags::EXPLICIT_SCOPE) && kind != Kind::Block {
             let message = format!("{} can't be marked an explicit scope", kind.name());
+            self.node_problem(Rule::S1, id, message);
+        }
+        if p.nodes.flags(id).contains(Flags::FREEING_SCOPE) && kind != Kind::Block {
+            let message = format!("{} can't be marked a freeing scope", kind.name());
             self.node_problem(Rule::S1, id, message);
         }
         let Some(parts) = p.nodes.parts(id) else {

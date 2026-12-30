@@ -223,7 +223,14 @@ fn structure_problems() {
             Flags::EXPLICIT_SCOPE,
             &[],
         );
-        vec![one, bad, after, flagged, copy, scope]
+        let freeing = b.raw(
+            Kind::Return,
+            TypeId::NONE,
+            (0, 0),
+            Flags::FREEING_SCOPE,
+            &[],
+        );
+        vec![one, bad, after, flagged, copy, scope, freeing]
     });
     assert_eq!(
         problems(&p, &Profile::full()),
@@ -234,6 +241,7 @@ fn structure_problems() {
             "S1 @6: Block can't be marked may-bubble",
             "S1 @7: Block can't be marked a spread's copy",
             "S1 @8: Return can't be marked an explicit scope",
+            "S1 @9: Return can't be marked a freeing scope",
         ]
     );
 }

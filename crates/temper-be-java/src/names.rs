@@ -135,6 +135,11 @@ pub const RULES: NamingRules = NamingRules {
 /// so one joins its parent's where its names let it.
 pub const BLOCKS: temper_tmpl::blocks::Rules = temper_tmpl::blocks::Rules::UniqueNames;
 
+/// Whether a block's end frees its locals' values, so denesting keeps
+/// a freeing scope (`temper_tmpl::Flags::FREEING_SCOPE`): no, as the
+/// JIT finds where values die.
+pub const SCOPES_FREE: bool = false;
+
 /// A library's package, as Kotlin's `safeIdentifier` makes it from the
 /// library's name: `-` and `#` become `_`, other characters that can't be
 /// in a name `$` and their hex code, and a keyword takes `_`
