@@ -173,6 +173,61 @@ code, pre, kbd, samp {
 }
 .side-title + .side-group { margin-top: 0.25rem; }
 
+/* The landing page: the docs' pages in a drawer at the left, closed at
+   first, that opens over the content, so the page has the width. */
+
+.layout.home { grid-template-columns: auto minmax(0, 1fr); }
+.side-drawer {
+  grid-area: side;
+  position: sticky;
+  top: var(--top-height);
+  align-self: start;
+  z-index: 10;
+  padding-top: 1.5rem;
+  font-size: 0.875rem;
+}
+.side-drawer > summary {
+  display: flex;
+  list-style: none;
+  cursor: pointer;
+  color: var(--muted);
+  border-radius: 4px;
+}
+.side-drawer > summary::-webkit-details-marker { display: none; }
+.side-drawer > summary:hover, .side-drawer[open] > summary { color: var(--accent); }
+.side-drawer > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Material Symbols' left_panel_open and left_panel_close (icons/), as
+   masks, so they're the summary's color. */
+.drawer-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  background-color: currentColor;
+  mask: url("left_panel_open.svg") center / contain no-repeat;
+}
+.side-drawer[open] .drawer-icon { mask-image: url("left_panel_close.svg"); }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.side-drawer > .side {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  width: clamp(13rem, 18vw, 20rem);
+  max-height: calc(100vh - var(--top-height) - 4rem);
+  padding: 0.25rem 1rem 1rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.15);
+  font-size: 1em;
+}
+.side-drawer .side-title { display: none; }  /* the summary says it */
+
 .foot {
   border-top: 1px solid var(--line);
   padding: 1rem clamp(1rem, 3vw, 3rem) 2rem;
@@ -402,6 +457,9 @@ code, pre, kbd, samp {
     border-top: 1px solid var(--line);
     padding-top: 1.25rem;
   }
+  .layout.home { grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "doc"; }
+  .side-drawer { position: static; padding-top: 1rem; }
+  .side-drawer > .side { position: static; width: auto; max-height: none; margin-top: 0.5rem; border-top: 1px solid var(--line); }
   .doc { padding-bottom: 1.5rem; }
   .doc h1 { font-size: 1.7em; }
   .hash { opacity: 0.6; }
