@@ -8,8 +8,8 @@ Type names consistently start with a capital letter though:
 * `Int`&check; ; not `int`&cross;
 * `String`&check; ; not `string`&cross;
 
-Value names, like lower-variable names,
-start with a lower-case letter: `false`&check; ; not `False`&cross;.
+Value names start with a lower-case letter like
+variable names: `false`&check; ; not `False`&cross;.
 
 ## *class Boolean*
 
