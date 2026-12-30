@@ -1489,27 +1489,49 @@ when (x) { 1 or 2 or 3 -> "few", is A or is B -> f(a, b), 0 or is C -> g, else -
 
 === or binds more loosely than any operator in a when arm's patterns
 when (x) { x > 0 or x < -5 -> a, a || b or c && d -> b, is A or c ?? d -> c }
+when (x) { a orelse b or c -> d, y as T or !z -> e, a == b or a in c -> f }
 --- ast
-(Call
-  when
-  x
-  (Fun
-    (Block
-      \case
-      (Call #desugarOperation > x 0)
-      \case
-      (Call #desugarOperation < x (Call #desugarOperation - 5))
-      a
-      \case
-      (Call #desugarOperation || a b)
-      \case
-      (Call #desugarOperation && c d)
-      b
-      \case_is
-      A
-      \case
-      (Call #desugarOperation ?? c d)
-      c)))
+(Block
+  (Call
+    when
+    x
+    (Fun
+      (Block
+        \case
+        (Call #desugarOperation > x 0)
+        \case
+        (Call #desugarOperation < x (Call #desugarOperation - 5))
+        a
+        \case
+        (Call #desugarOperation || a b)
+        \case
+        (Call #desugarOperation && c d)
+        b
+        \case_is
+        A
+        \case
+        (Call #desugarOperation ?? c d)
+        c)))
+  (Call
+    when
+    x
+    (Fun
+      (Block
+        \case
+        (Call #desugarOperation orelse a b)
+        \case
+        c
+        d
+        \case
+        (Call #desugarOperation as y T)
+        \case
+        (Call #desugarOperation ! z)
+        e
+        \case
+        (Call #desugarOperation == a b)
+        \case
+        (Call #desugarOperation in a c)
+        f))))
 
 === when alternatives over lines, with or starting or ending a line
 when (x) {
@@ -1525,17 +1547,21 @@ when (x) {
 let y = a or b;
 f(a or b);
 when (x) { 0 -> a or b, else -> c }
+when (x) { (1 or 2) -> a, [3 or 4] -> b, else -> c }
 return a or b
 --- ast
 (Block
   (Decl ^y \init a)
   (Call f a)
   (Call when x (Fun (Block \case 0 a \default c)))
+  (Call when x (Fun (Block \case 1 a \case (Call #list 3) b \default c)))
   (Call return a))
 error `or`#1: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
 error `or`#2: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
 error `or`#3: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
 error `or`#4: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
+error `or`#5: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
+error `or`#6: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
 
 === a bare or as a name is an error that suggests nym`or`, and lifts as the name
 f(or);
@@ -1598,6 +1624,74 @@ let h(nym`or`: Or): Void { if (!nym`or`.isEmpty) { k(i < nym`or`.length, -nym`or
                 (Call #desugarOperation < i (Call %. or \length))
                 (Call #desugarOperation - or))
               #void)))))))
+
+=== nym`or` names labels, properties, imports, class members, and declarations, where a bare or is the error
+or: for (;;) { break or; }
+nym`or`: for (;;) { break nym`or`; continue nym`or`; }
+let a = { nym`or`: 1 };
+let b = { or: 1 };
+let { nym`or` } = import("./x");
+let { f as nym`or` } = import("./y");
+let { or } = import("./z");
+class C { public nym`or`: Int; public nym`or`(): Void {} }
+class D { public get nym`or`(): Int { this.nym`or` } }
+class E { public or(): Void {} }
+let nym`or`(): Void {}
+var nym`or` = 1;
+class nym`or` {}
+when (x) { nym`or` -> a, or -> b }
+x?.nym`or`;
+--- ast
+(Block
+  (Block \label ^or (Call for (Fun (Block (Call break) #void))))
+  (Block
+    \label
+    ^or
+    (Call
+      for
+      (Fun (Block (Call break \label or) (Call continue \label or) #void))))
+  (Decl ^a \init (Call new #void \or 1))
+  (Decl ^b \init (Call new #void \or 1))
+  (Decl (Call %{} ^or) \init (Call import "./x"))
+  (Decl (Call %{} ^f \as ^or) \init (Call import "./y"))
+  (Decl (Call %{} ^or) \init (Call import "./z"))
+  (Call
+    class
+    \word
+    ^C
+    (Fun
+      (Block
+        (Call @ public (Call : or Int))
+        (Call @ public (Call or \outType Void (Fun (Block)))))))
+  (Call
+    class
+    \word
+    ^D
+    (Fun
+      (Block
+        (Call
+          @
+          public
+          (Call
+            get
+            \word
+            ^or
+            \outType
+            Int
+            (Fun (Block (Call %. (Call #this) \or))))))))
+  (Call class \word ^E (Fun (Block (Call #desugarOperation @ public))))
+  (Call let \word ^or \outType Void (Fun (Block)))
+  (Call @ var (Decl ^or \init 1))
+  (Call class \word ^or (Fun (Block)))
+  (Call when x (Fun (Block \case or a \case or b)))
+  (Call %?. x \or)
+  #void)
+error `or`#1: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
+error `or`#2: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
+error `or`#7: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
+error `or`#10: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
+error `or`#15: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
+error `or`#20: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
 
 === a comma between when alternatives is an error that suggests or, and the arm parses
 when (x) { 1, 2 -> a, is A, is B -> b, else -> c }

@@ -840,6 +840,49 @@ when (x) {
   else -> c,
 }
 
+=== a lone `when` arm, an empty `when`, a comment before the first arm, and a `when` as an argument follow the list rules too
+when (x) { 0 -> a, }
+when (y) {}
+when (z) {
+  // first
+  0 -> a, else -> b,
+}
+f(when (w) { 0 -> a, else -> b, });
+--- formatted
+when (x) {
+  0 -> a,
+}
+when (y) {}
+when (z) {
+  // first
+  0 -> a, else -> b,
+}
+f(when (w) {
+  0 -> a,
+  else -> b,
+});
+
+=== nym`or` is a name to fmt: no spaces around it, and a line starting with it starts a statement
+let f(nym`or` : Or): Void {
+  g(nym`or` );
+  if (c) { d() }
+  nym`or` . h();
+  when (x) {
+    0
+    or nym`or` -> a,
+  }
+}
+--- formatted
+let f(nym`or`: Or): Void {
+  g(nym`or`);
+  if (c) { d() }
+  nym`or`.h();
+  when (x) {
+    0
+      or nym`or` -> a,
+  }
+}
+
 === a comment between a `when` arm's alternatives stays with them
 when (x) {
   1 // one

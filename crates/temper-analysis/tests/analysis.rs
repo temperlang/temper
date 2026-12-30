@@ -623,6 +623,8 @@ fn rename() {
             .is_err()
     );
     assert!(a.rename(MAIN, at(STACK, "count", 0, 0), "if").is_err());
+    // `or` is a keyword too (`when-arm-commas`).
+    assert!(a.rename(MAIN, at(STACK, "count", 0, 0), "or").is_err());
     assert!(a.rename(MAIN, at(STACK, "count", 0, 0), "a b").is_err());
     let a = analyze(SHAPES);
     let why = a
