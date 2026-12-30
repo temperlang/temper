@@ -2493,21 +2493,21 @@ impl Translator<'_> {
     /// ([`temper_tmpl::Flags::EXPLICIT_SCOPE`]) where the source wrote
     /// `do { … }` ([`BLOCK_SCOPE`]), or as a freeing scope
     /// ([`temper_tmpl::Flags::FREEING_SCOPE`]) where it's a `for` loop's
-    /// ([`BLOCK_FOR`]) and declares other than `Int`s or string indices:
-    /// those cost nothing to keep (a string index is an integer in every
-    /// backend), and most loops declare only them.
+    /// ([`BLOCK_FOR`]) and declares other than plain values: those cost
+    /// nothing to keep, and most loops declare only them.
     fn mark_scope(&mut self, node: FNode, block: NodeId) {
         let data = self.data(node);
         if data & BLOCK_SCOPE != 0 {
             self.b.explicit_scope(block);
-        } else if data & BLOCK_FOR != 0 && !self.declares_only_ints(block) {
+        } else if data & BLOCK_FOR != 0 && !self.declares_only_plain(block) {
             self.b.freeing_scope(block);
         }
     }
 
-    /// Whether every local `block`'s own statements declare is an `Int`
-    /// or a `StringIndex`.
-    fn declares_only_ints(&self, block: NodeId) -> bool {
+    /// Whether every local `block`'s own statements declare is a plain
+    /// value, which no backend frees: a number, a `Boolean`, or a
+    /// `StringIndex` (an integer in every backend).
+    fn declares_only_plain(&self, block: NodeId) -> bool {
         let p = self.b.program();
         let temper_tmpl::Node::Block { stmts } = p.nodes.get(block) else {
             return true;
@@ -2519,8 +2519,10 @@ impl Translator<'_> {
                 return true;
             };
             let ty = p.decls.get(local).ty;
-            ty == TypeId::INT32
-                || matches!(p.types.get(ty), TypeData::Nominal { decl, .. } if Some(decl) == index)
+            matches!(
+                ty,
+                TypeId::BOOLEAN | TypeId::INT32 | TypeId::INT64 | TypeId::FLOAT64
+            ) || matches!(p.types.get(ty), TypeData::Nominal { decl, .. } if Some(decl) == index)
         })
     }
 

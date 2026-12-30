@@ -1083,8 +1083,8 @@ fn copyable_classes_and_spread_copies() {
 
 /// Which blocks carry scope marks: `do { … }` is an explicit scope, also
 /// in a loop's body; a `for` loop's block is a freeing scope where its
-/// initializer declares anything but `Int`s and string indices (one
-/// object among `Int`s is enough), or a `for … of` holds its list or
+/// initializer declares anything but numbers, Booleans, and string
+/// indices (one object among `Int`s is enough), or a `for … of` holds its list or
 /// string, a call's or a `var`'s, but not one over a `let`'s or a
 /// parameter's, which it reads directly.
 #[test]
@@ -1096,6 +1096,7 @@ fn scope_marks() {
       var t = 0;
       for (var i = 0, n = 2; i < n; ++i) { t += i; }
       for (var j = String.begin; s.hasIndex(j); j = s.next(j)) { t += 1; }
+      for (var f = 0.5, done = false; !done; done = f > 0.0) { t += 1; }
       for (var k = 0, b = new ListBuilder<Int>(); k < 2; ++k) { b.add(k); t += b.length; }
       for (let x of xs) { t += x; }
       for (let c of counts()) { do { let d = c * 2; t += d; } }
@@ -1119,6 +1120,7 @@ fn scope_marks() {
         assert_eq!(
             opens,
             [
+                "{",
                 "{",
                 "{",
                 "do free {",

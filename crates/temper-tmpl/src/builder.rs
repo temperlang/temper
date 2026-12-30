@@ -100,9 +100,7 @@ impl Builder {
         let n = &self.p.nodes;
         let (kind, ty, slots, mut flags) = (n.kind(from), n.ty(from), n.slots(from), n.flags(from));
         if kind == Kind::Block {
-            let scopes =
-                Flags(n.flags(node).0 & (Flags::EXPLICIT_SCOPE.0 | Flags::FREEING_SCOPE.0));
-            flags = flags | scopes;
+            flags = flags | (n.flags(node) & Flags::SCOPES);
         }
         let kids = n.kids(from).to_vec();
         self.p.nodes.replace(node, kind, ty, slots, flags, &kids);

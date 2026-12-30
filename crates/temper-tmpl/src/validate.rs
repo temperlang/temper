@@ -5,12 +5,12 @@
 //! sound program, so one mistake isn't reported many times. Problems come
 //! sorted by writing order, each with its rule's code. Subset A's rules:
 //!
-//! - **S1** children fit the kind's fields, come before their parent, and
-//!   only calls carry `MAY_BUBBLE`, only blocks `EXPLICIT_SCOPE` or `FREEING_SCOPE`; **S2**
-//!   one parent per node; **S3** statements, expressions, blocks,
-//!   parameters, and module items in their places, `InitLet` only in an
-//!   init block, and `Omitted` only as a call's argument; **S4** the
-//!   profile allows each kind.
+//! - **S1** children fit the kind's fields, come before their parent,
+//!   only calls carry `MAY_BUBBLE`, and only blocks `EXPLICIT_SCOPE` or
+//!   `FREEING_SCOPE`; **S2** one parent per node; **S3** statements,
+//!   expressions, blocks, parameters, and module items in their places,
+//!   `InitLet` only in an init block, and `Omitted` only as a call's
+//!   argument; **S4** the profile allows each kind.
 //! - **T1** typed expressions and declarations; **T2** the local rules'
 //!   types; **T3** each child's type is its role's exactly, a receiver's
 //!   its method's owner's, and `Omitted` only for optional parameters;

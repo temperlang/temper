@@ -41,13 +41,22 @@ impl Flags {
     pub const EXPLICIT_SCOPE: Flags = Flags(8);
     /// A block a lowering keeps as a scope so its locals' values are
     /// freed where it ends, `do free { … }` in text: a `for` loop's whose
-    /// initializer declares other than `Int`s or string indices. Denesting
-    /// keeps it as an explicit scope by backends whose scopes free values
-    /// (C++, Rust), and treats it as any block elsewhere.
+    /// initializer declares other than numbers, Booleans, or string
+    /// indices. Denesting keeps it as an explicit scope by backends whose
+    /// scopes free values, and treats it as any block elsewhere.
     pub const FREEING_SCOPE: Flags = Flags(16);
+    /// Either scope mark.
+    pub const SCOPES: Flags = Flags(Self::EXPLICIT_SCOPE.0 | Self::FREEING_SCOPE.0);
 
     pub fn contains(self, other: Flags) -> bool {
         self.0 & other.0 == other.0
+    }
+}
+
+impl std::ops::BitAnd for Flags {
+    type Output = Flags;
+    fn bitand(self, other: Flags) -> Flags {
+        Flags(self.0 & other.0)
     }
 }
 

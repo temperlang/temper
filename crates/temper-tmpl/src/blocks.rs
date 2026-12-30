@@ -7,8 +7,7 @@
 //!
 //! Each backend that writes blocks runs [`denest`] last, after naming,
 //! by its [`Rules`] and whether its scopes free their locals' values,
-//! and no name changes. A block's statements join its
-//! parent's when:
+//! and no name changes. A block's statements join its parent's when:
 //!
 //! 1. it's its parent block's only statement;
 //! 2. it declares nothing;
@@ -18,20 +17,21 @@
 //! 4. the backend may declare a name again in one scope
 //!    ([`Rules::Redeclares`]).
 //!
-//! Lua's [`Rules::KeepLets`] takes rules 1 and 2 only, and so does,
-//! under every backend's rules, a block the source wrote as `do { … }`
-//! ([`Flags::EXPLICIT_SCOPE`]): an explicit scope's locals end with it,
-//! which Rust and C++ free there, as the source says. Of blocks
-//! lowerings make, only a `for` loop's is marked, where it declares
-//! other than `Int`s or string indices, and as a freeing scope
-//! ([`Flags::FREEING_SCOPE`]): an explicit scope by backends whose scopes
-//! free values (C++ and Rust, by deterministic destruction), and any
-//! block elsewhere, as a JIT or a collector finds where values die
-//! (Java, C#, JS). A scope that joins its parent by rule 1 leaves the
-//! parent its mark, so its locals still end where it did. Rule 3 relies on two facts: naming keeps a local
-//! off any module-level or imported name its function refers to
-//! anywhere (`referred`), and the names backends make (`temporary`,
-//! `fresh`) avoid every name in the function, not only those in scope.
+//! Lua's [`Rules::KeepLets`] takes rules 1 and 2 only. So does, under
+//! any rules, an explicit scope: a block the source wrote as `do { … }`
+//! ([`Flags::EXPLICIT_SCOPE`]), whose locals end with it, so a backend
+//! that frees values at a scope's end frees them there. A freeing scope
+//! ([`Flags::FREEING_SCOPE`]), the block a `for` loop makes where it
+//! declares more than plain values, is an explicit scope where the
+//! backend's scopes free values (`frees`), and any block elsewhere, as
+//! a collector finds where values die. A scope that joins its parent by
+//! rule 1 gives the parent its mark, so its locals still end where it
+//! did.
+//!
+//! Rule 3 relies on two facts: naming keeps a local off any
+//! module-level or imported name its function refers to anywhere
+//! (`referred`), and the names backends make (`temporary`, `fresh`)
+//! avoid every name in the function, not only those in scope.
 //!
 //! A block's value's statements share the scope around it, so a block
 //! among them joins by rules 2 to 4, not 1. What a block declares is its
@@ -70,7 +70,8 @@ pub enum Rules {
 
 /// The program with blocks denested by `rules`, given the output names
 /// naming gave it, keeping freeing scopes where the backend's scopes
-/// `frees` their locals' values; built in place, and as it was where nothing changes.
+/// free their locals' values (`frees`); built in place, and as it was
+/// where nothing changes.
 pub fn denest(p: Program, names: &NameMap, rules: Rules, frees: bool) -> Program {
     let changes = changes(&p, names, rules, frees);
     if changes.is_empty() {
@@ -101,7 +102,7 @@ type Change = (NodeId, Vec<NodeId>, Option<(TypeId, NodeId)>, Flags);
 
 fn changes(p: &Program, names: &NameMap, rules: Rules, frees: bool) -> Vec<Change> {
     let scopes = match frees {
-        true => Flags(Flags::EXPLICIT_SCOPE.0 | Flags::FREEING_SCOPE.0),
+        true => Flags::SCOPES,
         false => Flags::EXPLICIT_SCOPE,
     };
     let mut pass = Pass {
@@ -141,7 +142,7 @@ fn changes(p: &Program, names: &NameMap, rules: Rules, frees: bool) -> Vec<Chang
                 Node::BlockValue { value, .. } => Some((p.nodes.ty(id), value)),
                 _ => None,
             };
-            let marks = pass.marks.get(&id).copied().unwrap_or(Flags(0));
+            let marks = pass.marks.get(&id).copied().unwrap_or(Flags::NONE);
             (id, stmts, value, marks)
         })
         .collect()
@@ -245,7 +246,7 @@ impl<'p> Pass<'p> {
                 }
             };
             let own = self.block(s, inner, true);
-            let explicit = self.marks_of(s).0 & self.scopes.0 != 0;
+            let explicit = self.marks_of(s) & self.scopes != Flags::NONE;
             let joins = match self.rules {
                 _ if explicit => !own.declares,
                 Rules::UniqueNames => own.unique,
@@ -272,7 +273,7 @@ impl<'p> Pass<'p> {
             sum = Summary::EMPTY;
             sum.join(own);
             let marks = self.marks_of(s);
-            if marks.0 != 0 {
+            if marks != Flags::NONE {
                 self.marks.insert(id, marks);
             }
         }
@@ -284,8 +285,8 @@ impl<'p> Pass<'p> {
 
     /// A block's scope marks, its own and any a lone scope gave it.
     fn marks_of(&self, s: NodeId) -> Flags {
-        let own = self.p.nodes.flags(s).0 & (Flags::EXPLICIT_SCOPE.0 | Flags::FREEING_SCOPE.0);
-        Flags(own | self.marks.get(&s).map_or(0, |m| m.0))
+        let given = self.marks.get(&s).copied().unwrap_or(Flags::NONE);
+        (self.p.nodes.flags(s) & Flags::SCOPES) | given
     }
 
     /// A block's statements, if a statement is a block: a `Block`, or a

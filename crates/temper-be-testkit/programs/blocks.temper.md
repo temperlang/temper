@@ -15,8 +15,8 @@ like `held`'s `for … of` over a call's list and its `for` over a
 `ListBuilder`, keeps its block in C++ and Rust, which free the list and
 the builder where their loops end, and joins its parent in C#, Java,
 and JS, whose runtimes find where values die; `held`'s nested loops
-`continue` and `break` the outer one from within both kept blocks. A local declared without
-a value is set by every branch of an
+`continue` and `break` the outer one from within both kept blocks.
+A local declared without a value is set by every branch of an
 `if … else if … else`, and one is set again after, which Rust writes as
 `let x: T = if …`, `mut` only for the second; one is set by one branch
 only, the other logging, and one is read in the branch that sets it,

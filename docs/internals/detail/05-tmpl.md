@@ -457,21 +457,25 @@ name changes meaning:
 - the backend may declare a name again (`Redeclares`: Rust).
 
 Lua (`KeepLets`) takes the first two only, as `do … end` frees its
-locals' slots toward 200. So does, in every backend, a block the source
-wrote as `do { … }`, an explicit scope (`Flags::EXPLICIT_SCOPE`, `do {`
-in text): its locals end with it, so Rust drops them and C++ destroys
-them there, as written. Of lowerings' blocks, only a `for` loop's is
-marked, where its initializer declares other than `Int`s or string
-indices: a `for … of` over a list or string held for the loop, or
-`for (let b = …; …)` of another type. It's a freeing scope
-(`Flags::FREEING_SCOPE`, `do free {` in text), kept as an explicit one
-only where the backend's scopes free values (`names::SCOPES_FREE`: C++
-and Rust), so that value ends with the loop; elsewhere it's any block,
-as a JIT or collector finds where values die (C#, Java, JS), and Lua
-keeps it anyway. Kotlin Temper joins every block. Unique names suffice because naming
-keeps a local off any module-level or imported name its function refers
-to anywhere (`referred`), and the names backends make (`temporary`,
-`fresh`) avoid every name in the function, not only those in scope.
+locals' slots toward 200. So does, in every backend, an explicit
+scope: a block the source wrote as `do { … }` (`Flags::EXPLICIT_SCOPE`,
+`do {` in text), whose locals end with it, so Rust drops them and C++
+destroys them there, as written. Of lowerings' blocks, only a `for`
+loop's is marked, where its initializer declares more than plain values
+(numbers, Booleans, string indices): a `for … of` over a list or string
+held for the loop, or `for (let b = new ListBuilder…; …)`. It's a
+freeing scope (`Flags::FREEING_SCOPE`, `do free {` in text), kept as an
+explicit one only where the backend's scopes free values
+(`names::SCOPES_FREE`: C++ and Rust), so that value ends with the loop;
+elsewhere it's any block, as a collector finds where values die (C#,
+Java, JS), and Lua keeps it anyway. A scope that joins its parent as
+its only statement gives the parent its mark. Kotlin Temper joins every
+block.
+
+Unique names suffice because naming keeps a local off any module-level
+or imported name its function refers to anywhere (`referred`), and the
+names backends make (`temporary`, `fresh`) avoid every name in the
+function, not only those in scope.
 A `void` block's value standing as a statement is a block. Loop bodies,
 branches, and case bodies stay, so locals are fresh each time round.
 Python writes no blocks and skips the pass. Each backend's rule is
