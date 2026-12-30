@@ -173,6 +173,41 @@ code, pre, kbd, samp {
 }
 .side-title + .side-group { margin-top: 0.25rem; }
 
+/* The landing page: the docs' pages in a drawer at the left, closed at
+   first, that opens over the content, so the page has the width. */
+
+.layout.home { grid-template-columns: auto minmax(0, 1fr); }
+.side-drawer {
+  grid-area: side;
+  position: sticky;
+  top: var(--top-height);
+  align-self: start;
+  z-index: 10;
+  padding-top: 1.5rem;
+  font-size: 0.875rem;
+}
+.side-drawer > summary {
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--muted);
+  font-weight: 600;
+}
+.side-drawer > summary:hover, .side-drawer[open] > summary { color: var(--accent); }
+.side-drawer > .side {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  width: clamp(13rem, 18vw, 20rem);
+  max-height: calc(100vh - var(--top-height) - 4rem);
+  padding: 0.25rem 1rem 1rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.15);
+  font-size: 1em;
+}
+.side-drawer .side-title { display: none; }  /* the summary says it */
+
 .foot {
   border-top: 1px solid var(--line);
   padding: 1rem clamp(1rem, 3vw, 3rem) 2rem;
@@ -402,6 +437,9 @@ code, pre, kbd, samp {
     border-top: 1px solid var(--line);
     padding-top: 1.25rem;
   }
+  .layout.home { grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "doc"; }
+  .side-drawer { position: static; padding-top: 1rem; }
+  .side-drawer > .side { position: static; width: auto; max-height: none; margin-top: 0.5rem; border-top: 1px solid var(--line); }
   .doc { padding-bottom: 1.5rem; }
   .doc h1 { font-size: 1.7em; }
   .hash { opacity: 0.6; }
