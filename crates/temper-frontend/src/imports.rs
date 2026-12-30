@@ -288,14 +288,17 @@ impl Settle {
         if module {
             self.yield_wildcards(scope, text);
         }
-        let clash = (self.scopes.named(scope, text)).any(|b| match self.scopes.symbol(b).kind {
-            SymbolKind::TopLevel => true,
-            SymbolKind::Namespace => self
-                .scopes
-                .namespace(b)
-                .is_none_or(|other| other.scope != ns.scope),
-            _ => false,
-        });
+        let clash = self
+            .scopes
+            .named(scope, text)
+            .any(|b| match self.scopes.symbol(b).kind {
+                SymbolKind::TopLevel => true,
+                SymbolKind::Namespace => self
+                    .scopes
+                    .namespace(b)
+                    .is_none_or(|other| other.scope != ns.scope),
+                _ => false,
+            });
         if module && clash {
             let message = Message::Redeclared(self.lib.names.get(text).to_string());
             let span = self.lib.tree.span(name);
