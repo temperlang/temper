@@ -473,7 +473,7 @@ mod tests {
     #[test]
     fn library_versions_in_each_spelling() {
         let all = [SemVer, Go, Python, LuaRocks, Rockspec, CMake, Maven];
-        let cases: [(&str, [&str; 7]); 8] = [
+        let cases: [(&str, [&str; _]); _] = [
             (
                 "1.2.0",
                 [
@@ -550,6 +550,19 @@ mod tests {
                     "1.0.2-1",
                     "1.0.2",
                     "1.0.2",
+                ],
+            ),
+            // A config that gives no version, as the frontend fills it in.
+            (
+                super::UNVERSIONED,
+                [
+                    "0.0.0-unversioned",
+                    "v0.0.0-unversioned",
+                    "0.0.0.dev0",
+                    "0.0.0.pre.0.unversioned",
+                    "0.0.0.pre.0.unversioned-1",
+                    "0.0.0",
+                    "0.0.0-SNAPSHOT",
                 ],
             ),
             // Not a version, so as it is.

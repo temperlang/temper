@@ -24,6 +24,18 @@ use std::str::FromStr;
 /// `0.0.0`, so before every version a library gives itself, and valid
 /// in every ecosystem's spelling. Bundles and package files both use it,
 /// so a translation and its bundle agree on what it is.
+///
+/// Why this one, so an empty config still builds:
+///
+/// - **A pre-release tag,** so checks that refuse to publish
+///   pre-releases refuse it, which `0.0.0` or `0.0.1` would pass.
+/// - **Major version zero,** which SemVer (item 4) gives to initial
+///   development, when a config is likeliest to have no version yet.
+/// - **First in order** (item 11): a pre-release sorts before its
+///   release, so this is before `0.0.0` and before `0.1.0`, the first
+///   release SemVer's FAQ suggests.
+/// - **`unversioned`** says what it is, where it shows up in a package
+///   file or a bundle's name.
 pub const UNVERSIONED: &str = "0.0.0-unversioned";
 
 /// A semantic version: three numbers, and lists of pre-release and build

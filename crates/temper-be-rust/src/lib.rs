@@ -472,7 +472,12 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     let dependency = |name: &str, version: &str| {
         let package = translate::rust_name(name, p.metadata_of(name));
         let path = name;
-        let version = temper_tmpl::json_string(temper_tmpl::version_or_default(version));
+        // An unversioned library gets no requirement, only its path, so
+        // `cargo publish` refuses a crate that depends on it.
+        let version = match temper_tmpl::is_unversioned(version) {
+            true => String::new(),
+            false => format!(", version = {}", temper_tmpl::json_string(version)),
+        };
         let features = match name {
             "std" if !std_features.is_empty() => {
                 let list: Vec<String> = std_features.iter().map(|f| format!("\"{f}\"")).collect();
@@ -480,7 +485,7 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
             }
             _ => String::new(),
         };
-        format!("{package} = {{ path = \"../{path}\", version = {version}{features} }}\n")
+        format!("{package} = {{ path = \"../{path}\"{version}{features} }}\n")
     };
     let (mut dependencies, mut dev_dependencies) = (String::new(), String::new());
     for (name, version) in p.dependencies() {

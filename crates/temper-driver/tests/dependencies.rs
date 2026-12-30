@@ -133,7 +133,7 @@ fn rust() {
         text.ends_with(&format!(
             "[dependencies]\n\
              temper-core = {{ path = \"../temper-core\", version = \"={}\" }}\n\
-             plain = {{ path = \"../plain\", version = \"0.0.0-unversioned\" }}\n\
+             plain = {{ path = \"../plain\" }}\n\
              util = {{ path = \"../util\", version = \"1.2.0\" }}\n",
             current()
         )),

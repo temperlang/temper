@@ -138,7 +138,7 @@ This command creates several output files, including the following:
 ./temper.out/js/hello/hello.js
 
 # Lua
-./temper.out/lua/hello/hello-dev-1.rockspec
+./temper.out/lua/hello/hello-0.0.0.pre.0.unversioned-1.rockspec
 ./temper.out/lua/hello/init.lua
 
 # Python

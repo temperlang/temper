@@ -311,10 +311,11 @@ as in the table above, except for Maven; other pre-releases still sort
 before their release everywhere, though not always among themselves.
 A library whose config gives no version is `0.0.0-unversioned`
 ([`UNVERSIONED`](../../../crates/temper-semver/src/lib.rs)), as its
-bundle is, and every package file names it, spelled as below, rather
-than Kotlin Temper's `0.0.1`; a config's `0.0.0` stays `0.0.0`. A
-dependency on an unversioned library pins no version where the
-ecosystem allows it (npm's `*`, a bare name in Python and LuaRocks):
+bundle is, and every package file names it, spelled as below; a
+config's `0.0.0` stays `0.0.0`. A dependency on an unversioned library
+pins no version where the ecosystem allows it (npm's `*`, a bare name
+in Python and LuaRocks, a path alone in Cargo, so `cargo publish`
+refuses the crate that depends on it):
 
 | SemVer: npm, Cargo, NuGet, C++ | Maven | Python (PEP 440) | LuaRocks |
 | --- | --- | --- | --- |

@@ -440,7 +440,7 @@ fn test_project(p: &Program, root: &str, variant: &Variant) -> String {
 }
 
 /// A `<Version>` line, for every library, so a package never takes
-/// NuGet's default, `1.0.0`: one whose config sets no version has
+/// `dotnet pack`'s default, `1.0.0`: one whose config sets no version has
 /// [`temper_tmpl::UNVERSIONED`], as the frontend gives it.
 fn version_line(version: &str) -> String {
     let version = temper_tmpl::version_or_default(version);
