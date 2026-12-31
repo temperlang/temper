@@ -64,10 +64,14 @@ files.
 **Chosen:** each piece of work is an item. A step either finishes it or
 stops on one missing fact, and the item waits on exactly that fact.
 Publishing the fact makes exactly its waiters ready. The facts today are
-the four cases of [`Fact`](../../../crates/temper-frontend/src/settle.rs):
+the five cases of [`Fact`](../../../crates/temper-frontend/src/settle.rs):
 a scope's declarations are complete, a class's scope is complete with
-what it inherits, a declaration's type is known, and an object literal's
-class is decided.
+what it inherits, a declaration's type is known, an object literal's
+class is decided, and a root has expanded. A root
+([`roots.rs`](../../../crates/temper-frontend/src/settle/roots.rs)) is
+a subtree RFC 675's first pass will type at once: a top-level
+statement, a function's head or body, or a top-level or member
+initializer; nothing waits on its fact yet.
 
 **How Kotlin Temper does it:** a module advances through fixed stages
 (`stage/Stage.kt`: Lex, Parse, Import, DisAmbiguate, SyntaxMacro,
@@ -142,7 +146,13 @@ Debug builds check the rest: every read of a declaration and every
 rewrite is logged with its step, and
 [`check_reads`](../../../crates/temper-frontend/src/settle.rs) asserts no
 step read a node that a later step rewrote. Tests run in debug, so the
-fuzzer checks this on every input.
+fuzzer checks this on every input. They also check that no step
+rewrites a node of a root that has expanded
+([`check_expansion_final`](../../../crates/temper-frontend/src/settle/roots.rs)),
+the first check of the
+[agreement check](../../../crates/temper-frontend/src/typing/agreement.rs)
+between RFC 675's passes; `TEMPER_CHECK_FIRST_PASS=1` turns it on in a
+release build, reporting each disagreement as an error.
 
 **Pros:** termination and determinism are easy to argue, and nothing is
 ever recomputed.

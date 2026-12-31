@@ -21,7 +21,7 @@ use temper_syntax::tree::{NodeId, NodeKind};
 
 /// A library that grows by rounds ([module docs](self)).
 pub struct Incremental {
-    s: Settle,
+    pub(super) s: Settle,
     /// Every module settled so far, each input's segment among them, in
     /// the order they run ([`finish_round`](Incremental::finish_round)).
     modules: Vec<SettledModule>,
@@ -303,6 +303,7 @@ impl Incremental {
                 .collect();
         }
         s.engine.abandon();
+        s.roots.abandon();
         s.object_literals.clear();
         for i in scopes_before..s.scopes.scopes.len() {
             let id = ScopeId(i as u32);

@@ -431,6 +431,9 @@ pub enum Message {
     NeverSettled(String),
     /// Ours: the step budget ran out.
     OutOfSteps(u64),
+    /// Ours: a compiler bug, where RFC 675's first pass and the second
+    /// disagree, reported only if `TEMPER_CHECK_FIRST_PASS=1`.
+    PassesDisagree(String),
 }
 
 /// Why a run-time type check, `x is T` or `x as T`, isn't allowed.
@@ -972,6 +975,9 @@ impl Message {
             Message::Unsupported(what) => format!("Not supported yet: {what}"),
             Message::NeverSettled(chain) => format!("Never settled, waiting on {chain}"),
             Message::OutOfSteps(n) => format!("Gave up after {n} steps"),
+            Message::PassesDisagree(what) => {
+                format!("Compiler bug: typing's passes disagree: {what}")
+            }
         }
     }
 }

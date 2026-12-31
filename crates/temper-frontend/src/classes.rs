@@ -1038,10 +1038,7 @@ impl Settle {
             .declare(class_scope, this, SymbolKind::Synthetic, None, false);
         for member in members {
             self.declare(member, class_scope);
-            let parts = self.lib.tree.children(member)[1..].to_vec();
-            for part in parts {
-                self.visit(part, class_scope);
-            }
+            self.visit_decl_parts(member, class_scope);
         }
         if inherits {
             self.queue_inherit(node, class_scope);
@@ -1086,10 +1083,7 @@ impl Settle {
             let data = self.lib.tree.data(class);
             self.rewrite(class, NodeKind::Class, data, &children);
             self.declare(eq, scope);
-            let parts = self.lib.tree.children(eq)[1..].to_vec();
-            for part in parts {
-                self.visit(part, scope);
-            }
+            self.visit_decl_parts(eq, scope);
         }
         let ancestors = self.ancestors(class);
         // Each name and the class giving it, own members first.

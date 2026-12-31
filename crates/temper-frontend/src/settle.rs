@@ -19,7 +19,8 @@
 //! for its supertypes' to inherit their members, and, in a second round
 //! once expansion has settled, a declaration's type ([`crate::typing`])
 //! and an object literal's class, which waits for the type its place
-//! wants: a macro that waits for types.
+//! wants: a macro that waits for types. That a root, a subtree the
+//! first pass will type at once, has expanded is a fact too ([`roots`]).
 //! When the loop gets stuck the engine forces the earliest stuck item,
 //! whose lookup then treats scopes as complete; a declaration that turns
 //! up later where such a lookup passed is an error, so no resolved name
@@ -39,13 +40,16 @@ use crate::library::{Diagnostic, Level, Library, Message, ModuleId};
 use crate::scope::{BUILTINS, Lookup, ScopeId, ScopeKind, Scopes, Symbol, SymbolId, SymbolKind};
 use crate::timings::Timer;
 use crate::typing::Typing;
+use crate::typing::agreement::Agreement;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use temper_syntax::ast::{Builtin as SyntaxBuiltin, Value};
 use temper_syntax::names::NameId;
 use temper_syntax::tree::{NodeId, NodeKind, Span};
 
 mod incremental;
+mod roots;
 pub use incremental::{Incremental, Round};
+pub use roots::RootId;
 
 /// What a work item can wait on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -60,6 +64,9 @@ pub enum Fact {
     /// An object literal's class is decided, once the type its place
     /// wants is known, and it's lowered to a constructor call.
     ObjectLiteral(NodeId),
+    /// A root has expanded: nothing in it is rewritten by expansion
+    /// after ([`roots`]).
+    Expanded(RootId),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -176,6 +183,11 @@ impl Settle {
     /// The state for settling a library, with nothing queued yet.
     fn new(library: Library) -> Settle {
         let mut library = library;
+        let agreement = Agreement::default();
+        let mut roots = roots::Roots::default();
+        if agreement.on() {
+            roots.track_owners();
+        }
         let scopes = Scopes::new(&mut library.names, library.test_server_port);
         let budget = 1000 + 100 * library.tree.len() as u64;
         Settle {
@@ -214,6 +226,8 @@ impl Settle {
             removed: HashSet::new(),
             object_literals: BTreeMap::new(),
             typing: Typing::default(),
+            roots,
+            agreement,
             round_files: 0,
             round_nodes: 0,
             repl_scopes: HashSet::new(),
@@ -222,7 +236,6 @@ impl Settle {
             step: 0,
             #[cfg(debug_assertions)]
             reads: Vec::new(),
-            #[cfg(debug_assertions)]
             rewrites: Vec::new(),
         }
     }
@@ -265,7 +278,10 @@ impl Settle {
     /// the step budget ran out.
     fn settle_round(&mut self) -> bool {
         let mut typed = false;
+        self.roots.begin_round();
         if self.timed_run("expand") {
+            self.roots.end_round_one(self.engine.steps());
+            self.check_expansion_final();
             let timer = Timer::start();
             self.drop_dead_branches();
             self.report_data_not_classes();
@@ -284,21 +300,29 @@ impl Settle {
         self.decide_object_literals_left();
         #[cfg(debug_assertions)]
         self.check_reads();
+        self.rewrites.clear();
+        self.agreement.report(&mut self.lib);
         debug_assert!(self.scopes.alias_ends_hold(&self.lib.tree));
         typed
     }
 
-    /// [`Settle::run`], timed as a phase with its steps and the items it
-    /// forced.
+    /// [`Settle::run`], timed as a phase with its steps, the items it
+    /// forced, and the roots it made, if any.
     fn timed_run(&mut self, phase: &str) -> bool {
         let timer = Timer::start();
         let (steps, forced) = (self.engine.steps(), self.engine.forced());
+        let roots = self.roots.len();
         let settled = self.run();
         timer.stop_counting(phase, || {
-            vec![
+            let mut counts = vec![
                 ("steps", self.engine.steps() - steps),
                 ("forced", self.engine.forced() - forced),
-            ]
+            ];
+            match self.roots.len() - roots {
+                0 => {}
+                n => counts.push(("roots", n as u64)),
+            }
+            counts
         });
         settled
     }
@@ -308,6 +332,7 @@ impl Settle {
     pub(crate) fn forget_done(&mut self) {
         if self.engine.forget_done() {
             self.work = Vec::new();
+            self.roots.forget_items();
         }
     }
 
@@ -453,6 +478,11 @@ pub(crate) struct Settle {
     /// with the scopes they're in ([`Settle::decide_object_literal`]).
     pub(crate) object_literals: BTreeMap<NodeId, ScopeId>,
     pub(crate) typing: Typing,
+    /// The subtrees the first pass types, and which have expanded
+    /// ([`roots`]).
+    roots: roots::Roots,
+    /// The check that the first pass and the second agree.
+    agreement: Agreement,
     /// The first file and node of the round being settled: 0 for a
     /// library settled at once; for a session that grows
     /// ([`Incremental`]), the first of what it added since the last
@@ -471,7 +501,8 @@ pub(crate) struct Settle {
     step: u64,
     #[cfg(debug_assertions)]
     reads: Vec<(NodeId, u64)>,
-    #[cfg(debug_assertions)]
+    /// The nodes rewritten this round, with their steps, while
+    /// [`Agreement`] checks.
     rewrites: Vec<(NodeId, u64)>,
 }
 
@@ -486,12 +517,14 @@ impl Settle {
         let id = self.engine.add(phase, self.lib.tree.span(node).start);
         debug_assert_eq!(id.0 as usize, self.work.len());
         self.work.push(work);
+        self.roots.item_added(id, phase != TYPES);
         id
     }
 
     /// Queues a visit of an expression.
     pub(crate) fn visit(&mut self, node: NodeId, scope: ScopeId) {
         self.add(Work::Expr { node, scope }, VISIT, node);
+        self.roots.visited(node);
     }
 
     /// Queues completing a class's scope with what it inherits
@@ -539,6 +572,7 @@ impl Settle {
                         | Work::Type { decl: node }
                         | Work::ObjectLiteral { call: node, .. } => node,
                     };
+                    self.roots.leave_step();
                     let steps = self.engine.round_steps();
                     self.lib.report(
                         Level::Error,
@@ -549,6 +583,7 @@ impl Settle {
                 }
             };
             self.step = self.engine.steps();
+            self.roots.enter_step(id);
             let outcome = match self.work[id.0 as usize] {
                 Work::Block { node, scope, next } => self.read_block(id, node, scope, next, forced),
                 Work::Expr { node, scope } => self.expr(node, scope, forced),
@@ -568,9 +603,13 @@ impl Settle {
                 }
             };
             match outcome {
-                Outcome::Done => self.engine.done(id),
+                Outcome::Done => {
+                    self.engine.done(id);
+                    self.root_item_done(id);
+                }
                 Outcome::Wait(fact) => self.engine.wait(id, fact),
             }
+            self.roots.leave_step();
         }
     }
 
@@ -704,12 +743,12 @@ impl Settle {
                 NodeKind::Let | NodeKind::Class => {
                     self.expand_fn_init(statement, scope, forced)?;
                     self.declare(statement, scope);
-                    self.visit(statement, scope);
+                    self.visit_statement(statement, scope);
                     return Ok(());
                 }
                 NodeKind::Call => {
                     let Some(&callee) = self.lib.tree.children(statement).first() else {
-                        self.visit(statement, scope);
+                        self.visit_statement(statement, scope);
                         return Ok(());
                     };
                     match self.lib.tree.kind(callee) {
@@ -744,11 +783,11 @@ impl Settle {
                         },
                         _ => {}
                     }
-                    self.visit(statement, scope);
+                    self.visit_statement(statement, scope);
                     return Ok(());
                 }
                 _ => {
-                    self.visit(statement, scope);
+                    self.visit_statement(statement, scope);
                     return Ok(());
                 }
             }
@@ -1181,10 +1220,7 @@ impl Settle {
                 }
                 NodeKind::Let => {
                     self.declare(node, scope);
-                    let parts = self.lib.tree.children(node)[1..].to_vec();
-                    for part in parts {
-                        self.visit(part, scope);
-                    }
+                    self.visit_decl_parts(node, scope);
                 }
                 NodeKind::Block => self.enter_block(node, scope),
                 NodeKind::Fun => {
@@ -1459,7 +1495,10 @@ impl Settle {
     }
 
     /// Makes a function's scope with its parameters, and queues its parts.
+    /// Its head and its body are each a root ([`roots`]).
     fn enter_fn(&mut self, node: NodeId, scope: ScopeId) {
+        let (params, out_type, body) = core::fn_parts(&self.lib.tree, node);
+        let head = self.begin_head(node);
         let scope = self.enter_type_params(node, scope);
         let kind = if self.lib.tree.data(node) & core::FN_LOOP_BODY != 0 {
             ScopeKind::LoopBody
@@ -1467,7 +1506,6 @@ impl Settle {
             ScopeKind::Fn
         };
         let fn_scope = self.scopes.add(scope, kind, node, true);
-        let (params, out_type, body) = core::fn_parts(&self.lib.tree, node);
         for &param in &params {
             self.declare(param, fn_scope);
             let parts = self.lib.tree.children(param)[1..].to_vec();
@@ -1482,8 +1520,9 @@ impl Settle {
         for sup in supers {
             self.visit(sup, fn_scope);
         }
+        self.end_root(head);
         if let Some(body) = body {
-            self.visit(body, fn_scope);
+            self.visit_body(body, fn_scope);
         }
     }
 
@@ -1511,21 +1550,18 @@ impl Settle {
     // Rewriting, with the records for the debug check.
 
     pub(crate) fn rewrite(&mut self, node: NodeId, kind: NodeKind, data: u32, children: &[NodeId]) {
-        #[cfg(debug_assertions)]
-        self.rewrites.push((node, self.step));
+        self.note_rewrite(node);
         self.lib.tree.replace(node, kind, data, children);
     }
 
     pub(crate) fn set_children(&mut self, node: NodeId, children: &[NodeId]) {
-        #[cfg(debug_assertions)]
-        self.rewrites.push((node, self.step));
+        self.note_rewrite(node);
         self.lib.tree.set_children(node, children);
     }
 
     /// Rewrites a node into an error node.
     pub(crate) fn error(&mut self, node: NodeId, message: Message) {
-        #[cfg(debug_assertions)]
-        self.rewrites.push((node, self.step));
+        self.note_rewrite(node);
         self.lib.error(node, message);
     }
 
@@ -1540,6 +1576,14 @@ impl Settle {
         self.rewrite(node, kind, data, &children);
         if let Some(b) = self.scopes.resolved(other) {
             self.scopes.resolve(node, b);
+        }
+    }
+
+    /// Records a rewrite, for the debug check of reads and for
+    /// [`Settle::check_expansion_final`].
+    fn note_rewrite(&mut self, node: NodeId) {
+        if self.agreement.on() {
+            self.rewrites.push((node, self.step));
         }
     }
 

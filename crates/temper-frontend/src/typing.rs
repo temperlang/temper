@@ -63,6 +63,7 @@ const FULL_TYPES: [&str; 12] = [
     "String",
 ];
 
+pub(crate) mod agreement;
 mod bubbles;
 mod builtin_uses;
 mod connected;
