@@ -2378,16 +2378,7 @@ impl<'a> Translator<'a> {
     fn try_around_yields(&mut self, tried: Vec<Stmt>, caught: Vec<Stmt>) -> R<Stmt> {
         let catch_label = self.temporary("CATCH");
         let ok_label = self.temporary("OK");
-        let mut split = Split {
-            catch: catch_label.clone(),
-            decls: Vec::new(),
-            out: Vec::new(),
-            run: Vec::new(),
-        };
-        self.split_yields(tried, &mut split)?;
-        split.flush();
-        let Split { mut decls, out, .. } = split;
-        decls.extend(out);
+        let mut decls = self.split_scope(tried, &catch_label)?;
         decls.push(Stmt::Goto(ok_label.clone()));
         decls.push(Stmt::Label(catch_label));
         decls.push(Stmt::Block(caught));
@@ -2395,10 +2386,28 @@ impl<'a> Translator<'a> {
         Ok(Stmt::Block(decls))
     }
 
+    /// The statements of one scope of [`Translator::try_around_yields`]'s,
+    /// split, after what they declare, which the scope keeps.
+    fn split_scope(&mut self, stmts: Vec<Stmt>, catch: &str) -> R<Vec<Stmt>> {
+        let mut split = Split {
+            catch: catch.to_string(),
+            decls: Vec::new(),
+            out: Vec::new(),
+            run: Vec::new(),
+        };
+        self.split_yields(stmts, &mut split)?;
+        split.flush();
+        let Split { mut decls, out, .. } = split;
+        decls.extend(out);
+        Ok(decls)
+    }
+
     /// [`Translator::try_around_yields`]'s statements, into `split`: an
-    /// `if` or a block that yields is split too, an `if` by `goto`s to
+    /// `if`, a loop, or a block that yields is split too, each a scope of
+    /// its own ([`Translator::split_scope`]), an `if` by `goto`s to
     /// labels outside the `try`s, as a `try`'s `catch` can't hold a
-    /// `yield return` nor a `goto` jump into a `try`.
+    /// `yield return` nor a `goto` jump into a `try`. A loop's condition,
+    /// which may bubble, goes in its body's first `try`.
     fn split_yields(&mut self, stmts: Vec<Stmt>, split: &mut Split) -> R<()> {
         for s in stmts {
             match s {
@@ -2406,7 +2415,37 @@ impl<'a> Translator<'a> {
                     split.flush();
                     split.out.push(s);
                 }
-                Stmt::Block(b) if yields(&b) => self.split_yields(b, split)?,
+                // An inner `orelse`'s label, outside the `try`s, whose
+                // `catch`es jump to it.
+                Stmt::Label(_) => {
+                    split.flush();
+                    split.out.push(s);
+                }
+                Stmt::Block(b) if yields(&b) => {
+                    split.flush();
+                    let b = self.split_scope(b, &split.catch)?;
+                    split.out.push(Stmt::Block(b));
+                }
+                Stmt::While {
+                    cond,
+                    mut body,
+                    labels,
+                } if yields(&body) => {
+                    split.flush();
+                    if cond != Expr::Bool(true) {
+                        let done = Stmt::If {
+                            cond: Expr::Unary(Unary::Not, Box::new(cond)),
+                            then: vec![Stmt::Break],
+                            els: Vec::new(),
+                        };
+                        body.insert(0, done);
+                    }
+                    split.out.push(Stmt::While {
+                        cond: Expr::Bool(true),
+                        body: self.split_scope(body, &split.catch)?,
+                        labels,
+                    });
+                }
                 Stmt::If { cond, then, els } if yields(&then) || yields(&els) => {
                     let els_label = self.temporary("ELSE");
                     let end_label = self.temporary("END");
@@ -2415,16 +2454,17 @@ impl<'a> Translator<'a> {
                         then: vec![Stmt::Goto(els_label.clone())],
                         els: Vec::new(),
                     });
-                    self.split_yields(then, split)?;
                     split.flush();
+                    let then = self.split_scope(then, &split.catch)?;
+                    split.out.push(Stmt::Block(then));
                     split.out.push(Stmt::Goto(end_label.clone()));
                     split.out.push(Stmt::Label(els_label));
-                    self.split_yields(els, split)?;
-                    split.flush();
+                    let els = self.split_scope(els, &split.catch)?;
+                    split.out.push(Stmt::Block(els));
                     split.out.push(Stmt::Label(end_label));
                 }
                 s if yields(std::slice::from_ref(&s)) => {
-                    return not_yet("an await nested in a loop in an orelse");
+                    return not_yet("an await in this statement in an orelse");
                 }
                 Stmt::Local { ty, name, value } => {
                     // Declared first, so each run sees it; a name declared

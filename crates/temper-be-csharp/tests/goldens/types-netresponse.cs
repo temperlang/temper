@@ -22,9 +22,6 @@ public static class NetresponseGlobal
                 NetRequest req;
                 Task<INetResponse> promise1;
                 INetResponse resp;
-                string body;
-                Task<string?> promise2;
-                string? subject;
                 try
                 {
                     req = new NetRequest(url);
@@ -43,32 +40,46 @@ public static class NetresponseGlobal
                     {
                         goto ELSE1;
                     }
-                    promise2 = resp.BodyContent;
                 }
                 catch
                 {
                     goto CATCH1;
                 }
-                yield return global::TemperLang.Core.Async.AwakeUpon(promise2);
-                try
                 {
-                    subject = promise2.Result;
-                    body = subject == null ? "missing" : subject;
-                    console.Log("Thanks, server.  I got " + body + ".");
-                }
-                catch
-                {
-                    goto CATCH1;
+                    string body;
+                    Task<string?> promise2;
+                    string? subject;
+                    try
+                    {
+                        promise2 = resp.BodyContent;
+                    }
+                    catch
+                    {
+                        goto CATCH1;
+                    }
+                    yield return global::TemperLang.Core.Async.AwakeUpon(promise2);
+                    try
+                    {
+                        subject = promise2.Result;
+                        body = subject == null ? "missing" : subject;
+                        console.Log("Thanks, server.  I got " + body + ".");
+                    }
+                    catch
+                    {
+                        goto CATCH1;
+                    }
                 }
                 goto END1;
                 ELSE1: ;
-                try
                 {
-                    console.Log("HTTP status was not 200: " + resp.Status.ToString(CultureInfo.InvariantCulture) + "!");
-                }
-                catch
-                {
-                    goto CATCH1;
+                    try
+                    {
+                        console.Log("HTTP status was not 200: " + resp.Status.ToString(CultureInfo.InvariantCulture) + "!");
+                    }
+                    catch
+                    {
+                        goto CATCH1;
+                    }
                 }
                 END1: ;
                 goto OK1;
