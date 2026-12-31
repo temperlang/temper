@@ -1096,9 +1096,14 @@ impl Settle {
             let is_else = saw_else && tests.is_empty() && !invalid;
             has_else |= is_else;
             if tests.is_empty() && !is_else && !invalid {
-                // Not a case: a trailing `;`'s void and comments are fine.
+                // Not a case: a trailing `;`'s void and comments are fine,
+                // and a syntax error, as an arm with no alternatives, has
+                // its own.
                 let kid = kids[start];
-                if self.lib.value(kid) != Some(&Value::Void) && !self.is_comment(kid) {
+                let fine = self.lib.value(kid) == Some(&Value::Void)
+                    || self.is_comment(kid)
+                    || self.lib.tree.kind(kid) == NodeKind::Error;
+                if !fine {
                     self.error(kid, Message::InvalidBlockContent);
                 }
                 if i == start {

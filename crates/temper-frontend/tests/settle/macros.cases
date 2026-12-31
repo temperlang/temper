@@ -680,6 +680,21 @@ let f(x: Int): String {
 error before `1 }`: Missing case value
 error `}`#2: Cannot assign to String from Void
 
+=== an arm with no alternatives is one error, and a comma before its arrow leaves it those before
+let f(x: Int): String {
+  when (x) { -> "none", 1 or 2, -> "few", else -> "many" }
+}
+--- settled
+(Block
+  (Let
+    ^f
+    (Fn
+      (Let ^x Int)
+      String
+      (Block (Block (If (If (Call == x 1) #true (Call == x 2)) (Error) "many"))))))
+error `-> "none"`: Expected an alternative before `->`
+error `-> "few"`: Expected an alternative before `->`
+
 === an assignment arm written as a do block
 var ok = true;
 let check(x: Int): Void {

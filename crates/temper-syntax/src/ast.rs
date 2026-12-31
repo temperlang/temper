@@ -261,6 +261,9 @@ pub enum Message {
     /// Ours (RFC 698): `,` between a `when` arm's alternatives, as in `1,
     /// 2 -> a`.
     CommaBetweenAlternatives,
+    /// Ours (RFC 698): no alternative where an arm needs one, after `or`
+    /// (`1 or -> a`) or before `->` (`1, -> a`), as worded.
+    MissingAlternative(&'static str),
     /// Ours (RFC 698): `return`, `throw`, or `yield` before a `,`, as in
     /// `return a, b`, which is `(return a), b`.
     JumpBeforeComma(&'static str),
@@ -306,6 +309,7 @@ impl Message {
             Message::ArmOutsideWhen => "ArmOutsideWhen",
             Message::OrOutsideArm => "OrOutsideArm",
             Message::CommaBetweenAlternatives => "CommaBetweenAlternatives",
+            Message::MissingAlternative(_) => "MissingAlternative",
             Message::JumpBeforeComma(_) => "JumpBeforeComma",
         }
     }
@@ -393,6 +397,7 @@ impl Message {
             Message::CommaBetweenAlternatives => {
                 "Use `or` between a `when` arm's alternatives, not `,`".into()
             }
+            Message::MissingAlternative(place) => format!("Expected an alternative {place}"),
             Message::JumpBeforeComma(keyword) => {
                 format!("`{keyword}` takes one value, not a `,` list")
             }

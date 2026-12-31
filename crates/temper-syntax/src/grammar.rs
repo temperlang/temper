@@ -1552,13 +1552,13 @@ impl Grammar {
     /// with `;` as statements:
     ///
     /// MatchList := (Comma y ( y MatchItem y any("," y MatchItem) y opt(",") y ))
-    ///   / MatchArm, where some item is an arm
+    ///   / MatchArm / BareArm, where some item is an arm
     ///
-    /// MatchItem := MatchArm / MatchCase
+    /// MatchItem := MatchArm / Alternatives / BareArm
     ///
     /// A block's statement, lifted into it as a flat sequence: each arm's
-    /// cases, then its body, as `\case 1 \case 2 b \default c` for `1, 2
-    /// -> b, else -> c`. An item with no `->` is a case of the next arm; a
+    /// cases, then its body, as `\case 1 \case 2 b \default c` for `1 or
+    /// 2 -> b, else -> c`. An item with no `->` is a case of the next arm; a
     /// last one, a case with no body, which the `when` macro reports.
     fn match_list(&mut self, p: usize) -> R {
         let p = self.check(p, self.is_match_list(p))?;
@@ -1571,6 +1571,7 @@ impl Grammar {
                 g.close(p)
             },
             Grammar::match_arm,
+            Grammar::bare_arm,
         )?;
         self.commas_between_alternatives(p);
         if !self.when_body {
@@ -1584,14 +1585,48 @@ impl Grammar {
     /// Whether the statement at `p` is a [`match_list`](Self::match_list):
     /// an arm, or a comma list with one among its items.
     fn is_match_list(&self, p: usize) -> bool {
-        if self.is(p, O::ThinArrow) {
+        if self.is_arm(p) {
             return true;
         }
-        self.is(p, O::Comma) && self.children(p).any(|child| self.is(child, O::ThinArrow))
+        self.is(p, O::Comma) && self.children(p).any(|child| self.is_arm(child))
+    }
+
+    /// Whether `p` is an arm, [`bare`](Self::bare_arm) too.
+    fn is_arm(&self, p: usize) -> bool {
+        self.is(p, O::ThinArrow) || self.is_bare_arm(p)
+    }
+
+    /// Whether `p` is a `when` arm with no alternatives, `-> a`: a node
+    /// whose first token is `->`, which only a leaf of misplaced tokens
+    /// has, as in `[-> a]` or `[-> f](y)`.
+    fn is_bare_arm(&self, p: usize) -> bool {
+        if !self.when_body {
+            return false;
+        }
+        let first = (p..self.parts.len()).find(|&i| self.parts[i].kind != PartKind::Open);
+        first.is_some_and(|first| first > p && self.tok(first, "->").is_some())
     }
 
     fn match_item(&mut self, p: usize) -> R {
-        first!(self, p, Grammar::match_arm, Grammar::alternatives)
+        first!(
+            self,
+            p,
+            Grammar::match_arm,
+            Grammar::alternatives,
+            Grammar::bare_arm
+        )
+    }
+
+    /// An arm with no alternatives, as after a `,` that ended the arm
+    /// too soon, `1 or 2, -> a`: an error, lifting as an error body, so
+    /// that the items before it are its cases.
+    fn bare_arm(&mut self, p: usize) -> R {
+        let p = self.check(p, self.is_bare_arm(p))?;
+        let end = self.next_sibling(p);
+        let message = Message::MissingAlternative("before `->`");
+        self.events
+            .push(Event::Error(message, p as u32, end as u32 - 1));
+        Some(end)
     }
 
     /// MatchArm := ThinArrow y ( y ((Leaf y ( y "else".asSymbol(default) y )) / MatchCase) y
@@ -1618,15 +1653,23 @@ impl Grammar {
     /// Alternatives := (Or y ( y Alternatives y "or" y MatchCase y )) / MatchCase
     ///
     /// Each lifts as a case of the arm, `\case 1 \case 2` for `1 or 2`.
+    /// With no alternative after an `or`, as in `1 or -> a`, the error
+    /// is there, and those before it still lift.
     fn alternatives(&mut self, p: usize) -> R {
         first!(
             self,
             p,
             |g, p| {
+                let close = g.part(p)?.close as usize;
                 let p = g.open_op(p, O::Or)?;
-                let p = g.alternatives(p)?;
-                let p = g.tok(p, "or")?;
-                let p = g.match_case(p)?;
+                let or = g.alternatives(p)?;
+                let p = g.tok(or, "or")?;
+                let p = first!(g, p, Grammar::match_case, |g, _| {
+                    let at = or as u32;
+                    let message = Message::MissingAlternative("after `or`");
+                    g.events.push(Event::Report(message, at, at));
+                    Some(close)
+                })?;
                 g.close(p)
             },
             Grammar::match_case,
@@ -1653,10 +1696,16 @@ impl Grammar {
         if !self.when_body || !self.is(p, O::Comma) {
             return;
         }
-        let items: Vec<usize> = self.children(p).collect();
+        let items: Vec<usize> = self
+            .children(p)
+            .filter(|&c| self.tok(c, ",").is_none())
+            .collect();
+        let last_arm = items.iter().rposition(|&c| self.is_arm(c));
         for (i, &item) in items.iter().enumerate() {
-            let arm_follows = items[i + 1..].iter().any(|&c| self.is(c, O::ThinArrow));
-            if !self.is(item, O::ThinArrow) && self.tok(item, ",").is_none() && arm_follows {
+            let arm_follows = last_arm.is_some_and(|last| last > i);
+            // Before a bare arm, the `,` ended the arm, as its error says.
+            let bare_next = items.get(i + 1).is_some_and(|&c| self.is_bare_arm(c));
+            if !self.is_arm(item) && !bare_next && arm_follows {
                 let comma = self.next_sibling(item) as u32;
                 self.events.push(Event::Report(
                     Message::CommaBetweenAlternatives,

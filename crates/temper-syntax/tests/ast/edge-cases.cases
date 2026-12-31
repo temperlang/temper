@@ -1755,10 +1755,27 @@ error `}`#2: Expected `,` between `when` arms
 
 === a comma before a when arm's arrow doesn't parse
 when (x) { 1 or 2, -> b }
+when (x) { 0 -> a, 1, -> b, -> c, else -> d }
+when (x) {
+  -> a,
+}
 --- ast
-(Call when x (Fun (Block (Call #, 1 (Error)))))
-error `or`: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
-error `-> b`: Expected a ListElement here
+(Block
+  (Call when x (Fun (Block \case 1 \case 2 (Error))))
+  (Call when x (Fun (Block \case 0 a \case 1 (Error) (Error) \default d)))
+  (Call when x (Fun (Block (Error)))))
+error `-> b`#1: Expected an alternative before `->`
+error `-> b`#2: Expected an alternative before `->`
+error `-> c`: Expected an alternative before `->`
+error `-> a`#2: Expected an alternative before `->`
+
+=== a broken or between a when arm's alternatives expects an alternative after it, and the arm keeps those before it
+when (x) { 1 or -> a, is A or -> b, 1 or or 2 -> c, else -> d }
+--- ast
+(Call when x (Fun (Block \case 1 a \case_is A b \case 1 c \default d)))
+error `or`#1: Expected an alternative after `or`
+error `or`#2: Expected an alternative after `or`
+error `or`#3: Expected an alternative after `or`
 
 === a second arrow in a when arm needs parentheses
 when (x) { 0 -> a -> b, 1 -> (a -> b), (c -> d) -> e }
