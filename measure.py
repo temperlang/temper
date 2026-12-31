@@ -15,7 +15,7 @@ Measured, alternating base and head (base first on odd runs, head first on
 even ones) so drift on the machine falls on both alike:
 
 - the binary's size;
-- `temper build` (default backends) of `std`, a generated one-file library
+- `temper build` (every backend, `BACKENDS`) of `std`, a generated one-file library
   that uses std/json, which makes temper build and emit all of std and
   temper-core, and of each `--lib` or `--repo-lib` work root: wall time, CPU
   time (user + system), and peak RSS, each the median of `--repeats` runs
@@ -125,6 +125,15 @@ class Report:
 # temper-driver); every other directory there is one generated library.
 RUNTIME = "temper-core"
 
+
+
+# Every backend, not `temper build`'s defaults, which leave out C++.
+BACKENDS = ["cpp", "csharp", "java", "js", "lua", "py", "rust"]
+
+
+def backend_args() -> list[str]:
+    """`-b` for each of `BACKENDS`."""
+    return [arg for b in BACKENDS for arg in ("-b", b)]
 
 def run(cmd: list[str], cwd: Path, timeout: float) -> Run:
     """Run cmd, returning its wall time, CPU time, and peak RSS from wait4."""
@@ -314,7 +323,8 @@ def measure_build(
             out = work / f"out-{name}-{side}-{i}"
             shutil.rmtree(out, ignore_errors=True)
             root = roots[side]
-            r = run([str(bins[side]), "build", "-w", str(root), "-o", str(out)], root, timeout)
+            args = ["build", "-w", str(root), "-o", str(out), *backend_args()]
+            r = run([str(bins[side]), *args], root, timeout)
             if not r.ok:
                 for o in outputs.values():
                     shutil.rmtree(o, ignore_errors=True)
