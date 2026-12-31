@@ -1745,6 +1745,12 @@ impl Translator<'_> {
             let children = self.children(node).to_vec();
             self.predeclare_functions(&children)?;
             for &child in children.iter() {
+                // A `let` whose initializer always jumps away declares
+                // nothing, as `let x = if (c) { return 1 } else { return 2 }`.
+                if let Some(init) = self.jumping_init(child) {
+                    self.stmts(init, out)?;
+                    break;
+                }
                 self.stmt(child, out)?;
                 // What follows a loop that never ends, a call that never
                 // returns, or an error, can't run, and Java and Rust reject
@@ -1757,6 +1763,15 @@ impl Translator<'_> {
         } else {
             self.stmt(node, out)
         }
+    }
+
+    /// A `let`'s initializer, if it's of branches that all jump.
+    fn jumping_init(&self, node: FNode) -> Option<FNode> {
+        if self.kind(node) != NodeKind::Let {
+            return None;
+        }
+        let init = core::let_parts(&self.s.library.tree, node).2?;
+        (self.branch_jumps(init) && self.never_completes(init)).then_some(init)
     }
 
     /// A block, as a statement's part: a branch or a loop's body.
@@ -2993,10 +3008,11 @@ impl Translator<'_> {
         let Some((&last, rest)) = children.split_last() else {
             return self.not_yet(node, "an empty block's value");
         };
-        if ty == TypeId::VOID && self.s.typing.expr(last).is_none() {
+        let jumps = rest.iter().any(|&c| self.jumping_init(c).is_some());
+        if ty == TypeId::VOID && (jumps || self.s.typing.expr(last).is_none()) {
             // A `Void` block whose last part is a statement, as
-            // `do { …; if (…) { … } } orelse panic()`: its statements,
-            // then `void`.
+            // `do { …; if (…) { … } } orelse panic()`, or that jumps away
+            // first ([`Self::jumping_init`]): its statements, then `void`.
             let mut stmts = Vec::new();
             self.stmts(node, &mut stmts)?;
             let value = self.b.void();

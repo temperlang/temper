@@ -747,12 +747,17 @@ impl Machine<'_> {
     }
 
     /// Whether a statement always leaves its state: a block that ends in a
-    /// jump out of it, after which no step to a next state is needed.
+    /// jump out of it, or an `if` whose branches both do, after which no step to a next state is needed.
     fn leaves(&self, id: NodeId) -> bool {
         match self.p().nodes.get(id) {
             Node::Block { stmts } => {
                 (self.p().nodes.list(stmts).last()).is_some_and(|&last| self.leaves(last))
             }
+            Node::If {
+                then,
+                els: Some(els),
+                ..
+            } => self.leaves(then) && self.leaves(els),
             Node::Return { .. } => true,
             Node::Break { label } | Node::Continue { label } => self.loops.contains_key(&label),
             _ => false,
