@@ -1,4 +1,11 @@
-import { cmpString, listedGet, pairConstructor, type } from "@temperlang/core";
+import {
+  cmpString,
+  listedGet,
+  markAbstract,
+  pairConstructor,
+  type,
+  unimplementedMethod,
+} from "@temperlang/core";
 
 /**
  * @template {I} IT
@@ -15,13 +22,23 @@ function leastX(a, b) {
 }
 
 export class I extends type() {
-  /** @type {string} */
-  x = /** @type {any} */ (undefined);
+  constructor() {
+    super();
+    if (false) {
+      /** @type {string} */
+      this.x = /** @type {any} */ (undefined);
+    }
+  }
 }
 
 export class J extends type(I) {
-  /** @type {string} */
-  x = /** @type {any} */ (undefined);
+  constructor() {
+    super();
+    if (false) {
+      /** @type {string} */
+      this.x = /** @type {any} */ (undefined);
+    }
+  }
 }
 
 class C extends type(J) {
@@ -64,8 +81,13 @@ class D extends type() {
 
 /** @template {I} T */
 export class SI extends type() {
-  /** @type {T} */
-  thing = /** @type {any} */ (undefined);
+  constructor() {
+    super();
+    if (false) {
+      /** @type {T} */
+      this.thing = /** @type {any} */ (undefined);
+    }
+  }
 }
 
 /** @template {I} T */
@@ -87,8 +109,13 @@ class SSub extends type(SI) {
 
 /** @template T */
 class Holder extends type() {
-  /** @type {T} */
-  held = /** @type {any} */ (undefined);
+  constructor() {
+    super();
+    if (false) {
+      /** @type {T} */
+      this.held = /** @type {any} */ (undefined);
+    }
+  }
 
   /**
    * @param {T} other
@@ -104,13 +131,32 @@ class Holder extends type() {
  * @template T
  */
 class Labeled extends type(Holder) {
-  /** @type {(l: L) => string} */
-  label = /** @type {any} */ (undefined);
-  /** @type {T} */
-  held = /** @type {any} */ (undefined);
-  /** @type {(other: T) => readonly T[]} */
-  heldAnd = /** @type {any} */ (undefined);
+  constructor() {
+    super();
+    if (false) {
+      /** @type {T} */
+      this.held = /** @type {any} */ (undefined);
+    }
+  }
+
+  /**
+   * @param {L} l
+   * @returns {string}
+   */
+  label(l) {
+    return unimplementedMethod("Labeled.label");
+  }
+
+  /**
+   * @param {T} other
+   * @returns {readonly T[]}
+   */
+  heldAnd(other) {
+    return Holder.prototype.heldAnd.call(this, other);
+  }
 }
+
+markAbstract(Labeled, "label");
 
 class LabeledSub extends type(Labeled) {
   /** @type {C} */
@@ -137,11 +183,21 @@ class LabeledSub extends type(Labeled) {
 }
 
 class High extends type() {
-  /** @type {() => string} */
-  toString = /** @type {any} */ (undefined);
-  /** @type {(other: High) => boolean} */
-  eq = /** @type {any} */ (undefined);
+  /** @returns {string} */
+  toString() {
+    return unimplementedMethod("High.toString");
+  }
+
+  /**
+   * @param {High} other
+   * @returns {boolean}
+   */
+  eq(other) {
+    return unimplementedMethod("High.eq");
+  }
 }
+
+markAbstract(High, "toString", "eq");
 
 class Low1 extends type(High) {
   /** @type {number} */
@@ -177,11 +233,21 @@ class Low1 extends type(High) {
 }
 
 class Mid extends type(High) {
-  /** @type {() => string} */
-  toString = /** @type {any} */ (undefined);
-  /** @type {(other: High) => boolean} */
-  eq = /** @type {any} */ (undefined);
+  /** @returns {string} */
+  toString() {
+    return unimplementedMethod("Mid.toString");
+  }
+
+  /**
+   * @param {High} other
+   * @returns {boolean}
+   */
+  eq(other) {
+    return unimplementedMethod("Mid.eq");
+  }
 }
+
+markAbstract(Mid, "toString", "eq");
 
 class Low2 extends type(Mid) {
   /** @type {string} */

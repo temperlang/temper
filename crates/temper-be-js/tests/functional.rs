@@ -50,7 +50,8 @@
 //!   `--enable-source-maps`, an error thrown in generated code has a stack
 //!   trace that points into its Temper source. A package that imports
 //!   another (`imports-library`) finds it in `node_modules`, as it
-//!   finds std's package, `@temperlang/std`. `node --check` parses tests
+//!   finds std's package, `@temperlang/std`. Host classes extend generated
+//!   interfaces (`host_extends`). `node --check` parses tests
 //!   files, and a test that runs as tests (`testing/asserts`) runs with
 //!   Mocha (`mocha`, or `MOCHA`; its `xunit` reporter, where Kotlin's
 //!   uses `mocha-junit-reporter`), its failures compared with its
@@ -1409,6 +1410,44 @@ fn host_copies(node: &str, root: &Path, failures: &mut Vec<String>) -> PathBuf {
     script
 }
 
+/// Host classes that extend the interfaces of `tests/host/ports.temper.md`,
+/// a library of its own in `out`: `tests/host/extends.mjs`, which Node
+/// runs, and `tests/host/extends.ts`, which only tsc reads. Gives the paths
+/// for tsc to check.
+fn host_extends(node: &str, out: &Path, failures: &mut Vec<String>) -> Vec<PathBuf> {
+    let host = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host");
+    let source = host.join("ports.temper.md");
+    let text = fs::read_to_string(&source).unwrap();
+    let case = Case::inline("ports", &source.to_string_lossy(), &text, Vec::new());
+    let root = out.join("ports");
+    let files = generate(&case);
+    kit::write_files(
+        &root,
+        files.iter().map(|f| (f.path.as_str(), f.text.as_str())),
+    );
+    let mut checked: Vec<PathBuf> = (files.iter())
+        .filter(|f| f.path.ends_with(".js"))
+        .map(|f| root.join(&f.path))
+        .collect();
+    for name in ["extends.mjs", "extends.ts"] {
+        fs::copy(host.join(name), root.join(name)).unwrap();
+        checked.push(root.join(name));
+    }
+    let run = (Command::new(node).arg(root.join("extends.mjs")).output()).unwrap();
+    let expected = [
+        "extends serial 3 6 true true",
+        "own name",
+        "accessor getter 3 6",
+        "missing TypeError: Port.read is abstract, and the object's class doesn't define it",
+        "inherits buffer 30 60 true 1",
+        "both first 3 6 true",
+        "both last 3 6 true",
+        "optional 6 14",
+    ];
+    kit::check_log(failures, "host extends", &run, &expected.map(String::from));
+    checked
+}
+
 /// What std's JS uses of Node's `assert`, as `@types/node` declares it.
 const ASSERT_TYPES: &str = "declare module \"assert\" {
     export namespace strict {
@@ -1564,6 +1603,7 @@ fn runs() {
             }
         }
         failures.extend(stack_trace(&node, &out));
+        checked.extend(host_extends(&node, &out, &mut failures));
         if let Some(tsc) = &tsc {
             // Declarations for the runtime, beside its modules, generated
             // from a copy outside `node_modules`, which tsc won't emit for.

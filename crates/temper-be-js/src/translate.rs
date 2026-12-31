@@ -96,6 +96,8 @@ pub struct Translator<'a> {
     /// The `let`s holding the static fields of the class being written,
     /// which go before it.
     static_lets: Vec<Stmt>,
+    /// The abstract methods of the interface being written, by name.
+    stubs: Vec<String>,
     /// Type parameters written as other types: a generic supertype's,
     /// as the interface being written supplies them, while it declares
     /// that supertype's members again.
@@ -182,6 +184,7 @@ impl<'a> Translator<'a> {
             receiver: None,
             needs_receiver: false,
             static_lets: Vec::new(),
+            stubs: Vec::new(),
             type_args: HashMap::new(),
         }
     }

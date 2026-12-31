@@ -1,4 +1,4 @@
-import { type } from "@temperlang/core";
+import { markAbstract, type, unimplementedMethod } from "@temperlang/core";
 
 /**
  * @param {number} x
@@ -26,9 +26,13 @@ export class Box extends type() {
 }
 
 export class Shape extends type() {
-  /** @type {() => number} */
-  area = /** @type {any} */ (undefined);
+  /** @returns {number} */
+  area() {
+    return unimplementedMethod("Shape.area");
+  }
 }
+
+markAbstract(Shape, "area");
 
 export class Square extends type(Shape) {
   /** @type {number} */

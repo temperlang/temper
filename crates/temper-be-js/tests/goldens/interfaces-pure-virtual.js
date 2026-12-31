@@ -1,9 +1,12 @@
-import { type } from "@temperlang/core";
+import { markAbstract, type, unimplementedMethod } from "@temperlang/core";
 
 class Greeter extends type() {
-  /** @type {() => void} */
-  greet = /** @type {any} */ (undefined);
+  greet() {
+    unimplementedMethod("Greeter.greet");
+  }
 }
+
+markAbstract(Greeter, "greet");
 
 class HiGreeter extends type(Greeter) {
   greet() {
@@ -13,9 +16,16 @@ class HiGreeter extends type(Greeter) {
 
 /** @template T */
 class Wrapper extends type() {
-  /** @type {(item: T) => T} */
-  wrap = /** @type {any} */ (undefined);
+  /**
+   * @param {T} item
+   * @returns {T}
+   */
+  wrap(item) {
+    return unimplementedMethod("Wrapper.wrap");
+  }
 }
+
+markAbstract(Wrapper, "wrap");
 
 class Box extends type() {
   /** @type {string} */

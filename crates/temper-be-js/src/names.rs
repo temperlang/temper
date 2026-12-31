@@ -158,6 +158,7 @@ pub const PRINTED: &[&str] = &[
     "mappedToList",
     "mappedToListWith",
     "mappedToMap",
+    "markAbstract",
     "modIntInt",
     "netResponseGetBodyContent",
     "netResponseGetContentType",
@@ -191,6 +192,7 @@ pub const PRINTED: &[&str] = &[
     "stringToInt32",
     "stringToInt64",
     "undefined",
+    "unimplementedMethod",
 ];
 
 fn case(_: DeclKind, _exported: bool) -> Case {

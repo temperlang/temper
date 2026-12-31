@@ -2,9 +2,11 @@ import {
   cmpInt32,
   listedGet,
   listedJoin,
+  markAbstract,
   panic,
   requireInstanceOf,
   type,
+  unimplementedMethod,
 } from "@temperlang/core";
 
 /**
@@ -125,8 +127,13 @@ function orFail(ok, x, f) {
 }
 
 export class Shape extends type() {
-  /** @type {number} */
-  area = /** @type {any} */ (undefined);
+  constructor() {
+    super();
+    if (false) {
+      /** @type {number} */
+      this.area = /** @type {any} */ (undefined);
+    }
+  }
 
   /** @returns {string} */
   describe() {
@@ -747,11 +754,21 @@ class Sql extends type() {
 }
 
 export class Limited extends type() {
-  /** @type {(n: number) => number} */
-  next = /** @type {any} */ (undefined);
-  /** @type {() => number} */
-  tooFar = /** @type {any} */ (undefined);
+  /**
+   * @param {number} n
+   * @returns {number}
+   */
+  next(n) {
+    return unimplementedMethod("Limited.next");
+  }
+
+  /** @returns {number} */
+  tooFar() {
+    return unimplementedMethod("Limited.tooFar");
+  }
 }
+
+markAbstract(Limited, "next", "tooFar");
 
 export class Stepper extends type(Limited) {
   /** @type {number} */
@@ -788,9 +805,13 @@ export class Stepper extends type(Limited) {
 
 /** @template T */
 class Failing extends type() {
-  /** @type {() => T} */
-  fail = /** @type {any} */ (undefined);
+  /** @returns {T} */
+  fail() {
+    return unimplementedMethod("Failing.fail");
+  }
 }
+
+markAbstract(Failing, "fail");
 
 class IntFailing extends type(Failing) {
   /** @returns {number} */

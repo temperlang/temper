@@ -8,10 +8,12 @@ import {
   listedGet,
   listedJoin,
   listedMap,
+  markAbstract,
   panic,
   stringToFloat64,
   stringToInt32,
   type,
+  unimplementedMethod,
 } from "@temperlang/core";
 
 /**
@@ -632,8 +634,13 @@ export class Casing extends type() {
 }
 
 export class Shape extends type() {
-  /** @type {number} */
-  size = /** @type {any} */ (undefined);
+  constructor() {
+    super();
+    if (false) {
+      /** @type {number} */
+      this.size = /** @type {any} */ (undefined);
+    }
+  }
 }
 
 export class Dot extends type(Shape) {
@@ -796,9 +803,13 @@ export class Joiner extends type() {
 }
 
 export class Shown extends type() {
-  /** @type {() => string} */
-  toString = /** @type {any} */ (undefined);
+  /** @returns {string} */
+  toString() {
+    return unimplementedMethod("Shown.toString");
+  }
 }
+
+markAbstract(Shown, "toString");
 
 export class Tag extends type(Shown) {
   /** @type {string} */
@@ -939,16 +950,28 @@ export class Bundle extends type() {
 
 /** @template T */
 export class Stepper extends type() {
-  /** @type {() => readonly T[]} */
-  step = /** @type {any} */ (undefined);
+  /** @returns {readonly T[]} */
+  step() {
+    return unimplementedMethod("Stepper.step");
+  }
 }
+
+markAbstract(Stepper, "step");
 
 /** @template T */
 export class Counting extends type(Stepper) {
-  /** @type {number} */
-  count = /** @type {any} */ (undefined);
-  /** @type {() => T} */
-  made = /** @type {any} */ (undefined);
+  constructor() {
+    super();
+    if (false) {
+      /** @type {number} */
+      this.count = /** @type {any} */ (undefined);
+    }
+  }
+
+  /** @returns {T} */
+  made() {
+    return unimplementedMethod("Counting.made");
+  }
 
   /** @returns {readonly T[]} */
   step() {
@@ -956,6 +979,8 @@ export class Counting extends type(Stepper) {
     return Object.freeze([this.made()]);
   }
 }
+
+markAbstract(Counting, "made");
 
 export class Ticks extends type(Counting) {
   /** @type {number} */
@@ -984,9 +1009,16 @@ export class Ticks extends type(Counting) {
 
 /** @template T */
 export class Sink extends type() {
-  /** @type {(e: T) => number} */
-  take = /** @type {any} */ (undefined);
+  /**
+   * @param {T} e
+   * @returns {number}
+   */
+  take(e) {
+    return unimplementedMethod("Sink.take");
+  }
 }
+
+markAbstract(Sink, "take");
 
 export class Names extends type(Sink) {
   /**
@@ -1003,8 +1035,13 @@ export class Names extends type(Sink) {
 }
 
 export class Escapes extends type() {
-  /** @type {(s: string | null) => string} */
-  escape = /** @type {any} */ (undefined);
+  /**
+   * @param {string | null} s
+   * @returns {string}
+   */
+  escape(s) {
+    return unimplementedMethod("Escapes.escape");
+  }
 
   /**
    * @param {boolean} b
@@ -1014,6 +1051,8 @@ export class Escapes extends type() {
     return this.escape(b ? "T" : "F");
   }
 }
+
+markAbstract(Escapes, "escape");
 
 export class Quoting extends type(Escapes) {
   /**

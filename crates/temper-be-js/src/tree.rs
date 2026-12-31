@@ -277,6 +277,16 @@ pub enum Stmt {
         target: Expr,
         value: Expr,
     },
+    /// `/** @type {T} */ this.name = /** @type {any} */ (undefined);`: a
+    /// property declared for TypeScript in a constructor, with its name's
+    /// span and source name.
+    DeclareProperty {
+        span: Span,
+        name: String,
+        name_span: Span,
+        source_name: String,
+        ty: String,
+    },
     /// `target ??= value;`: a parameter's default.
     AssignCoalesce {
         target: Expr,
@@ -750,6 +760,22 @@ fn stmt_at(out: &mut MappedText, s: &Stmt, depth: usize, span: Option<Span>) {
         Stmt::Assign { target, value } => {
             let _ = writeln!(out, "{} = {};", expr(target, CALL), expr(value, ARROW));
         }
+        Stmt::DeclareProperty {
+            span,
+            name,
+            name_span,
+            source_name,
+            ty,
+        } => {
+            out.mark(*span);
+            let _ = writeln!(out, "/** @type {{{ty}}} */");
+            indent(out, depth);
+            out.mark(*span);
+            out.push_str("this.");
+            out.mark_name(*name_span, source_name);
+            let nothing = Expr::Cast("any".into(), Box::new(Expr::Undefined));
+            let _ = writeln!(out, "{name} = {};", expr(&nothing, ARROW));
+        }
         Stmt::AssignCoalesce { target, value } => {
             let _ = writeln!(out, "{} ??= {};", expr(target, CALL), expr(value, ARROW));
         }
@@ -955,7 +981,7 @@ fn stmt_at(out: &mut MappedText, s: &Stmt, depth: usize, span: Option<Span>) {
 
 /// A parameter's name, without the brackets JSDoc puts around an optional
 /// one's (`[x]`).
-fn param_name(n: &str) -> &str {
+pub(crate) fn param_name(n: &str) -> &str {
     n.strip_prefix('[')
         .and_then(|n| n.strip_suffix(']'))
         .unwrap_or(n)
