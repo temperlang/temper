@@ -217,7 +217,7 @@ impl Settle {
                         self.check_result(node, format!("`{op}`"), None)
                     }
                     Some(LoweredCall::Tag(tag)) => {
-                        let what = self.written_name(tag);
+                        let what = self.source_name(tag);
                         self.check_result(node, what.unwrap_or_else(|| "the tag".into()), None)
                     }
                     None => {}
@@ -230,7 +230,7 @@ impl Settle {
                     // A getter's read is a call, but its author can't
                     // mark it.
                     Some(Builtin::Function(Function::Dot)) if self.reads_getter(node) => {
-                        let what = self.written_name(node);
+                        let what = self.source_name(node);
                         let what = what.unwrap_or_else(|| "the getter".into());
                         return self.check_result(node, what, None);
                     }
@@ -240,13 +240,13 @@ impl Settle {
                 }
             }
             // A name, unless it's a temporary that expansion declared, as
-            // one holding an old value; `this` is written.
+            // one holding an old value; `this` is in the source.
             NodeKind::RightName => self.scopes.resolved(node).is_some_and(|s| {
                 let symbol = self.scopes.symbol(s);
                 !self.lib.names.is_temporary(symbol.name)
                     || self.scopes.get(symbol.owner).kind == ScopeKind::Class
             }),
-            // What expansion makes, as `#null`, isn't written.
+            // What expansion makes, as `#null`, isn't in the source.
             NodeKind::Value => matches!(
                 self.lib.value(node),
                 Some(Value::Int32(_) | Value::Int64(_) | Value::Float64(_) | Value::String(_))
@@ -381,32 +381,31 @@ impl Settle {
         Some((name, apply))
     }
 
-    /// What a call calls, as written: `f`, the member's name for `c.m()`
-    /// or `c.g`, or an operator; an instance extension's or overload's
-    /// name as the call has it, as `twice` for `twiceInt`.
+    /// What a call calls, as the source names it: `f`, the member's
+    /// name for `c.m()` or `c.g`, or an operator; for an instance
+    /// extension or an overload, the call's name, as `twice` for
+    /// `twiceInt`, not the one resolution chose.
     fn called_name(&self, call: NodeId) -> Option<String> {
         let callee = *self.lib.tree.children(call).first()?;
         match self.lib.tree.kind(callee) {
-            NodeKind::Call => self.written_name(callee),
-            _ => self
-                .written_name(call)
-                .or_else(|| self.written_name(callee)),
+            NodeKind::Call => self.source_name(callee),
+            _ => self.source_name(call).or_else(|| self.source_name(callee)),
         }
     }
 
-    /// A name, or a member read's or method call's member name, as
-    /// written.
-    fn written_name(&self, node: NodeId) -> Option<String> {
+    /// A name, or a member read's or method call's member name, as the
+    /// source has it (`Typing::source_names`).
+    fn source_name(&self, node: NodeId) -> Option<String> {
         let name = match self.dot_parts(node) {
             Some((_, key)) => self
                 .typing
-                .written_names
+                .source_names
                 .get(&key)
                 .copied()
                 .or_else(|| self.lib.symbol(key)),
             None => self
                 .typing
-                .written_names
+                .source_names
                 .get(&node)
                 .copied()
                 .or_else(|| self.lib.name(node)),

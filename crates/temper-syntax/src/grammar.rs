@@ -182,7 +182,10 @@ const FORBIDS: &[Operator] = &[O::ForbidsComma, O::ForbidsNoComma];
 const SUPPORTS: &[Operator] = &[O::SupportsComma, O::SupportsNoComma];
 const INFIX_COLONS: &[Operator] = &[O::LowColon, O::HighColon];
 /// Assignment operators: `=` (with declarations' too), the compound ones,
-/// and `++` and `--`.
+/// and `++` and `--`. A statement with one ends in a written `;`
+/// ([`takes_written_semi`](Grammar::takes_written_semi)). Only a bare `=`
+/// needs parentheses as a value, where a chain's right operand is still
+/// a statement's ([`statement`](Grammar::statement)).
 const ASSIGNMENTS: &[Operator] = &[
     O::Eq,
     O::PlusEq,

@@ -3088,9 +3088,9 @@ copied Kotlin's:
   - **C# analyzers** (CA1834, CA1806, CS0219): one-unit appends as
     chars, `_ = new C(…)` for a constructor called for effect, and an
     unread module `let` of a literal left out.
-  - **A `null` that skips core's optional parameter** to give a later
-    one (`near(x, y, null, 0.1)`) passes `Omitted` in tmpl, and each
-    connection writes the language's null there, as Kotlin's output does.
+  - **Named arguments that skip core's optional parameters** pass
+    `Omitted` in tmpl, and each connection writes the language's null
+    there, as Kotlin's output does.
   - Not fixed: Java's `round` is `Math.round`, which saturates and
     makes NaN 0, and Python's rounds half to even; on LuaJIT and Lua
     5.1, Kotlin's Lua runtime misparses (`tonumber(s, 10)` takes

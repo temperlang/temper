@@ -521,7 +521,7 @@ output, to be reviewed as a diff.
     the first is, so a value may hold looser operators:
     `{ ...p, x: f() orelse -1 }`. Kotlin makes later ones `HighColon`,
     so `(x: f()) orelse -1` isn't a property and fails to parse.
-  RFC 698 adds one, with cases in `ast/edge-cases.cases`:
+  RFC 698 adds these, with cases in `ast/edge-cases.cases`:
   - **A bare `=` as a value needs parentheses** (`assignment-values`;
     [`statement`](../../../crates/temper-syntax/src/grammar.rs) and
     [`arg`](../../../crates/temper-syntax/src/grammar.rs)): `ls[i = 2]`,
@@ -539,3 +539,11 @@ output, to be reviewed as a diff.
     type (`m(y = 1): Int`), or a class's or interface's member, as
     `constructor(k = 3) {}` ([`note_members`](../../../crates/temper-syntax/src/grammar.rs)).
     A `when` arm's body is left to `one-expression-arms`.
+  - **Assignments and initialized declarations end in a written `;`**
+    (`equals-ends-in-semicolon`): `x = 1`, `i++`, `_ = f()`, and `let x
+    = 1` (a property's too) without one, last in a block or module, in
+    the REPL, or after a `}` (where the token adapter's `;` doesn't
+    count), are "Expected `;` after an assignment or an initialized
+    declaration" at the statement's last token, with no `Error` node,
+    so the statement lifts as written. A statement that doesn't parse
+    has only its own error.
