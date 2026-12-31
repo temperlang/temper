@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 296" width="720" height="296" role="img" aria-labelledby="t d">
 <title id="t">Settling every Temper file, per 1,000 lines (ms per 1,000 lines)</title>
-<desc id="d">GitHub: 5.6 ms per 1,000 lines at first, 7.2 ms per 1,000 lines latest (3fd365f).</desc>
+<desc id="d">GitHub: 5.6 ms per 1,000 lines at first, 7.1 ms per 1,000 lines latest (14df4ea).</desc>
 <style>
   svg { --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --grid: #e4e3df;
         --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
@@ -29,40 +29,42 @@
 <line x1="56" x2="530" y1="72.0" y2="72.0" stroke="var(--grid)" stroke-width="1"/>
 <text x="48" y="76.0" text-anchor="end">10</text>
 <text x="56.0" y="276" text-anchor="middle">11-24</text>
-<text x="85.6" y="276" text-anchor="middle">12-01</text>
-<text x="115.2" y="276" text-anchor="middle">12-05</text>
-<text x="144.9" y="276" text-anchor="middle">12-08</text>
-<text x="174.5" y="276" text-anchor="middle">12-11</text>
-<text x="204.1" y="276" text-anchor="middle">12-12</text>
-<text x="233.8" y="276" text-anchor="middle">12-15</text>
-<text x="263.4" y="276" text-anchor="middle">12-17</text>
-<text x="293.0" y="276" text-anchor="middle">12-18</text>
-<text x="322.6" y="276" text-anchor="middle">12-19</text>
-<text x="352.2" y="276" text-anchor="middle">12-21</text>
-<text x="381.9" y="276" text-anchor="middle">12-22</text>
-<text x="411.5" y="276" text-anchor="middle">12-23</text>
-<text x="441.1" y="276" text-anchor="middle">12-24</text>
-<text x="470.8" y="276" text-anchor="middle">12-27</text>
-<text x="500.4" y="276" text-anchor="middle">12-29</text>
-<text x="530.0" y="276" text-anchor="middle">12-30</text>
-<line x1="500.4" x2="500.4" y1="75.9" y2="74.8" stroke="var(--s2)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<path d="M56.0,152.7 L85.6,142.3 L115.2,144.1 L144.9,98.5 L174.5,131.7 L204.1,88.5 L233.8,122.8 L263.4,108.3 L293.0,123.2 L322.6,127.1 L352.2,107.4 L381.9,122.7 L411.5,83.7 L441.1,143.2 L470.8,123.8 L500.4,75.3 L530.0,123.3" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
+<text x="83.9" y="276" text-anchor="middle">12-01</text>
+<text x="111.8" y="276" text-anchor="middle">12-05</text>
+<text x="139.6" y="276" text-anchor="middle">12-08</text>
+<text x="167.5" y="276" text-anchor="middle">12-11</text>
+<text x="195.4" y="276" text-anchor="middle">12-12</text>
+<text x="223.3" y="276" text-anchor="middle">12-15</text>
+<text x="251.2" y="276" text-anchor="middle">12-17</text>
+<text x="279.1" y="276" text-anchor="middle">12-18</text>
+<text x="306.9" y="276" text-anchor="middle">12-19</text>
+<text x="334.8" y="276" text-anchor="middle">12-21</text>
+<text x="362.7" y="276" text-anchor="middle">12-22</text>
+<text x="390.6" y="276" text-anchor="middle">12-23</text>
+<text x="418.5" y="276" text-anchor="middle">12-24</text>
+<text x="446.4" y="276" text-anchor="middle">12-27</text>
+<text x="474.2" y="276" text-anchor="middle">12-29</text>
+<text x="502.1" y="276" text-anchor="middle">12-30</text>
+<text x="530.0" y="276" text-anchor="middle">12-31</text>
+<line x1="474.2" x2="474.2" y1="75.9" y2="74.8" stroke="var(--s2)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<path d="M56.0,152.7 L83.9,142.3 L111.8,144.1 L139.6,98.5 L167.5,131.7 L195.4,88.5 L223.3,122.8 L251.2,108.3 L279.1,123.2 L306.9,127.1 L334.8,107.4 L362.7,122.7 L390.6,83.7 L418.5,143.2 L446.4,123.8 L474.2,75.3 L502.1,123.3 L530.0,124.5" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="152.7" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, f0f0715 (2026-11-24): 5.6 ms per 1,000 lines</title></circle>
-<circle cx="85.6" cy="142.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 9672d64 (2026-12-01): 6.2 ms per 1,000 lines</title></circle>
-<circle cx="115.2" cy="144.1" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, edad115 (2026-12-05): 6.1 ms per 1,000 lines</title></circle>
-<circle cx="144.9" cy="98.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, f16b64e (2026-12-08): 8.6 ms per 1,000 lines</title></circle>
-<circle cx="174.5" cy="131.7" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 5d99c07 (2026-12-11): 6.8 ms per 1,000 lines</title></circle>
-<circle cx="204.1" cy="88.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, fee15bc (2026-12-12): 9.1 ms per 1,000 lines</title></circle>
-<circle cx="233.8" cy="122.8" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, a762097 (2026-12-15): 7.2 ms per 1,000 lines</title></circle>
-<circle cx="263.4" cy="108.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 8f3c020 (2026-12-17): 8 ms per 1,000 lines</title></circle>
-<circle cx="293.0" cy="123.2" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 96acc2a (2026-12-18): 7.2 ms per 1,000 lines</title></circle>
-<circle cx="322.6" cy="127.1" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 024a58d (2026-12-19): 7 ms per 1,000 lines</title></circle>
-<circle cx="352.2" cy="107.4" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 76bc698 (2026-12-21): 8.1 ms per 1,000 lines</title></circle>
-<circle cx="381.9" cy="122.7" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 058fdc4 (2026-12-22): 7.2 ms per 1,000 lines</title></circle>
-<circle cx="411.5" cy="83.7" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 6930b3d (2026-12-23): 9.4 ms per 1,000 lines</title></circle>
-<circle cx="441.1" cy="143.2" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 2bb2da0 (2026-12-24): 6.1 ms per 1,000 lines</title></circle>
-<circle cx="470.8" cy="123.8" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 0cdb75b (2026-12-27): 7.2 ms per 1,000 lines</title></circle>
-<circle cx="500.4" cy="75.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 12cf420 (2026-12-29): 9.8–9.8 ms per 1,000 lines</title></circle>
-<circle cx="530.0" cy="123.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 3fd365f (2026-12-30): 7.2 ms per 1,000 lines</title></circle>
-<text class="label" x="542" y="127.3">GitHub: 7.2</text>
+<circle cx="83.9" cy="142.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 9672d64 (2026-12-01): 6.2 ms per 1,000 lines</title></circle>
+<circle cx="111.8" cy="144.1" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, edad115 (2026-12-05): 6.1 ms per 1,000 lines</title></circle>
+<circle cx="139.6" cy="98.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, f16b64e (2026-12-08): 8.6 ms per 1,000 lines</title></circle>
+<circle cx="167.5" cy="131.7" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 5d99c07 (2026-12-11): 6.8 ms per 1,000 lines</title></circle>
+<circle cx="195.4" cy="88.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, fee15bc (2026-12-12): 9.1 ms per 1,000 lines</title></circle>
+<circle cx="223.3" cy="122.8" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, a762097 (2026-12-15): 7.2 ms per 1,000 lines</title></circle>
+<circle cx="251.2" cy="108.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 8f3c020 (2026-12-17): 8 ms per 1,000 lines</title></circle>
+<circle cx="279.1" cy="123.2" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 96acc2a (2026-12-18): 7.2 ms per 1,000 lines</title></circle>
+<circle cx="306.9" cy="127.1" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 024a58d (2026-12-19): 7 ms per 1,000 lines</title></circle>
+<circle cx="334.8" cy="107.4" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 76bc698 (2026-12-21): 8.1 ms per 1,000 lines</title></circle>
+<circle cx="362.7" cy="122.7" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 058fdc4 (2026-12-22): 7.2 ms per 1,000 lines</title></circle>
+<circle cx="390.6" cy="83.7" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 6930b3d (2026-12-23): 9.4 ms per 1,000 lines</title></circle>
+<circle cx="418.5" cy="143.2" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 2bb2da0 (2026-12-24): 6.1 ms per 1,000 lines</title></circle>
+<circle cx="446.4" cy="123.8" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 0cdb75b (2026-12-27): 7.2 ms per 1,000 lines</title></circle>
+<circle cx="474.2" cy="75.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 12cf420 (2026-12-29): 9.8–9.8 ms per 1,000 lines</title></circle>
+<circle cx="502.1" cy="123.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 3fd365f (2026-12-30): 7.2 ms per 1,000 lines</title></circle>
+<circle cx="530.0" cy="124.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 14df4ea (2026-12-31): 7.1 ms per 1,000 lines</title></circle>
+<text class="label" x="542" y="128.5">GitHub: 7.1</text>
 </svg>
