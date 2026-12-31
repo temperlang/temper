@@ -3013,7 +3013,8 @@ impl<'a> Translator<'a> {
     /// result, `return Core.Bubble<T>();`, so C# sees the function end.
     fn bubble(&mut self) -> Stmt {
         let core = self.class("Core");
-        match self.result.clone() {
+        // An iterator can't return a value, so its bubble is a statement.
+        match self.result.clone().filter(|_| !self.in_generator) {
             Some(ty) => Stmt::Return(Some(core.method(format!("Bubble<{ty}>"), Vec::new()))),
             None => Stmt::Bubble(core.method("Bubble", Vec::new())),
         }
