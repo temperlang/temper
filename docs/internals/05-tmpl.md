@@ -73,7 +73,10 @@ module triple#0 {
 - `~console`: made by the compiler (`~`), as `console.log` needs a
   console to log to.
 - `init`: the module's top-level code, in the order it runs.
-- `omitted`: an optional argument left out.
+- `omitted`: an optional argument left out, or the `null` that skips
+  core's optional parameter that isn't nullable, to give a later one
+  (`near(x, y, null, 0.1)`); each backend's connection decides what to
+  pass.
 
 The testkit's golden, [`triple.tmpl`](../../crates/temper-be-testkit/tests/goldens/triple.tmpl),
 shows the same program without ids, so an edit doesn't renumber the

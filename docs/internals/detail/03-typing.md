@@ -282,7 +282,7 @@ Kotlin Temper on purpose, each with tests. Where they stand
 | Object spread, `{ ...old, x: 2 }`, of a `@data` class ([below](#object-spread)) | Proposed (#694); Kotlin doesn't parse it |
 | `@data` classes, a checked promise of plain data ([below](#data-classes)) | Proposed (#694); Kotlin has no `@data` |
 | An assignment in statement position is `Void` ([below](#an-assignment-in-statement-position-is-void)) | Proposed (RFC 698's `assignment-statements`); Kotlin uses the assigned value |
-| `_ = e` drops a value, and core has no `ignore` ([below](#the-drop-form)) | Proposed (RFC 698's `underscore-drops`); Kotlin fails `_ = e` |
+| `_ = e` drops a value ([below](#the-drop-form)) | Proposed (RFC 698's `underscore-drops`); Kotlin fails `_ = e` |
 
 The ones that reject what Kotlin accepts (nominal `@fun` interfaces,
 fields first) mean a library can pass one compiler and fail the other
@@ -533,11 +533,9 @@ assignment, and settling makes it the internal `Ignore` call that
 Kotlin's `ignore(e)` is, so trees and backends are unchanged. Kotlin
 fails it ("Missing type info for _") and accepts `let _ = 2`. Here
 reading `_`, declaring it (`let _`, a parameter `_`), or `_ += 1` is an
-error, and core has no `ignore`, so `ignore(e)` is "ignore has not been
-declared" unless a module declares its own.
+error.
 
-Tests: settle/types.cases, the `_ = …` and `_` cases and "`ignore`
-isn't declared"; settle.rs, `core_keeps_the_rules_it_sets`.
+Tests: settle/types.cases, the `_ = …` and `_` cases.
 
 ## The main types and functions
 

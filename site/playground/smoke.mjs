@@ -255,11 +255,21 @@ try {
     return expect("result", await lastResult(), /: 49$/);
   });
   await replStep("REPL: logs stream while the input runs", async () => {
+    const before = await page.$$eval("#repl-transcript .repl-result", (rs) => rs.length);
     await page.click("#repl-cell .cm-content");
-    await page.keyboard.type('console.log("early"); var n = 0; while (n < 3000000) { n += 1 }; console.log("late"); n');
+    await page.keyboard.type('console.log("early"); var n = 0; while (n < 3000000) { n += 1; }; console.log("late"); n');
     await page.keyboard.press("Enter");
-    // "early" shows while the loop still runs.
-    await page.waitForSelector("#repl-transcript .repl-streamed .repl-log");
+    // "early" shows while the loop still runs; an input that fails to
+    // compile ends with no log streamed, so say what it printed.
+    await page.waitForFunction(
+      (n) => document.querySelector("#repl-transcript .repl-streamed .repl-log") || document.querySelectorAll("#repl-transcript .repl-result").length > n,
+      before,
+    );
+    if (!(await page.$("#repl-transcript .repl-streamed"))) {
+      await idle();
+      const block = await page.$eval("#repl-transcript .repl-block:last-child", (b) => b.textContent ?? "");
+      return [`no log streamed: ${JSON.stringify(block.slice(-300))}`];
+    }
     const busy = await page.$eval("#repl-transcript", (t) => t.getAttribute("aria-busy"));
     await page.waitForFunction(() => !document.querySelector("#repl-transcript .repl-streamed"));
     await idle();
@@ -294,10 +304,10 @@ try {
     ];
   });
   await replStep("REPL: out of steps, then keep going", async () => {
-    await run("var m = 0; while (m < 15000000) { m += 1 }; m");
+    const block = await run("var m = 0; while (m < 15000000) { m += 1; }; m");
     const first = await lastResult();
     const more = await page.$("#repl-transcript .repl-block:last-child .repl-more");
-    if (!more) return [`no "Keep going" after ${JSON.stringify(first)}`];
+    if (!more) return [`no "Keep going" after ${JSON.stringify(block.slice(-300))}`];
     await more.click();
     await page.waitForFunction(() => document.querySelector("#repl-transcript .repl-block:last-child .repl-result"));
     await idle();

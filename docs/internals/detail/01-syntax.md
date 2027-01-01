@@ -521,7 +521,7 @@ output, to be reviewed as a diff.
     the first is, so a value may hold looser operators:
     `{ ...p, x: f() orelse -1 }`. Kotlin makes later ones `HighColon`,
     so `(x: f()) orelse -1` isn't a property and fails to parse.
-  RFC 698 adds three, with cases in `ast/edge-cases.cases`:
+  RFC 698 adds these, with cases in `ast/edge-cases.cases`:
   - **A bare `=` as a value needs parentheses** (`assignment-values`;
     [`statement`](../../../crates/temper-syntax/src/grammar.rs) and
     [`arg`](../../../crates/temper-syntax/src/grammar.rs)): `ls[i = 2]`,

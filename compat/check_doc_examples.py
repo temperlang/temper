@@ -12,13 +12,11 @@ and types) and runs its top level. It's judged by the marker on its
 last line, the convention Temper's docs have always used:
 
 - `// ✅`: must run cleanly, with no warning either (hints, which `-v`
-  shows, are fine). A value after it, such as `// ✅ 8` or
-  `// ✅ "text"` (a JSON string), is what the block's last expression
-  must be, as string interpolation shows it. Without one, an
-  expression the code ends with (no `;`) is still used, since the
-  reader sees it, as the REPL uses an input's last value (so a `Void`
-  call there needs its `;`), and if it's a Boolean, it must be true;
-  any other unused value is an error, as in any module.
+  shows, are fine). An expression the block ends with (no `;`) is its
+  value, as in the REPL, so a `Void` call there ends with `;`. A
+  Boolean value must be true. A value after the marker, such as
+  `// ✅ 8` or `// ✅ "text"` (a JSON string), is what it must be, as
+  string interpolation shows it.
 - `// ❌` (maybe followed by the expected errors): must report an error,
   or panic or fail as it runs. A ✅ block mustn't.
 - `// ⏸️`: shown, not checked (a fragment, or needs context).
