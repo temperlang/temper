@@ -14,6 +14,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
             CASING__MARK
                 .set(Arc::new("#".to_string()))
                 .unwrap_or_else(|_| panic!());
+            PENNED__MAKER
+                .set(Arc::new(move |text: Arc<String>| Penned::new(text.clone())))
+                .unwrap_or_else(|_| panic!());
             *TICKS.write().unwrap() = Some(0);
             EXTRAS.set(Arc::new(vec![1])).unwrap_or_else(|_| panic!());
             let grid = Grid::new(2, Arc::new(vec![1.0, 2.0, 3.0, 4.0]));
@@ -239,6 +242,17 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 Quoting::new().escape_flag(true)
             );
             println!(
+                "{} {} {} {}",
+                Loud::shouted("hey").0.text,
+                Spelled::spell("hi").louder().text(),
+                temper_core::listed::join(
+                    &Spelled::spell("ho").twice(),
+                    Arc::new(",".to_string()),
+                    &(|x: Spelled| x.text()),
+                ),
+                Penned::maker()(Arc::new("lam".to_string())).0.text
+            );
+            println!(
                 "{} {} {} {} {}",
                 {
                     let subject4 = problem(0);
@@ -385,6 +399,139 @@ impl PartialEq for Casing {
 }
 
 temper_core::impl_any_value_trait!(Casing, []);
+
+struct ShoutStruct {
+    text: Arc<String>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Shout(Arc<ShoutStruct>);
+
+impl Shout {
+    pub fn new(text: impl ToArcString) -> Shout {
+        let text = text.to_arc_string();
+        Shout(Arc::new(ShoutStruct { text }))
+    }
+
+    pub fn raised(&self) -> Loud {
+        Loud::new(Arc::new(format!("{}!", self.0.text)))
+    }
+}
+
+temper_core::impl_any_value_trait!(Shout, []);
+
+struct LoudStruct {
+    text: Arc<String>,
+}
+
+#[derive(Clone)]
+pub struct Loud(Arc<LoudStruct>);
+
+impl Loud {
+    fn new(text: impl ToArcString) -> Loud {
+        let text = text.to_arc_string();
+        Loud(Arc::new(LoudStruct { text }))
+    }
+
+    pub fn shouted(text: impl ToArcString) -> Loud {
+        let text = text.to_arc_string();
+        Shout::new(text.clone()).raised()
+    }
+
+    pub fn text(&self) -> Arc<String> {
+        self.0.text.clone()
+    }
+}
+
+temper_core::impl_any_value_trait!(Loud, []);
+
+struct SpellingStruct {
+    text: Arc<String>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Spelling(Arc<SpellingStruct>);
+
+impl Spelling {
+    pub fn new(text: impl ToArcString) -> Spelling {
+        let text = text.to_arc_string();
+        Spelling(Arc::new(SpellingStruct { text }))
+    }
+}
+
+temper_core::impl_any_value_trait!(Spelling, []);
+
+struct SpelledStruct {
+    spelling: Spelling,
+}
+
+#[derive(Clone)]
+pub struct Spelled(Arc<SpelledStruct>);
+
+impl Spelled {
+    fn new(spelling: Spelling) -> Spelled {
+        Spelled(Arc::new(SpelledStruct { spelling }))
+    }
+
+    pub fn spell(text: impl ToArcString) -> Spelled {
+        let text = text.to_arc_string();
+        Spelled::new(Spelling::new(text.clone()))
+    }
+
+    pub fn louder(&self) -> Spelled {
+        Spelled::new(Spelling::new(Arc::new(format!(
+            "{}!",
+            self.0.spelling.0.text
+        ))))
+    }
+
+    pub fn twice(&self) -> temper_core::List<Spelled> {
+        temper_core::listed::map(&Arc::new(vec![1, 2]), &*{
+            let this = self.clone();
+            Arc::new(move |n: i32| {
+                Spelled::new(Spelling::new(Arc::new(format!(
+                    "{}{n}",
+                    this.0.spelling.0.text
+                ))))
+            })
+        })
+    }
+
+    pub fn text(&self) -> Arc<String> {
+        self.0.spelling.0.text.clone()
+    }
+}
+
+temper_core::impl_any_value_trait!(Spelled, []);
+
+struct PennedStruct {
+    text: Arc<String>,
+}
+
+#[derive(Clone)]
+pub struct Penned(Arc<PennedStruct>);
+
+static PENNED__MAKER: OnceLock<PenMaker> = OnceLock::new();
+
+impl Penned {
+    fn new(text: impl ToArcString) -> Penned {
+        let text = text.to_arc_string();
+        Penned(Arc::new(PennedStruct { text }))
+    }
+
+    pub fn maker() -> PenMaker {
+        crate::support::initialized(|| PENNED__MAKER.get()).clone()
+    }
+
+    pub fn text(&self) -> Arc<String> {
+        self.0.text.clone()
+    }
+}
+
+temper_core::impl_any_value_trait!(Penned, []);
+
+/// Parameters: `text`.
+pub type PenMaker = Arc<dyn Fn(Arc<String>) -> Penned + Send + Sync>;
 
 pub trait ShapeTrait: temper_core::AsAnyValue + temper_core::AnyValueTrait + Send + Sync {
     fn clone_boxed(&self) -> Shape;

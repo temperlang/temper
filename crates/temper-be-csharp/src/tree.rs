@@ -817,6 +817,7 @@ pub enum Member {
         name: String,
     },
     Constructor {
+        access: Access,
         name: String,
         params: Vec<(String, String)>,
         body: Vec<Stmt>,
@@ -918,8 +919,13 @@ pub fn type_decl(t: &TypeDecl) -> String {
                 }
                 let _ = writeln!(out, "{ty} {name};");
             }
-            Member::Constructor { name, params, body } => {
-                let _ = writeln!(out, "public {name}({})", params_text(params));
+            Member::Constructor {
+                access,
+                name,
+                params,
+                body,
+            } => {
+                let _ = writeln!(out, "{}{name}({})", access.text(), params_text(params));
                 block(&mut out, body, 1);
             }
             Member::Method {

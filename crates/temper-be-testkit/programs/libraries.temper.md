@@ -5,7 +5,11 @@ the other programs don't, each as small as it can be: a division that
 may fail inside an `orelse` in a function that can't bubble, a float
 division of constants, which folds, `m[i, j]` by a class's `get`,
 nullable values in templates, an `is` check of a call's nullable
-result, a private constructor that a static field calls, a function
+result, private constructors that a static field, a class declared in
+a static method, and a static field's function literal call, and one
+that takes a class the library doesn't export, which a static method,
+a getter, and a function literal call, so hosts can't make one (a C#
+host can't, `functional.rs` checks), a function
 literal whose call's receiver needs statements first, `<=>` on strings
 that are calls' results, `orelse null` as a static method's value, and
 `==` by a class's method where a side may be null, and a local set by
@@ -71,6 +75,37 @@ the interpreter gives.
       private static mark = "#";
 
       public get marked(): String { "${Casing.mark}${name}" }
+
+    }
+
+    export class Loud {
+      public text: String;
+      private constructor(text: String) { this.text = text; }
+      public static shouted(text: String): Loud {
+        class Shout(public text: String) {
+          public raised(): Loud { new Loud("${text}!") }
+        }
+        new Shout(text).raised()
+      }
+    }
+
+    class Spelling(public text: String) {}
+
+    export class Spelled {
+      private spelling: Spelling;
+      private constructor(spelling: Spelling) { this.spelling = spelling; }
+      public static spell(text: String): Spelled { new Spelled(new Spelling(text)) }
+      public get louder(): Spelled { new Spelled(new Spelling("${spelling.text}!")) }
+      public twice(): List<Spelled> { [1, 2].map { (n): Spelled => new Spelled(new Spelling("${spelling.text}${n}")) } }
+      public get text(): String { spelling.text }
+    }
+
+    export @fun interface PenMaker(text: String): Penned;
+
+    export class Penned {
+      public text: String;
+      private constructor(text: String) { this.text = text; }
+      public static maker: PenMaker = fn (text: String): Penned { new Penned(text) };
     }
 
     export sealed interface Shape { public get size(): Int; }
@@ -396,6 +431,7 @@ the interpreter gives.
     let stepper: Counting<String> = counter;
     stepper.step();
     console.log("${stepper.step()[0]} ${counter.count} ${new Names().take(new Tag("abc"))} ${new Quoting().escapeFlag(true)}");
+    console.log("${Loud.shouted("hey").text} ${Spelled.spell("hi").louder.text} ${Spelled.spell("ho").twice().join(",") { (x): String => x.text }} ${Penned.maker("lam").text}");
     console.log("${problem(0) ?? "none"} ${message(1) ?? "none"} ${message(2) ?? "none"} ${sumParsed(["1", "x", "2"])} ${backwards([1, 2, 3])}");
 
 ```log
@@ -420,5 +456,6 @@ waf1t2m2
 Held(<a>) <a> true false true false
 ab*!* 2 2
 tick2 2 3 'T'
+hey! hi! ho1,ho2 lam
 none one none 33 321
 ```
