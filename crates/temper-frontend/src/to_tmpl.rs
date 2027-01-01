@@ -1,5 +1,5 @@
 //! The frontend's translation into tmpl, the backend IR
-//! (notes/tmpl/README.md): a settled, typed library as a
+//! (docs/internals/tmpl/README.md): a settled, typed library as a
 //! [`temper_tmpl::Program`]. `console.log` goes through a compiler-made
 //! `~console`, as Kotlin's does.
 //!
@@ -234,10 +234,9 @@ fn translate(
     gaps: Option<&mut Vec<NotYet>>,
 ) -> Result<Program, NotYet> {
     // Code with errors fails where it runs, as tmpl's `Error`s, each
-    // with the message reported where it is (notes/tmpl/nodes.md, "Level
-    // 1: Errors stay values").
-    // Type-only errors keep the value as written, which dynamically
-    // typed targets run.
+    // with the message reported where it is (docs/internals/tmpl/nodes.md,
+    // "Errors stay values"). Type-only errors keep the value as written, which
+    // dynamically typed targets run.
     let errors = |type_only: bool| {
         (settled.diagnostics())
             .filter(|d| d.level == Level::Error && d.message.type_only() == type_only)

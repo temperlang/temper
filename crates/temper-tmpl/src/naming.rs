@@ -1,6 +1,6 @@
 //! The naming pass: every declaration of the program's own gets an output
 //! name, pretty and numbered only to resolve a real conflict
-//! (notes/tmpl/names.md, "The naming pass").
+//! (docs/internals/tmpl/names.md, "The naming pass").
 //!
 //! For function-scoped targets, a function's parameters and locals share one scope, as
 //! Python's do, and two of them may share a name when neither is alive
@@ -37,7 +37,7 @@ pub enum Case {
     Pascal,
 }
 
-/// A target's naming conventions, as data (notes/tmpl/names.md,
+/// A target's naming conventions, as data (docs/internals/tmpl/names.md,
 /// "`NamingRules`"). Only what's honored so far; block scoping, class
 /// bodies, and shadowing rules come with the targets that need them.
 pub struct NamingRules {
@@ -187,7 +187,7 @@ impl NameMap {
 /// What a library's dependents need of its naming for one backend: the
 /// name its own naming gave each declaration they may refer to, its
 /// module-level declarations and their members, by qname
-/// (notes/tmpl/names.md, "Across libraries and backends"). A
+/// (docs/internals/tmpl/names.md, "Across libraries and backends"). A
 /// dependent's naming pass spells those names, never deriving them
 /// again, so conflict renames, connected names, and any later naming
 /// override carry over. Built by [`Interface::of`] from the library's
@@ -526,7 +526,7 @@ pub fn dashed_title(name: &str) -> String {
 }
 
 /// Candidate names for an expression a pass or backend stores in a
-/// temporary, best first (notes/tmpl/analyses.md, "Naming hints"): the
+/// temporary, best first (docs/internals/tmpl/analyses.md, "Naming hints"): the
 /// name of the declaration it reads or calls, a callee's with a leading
 /// `get` or `to` dropped (`toInt32` gives `int32`); its type's name in
 /// lower camel case (`int32`, `string`); then `value`. Duplicates are

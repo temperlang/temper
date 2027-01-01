@@ -2,7 +2,7 @@
 //! library needs, which only its tests do, and which nothing does, as
 //! Kotlin Temper's `ReachabilityTracer` decides, each module split by
 //! it ([`Split`]), and the program partitioned by it ([`partition`]),
-//! as backends take it (notes/tmpl/analyses.md, "Reachability").
+//! as backends take it (docs/internals/tmpl/analyses.md, "Reachability").
 //!
 //! - **Units** are the top-level declarations of the program's own
 //!   modules (functions, module `let`s and `var`s, classes, and

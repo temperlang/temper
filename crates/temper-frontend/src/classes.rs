@@ -1952,7 +1952,7 @@ impl Settle {
     /// alias is the type it names wherever a type is wanted, so `new`,
     /// `extends`, `is` and `as`, annotations, and bounds check it as that
     /// type ([`Settle::type_decl`], `typing`'s `eval_type`;
-    /// notes/typing.md, "Type aliases").
+    /// docs/internals/detail/03-typing-rules.md, "Type aliases").
     pub(crate) fn alias_init(&self, symbol: SymbolId) -> Option<NodeId> {
         self.scopes.alias_init(&self.lib.tree, symbol)
     }

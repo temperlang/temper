@@ -1,10 +1,10 @@
 //! The connection tables: how core's connected declarations and types are
-//! written, by qname, with Kotlin's strings as keys (notes/tmpl/names.md,
-//! "Connected declarations"). Each entry matches what Kotlin's JS backend
-//! gives for it (its `JsSupportNetwork.kt`), or a prettier equivalent:
-//! `Math.min(a, b)` for a destructured `min__2(a, b)`, and the global
-//! `console` for `@temperlang/core`'s `globalConsole`, which is that same
-//! object.
+//! written, by qname, with Kotlin's strings as keys
+//! (docs/internals/tmpl/names.md, "Connected declarations"). Each entry matches
+//! what Kotlin's JS backend gives for it (its `JsSupportNetwork.kt`), or a
+//! prettier equivalent: `Math.min(a, b)` for a destructured `min__2(a, b)`, and
+//! the global `console` for `@temperlang/core`'s `globalConsole`, which is that
+//! same object.
 
 use crate::NotYet;
 use crate::translate::Translator;
@@ -1066,7 +1066,8 @@ pub fn helpers() -> Vec<&'static str> {
 /// std's connected keys this backend connects, sorted, as Kotlin's
 /// JavaScript support network (`JsSupportNetwork.kt`) lists them; its other std
 /// `@connected` members use their Temper bodies. Which std keys a backend
-/// connects is its own (notes/tmpl/names.md, "Across libraries and backends").
+/// connects is its own (docs/internals/tmpl/names.md, "Across libraries and
+/// backends").
 pub const STD: &[&str] = &[
     "std/collections.type BitVector",
     "std/collections.type BitVector.constructor()",

@@ -1,6 +1,6 @@
 //! Qnames: Kotlin's format, parsed and printed (the examples in Kotlin
 //! Temper's `QName.kt` and its test), and derived for a program's
-//! declarations (notes/tmpl/names.md, "Qnames").
+//! declarations (docs/internals/tmpl/names.md, "Qnames").
 
 use temper_tmpl::qname::{PartKind, QName, QNames, library_of, resolves_by_qname};
 use temper_tmpl::{DeclId, Program, text};

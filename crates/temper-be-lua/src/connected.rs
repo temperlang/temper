@@ -1,9 +1,9 @@
 //! The connection tables: how core's connected declarations and types are
-//! written, by qname, with Kotlin's strings as keys (notes/tmpl/names.md,
-//! "Connected declarations"). Each entry matches what Kotlin's Lua backend
-//! gives for it (its `LuaSupportNetwork.kt`), or a prettier equivalent:
-//! `tostring(n)` for `temper.int32_tostring(n)` without a radix,
-//! which formats an integer the same way; and `s == ""` for `#s == 0`.
+//! written, by qname, with Kotlin's strings as keys
+//! (docs/internals/tmpl/names.md, "Connected declarations"). Each entry matches
+//! what Kotlin's Lua backend gives for it (its `LuaSupportNetwork.kt`), or a
+//! prettier equivalent: `tostring(n)` for `temper.int32_tostring(n)` without a
+//! radix, which formats an integer the same way; and `s == ""` for `#s == 0`.
 
 use crate::NotYet;
 use crate::translate::Translator;
@@ -626,7 +626,7 @@ fn string_index_eq(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotY
 /// connects every std key, to the runtime function the key spells
 /// (`temper.test_bail`), so a std `@connected` member never uses its
 /// Temper body here. Which std keys a backend connects is its own
-/// (notes/tmpl/names.md, "Across libraries and backends").
+/// (docs/internals/tmpl/names.md, "Across libraries and backends").
 pub fn connects_std(key: &str) -> bool {
     key.starts_with("std/")
 }

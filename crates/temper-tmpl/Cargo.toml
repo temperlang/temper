@@ -10,7 +10,7 @@ license.workspace = true
 [lints]
 workspace = true
 
-# No dependencies, by design (notes/tmpl/overview.md, "Boundaries"),
+# No dependencies, by design (docs/internals/tmpl/overview.md, "Boundaries"),
 # but the OS calls behind its tools' children.
 [dependencies]
 temper-os = { path = "../temper-os" }

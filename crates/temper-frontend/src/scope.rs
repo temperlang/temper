@@ -537,8 +537,8 @@ impl Scopes {
     /// `var` and without a declared type, whose initializer is a name, a
     /// type given arguments, a nullable type, or a function type. Imports
     /// make aliases too: `let { C } = import(…)` and a namespace's `ns.C`
-    /// both name the exporting module's `C` (notes/typing.md, "Type
-    /// aliases").
+    /// both name the exporting module's `C`
+    /// (docs/internals/detail/03-typing-rules.md, "Type aliases").
     pub fn alias_init(&self, tree: &Tree, symbol: SymbolId) -> Option<NodeId> {
         let s = self.symbol(symbol);
         let decl = s.decl.filter(|&d| {

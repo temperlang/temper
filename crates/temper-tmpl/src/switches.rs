@@ -1,6 +1,6 @@
 //! `Switch` as `if`s, for targets whose profile lacks
 //! [`Features::SWITCH`](crate::Features::SWITCH): a shared lowering, which
-//! each backend calls or not by its own profile (notes/tmpl/nodes.md,
+//! each backend calls or not by its own profile (docs/internals/tmpl/nodes.md,
 //! "Switch").
 //!
 //! `switch (x) { case 1, 2 { A } case 3 { B } default { C } }` becomes

@@ -1,10 +1,11 @@
 //! The connection tables: how core's connected declarations and types are
-//! written, by qname, with Kotlin's strings as keys (notes/tmpl/names.md,
-//! "Connected declarations"). Each entry gives what Kotlin's C++ backend
-//! gives for it (its `CppSupportNetwork.kt`), or a plainer equivalent:
-//! `isEmpty` is `s.empty()` rather than `core::String::isEmpty(s)`, and
-//! `Int32`'s `toString()`, `min`, and `max` are `std::to_string`,
-//! `std::min`, and `std::max` rather than the runtime's wrappers of them.
+//! written, by qname, with Kotlin's strings as keys
+//! (docs/internals/tmpl/names.md, "Connected declarations"). Each entry gives
+//! what Kotlin's C++ backend gives for it (its `CppSupportNetwork.kt`), or a
+//! plainer equivalent: `isEmpty` is `s.empty()` rather than
+//! `core::String::isEmpty(s)`, and `Int32`'s `toString()`, `min`, and `max` are
+//! `std::to_string`, `std::min`, and `std::max` rather than the runtime's
+//! wrappers of them.
 
 use crate::NotYet;
 use crate::translate::Translator;
@@ -750,7 +751,8 @@ fn date_day_of_week(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, Not
 /// std's connected keys this backend connects, sorted, as Kotlin's
 /// C++ support network (`CppSupportNetwork.kt`) lists them; its other std
 /// `@connected` members use their Temper bodies. Which std keys a backend
-/// connects is its own (notes/tmpl/names.md, "Across libraries and backends").
+/// connects is its own (docs/internals/tmpl/names.md, "Across libraries and
+/// backends").
 pub const STD: &[&str] = &[
     "std/collections.type BitVector",
     "std/collections.type BitVector.constructor()",

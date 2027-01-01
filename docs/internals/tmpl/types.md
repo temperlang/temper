@@ -9,7 +9,7 @@ Part of the [tmpl design](README.md).
 ## Level 1: Types
 
 Proposed; Level 2, below, has the structure. Nominal types with arguments,
-invariant type parameters (typing.md), nullable types, `Void`,
+invariant type parameters ([03-typing-rules.md](../detail/03-typing-rules.md)), nullable types, `Void`,
 `Never<T>`, and function types that carry their `@fun` interface's name
 (Decided, language.md "Function types and fun interfaces"). Bubbling is an
 effect on a function type, not a type; Kotlin's `Result<T, Bubble>` is

@@ -1,4 +1,4 @@
-//! C++'s `NamingRules`, for the first variant (notes/tmpl/names.md,
+//! C++'s `NamingRules`, for the first variant (docs/internals/tmpl/names.md,
 //! "`NamingRules`"): names as the source has them, as Kotlin Temper's C++
 //! backend keeps them (`halfAndHalf`, `sayHello`); C++'s keywords, and
 //! the names the translator prints or the runtime's headers define as

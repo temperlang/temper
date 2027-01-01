@@ -1,17 +1,17 @@
-//! Calls of generic functions, solved per call (notes/typing.md, "Generic
-//! calls"): `id(1)` for `let id<T>(x: T): T` binds `T` to `Int32` from
-//! its argument, and `id<Int>(x)` binds it as written, so the call is an
-//! `Int32`, and its arguments and `T`'s bound are checked as Kotlin
-//! Temper's solver reports them. A generic class's constructor is solved
-//! the same way, as a function `<T>(T) -> Box<T>`, so `new Box(1)` is a
-//! `Box<Int32>`, and so is a generic method, `o.first(xs)` for
-//! `first<T>(items: List<T>): T`, with its class's type parameters as
-//! the receiver binds them, or a builtin type's, as `ls.map(f)` for
-//! core's `Listed.map<O>`. Only calls naming a function declared by
-//! `let`, a generic class, or a method are solved; the rest see a generic
-//! function's own type parameters as unknown. A list literal's elements
-//! are checked against the element type wanted as Kotlin's solver checks
-//! them, as a call of `<listT>(listT, …) -> List<listT>`.
+//! Calls of generic functions, solved per call
+//! (docs/internals/detail/03-typing-rules.md, "Generic calls"): `id(1)` for
+//! `let id<T>(x: T): T` binds `T` to `Int32` from its argument, and
+//! `id<Int>(x)` binds it as written, so the call is an `Int32`, and its
+//! arguments and `T`'s bound are checked as Kotlin Temper's solver reports
+//! them. A generic class's constructor is solved the same way, as a function
+//! `<T>(T) -> Box<T>`, so `new Box(1)` is a `Box<Int32>`, and so is a generic
+//! method, `o.first(xs)` for `first<T>(items: List<T>): T`, with its class's
+//! type parameters as the receiver binds them, or a builtin type's, as
+//! `ls.map(f)` for core's `Listed.map<O>`. Only calls naming a function
+//! declared by `let`, a generic class, or a method are solved; the rest see a
+//! generic function's own type parameters as unknown. A list literal's elements
+//! are checked against the element type wanted as Kotlin's solver checks them,
+//! as a call of `<listT>(listT, …) -> List<listT>`.
 
 use crate::builtins::{Builtin, Function};
 use crate::core::{self, CLASS_FUN};
@@ -519,9 +519,9 @@ impl Settle {
     /// x.toString() }`, with nothing wanted, is a `List<String>`, and the
     /// literal a `fn (Int32): String`; else to its bound, as Kotlin Temper
     /// does, so `ls.map { x => console.log("") }` is a `List<AnyValue>`
-    /// (notes/typing.md, "Function literals and target typing"). Not
-    /// while typing those literals' bodies for this call, which ask for
-    /// their parameters' types, which the call gives: there, still the
+    /// (docs/internals/detail/03-typing-rules.md, "Function literals and target
+    /// typing"). Not while typing those literals' bodies for this call, which
+    /// ask for their parameters' types, which the call gives: there, still the
     /// bound.
     fn bind_literal_results(&mut self, solved: &mut Solved, forced: bool) -> Result<(), Fact> {
         if solved.has_type_args() {

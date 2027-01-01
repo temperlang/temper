@@ -147,7 +147,7 @@ for source maps.
 - [`to_tmpl`](../../crates/temper-frontend/src/to_tmpl.rs), [`translate_with`](../../crates/temper-frontend/src/to_tmpl.rs) (modules, then classes, then members, then bodies), [`stmt_or_gap`](../../crates/temper-frontend/src/to_tmpl.rs), and [`expr`](../../crates/temper-frontend/src/to_tmpl.rs).
 - Tests: `crates/temper-tmpl/tests/` (round trips, naming, spill) and `crates/temper-frontend/tests/to_tmpl.rs` ([what each pins](detail/05-tmpl.md#tests)).
 
-More: [notes/tmpl/](../../notes/tmpl/README.md), one file per topic.
+More: [tmpl/](tmpl/README.md), one file per topic.
 
 ## In detail
 

@@ -2,7 +2,7 @@
 //! write an `orelse` or a block's value as statements before the
 //! statement it's in, and so can't let an operand that runs before it
 //! stay in place where that operand does anything: step 1 of the
-//! hoisting pass (notes/tmpl/profiles.md, "Statements out of
+//! hoisting pass (docs/internals/tmpl/profiles.md, "Statements out of
 //! expressions"), shared.
 //!
 //! `f(a(), b() orelse c)` runs `a()` first, but a backend that hoists the

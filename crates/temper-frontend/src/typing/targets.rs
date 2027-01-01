@@ -1,8 +1,9 @@
-//! Target typing, milestone 4's sixth slice (notes/typing.md, "List
-//! literals and target typing" and "Function literals and target
-//! typing"): the type a value's place wants, from a declared type, a
-//! function's result, a known callee's parameter, or a list literal's
-//! element type, types a literal that has no type of its own to give.
+//! Target typing, milestone 4's sixth slice
+//! (docs/internals/detail/03-typing-rules.md, "List literals and target typing"
+//! and "Function literals and target typing"): the type a value's place wants,
+//! from a declared type, a function's result, a known callee's parameter, or a
+//! list literal's element type, types a literal that has no type of its own to
+//! give.
 //!
 //! So far, list literals: `[]` where a `List<Int32>` is wanted is one,
 //! and `[d]` for a `d: Dog` where a `List<Animal>` is wanted is a

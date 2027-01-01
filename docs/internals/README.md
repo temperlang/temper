@@ -128,9 +128,9 @@ functions, the tests that pin it, and known weaknesses:
 [the playground](detail/08-playground.md), and
 [the language server and editors](detail/09-language-server.md).
 
-The design notes hold the full rules:
-[notes/typing.md](../../notes/typing.md) for typing, and
-[notes/tmpl/](../../notes/tmpl/README.md) for tmpl. The Kotlin
+The full rules are in
+[03-typing-rules.md](detail/03-typing-rules.md) for typing, and
+[tmpl/](tmpl/README.md) for tmpl. The Kotlin
 compiler's own backend guide and output grammars are kept in
 [kotlin/](kotlin/README.md). [Known issues](known-issues.md) lists bugs
 found but not yet fixed.

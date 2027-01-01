@@ -9,7 +9,7 @@ lines, no dependencies), and the frontend's translation into it,
 6,000 lines in four files). [The overview page](../05-tmpl.md) shows
 `triple.temper` as tmpl; [the backends' detail page](06-backends.md)
 picks up where a backend takes over. The full design, topic by topic,
-is in [notes/tmpl/](../../../notes/tmpl/README.md); this page is the
+is in [tmpl/](../tmpl/README.md); this page is the
 architecture and its trade-offs, checked against the code.
 
 ## Contents
@@ -66,7 +66,7 @@ own `translate`.
 Each says what was chosen, what else was on the table, its pros and
 cons, how Kotlin Temper does it, and whose call it was: *team-agreed*,
 *this compiler's* (the user's call, often recorded as "Decided" in
-notes/tmpl/), or *open*.
+docs/internals/tmpl/), or *open*.
 
 ### One starting form, independent of the frontend
 
@@ -89,7 +89,7 @@ backends need must be carried explicitly, which grows the model (the
 crate is about 14,900 lines, against a plan of 4,000–7,000).
 
 **Status:** this compiler's, "Decided" 2026-10-29
-([notes/tmpl/overview.md](../../../notes/tmpl/overview.md), "Core
+([tmpl/overview.md](../tmpl/overview.md), "Core
 decisions").
 
 ### Fully explicit
@@ -163,7 +163,7 @@ text.
 
 **Cons:** the reader is the crate's largest file (about 2,400 lines),
 and the format needs versioning once anything stores it
-([notes/tmpl/formats.md](../../../notes/tmpl/formats.md)).
+([tmpl/formats.md](../tmpl/formats.md)).
 
 **Kotlin Temper** prints TmpL for debugging, but doesn't read it back.
 
@@ -275,7 +275,7 @@ Each lowering is a plain function from a program to a new program, or
 needs, in order. tmpl never lists backends.
 
 **Alternatives:** the design in
-[notes/tmpl/profiles.md](../../../notes/tmpl/profiles.md) ("Passes"): a
+[tmpl/profiles.md](../tmpl/profiles.md) ("Passes"): a
 table of passes, each saying what it removes, needs, and may add, run
 in a fixed order by one `lower`, validating after each in debug builds
 and tests.
@@ -324,7 +324,7 @@ order-of-evaluation analysis before `spill`).
 
 **Kotlin Temper** names per backend, numbering many names
 (`values__139`). **Status:** this compiler's; keeping public names exactly Kotlin's is required for
-compatibility ([notes/api-compat.md](../../../notes/api-compat.md)).
+compatibility ([public-api.md](../../contributing/public-api.md)).
 
 ### Qnames in Kotlin's format
 
@@ -594,7 +594,7 @@ end to end ([backends](06-backends.md#tests)).
 **Not covered:** lowered programs validated against each backend's own
 profile; passes composed in every order a profile allows; a fuzzer that
 lowers random tmpl under random profiles (planned in
-[notes/tmpl/testing.md](../../../notes/tmpl/testing.md)); and an
+[tmpl/testing.md](../tmpl/testing.md)); and an
 interpreter for tmpl, which would compare a program before and after
 each pass without any language's tools.
 

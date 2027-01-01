@@ -1,5 +1,5 @@
 //! Source maps (Source Map v3) from tmpl's spans, for backends
-//! (notes/tmpl/nodes.md, "Source positions").
+//! (docs/internals/tmpl/nodes.md, "Source positions").
 //!
 //! A backend's printer writes into a [`MappedText`], marking where output
 //! that comes from a span starts ([`MappedText::mark`]), and where a

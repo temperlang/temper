@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Checks the links in the docs and notes, so they can't silently rot.
+"""Checks the links in the docs, so they can't silently rot.
 
     uv run compat/check_anchors.py [PATH...]
 
@@ -21,7 +21,7 @@
   `<img src>` are links too.
 
 Exits with 1 if anything is wrong. PATH, files or folders, defaults to
-the README, docs/, notes/, and the playground's README.
+the README, docs/, and the playground's README.
 """
 
 import argparse
@@ -30,7 +30,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT = ["README.md", "docs", "notes", "site/playground/README.md"]
+DEFAULT = ["README.md", "docs", "site/playground/README.md"]
 LINK = re.compile(r"\]\(([^)\s]+)\)|^ {0,3}\[[^\]^][^\]]*\]:\s*(\S+)|<(?:a|img)\b[^>]*?\b(?:href|src)=\"([^\"]+)\"", re.M)
 CODE_LINK = re.compile(r"\[`([^`]+)`\]\(([^)\s]+)\)")
 DEFINERS = r"fn|struct|enum|const|type|trait|static|mod|macro_rules!|function|class|interface"

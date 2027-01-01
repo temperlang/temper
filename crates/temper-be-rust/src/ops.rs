@@ -1,5 +1,5 @@
 //! Rust's spelling of the 69 operators on builtin types, indexed by
-//! [`Op`] (notes/tmpl/nodes.md, "Ops, and core as declarations").
+//! [`Op`] (docs/internals/tmpl/nodes.md, "Ops, and core as declarations").
 //!
 //! As Kotlin's Rust backend spells them (its `RustSupportNetwork.kt`):
 //! `Int32` and `Int64` arithmetic wraps (`wrapping_add`, `wrapping_neg`,

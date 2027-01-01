@@ -67,8 +67,9 @@ fn hover_on_a_local() {
     assert_eq!(h.ty.as_deref(), Some("Int32"));
 }
 
-/// Null has no type of its own (notes/typing.md, "Null"): hover shows
-/// the nullable type its place wants, and never a `Null` type.
+/// Null has no type of its own (docs/internals/detail/03-typing-rules.md,
+/// "Null"): hover shows the nullable type its place wants, and never a `Null`
+/// type.
 #[test]
 fn hover_on_null_shows_its_place() {
     let source = r#"let a: Int? = null;

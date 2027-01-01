@@ -53,7 +53,7 @@ temper-syntax ─► temper-frontend ──(to_tmpl)──► temper-tmpl ◄─
   compatible with Kotlin Temper's current output, for existing users,
   and another refined toward idiomatic Python, chosen by name on the
   command line. Nothing in tmpl assumes one variant per language, and
-  API compatibility ([api-compat.md](../api-compat.md)) is checked per
+  API compatibility ([public-api.md](../../contributing/public-api.md)) is checked per
   variant. Backends depend on `temper-tmpl` and the printing crate
   only. Decided (2026-10-30): a backend works from tmpl alone, so it
   depends on the frontend at most as a test dependency (to translate

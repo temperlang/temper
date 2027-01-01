@@ -3,11 +3,12 @@
 //! called as `c.add(1)` or a static `C.make()`, or named bare in the
 //! class, and what assigning a member or calling a constructor wants.
 //!
-//! A generic class's values are typed too (notes/typing.md, "Generic
-//! types"): `new Box(1)` is solved as a generic call
-//! ([`super::generic_calls`]), and a `Box<Int32>`'s members have `Int32`
-//! for `T`, as do those it inherits from a type it extends with `T`, as
-//! `Sup<T>` (notes/typing.md, "Users' supertypes").
+//! A generic class's values are typed too
+//! (docs/internals/detail/03-typing-rules.md, "Generic types"): `new Box(1)` is
+//! solved as a generic call ([`super::generic_calls`]), and a `Box<Int32>`'s
+//! members have `Int32` for `T`, as do those it inherits from a type it extends
+//! with `T`, as `Sup<T>` (docs/internals/detail/03-typing-rules.md, "Users'
+//! supertypes").
 
 use super::core_members::{CoreMember, CoreMemberKind, CoreType, core_class, declared_class};
 use super::signatures::OperatorMethod;

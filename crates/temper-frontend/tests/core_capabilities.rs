@@ -265,7 +265,8 @@ const OTHERS: &[(&str, &[&str])] = &[
         &["Cannot assign to Equatable<String> from Int32"],
     ),
     // Core has no `Null`, unlike Kotlin Temper: null has no type of its
-    // own (notes/typing.md, "Null"), and a user may declare one.
+    // own (docs/internals/detail/03-typing-rules.md, "Null"), and a user may
+    // declare one.
     ("let n: Null? = null;", &["Null has not been declared"]),
     (
         "class Null {}\nlet n: Null? = null;\nlet m: Null = new Null();",
@@ -318,7 +319,7 @@ type Case = (String, Vec<String>, Option<&'static str>);
 /// type's name; imported by name from core; through a namespace of
 /// core; and with an alias of it, top-level and local, as an alias or a
 /// namespace's member is the type it names wherever types are checked
-/// (notes/typing.md, "Type aliases").
+/// (docs/internals/detail/03-typing-rules.md, "Type aliases").
 fn uses(ty: &str, template: &str) -> [String; 5] {
     let named = template.replace('%', ty);
     let imported = format!("let {{ {} }} = import(\"core\");\n{named}", base(ty));
@@ -659,12 +660,12 @@ fn module_errors(main: &str) -> Vec<String> {
 /// A library's rules for its types hold however another module names
 /// them: imported by name, through a namespace, or by an alias of
 /// either, top-level or local. A namespace's member and an alias are the
-/// type they name (notes/typing.md, "Type aliases"). Each rule has its
-/// legal neighbor beside it. A sealed interface is extended only in its
-/// own module, from any of its files, as Kotlin Temper's
-/// `checkSealedExtension` allows (docs/language/builtins.md, "`sealed`
-/// type modifier"). Core extends its own sealed interfaces, which
-/// `settle.rs`'s `core_keeps_the_rules_it_sets` shows.
+/// type they name (docs/internals/detail/03-typing-rules.md, "Type aliases").
+/// Each rule has its legal neighbor beside it. A sealed interface is extended
+/// only in its own module, from any of its files, as Kotlin Temper's
+/// `checkSealedExtension` allows (docs/language/builtins.md, "`sealed` type
+/// modifier"). Core extends its own sealed interfaces, which `settle.rs`'s
+/// `core_keeps_the_rules_it_sets` shows.
 #[test]
 fn module_types_keep_their_rules() {
     with_stack(|| {

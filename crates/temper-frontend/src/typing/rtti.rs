@@ -1,9 +1,9 @@
 //! Kotlin Temper's errors for run-time type checks, `x is T` and `x as T`
-//! (its `TypeFuns.kt`, `problems`; notes/typing.md, "Run-time type
-//! checks"): checks that can never succeed, between unrelated types, to a
-//! type that may not be distinct on every backend, to a `@connected` type
-//! but from a sealed supertype, or to a type parameter, and, as
-//! information, checks that are unnecessary.
+//! (its `TypeFuns.kt`, `problems`; docs/internals/detail/03-typing-rules.md,
+//! "Run-time type checks"): checks that can never succeed, between unrelated
+//! types, to a type that may not be distinct on every backend, to a
+//! `@connected` type but from a sealed supertype, or to a type parameter, and,
+//! as information, checks that are unnecessary.
 
 use crate::builtins::{Builtin, Function, TYPES};
 use crate::core::{self, CLASS_CONNECTED, CLASS_INTERFACE, CLASS_SEALED};

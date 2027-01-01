@@ -1,4 +1,4 @@
-# Fields first (notes/typing.md): a constructor, and the field
+# Fields first (docs/internals/detail/03-typing-rules.md): a constructor, and the field
 # initializers before it, use `this` only to set fields and read those
 # already set until every field is set on every path. Kotlin Temper
 # reports only "Property x not initialized in constructor", for a class

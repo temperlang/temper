@@ -1,24 +1,22 @@
 //! Temper's C++ backend: tmpl in, C++ out.
 //!
-//! Works from tmpl alone (notes/tmpl/overview.md, "Boundaries"). Its
+//! Works from tmpl alone (docs/internals/tmpl/overview.md, "Boundaries"). Its
 //! variants share the translation and differ only in data
-//! (notes/tmpl/profiles.md, "Variants and the first profiles"); the first,
-//! [`CPP`], is Kotlin-compatible: the same layout (`LIBRARY/init.hpp` and
-//! `LIBRARY/init.cpp` for the library's root module, and
-//! `LIBRARY/main.cpp`, which runs it), the same namespace (the library's
-//! name, [`names::namespace`]), names, init function
-//! (`global_init_init()`, which entry points call first, so a program
-//! needn't), storage (`temper_globals` and `temper_statics`), and
-//! accessors (`x()`, `Type::x()`), the `temper-core` runtime, included
-//! from the directory above the library's (only the headers a file
-//! uses, where Kotlin's includes all of it, [`header`]), and
-//! C++14, as Kotlin Temper's `cpp` backend, with prettier bodies: no
-//! numbered names, the source's names for parameters and locals, a
-//! `core` alias for `temper::core`, natural
-//! control flow without Kotlin's extra blocks and labels, and blank lines
-//! between functions. Kotlin writes no build files, building a library
-//! with `g++ -std=c++14 -I..` on its `.cpp` files and its dependencies';
-//! this also writes a CMake project per library ([`cmake_lists`]).
+//! (docs/internals/tmpl/profiles.md, "Variants and the first profiles"); the
+//! first, [`CPP`], is Kotlin-compatible: the same layout (`LIBRARY/init.hpp`
+//! and `LIBRARY/init.cpp` for the library's root module, and
+//! `LIBRARY/main.cpp`, which runs it), the same namespace (the library's name,
+//! [`names::namespace`]), names, init function (`global_init_init()`, which
+//! entry points call first, so a program needn't), storage (`temper_globals`
+//! and `temper_statics`), and accessors (`x()`, `Type::x()`), the `temper-core`
+//! runtime, included from the directory above the library's (only the headers a
+//! file uses, where Kotlin's includes all of it, [`header`]), and C++14, as
+//! Kotlin Temper's `cpp` backend, with prettier bodies: no numbered names, the
+//! source's names for parameters and locals, a `core` alias for `temper::core`,
+//! natural control flow without Kotlin's extra blocks and labels, and blank
+//! lines between functions. Kotlin writes no build files, building a library
+//! with `g++ -std=c++14 -I..` on its `.cpp` files and its dependencies'; this
+//! also writes a CMake project per library ([`cmake_lists`]).
 //!
 //! Where Kotlin's isn't safe, it differs ([`translate`]): its module
 //! `var`s that functions write are read and written under a lock, and

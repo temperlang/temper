@@ -1,6 +1,6 @@
 //! Coroutines' lowerings: how generator literals, whose bodies `Await`
 //! and `Yield` ([`Facts::GENERATOR`]), become what a backend writes
-//! (notes/tmpl/nodes.md, "Coroutines"). Each backend picks a
+//! (docs/internals/tmpl/nodes.md, "Coroutines"). Each backend picks a
 //! [`CoroutineStrategy`], as Kotlin Temper's do, and calls [`lower`];
 //! tmpl never lists backends.
 //!

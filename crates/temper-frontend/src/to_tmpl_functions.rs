@@ -2,7 +2,7 @@
 //! captures, references to declared functions and static methods, calls
 //! of function values, and core's `forEach`, which Kotlin Temper inlines
 //! (its parameter is `@inlineUnrealizedGoal`), as `for … of` loops are
-//! (notes/tmpl/nodes.md, "Function values").
+//! (docs/internals/tmpl/nodes.md, "Function values").
 
 use super::{Translator, Tx};
 

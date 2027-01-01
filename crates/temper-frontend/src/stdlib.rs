@@ -44,9 +44,9 @@ pub const FILES: &[(&str, &str)] = &[
 ];
 
 /// std's modules that build as a library of its own, in the order they
-/// run (notes/tmpl/modules.md, "std as a library"); `temporal`'s `Date` is
-/// a connected class, which backends may connect to a type of their own,
-/// as `collections`' `Queue` and `BitVector` are, and `net`'s
+/// run (docs/internals/tmpl/modules.md, "std as a library"); `temporal`'s
+/// `Date` is a connected class, which backends may connect to a type of their
+/// own, as `collections`' `Queue` and `BitVector` are, and `net`'s
 /// `NetResponse` is a connected interface; its `sendRequest`, a connected
 /// function with no Temper body, is each backend's own.
 pub const MODULES: [&str; 6] = ["testing", "regex", "json", "temporal", "net", "collections"];
@@ -90,7 +90,7 @@ pub fn renamed(path: &str, name: &str) -> Option<&'static str> {
 /// std's [`MODULES`] as one tmpl program, the library `std`, at the
 /// version its config gives; or why not, as text. Its `@connected`
 /// members keep their Temper bodies: each backend connects those its own
-/// table has and translates the rest (notes/tmpl/names.md, "Across
+/// table has and translates the rest (docs/internals/tmpl/names.md, "Across
 /// libraries and backends").
 pub fn program(sources: &crate::sources::Sources) -> Result<temper_tmpl::Program, String> {
     let cache = &mut crate::library_cache::LibraryCache::new();

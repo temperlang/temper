@@ -1,13 +1,13 @@
 //! Overloads: a method marked `@overload("append")` answers to a call
 //! `c.append(x)` as well as to its own name, `c.appendInt(x)`, as in
-//! Kotlin Temper (notes/typing.md, "Overloads"). As Kotlin's `Typer`
-//! does, only when `c`'s class has no member `append` itself; then the
-//! marked methods whose parameters take the arguments are the
+//! Kotlin Temper (docs/internals/detail/03-typing-rules.md, "Overloads"). As
+//! Kotlin's `Typer` does, only when `c`'s class has no member `append` itself;
+//! then the marked methods whose parameters take the arguments are the
 //! candidates, and the most specific of them, whose every parameter is a
-//! subtype of each other's (`TypeContext2.overloadSpecificity`), is
-//! called. The call's key then names that method, as Kotlin's
-//! `SimplifyDotHelper` rewrites it, so the interpreter, tmpl, and every
-//! backend see a call of `appendInt`, as Kotlin's generated code has it.
+//! subtype of each other's (`TypeContext2.overloadSpecificity`), is called. The
+//! call's key then names that method, as Kotlin's `SimplifyDotHelper` rewrites
+//! it, so the interpreter, tmpl, and every backend see a call of `appendInt`,
+//! as Kotlin's generated code has it.
 
 use super::members::Receiver;
 use crate::builtins::{Builtin, Function};

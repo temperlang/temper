@@ -1,7 +1,7 @@
 //! Type-only errors, settled by a target's profile
 //! ([`Features::RUNS_TYPE_ERRORS`](crate::Features::RUNS_TYPE_ERRORS)): a
 //! shared pass, which each backend calls with its own profile
-//! (notes/tmpl/nodes.md, "Level 1: Errors stay values").
+//! (docs/internals/tmpl/nodes.md, "Errors stay values").
 //!
 //! The frontend gives code that's ill-typed but runnable, as a value that
 //! doesn't fit its place, as an `Error` that keeps the value as written,

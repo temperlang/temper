@@ -6,7 +6,7 @@ every call calls, and which programs are wrong. It runs inside the
 passes over the settled tree after it. This page is the long companion
 to [3. Typing](../03-typing.md): the decisions behind it, its main types
 and functions, the tests that pin it, and what's weak. The rules
-themselves are in [notes/typing.md](../../../notes/typing.md), and the
+themselves are in [03-typing-rules.md](03-typing-rules.md), and the
 language's own semantics in the [language reference](../../language/README.md).
 
 ## Contents
@@ -112,7 +112,7 @@ for subtyping, joins, and display; nothing to bridge.
 
 **Cons:** `TypeData` is small on purpose, and some of Kotlin's types
 are approximations here: `Never<T>` is a plain bottom type without its
-`T` (notes/typing.md, "`Never<T>`"), and there are no intersection or
+`T` (docs/internals/detail/03-typing-rules.md, "`Never<T>`"), and there are no intersection or
 union types beyond nullability. Interning means a `TypeData` is cloned
 to look at in places (`join` clones both sides).
 
@@ -180,7 +180,7 @@ whose condition is one null or `is` check of a name, negated at most
 once.
 
 **Alternatives:** a control-flow graph with a dataflow fixed point; or
-the fuller design in [notes/typing.md](../../../notes/typing.md) ("Flow
+the fuller design in [03-typing-rules.md](03-typing-rules.md) ("Flow
 facts without a CFG"), with value ranges, loops iterated to a fixed
 point, and narrowing of `var`s that no closure assigns.
 
@@ -556,7 +556,7 @@ properties are public by default".
 - **Weaker inference than Kotlin's solver** in places: results of
   function literals that don't declare them, generators and `async`
   blocks, and list literals without a common
-  type (notes/typing.md, "Every expression typed", "Left").
+  type (docs/internals/detail/03-typing-rules.md, "Every expression typed", "Left").
 - **Flow facts are narrower than their design:** no `var` narrowing,
   ranges, or definite assignment yet.
 - **Quadratic duplicate checks** that scan all diagnostics per node; a

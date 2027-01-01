@@ -1,15 +1,14 @@
 //! Temper's Rust backend: tmpl in, Rust out.
 //!
-//! Works from tmpl alone (notes/tmpl/overview.md, "Boundaries"). Its
+//! Works from tmpl alone (docs/internals/tmpl/overview.md, "Boundaries"). Its
 //! variants share the translation and differ only in data
-//! (notes/tmpl/profiles.md, "Variants and the first profiles"); the first,
-//! [`RUST`], is Kotlin-compatible: the same crate layout, `temper-core`
-//! runtime, string representation (`Arc<String>`, with
-//! `impl ToArcString` parameters), and public names and signatures as
-//! Kotlin Temper's Rust backend, with prettier function bodies: no
-//! numbered names, no `return` where a value ends a function, literals
-//! inside format strings, only the `use`s needed, and laid out as
-//! rustfmt lays it out.
+//! (docs/internals/tmpl/profiles.md, "Variants and the first profiles"); the
+//! first, [`RUST`], is Kotlin-compatible: the same crate layout, `temper-core`
+//! runtime, string representation (`Arc<String>`, with `impl ToArcString`
+//! parameters), and public names and signatures as Kotlin Temper's Rust
+//! backend, with prettier function bodies: no numbered names, no `return` where
+//! a value ends a function, literals inside format strings, only the `use`s
+//! needed, and laid out as rustfmt lays it out.
 //!
 //! The pipeline: tmpl's lowerings, the program partitioned by reach
 //! ([`temper_tmpl::reach::partition`]: what only tests reach apart,

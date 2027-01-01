@@ -1,10 +1,10 @@
 //! Which nodes are expressions, for slice 7 of milestone 4, "every
-//! expression typed" (notes/typing.md, "Every expression typed"): typing
-//! works out each one's type once checking is done, so that tmpl's
-//! translation can read it ([`super::Typing::expr`]), and [`coverage`]
-//! counts, per file, the expressions whose type is still unknown, the
-//! calls typing didn't resolve ([`super::resolve`]), and the `==` uses
-//! that rely on the interpreter's identity fallback.
+//! expression typed" (docs/internals/detail/03-typing-rules.md, "Every
+//! expression typed"): typing works out each one's type once checking is done,
+//! so that tmpl's translation can read it ([`super::Typing::expr`]), and
+//! [`coverage`] counts, per file, the expressions whose type is still unknown,
+//! the calls typing didn't resolve ([`super::resolve`]), and the `==` uses that
+//! rely on the interpreter's identity fallback.
 //!
 //! An expression is a node whose value a program computes: a value other
 //! than a symbol, a name read as a value, a call, a function, and a
@@ -506,8 +506,8 @@ impl Settle {
     /// core, whose own builtin types typing doesn't see as a library's;
     /// nor a generic function named as a value, as an import
     /// gives it another name, whose own type parameters are unknown there
-    /// (notes/typing.md, "Generic calls"). Each is `(node, typed)`:
-    /// whether only what it calls is unknown.
+    /// (docs/internals/detail/03-typing-rules.md, "Generic calls"). Each is
+    /// `(node, typed)`: whether only what it calls is unknown.
     fn report_not_worked_out(&mut self, missed: &[(NodeId, bool)]) {
         let has_errors = (self.lib.diagnostics.iter()).any(|d| d.level == Level::Error);
         if missed.is_empty() || has_errors || !self.repl_scopes.is_empty() {

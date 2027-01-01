@@ -1875,7 +1875,7 @@ and resolves every call ("Resolutions", below).
 
 What each call, operator, and member read resolves to, recorded on the
 node once checking is done (`Typing::resolved`, `typing/resolve.rs`),
-so tmpl's translation doesn't resolve again (notes/tmpl/nodes.md,
+so tmpl's translation doesn't resolve again (docs/internals/tmpl/nodes.md,
 "Equality"):
 
 - **A declaration,** by its `Let`: a function called by name, through

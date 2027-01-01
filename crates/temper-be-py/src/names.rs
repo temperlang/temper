@@ -1,4 +1,4 @@
-//! Python's `NamingRules`, for the first variant (notes/tmpl/names.md,
+//! Python's `NamingRules`, for the first variant (docs/internals/tmpl/names.md,
 //! "`NamingRules`"): snake_case values and functions, as Kotlin Temper's
 //! Python backend gives them; a leading `_` on module-level names that
 //! aren't exported; a trailing `_` on reserved words (`from_`); and

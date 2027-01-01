@@ -4,7 +4,7 @@ Once the macros are done, every node is a core construct, and this compiler
 works out types. It does that in the same settle loop, as a second
 round, and then in a few passes over the settled tree. This page is
 about where that happens; the rules themselves are in
-[notes/typing.md](../../notes/typing.md).
+[03-typing-rules.md](detail/03-typing-rules.md).
 
 ```mermaid
 flowchart LR
@@ -109,7 +109,7 @@ is in [language changes typing makes](detail/03-typing.md#language-changes-typin
 - [`coverage`](../../crates/temper-frontend/src/typing/exprs.rs): what's left untyped, for `run-temper --untyped`.
 - Tests: `crates/temper-frontend/tests/settle/types.cases`, `flow.cases`, and `class-types.cases` ([all the tests](detail/03-typing.md#tests)).
 
-More: [notes/typing.md](../../notes/typing.md) has the rules in full, and
+More: [03-typing-rules.md](detail/03-typing-rules.md) has the rules in full, and
 the [language reference](../language/types.md) the rules as users see
 them.
 

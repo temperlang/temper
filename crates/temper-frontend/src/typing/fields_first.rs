@@ -1,15 +1,14 @@
 //! Fields first, Swift-style two-phase initialization (decided by the
-//! Temper team, 2026-11-02; notes/typing.md, "Fields first"): until every
-//! field of a new instance is set on every path, its constructor, and the
-//! field initializers that run before it, may set fields, read those
-//! already set, and use anything not involving `this`, but nothing else
-//! of `this`: no method calls on it, no getter or setter with a body, no
-//! passing, returning or storing it, and no function capturing it. And
-//! every path by which the constructor returns normally sets every field,
-//! since the new instance escapes there. Kotlin Temper doesn't check this
-//! yet; it reports only a field without an
-//! initializer in a class without a constructor, with the message used
-//! here.
+//! Temper team, 2026-11-02; docs/internals/detail/03-typing-rules.md, "Fields
+//! first"): until every field of a new instance is set on every path, its
+//! constructor, and the field initializers that run before it, may set fields,
+//! read those already set, and use anything not involving `this`, but nothing
+//! else of `this`: no method calls on it, no getter or setter with a body, no
+//! passing, returning or storing it, and no function capturing it. And every
+//! path by which the constructor returns normally sets every field, since the
+//! new instance escapes there. Kotlin Temper doesn't check this yet; it reports
+//! only a field without an initializer in a class without a constructor, with
+//! the message used here.
 //!
 //! A field is a backed property: a non-static member declared as `x: T`,
 //! `x: T = v`, `var x: T`, or in the class's header. One with an

@@ -32,7 +32,7 @@ temper-semver = { path = "../temper-semver" }
 temper-syntax = { path = "../temper-syntax" }
 temper-tmpl = { path = "../temper-tmpl" }
 # As Kotlin Temper's Rust backend for std `net`, but without gzip; rustls
-# with ring for https (notes/code-style.md).
+# with ring for https (docs/contributing/code-style.md).
 ureq = { version = "=3.1.2", optional = true, default-features = false, features = ["rustls"] }
 
 [dev-dependencies]

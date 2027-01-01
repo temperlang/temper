@@ -1,5 +1,5 @@
 //! JS's spelling of the 69 operators on builtin types, indexed by [`Op`]
-//! (notes/tmpl/nodes.md, "Ops, and core as declarations").
+//! (docs/internals/tmpl/nodes.md, "Ops, and core as declarations").
 //!
 //! As Kotlin's JS backend spells them (its `JsSupportNetwork.kt`), with
 //! the same `@temperlang/core` helpers: `Int32` is a `number` kept in

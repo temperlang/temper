@@ -16,7 +16,7 @@ Kotlin's where they can.
   zero and Python raises `NameError`). How top-level declarations are
   sorted is left to the team; tmpl takes the frontend's order.
 - **A profile picks the init strategy** (Proposed): eager on import,
-  on first use behind a once-guard (api-compat.md proposal 2), or class
+  on first use behind a once-guard ([public-api.md](../../contributing/public-api.md) proposal 2), or class
   initialization.
 - **Module-level `var`s are marked,** with reads and writes as their own
   nodes, so a pass can make them thread-safe where a target has threads,

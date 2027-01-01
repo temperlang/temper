@@ -1,8 +1,8 @@
-//! Sealed types and `when` (notes/typing.md, "Sealed types and `when`"):
-//! an `if` chain without a final `else`, as `when` makes, whose `is`
-//! checks of one name cover every subtype of a sealed interface that the
-//! name's type is, never reaches its missing `else`, so the chain's value
-//! is the join of its branches', and the `else` panics, as Kotlin
+//! Sealed types and `when` (docs/internals/detail/03-typing-rules.md, "Joins,
+//! and sealed types and `when`"): an `if` chain without a final `else`, as
+//! `when` makes, whose `is` checks of one name cover every subtype of a sealed
+//! interface that the name's type is, never reaches its missing `else`, so the
+//! chain's value is the join of its branches', and the `else` panics, as Kotlin
 //! Temper's `anyExhaustiveSealedType` and `replaceVoidishPanics` make it.
 
 use super::Settle;

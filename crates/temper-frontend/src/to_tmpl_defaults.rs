@@ -1,4 +1,4 @@
-//! Parameters' defaults in [`to_tmpl`](super) (notes/tmpl/nodes.md,
+//! Parameters' defaults in [`to_tmpl`](super) (docs/internals/tmpl/nodes.md,
 //! "Parameters' defaults"). A parameter with a default is optional and
 //! typed `T?`, since null means its default, as in Kotlin Temper; its
 //! function's body starts with `let x = coalesce(x', default)` for it, in

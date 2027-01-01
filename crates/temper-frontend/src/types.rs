@@ -7,11 +7,11 @@
 //! classes and interfaces, whose supertypes typing registers
 //! ([`Types::set_class`]), type parameters, which are subtypes of their bounds
 //! only, and generic types given arguments, as `List<Int>`, as far as their
-//! arguments tell them apart (notes/typing.md, "Generic types"). Anything
-//! else may have subtypes that typing doesn't know about yet, so a value is
-//! never rejected for it ([`Types::is_subtype`] answers `None`).
-//! [`UNKNOWN`] stands for a type not worked out, and never causes an error
-//! either.
+//! arguments tell them apart (docs/internals/detail/03-typing-rules.md,
+//! "Generic types"). Anything else may have subtypes that typing doesn't know
+//! about yet, so a value is never rejected for it ([`Types::is_subtype`]
+//! answers `None`). [`UNKNOWN`] stands for a type not worked out, and never
+//! causes an error either.
 
 use crate::builtins::TYPES;
 use crate::scope::SymbolId;
@@ -47,8 +47,8 @@ pub enum TypeData {
     Applied { base: TypeId, args: Vec<TypeId> },
     /// `T?`: a type or null. `T` isn't nullable itself. `Never?` is
     /// [`NULL`], null's type where one is needed: null has no type of its
-    /// own, but takes the nullable type its place wants (notes/typing.md,
-    /// "Null").
+    /// own, but takes the nullable type its place wants
+    /// (docs/internals/detail/03-typing-rules.md, "Null").
     Nullable(TypeId),
     /// `fn (A, B): R`, or `fn (A, B): R throws Bubble` if `throws`. A
     /// parameter with a default is optional.
@@ -877,19 +877,19 @@ impl Types {
     /// Whether a value of type `s` may be used as a `t`, if that's known.
     /// One generic type given arguments is another's only if, as its
     /// supertype with the other's base sees it, they're the same, as type
-    /// parameters are invariant (notes/typing.md, "Generic types"); one
-    /// function type is another only if they're the same, but is reported
-    /// as not only where Kotlin Temper's variance rejects it too
-    /// ([`Types::fn_subtype`]). A `Never<A>` is a `Never<B>` where an `A`
-    /// is a `B`, by its own rule. A type parameter is a subtype of its
-    /// bound. A class or interface is a subtype of what it extends, and
-    /// nothing else, even if a value of an interface may be of a class that
-    /// extends another type too: an `is` check narrows it to that. A
-    /// function is a `@fun` interface's value, and such a value a function,
-    /// where the function types they are fit, but no other `@fun`
-    /// interface's value ([`Types::fun_subtype`]); a function is no other
-    /// class's or interface's value, nor theirs a function. An `AnyValue`
-    /// is no narrower type, though it may hold one.
+    /// parameters are invariant (docs/internals/detail/03-typing-rules.md,
+    /// "Generic types"); one function type is another only if they're the same,
+    /// but is reported as not only where Kotlin Temper's variance rejects it
+    /// too ([`Types::fn_subtype`]). A `Never<A>` is a `Never<B>` where an `A`
+    /// is a `B`, by its own rule. A type parameter is a subtype of its bound. A
+    /// class or interface is a subtype of what it extends, and nothing else,
+    /// even if a value of an interface may be of a class that extends another
+    /// type too: an `is` check narrows it to that. A function is a `@fun`
+    /// interface's value, and such a value a function, where the function types
+    /// they are fit, but no other `@fun` interface's value
+    /// ([`Types::fun_subtype`]); a function is no other class's or interface's
+    /// value, nor theirs a function. An `AnyValue` is no narrower type, though
+    /// it may hold one.
     pub fn is_subtype(&mut self, s: TypeId, t: TypeId) -> Option<bool> {
         self.subtype(s, t, 0)
     }
@@ -998,7 +998,7 @@ impl Types {
     /// `t`'s ([`Types::part_fits`]). Otherwise it fits, as `fn (Animal):
     /// Dog` for a `fn (Dog): Animal`, which a function literal or
     /// reference may take as its type, but isn't known to be one, as types
-    /// don't vary (notes/typing.md, "Function types").
+    /// don't vary (docs/internals/detail/03-typing-rules.md, "Function types").
     fn fn_subtype(&mut self, s: TypeId, t: TypeId, depth: u32) -> Option<bool> {
         let (
             TypeData::Fn {
@@ -1066,8 +1066,8 @@ impl Types {
     /// interfaces' types of one declaration as generic types are; and of
     /// two declarations, never each other's, even where they stand for
     /// the same function type, as named function types are nominal
-    /// (notes/typing.md, "Fun interfaces"), where Kotlin compares them as
-    /// those function types.
+    /// (docs/internals/detail/03-typing-rules.md, "Fun interfaces"), where
+    /// Kotlin compares them as those function types.
     fn fun_subtype(&mut self, s: TypeId, t: TypeId, depth: u32) -> Option<bool> {
         let both_fun = self.is_fun_interface(s) && self.is_fun_interface(t);
         match both_fun {

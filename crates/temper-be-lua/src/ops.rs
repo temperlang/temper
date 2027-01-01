@@ -1,5 +1,5 @@
 //! Lua's spelling of the 69 operators on builtin types, indexed by [`Op`]
-//! (notes/tmpl/nodes.md, "Ops, and core as declarations").
+//! (docs/internals/tmpl/nodes.md, "Ops, and core as declarations").
 //!
 //! As Kotlin's Lua backend spells them (its `LuaSupportNetwork.kt`), with
 //! the same `temper-core` helpers, which work on every Lua the runtime

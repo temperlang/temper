@@ -70,7 +70,7 @@ output.
 difference; reviewers can read the generated code.
 
 **Cons:** inherits Kotlin's API choices, including ones this compiler would
-change ([notes/api-compat.md](../../../notes/api-compat.md),
+change ([public-api.md](../../contributing/public-api.md),
 "Proposed changes", lists eleven).
 
 **Status:** this compiler's goal from the start; the API rules per language
@@ -499,8 +499,8 @@ spills nor fails; its translator hoists and orders operands itself.
 
 Each row is from the crate's `lib.rs` doc comment and its profile;
 the per-language API rules are in
-[api-compat.md](../../../notes/api-compat.md), and the as-built notes
-per backend in [notes/tmpl/profiles.md](../../../notes/tmpl/profiles.md).
+[api-compat.md](../../contributing/public-api.md), and the as-built notes
+per backend in [tmpl/profiles.md](../tmpl/profiles.md).
 
 ### C++'s warning policy
 

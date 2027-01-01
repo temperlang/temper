@@ -1,5 +1,5 @@
 //! Qualified names (qnames), in Kotlin Temper's format (its `QName.kt`;
-//! notes/tmpl/names.md, "Qnames").
+//! docs/internals/tmpl/names.md, "Qnames").
 //!
 //! A qname is a library's name, the module's directory relative to the
 //! library's root, then one part per enclosing declaration, each kinded by
@@ -404,7 +404,7 @@ pub fn is_external(p: &Program, decl: DeclId) -> bool {
 /// How a connected declaration resolves: core's and std's by qname,
 /// through each variant's connection table; everything else by name, by
 /// host code that defines the name the declaration is given
-/// (notes/tmpl/names.md, "Connected declarations"). The one place that
+/// (docs/internals/tmpl/names.md, "Connected declarations"). The one place that
 /// decides, so moving std to user code's mechanism changes only this.
 pub fn resolves_by_qname(p: &Program, decl: DeclId) -> bool {
     p.decls.contains(decl)
@@ -416,7 +416,7 @@ pub fn resolves_by_qname(p: &Program, decl: DeclId) -> bool {
 /// table: any of core's external ones, and std's connected ones whose
 /// key ([`std_key`]) the backend's own table has, as `connects` says, in
 /// std's own program or another's. Backends are pluggable
-/// (notes/tmpl/names.md, "Across libraries and backends"): which std
+/// (docs/internals/tmpl/names.md, "Across libraries and backends"): which std
 /// keys each connects is the backend's alone, as Kotlin's support
 /// networks keep it; a std member the backend doesn't connect uses its
 /// Temper body. Everything else, user code's included, is used as the
@@ -519,7 +519,7 @@ pub fn core_scalar(name: &str) -> Option<TypeId> {
     crate::TypeTable::scalar_named(name).filter(|&t| t != TypeId::VOID)
 }
 
-/// Every declaration's qname, derived (notes/tmpl/names.md, "Qnames").
+/// Every declaration's qname, derived (docs/internals/tmpl/names.md, "Qnames").
 #[derive(Clone, Debug, Default)]
 pub struct QNames {
     names: Vec<Option<QName>>,

@@ -1,16 +1,16 @@
 //! Temper's Python backend: tmpl in, Python out.
 //!
-//! Works from tmpl alone (notes/tmpl/overview.md, "Boundaries"). Its
+//! Works from tmpl alone (docs/internals/tmpl/overview.md, "Boundaries"). Its
 //! variants share the translation and differ only in data
-//! (notes/tmpl/profiles.md, "Variants and the first profiles"); the first,
-//! [`PY`], is Kotlin-compatible: the same package and module layout,
-//! `temper_core` runtime, and public names as Kotlin Temper's Python
-//! backend, with prettier function bodies (no numbered names, f-strings,
-//! Python's own operators where they agree with Temper's). A library
-//! module's only public names are its exports, which `__all__` lists:
-//! everything else it binds at module level starts with `_`, imports
-//! (`mapped_for_each as _mapped_for_each`), `TypeVar`s, and the `def`s
-//! and temporaries the translator makes included.
+//! (docs/internals/tmpl/profiles.md, "Variants and the first profiles"); the
+//! first, [`PY`], is Kotlin-compatible: the same package and module layout,
+//! `temper_core` runtime, and public names as Kotlin Temper's Python backend,
+//! with prettier function bodies (no numbered names, f-strings, Python's own
+//! operators where they agree with Temper's). A library module's only public
+//! names are its exports, which `__all__` lists: everything else it binds at
+//! module level starts with `_`, imports (`mapped_for_each as
+//! _mapped_for_each`), `TypeVar`s, and the `def`s and temporaries the
+//! translator makes included.
 //!
 //! The pipeline: tmpl's lowerings, the program partitioned by reach
 //! ([`temper_tmpl::reach::partition`]: what only tests reach in the

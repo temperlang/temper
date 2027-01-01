@@ -1,8 +1,8 @@
 //! Overrides' signatures, as Kotlin Temper's `TypeDeclChecker` checks
-//! them (notes/typing.md, "Classes' types"): a method, getter or setter,
-//! or a field as a getter, must have the same signature as each one of
-//! its name and kind in the class's supertypes, as the class sees it,
-//! with the type arguments it gives a generic supertype put in.
+//! them (docs/internals/detail/03-typing-rules.md, "Classes' types"): a method,
+//! getter or setter, or a field as a getter, must have the same signature as
+//! each one of its name and kind in the class's supertypes, as the class sees
+//! it, with the type arguments it gives a generic supertype put in.
 
 use crate::classes::visibility_rank;
 use crate::core::{

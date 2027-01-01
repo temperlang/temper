@@ -224,8 +224,8 @@ pub enum Message {
     /// which its interpreter reports.
     NotConstructible(String),
     /// A use of `this` in a constructor, or a field's initializer, before
-    /// every field is set (notes/typing.md, "Fields first"): what's done,
-    /// as "Calling this.f()", and the fields not yet set.
+    /// every field is set (docs/internals/detail/03-typing-rules.md, "Fields
+    /// first"): what's done, as "Calling this.f()", and the fields not yet set.
     ThisBeforeFieldsSet(String, Vec<String>),
     /// A field that some path through the constructor doesn't set, or,
     /// with no constructor, that has no initializer, as Kotlin reports
@@ -291,8 +291,9 @@ pub enum Message {
     /// A function without a return type where nothing gives it one.
     MissingReturnType,
     /// A declaration without a type whose only values are null, as `let
-    /// a = null;`: null has no type of its own (notes/typing.md, "Null").
-    /// The declaration's name.
+    /// a = null;`: null has no type of its own
+    /// (docs/internals/detail/03-typing-rules.md, "Null"). The declaration's
+    /// name.
     NullNeedsType(String),
     /// Arguments that don't fit the variant of a builtin that a call
     /// picks: the variant, the types it wants, and the arguments'. Kotlin's
@@ -999,7 +1000,7 @@ fn with_article(name: &str) -> String {
 }
 
 /// A `@connected` function or class: which backends use host code, and
-/// which its Temper implementation (notes/tmpl/names.md, "Connected
+/// which its Temper implementation (docs/internals/tmpl/names.md, "Connected
 /// declarations").
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Connected {

@@ -1,20 +1,20 @@
 //! Temper's Lua backend: tmpl in, Lua out.
 //!
-//! Works from tmpl alone (notes/tmpl/overview.md, "Boundaries"). Its
+//! Works from tmpl alone (docs/internals/tmpl/overview.md, "Boundaries"). Its
 //! variants share the translation and differ only in data
-//! (notes/tmpl/profiles.md, "Variants and the first profiles"); the first,
-//! [`LUA`], is Kotlin-compatible: the same layout (`LIBRARY/init.lua`, the
-//! library's root module, which `require("LIBRARY")` loads with Kotlin's
-//! `LUA_PATH` of `?.lua;?/init.lua`, and a LuaRocks rockspec beside it),
-//! the same exports (a table of the library's exported names, which the
-//! chunk returns), names, and `temper-core` runtime, required as
-//! `temper-core`, as Kotlin Temper's `lua` backend, with prettier bodies:
-//! no numbered names, local functions and locals declared where they're
-//! first given a value, `..` for concatenation, `temper.log` for logging,
-//! natural control flow, without `goto`, which Lua 5.1 lacks
-//! ([`translate`], "Jumps"), and blank lines between functions. LuaCATS annotations
-//! (`---@param i integer`) type parameters, results, and locals declared
-//! without a value, for LuaLS's checker.
+//! (docs/internals/tmpl/profiles.md, "Variants and the first profiles"); the
+//! first, [`LUA`], is Kotlin-compatible: the same layout (`LIBRARY/init.lua`,
+//! the library's root module, which `require("LIBRARY")` loads with Kotlin's
+//! `LUA_PATH` of `?.lua;?/init.lua`, and a LuaRocks rockspec beside it), the
+//! same exports (a table of the library's exported names, which the chunk
+//! returns), names, and `temper-core` runtime, required as `temper-core`, as
+//! Kotlin Temper's `lua` backend, with prettier bodies: no numbered names,
+//! local functions and locals declared where they're first given a value, `..`
+//! for concatenation, `temper.log` for logging, natural control flow, without
+//! `goto`, which Lua 5.1 lacks ([`translate`], "Jumps"), and blank lines
+//! between functions. LuaCATS annotations (`---@param i integer`) type
+//! parameters, results, and locals declared without a value, for LuaLS's
+//! checker.
 //!
 //! Classes and interfaces are the runtime's types, `temper.type`, as
 //! Kotlin's ([`classes`]): `r.area` reads a getter, `r:scaled(2)` calls a

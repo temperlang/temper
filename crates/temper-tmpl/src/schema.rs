@@ -11,12 +11,12 @@
 //!   has at most one `opt` or `many` field, which takes the children that
 //!   the `one` fields leave.
 //!
-//! Subset A (notes/tmpl/nodes.md, Level 3), with what core's declarations
-//! need: `CallMethod`, `Omitted`, and bodiless (connected) functions; and
-//! from subset B, classes and interfaces with their members, `this`,
-//! fields, statics, `new`, conversions, `is`, and identity; and function
-//! values: literals with their captures, references, calls of values, and
-//! the conversions between `@fun` interfaces and function types; and
+//! Subset A (docs/internals/tmpl/nodes.md), with what core's
+//! declarations need: `CallMethod`, `Omitted`, and bodiless (connected)
+//! functions; and from subset B, classes and interfaces with their members,
+//! `this`, fields, statics, `new`, conversions, `is`, and identity; and
+//! function values: literals with their captures, references, calls of values,
+//! and the conversions between `@fun` interfaces and function types; and
 //! `Coalesce`, for parameters' defaults.
 
 use crate::ids::{DeclId, NodeId, StrId, TypeId};
@@ -39,7 +39,7 @@ pub enum Family {
 }
 
 /// Where a kind's type comes from: the local rules that text relies on
-/// to leave types out (notes/tmpl/formats.md, Level 1).
+/// to leave types out (docs/internals/tmpl/formats.md).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TypeRule {
     /// Untyped: statements and declarations.
@@ -419,7 +419,7 @@ schema! {
     /// last), if any; no fallthrough. Each label is a literal of the
     /// scrutinee's type, and all are different. For targets without it,
     /// [`crate::switches::to_if_chains`] makes it `if`s
-    /// (notes/tmpl/nodes.md, "Switch").
+    /// (docs/internals/tmpl/nodes.md, "Switch").
     Switch(Stmt, Untyped, SWITCH) {
         scrutinee: NodeId = one Expr,
         cases: Kids = many Case,
@@ -433,7 +433,7 @@ schema! {
     /// Pauses a generator, giving control back to whatever resumed it,
     /// with its value, a `Y` for a `SafeGenerator<Y>`, or with none,
     /// `Empty`; only in a generator literal's own body
-    /// (notes/tmpl/nodes.md, "Coroutines").
+    /// (docs/internals/tmpl/nodes.md, "Coroutines").
     Yield(Stmt, Untyped) { value: Option<NodeId> = opt Expr }
 
     // Expressions.
@@ -445,7 +445,7 @@ schema! {
     StringLit(Expr, Fixed(TypeId::STRING)) { value: StrId = a }
     VoidLit(Expr, Fixed(TypeId::VOID)) {}
     /// A type as a value, as `Void` where a `Type` is wanted: each
-    /// backend's own value for it (notes/tmpl/types.md, "Types as
+    /// backend's own value for it (docs/internals/tmpl/types.md, "Types as
     /// values").
     TypeValue(Expr, Fixed(TypeId::TYPE)) { of: TypeId = a }
     /// Reads a local or parameter.
@@ -504,7 +504,7 @@ schema! {
     Is(Expr, Fixed(TypeId::BOOLEAN)) { ty: TypeId = a, value: NodeId = one Expr }
     /// Whether two values of class or interface types are the same object,
     /// where the source compares them with `==` and no `@operator("==")`
-    /// method applies (notes/tmpl/nodes.md, "Equality").
+    /// method applies (docs/internals/tmpl/nodes.md, "Equality").
     Identical(Expr, Fixed(TypeId::BOOLEAN)) { left: NodeId = one Expr, right: NodeId = one Expr }
     /// The argument for an optional parameter left out: the callee applies
     /// its default.
@@ -520,7 +520,7 @@ schema! {
     AsNullable(Expr, Written) { value: NodeId = one Expr }
     /// `==` where either side may be null, both typed `T?`: true if both
     /// are null, false if one is, else `op`, the equality of `T`'s values
-    /// (notes/tmpl/nodes.md, "Equality").
+    /// (docs/internals/tmpl/nodes.md, "Equality").
     EqNullable(Expr, Fixed(TypeId::BOOLEAN)) {
         op: Op = a,
         left: NodeId = one Expr,
@@ -529,7 +529,7 @@ schema! {
     /// `left`'s value if it isn't null, else `right`'s, which runs only
     /// then: Temper's `??`, as a parameter's default uses it. Typed as
     /// `right` is: `left`'s type without null, or with it. `to_tmpl`
-    /// writes it only for defaults so far (notes/tmpl/nodes.md,
+    /// writes it only for defaults so far (docs/internals/tmpl/nodes.md,
     /// "Parameters' defaults").
     Coalesce(Expr, Written) { left: NodeId = one Expr, right: NodeId = one Expr }
     /// Temper's `orelse`: `body`'s value, or `fallback`'s if `body`

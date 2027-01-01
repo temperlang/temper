@@ -1177,7 +1177,7 @@ fn regex_literals() {
 /// A function literal, and a reference to a declared function or method,
 /// takes the `@fun` interface its place wants as its type, where it fits,
 /// as tmpl will need; a declared function keeps its function type
-/// (notes/typing.md, "Fun interfaces").
+/// (docs/internals/detail/03-typing-rules.md, "Fun interfaces").
 #[test]
 fn fun_values_take_their_interface() {
     with_stack(|| {
@@ -1232,10 +1232,10 @@ fn fun_values_take_their_interface() {
 }
 
 /// Typing records what each call, operator, and member read resolves to,
-/// for tmpl's translation (notes/typing.md, "Resolutions"): a
-/// declaration, the `eq` that `@auto("==")` makes, a builtin by its key, a
-/// null check, or a call of a function value; and notes an `==` with
-/// nothing to call but identity.
+/// for tmpl's translation (docs/internals/detail/03-typing-rules.md,
+/// "Resolutions"): a declaration, the `eq` that `@auto("==")` makes, a builtin
+/// by its key, a null check, or a call of a function value; and notes an `==`
+/// with nothing to call but identity.
 #[test]
 fn calls_resolve_to_what_they_call() {
     with_stack(|| {
@@ -1331,14 +1331,13 @@ fn calls_resolve_to_what_they_call() {
 }
 
 /// Every expression gets a type, and every call a resolution, in code
-/// like the functional tests' (notes/typing.md, "Every expression
-/// typed"): `console.log`, tags, builtin types' constructors, solved from
-/// arguments, type arguments, or the type wanted, through an alias too,
-/// fields typed by their initializers, `for … of` variables, a type
-/// parameter's members, `i++`, `doPure`, a block that returns, `empty()`,
-/// string indices, a generic function, one called with only type
-/// arguments, and tests, one asserting a
-/// nullable list is null with its own message (the message `assert`
+/// like the functional tests' (docs/internals/detail/03-typing-rules.md, "Every
+/// expression typed"): `console.log`, tags, builtin types' constructors, solved
+/// from arguments, type arguments, or the type wanted, through an alias too,
+/// fields typed by their initializers, `for … of` variables, a type parameter's
+/// members, `i++`, `doPure`, a block that returns, `empty()`, string indices, a
+/// generic function, one called with only type arguments, and tests, one
+/// asserting a nullable list is null with its own message (the message `assert`
 /// makes would show the list, which has no `toString`).
 #[test]
 fn every_expression_is_typed() {

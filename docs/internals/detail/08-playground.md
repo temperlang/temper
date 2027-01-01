@@ -125,7 +125,7 @@ by hand ([`api.ts`](../../../site/playground/src/api.ts)); one output
 buffer means one call at a time, which a worker gives anyway.
 
 **Status:** this compiler's choice, from the dependency policy
-([notes/code-style.md](../../../notes/code-style.md#dependencies)).
+([code-style.md](../../contributing/code-style.md#dependencies)).
 
 ### JSON written by hand
 

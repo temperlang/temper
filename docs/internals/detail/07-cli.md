@@ -126,7 +126,7 @@ text is in [`help.rs`](../../../crates/tempest/src/help.rs).
 which repeated `--std` and `-b` handling three times.
 
 **Pros:** no dependency, in line with the dependency policy
-([notes/code-style.md](../../../notes/code-style.md#dependencies)); the
+([code-style.md](../../contributing/code-style.md#dependencies)); the
 small binary stays small and builds fast. One table of options means
 `-w` means the same everywhere.
 
@@ -490,7 +490,7 @@ runtimes and std name the build's own version
 which isn't published yet.
 
 **Status:** Kotlin's layout is part of the public API this compiler keeps
-([notes/api-compat.md](../../../notes/api-compat.md), each backend's
+([public-api.md](../../contributing/public-api.md), each backend's
 "Layout").
 
 ### Errors never stop a command
@@ -793,7 +793,7 @@ a library as tmpl in a versioned, serialized form and answering with its
 files (and running its tests), so a backend can live in its own
 repository and language; **DLLs** only if processes prove too slow; the
 **wasm** build keeps a fixed list. The user put this off on 2026-10-30
-([notes/tmpl/overview.md](../../../notes/tmpl/overview.md)); nothing is
+([tmpl/overview.md](../tmpl/overview.md)); nothing is
 built.
 
 ```mermaid

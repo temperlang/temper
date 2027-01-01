@@ -1,16 +1,15 @@
 //! Temper's JavaScript backend: tmpl in, JavaScript out.
 //!
-//! Works from tmpl alone (notes/tmpl/overview.md, "Boundaries"). Its
+//! Works from tmpl alone (docs/internals/tmpl/overview.md, "Boundaries"). Its
 //! variants share the translation and differ only in data
-//! (notes/tmpl/profiles.md, "Variants and the first profiles"); the first,
-//! [`JS`], is Kotlin-compatible: the same package and module layout
-//! (ES modules, with each module's code in a `.internal.js` file that the
-//! public one re-exports from), `@temperlang/core` runtime, and public
-//! names as Kotlin Temper's JS backend, with prettier function bodies: no
-//! numbered names, template literals, `const` where nothing reassigns,
-//! and labels only where a jump needs one. JSDoc annotations type
-//! parameters, results, and declarations without a value, so
-//! `tsc --checkJs --strict` passes on the output.
+//! (docs/internals/tmpl/profiles.md, "Variants and the first profiles"); the
+//! first, [`JS`], is Kotlin-compatible: the same package and module layout (ES
+//! modules, with each module's code in a `.internal.js` file that the public
+//! one re-exports from), `@temperlang/core` runtime, and public names as Kotlin
+//! Temper's JS backend, with prettier function bodies: no numbered names,
+//! template literals, `const` where nothing reassigns, and labels only where a
+//! jump needs one. JSDoc annotations type parameters, results, and declarations
+//! without a value, so `tsc --checkJs --strict` passes on the output.
 //!
 //! The pipeline: tmpl's lowerings, the program partitioned by reach
 //! ([`temper_tmpl::reach::partition`]: what only tests reach in the
@@ -223,7 +222,7 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
 /// source by its path after `sources_prefix`, which leads from the
 /// package's directory to the library's root (`../../src/`, say), and
 /// leaves out the sources' text. It maps each statement and function, and
-/// each function's name, with its source name (notes/tmpl/nodes.md,
+/// each function's name, with its source name (docs/internals/tmpl/nodes.md,
 /// "Source positions").
 pub fn translate_with_source_maps(
     p: &Program,

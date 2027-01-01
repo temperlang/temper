@@ -1,27 +1,27 @@
 //! Temper's C# backend: tmpl in, C# out.
 //!
-//! Works from tmpl alone (notes/tmpl/overview.md, "Boundaries"). Its
+//! Works from tmpl alone (docs/internals/tmpl/overview.md, "Boundaries"). Its
 //! variants share the translation and differ only in data
-//! (notes/tmpl/profiles.md, "Variants and the first profiles"); the first,
-//! [`CSHARP`], is Kotlin-compatible: the same project layout (a `src`
-//! project, `ROOT.csproj`, for the library, with its root module in the
-//! root namespace's `ROOTGlobal` static class and `Logging.cs` in
-//! `ROOT.Support`, and a `program` project to run it), `TemperLang.Core`
-//! runtime, public names (Pascal case for functions and exported values),
-//! and .NET 6, as Kotlin Temper's `csharp` backend, with prettier bodies:
-//! no numbered names, the source's names for parameters and locals,
-//! `using`s rather than one-letter namespace aliases, a file-scoped
-//! namespace, and blank lines between members. Unlike Kotlin's, it never
-//! leaves string or number formatting to the current culture (see
-//! [`connected`]), and compiles without warnings with nullable reference
-//! types on and every .NET analyzer an error but those its tests list.
+//! (docs/internals/tmpl/profiles.md, "Variants and the first profiles"); the
+//! first, [`CSHARP`], is Kotlin-compatible: the same project layout (a `src`
+//! project, `ROOT.csproj`, for the library, with its root module in the root
+//! namespace's `ROOTGlobal` static class and `Logging.cs` in `ROOT.Support`,
+//! and a `program` project to run it), `TemperLang.Core` runtime, public names
+//! (Pascal case for functions and exported values), and .NET 6, as Kotlin
+//! Temper's `csharp` backend, with prettier bodies: no numbered names, the
+//! source's names for parameters and locals, `using`s rather than one-letter
+//! namespace aliases, a file-scoped namespace, and blank lines between members.
+//! Unlike Kotlin's, it never leaves string or number formatting to the current
+//! culture (see [`connected`]), and compiles without warnings with nullable
+//! reference types on and every .NET analyzer an error but those its tests
+//! list.
 //!
 //! Parameter names are part of a C# API, since callers may pass arguments
 //! by name, so they're exactly the source's (a keyword as `@name`), never
 //! renamed for looks; only a clash with a module-level name a function
 //! uses would number one. Temper means them to be positional but for
-//! constructors' and factories' (notes/tmpl/surface.md, "Parameter names
-//! where languages have named arguments"), which a Roslyn analyzer in the
+//! constructors' and factories' (docs/internals/tmpl/surface.md, "Parameter
+//! names where languages have named arguments"), which a Roslyn analyzer in the
 //! generated NuGet package is to say; it isn't built yet.
 //!
 //! The pipeline: tmpl's lowerings, the program partitioned by reach

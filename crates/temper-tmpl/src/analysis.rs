@@ -1,4 +1,4 @@
-//! Analyses that passes and backends share (notes/tmpl/analyses.md).
+//! Analyses that passes and backends share (docs/internals/tmpl/analyses.md).
 //!
 //! So far: a generic walk, and module state: what each function writes
 //! of its module's `var`s (Python's `global`), what it refers to, and per
@@ -387,7 +387,7 @@ pub fn test_only_libraries(p: &Program) -> Vec<String> {
 /// What a partitioned module's test parts (its test items and init, and
 /// its tests) define, and what they use of its library's parts, for a
 /// backend that writes them in a file of their own, which imports or is
-/// given what they use (notes/tmpl/modules.md, "Test parts").
+/// given what they use (docs/internals/tmpl/modules.md, "Test parts").
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TestParts {
     /// What they define at their top level: the test items' declarations,
@@ -770,7 +770,7 @@ pub fn pure_core(p: &Program) -> HashSet<DeclId> {
 }
 
 /// What evaluating an expression may do that the order of evaluation
-/// would show (notes/tmpl/analyses.md, "Order-sensitive operands").
+/// would show (docs/internals/tmpl/analyses.md, "Order-sensitive operands").
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Effect {
     /// Writes module state, or calls something that may: a function of the
@@ -1045,7 +1045,7 @@ pub fn bindings(
 /// call binds to a nullable type, as `firstOrNull<String?>`'s `T?`.
 /// tmpl's types never nest (`String??` is `String?`), but a target
 /// whose `T?` wraps a `T` (Rust's `Option<T>`) nests there, so its calls
-/// flatten at such places (notes/tmpl/nodes.md, "Nullable type
+/// flatten at such places (docs/internals/tmpl/nodes.md, "Nullable type
 /// parameters"). False for what isn't a call of a declaration.
 pub fn binds_nullable(p: &Program, call: NodeId, declared: TypeId) -> bool {
     let TypeData::Nullable(inner) = p.types.get(declared) else {
@@ -1094,8 +1094,8 @@ pub fn checks_type_param(p: &Program, value: NodeId) -> bool {
 /// appears in some parameter's type. Where one doesn't (`CONTEXT` in
 /// `combine<CONTEXT extends Context, T>(x: T): T`), those backends print
 /// the call's type arguments, all of them, as `combine::<Context, i32>(1)`
-/// (notes/tmpl/nodes.md, "Generic calls"). True for a callee that isn't
-/// generic.
+/// (docs/internals/tmpl/nodes.md, "Generic calls"). True for a callee that
+/// isn't generic.
 pub fn infers_type_args(p: &Program, callee: DeclId) -> bool {
     let formals = type_param_types(p, callee);
     if formals.is_empty() {
@@ -1173,7 +1173,7 @@ pub fn nominal_decl(p: &Program, ty: TypeId) -> Option<DeclId> {
 /// Python's `__str__`, Rust's `Display`, Lua's `__tostring`): a public
 /// instance method of a class (not an interface) named `toString`, taking
 /// nothing and returning `String`, as Kotlin's `isPlainToString` decides
-/// (notes/tmpl/surface.md, "Show").
+/// (docs/internals/tmpl/surface.md, "Show").
 pub fn is_plain_to_string(p: &Program, method: DeclId) -> bool {
     if !p.decls.contains(method) {
         return false;

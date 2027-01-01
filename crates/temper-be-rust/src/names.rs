@@ -1,4 +1,4 @@
-//! Rust's `NamingRules`, for the first variant (notes/tmpl/names.md,
+//! Rust's `NamingRules`, for the first variant (docs/internals/tmpl/names.md,
 //! "`NamingRules`"): snake_case values and functions, as Kotlin Temper's
 //! Rust backend gives them; no prefix on private names, since visibility
 //! is `pub(crate)`, not a convention; Rust's keywords as raw identifiers

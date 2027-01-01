@@ -1,5 +1,5 @@
 //! The operator table: the 69 operators on builtin types, each with its
-//! signature (notes/tmpl/nodes.md, "Ops, and core as declarations").
+//! signature (docs/internals/tmpl/nodes.md, "Ops, and core as declarations").
 //!
 //! Per type: `eq`, `lt`, `le`, `gt`, `ge`, and `cmp` (`Boolean`, `Int32`,
 //! `Int64`, `Float64`, and `String`); `add`, `sub`, `mul`, `div`, `mod`, and
@@ -12,8 +12,8 @@
 //! `BuiltinOperatorId`s do, so passes match them by enum. Everything else
 //! core offers (`Int32.toString`, `console.log`, …) is a declaration,
 //! called like any other. Each operator has one entry per operand type,
-//! never a generic one (notes/tmpl/nodes.md, "Equality"). Each backend's
-//! table will be checked against this one.
+//! never a generic one (docs/internals/tmpl/nodes.md, "Equality"). Each
+//! backend's table will be checked against this one.
 
 use crate::ids::TypeId;
 use std::sync::OnceLock;

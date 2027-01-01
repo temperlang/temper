@@ -1,6 +1,6 @@
 //! tmpl, Temper's backend IR: a settled, typed, fully explicit program
 //! that a backend can translate without asking anything of the frontend
-//! (notes/tmpl/README.md).
+//! (docs/internals/tmpl/README.md).
 //!
 //! This crate depends only on `temper-os`, for the processes its tools
 //! start, and never lists backends:

@@ -18,7 +18,7 @@ correct code.
   since a backend may lower a body construct and still expose its
   idiomatic form (a Java state machine behind an `Iterator`, Rust
   results behind a public `Result`).
-- **Public API compatibility** ([api-compat.md](../api-compat.md)) is
+- **Public API compatibility** ([public-api.md](../../contributing/public-api.md)) is
   checked at this layer: the surface a backend derives from tmpl is
   what its API diff compares.
 
@@ -49,7 +49,7 @@ and profile:
   (Python, JS options), or option struct, from the parameter count and
   defaults ([Level 1, above](#object-literals-builders-and-no-named-arguments)).
 - **Property form:** native property, getter and setter methods, or a
-  field (api-compat.md's per-backend rules).
+  field ([public-api.md](../../contributing/public-api.md)'s per-backend rules).
 - **Failure in signatures:** exceptions or `Result`, even where a body
   was lowered differently.
 - **Iteration:** a generator presented as the host's iterator
@@ -58,7 +58,7 @@ and profile:
   the host's protocol (Decided 2026-10-29;
   Level 3, below), and `!=` with it where needed.
 - **Mutability:** whether a Rust class wrapper needs a lock
-  (api-compat.md proposal 4), from mutability.md's analysis.
+  ([public-api.md](../../contributing/public-api.md) proposal 4).
 
 Profiles carry the per-variant choices as data in their `surface`
 section (a Kotlin-compatible Python variant keeps Kotlin's shapes; an

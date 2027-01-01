@@ -151,7 +151,7 @@ error `null`#7: null where a String is wanted
 error `x`#2: Cannot assign to String from String?
 
 === null takes its type from where it goes
-// Null has no type of its own (notes/typing.md, "Null"): it fits any
+// Null has no type of its own (docs/internals/detail/03-typing-rules.md, "Null"): it fits any
 // nullable place, as an argument, a result, a field, a list element, a
 // fallback, a comparison, or a generic call's argument, which doesn't
 // solve a type parameter.

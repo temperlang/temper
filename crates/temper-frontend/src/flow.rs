@@ -1,6 +1,6 @@
-//! Flow facts (notes/typing.md), from the second slice of milestone 4:
-//! which uses of a local are known not to be null, or to be of a type,
-//! from the null checks and `is` checks that control reaches them
+//! Flow facts (docs/internals/detail/03-typing-rules.md), from the second slice
+//! of milestone 4: which uses of a local are known not to be null, or to be of
+//! a type, from the null checks and `is` checks that control reaches them
 //! through.
 //!
 //! One pass over each file, in evaluation order, carries the set of

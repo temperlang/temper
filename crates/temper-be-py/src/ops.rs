@@ -1,5 +1,5 @@
 //! Python's spelling of the 69 operators on builtin types, indexed by
-//! [`Op`] (notes/tmpl/nodes.md, "Ops, and core as declarations").
+//! [`Op`] (docs/internals/tmpl/nodes.md, "Ops, and core as declarations").
 //!
 //! `Int32` and `Int64` arithmetic that can overflow calls `temper_core`'s
 //! wrapping helpers (`int_add`, `int64_mul`, …), as Kotlin's Python

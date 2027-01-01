@@ -1,13 +1,13 @@
-//! Named `@fun` interfaces as nominal types (notes/typing.md, "Fun
-//! interfaces"): a function literal, or a reference to a declared
-//! function or method, takes the interface its place wants, as Java types
-//! a lambda or a method reference, and one where no interface is wanted
-//! is an error (F5 `target-typed-values`); a value of one `@fun`
-//! interface where another is wanted is an error that suggests the
-//! conversion, `Check(p)` (F4 `strictly-nominal`, F7
-//! `explicit-conversion`); and a `@fun` interface's declaration keeps to
-//! the rules Kotlin Temper documents for one (its `FunDecorator.kt`), as
-//! is and as checks do.
+//! Named `@fun` interfaces as nominal types
+//! (docs/internals/detail/03-typing-rules.md, "Fun interfaces"): a function
+//! literal, or a reference to a declared function or method, takes the
+//! interface its place wants, as Java types a lambda or a method reference, and
+//! one where no interface is wanted is an error (F5 `target-typed-values`); a
+//! value of one `@fun` interface where another is wanted is an error that
+//! suggests the conversion, `Check(p)` (F4 `strictly-nominal`, F7
+//! `explicit-conversion`); and a `@fun` interface's declaration keeps to the
+//! rules Kotlin Temper documents for one (its `FunDecorator.kt`), as is and as
+//! checks do.
 
 use crate::builtins::{Builtin, Function};
 use crate::core::{self, CLASS_FUN, MEMBER_STATIC, ROLE_GETTER, ROLE_MASK, ROLE_METHOD};

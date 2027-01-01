@@ -1,5 +1,5 @@
 //! The type table: every type interned, so equal types have equal ids
-//! (notes/tmpl/types.md, Level 3).
+//! (docs/internals/tmpl/types.md).
 //!
 //! The scalar builtin types are fixed entries, the same in every program;
 //! a function declaration's type is its signature; and a class or
@@ -18,7 +18,7 @@ pub enum Scalar {
     Float64,
     String,
     AnyValue,
-    /// A type as a value: what `TypeValue` gives (notes/tmpl/types.md,
+    /// A type as a value: what `TypeValue` gives (docs/internals/tmpl/types.md,
     /// "Types as values").
     Type,
 }
@@ -99,9 +99,9 @@ pub enum TypeData {
     /// declaring it its result, standing for a `T`, which is neither
     /// nullable nor a `Never` itself; only a signature's result, and an
     /// expression's type. A `Never<T>` value fits where a `T`
-    /// is wanted, and control doesn't go on past it (notes/tmpl/types.md,
-    /// "Never"). Targets without a bottom type lower it to `T`
-    /// ([`crate::nevers`]).
+    /// is wanted, and control doesn't go on past it
+    /// (docs/internals/tmpl/types.md, "Never"). Targets without a bottom type
+    /// lower it to `T` ([`crate::nevers`]).
     Never(TypeId),
     // Subset C: Result.
 }

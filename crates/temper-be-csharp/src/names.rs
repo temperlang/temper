@@ -1,4 +1,4 @@
-//! C#'s `NamingRules`, for the first variant (notes/tmpl/names.md,
+//! C#'s `NamingRules`, for the first variant (docs/internals/tmpl/names.md,
 //! "`NamingRules`"): functions and exported values in Pascal case, as
 //! Kotlin Temper's C# backend names them (`Fib`, `Greeting`), other names
 //! as the source has them; C#'s reserved words escaped as verbatim

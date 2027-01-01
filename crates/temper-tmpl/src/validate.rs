@@ -1,5 +1,5 @@
 //! The validator: checks a program against the model's invariants and a
-//! profile (notes/tmpl/nodes.md, "Level 3: The validator's rules").
+//! profile (docs/internals/tmpl/nodes.md, "The validator's rules").
 //!
 //! Structure (S) runs first; the other groups run only on a structurally
 //! sound program, so one mistake isn't reported many times. Problems come
@@ -984,7 +984,8 @@ impl Validator {
                 } => self.member(p, member, d, decl, params, Some(body)),
                 Node::AbstractMethod { decl: d, params } => {
                     // A class's connected method may have none: each
-                    // backend's connection is its body (notes/tmpl/names.md).
+                    // backend's connection is its body
+                    // (docs/internals/tmpl/names.md).
                     let connected =
                         p.decls.contains(d) && p.decls.get(d).facts.contains(Facts::CONNECTED);
                     if kind != DeclKind::Interface && !connected {

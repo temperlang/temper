@@ -1,16 +1,16 @@
 //! Temper's Java backend: tmpl in, Java out.
 //!
-//! Works from tmpl alone (notes/tmpl/overview.md, "Boundaries"). Its
+//! Works from tmpl alone (docs/internals/tmpl/overview.md, "Boundaries"). Its
 //! variants share the translation and differ only in data
-//! (notes/tmpl/profiles.md, "Variants and the first profiles"); the first,
-//! [`JAVA`], is Kotlin-compatible: the same Maven package and layout
+//! (docs/internals/tmpl/profiles.md, "Variants and the first profiles"); the
+//! first, [`JAVA`], is Kotlin-compatible: the same Maven package and layout
 //! (`pom.xml`, and a package per library, holding a module's statics in
 //! `NAMEGlobal` and its entry point in `NAMEMain`), `temper-core` runtime,
-//! public names, and Java 17, as Kotlin Temper's `java` backend, with
-//! prettier bodies: no numbered names, no class names before calls and
-//! fields of the class's own, `+` converting numbers in concatenations,
-//! sorted imports, and labels only where a jump needs one. `javac
-//! -Xlint:all -Werror` passes on the output.
+//! public names, and Java 17, as Kotlin Temper's `java` backend, with prettier
+//! bodies: no numbered names, no class names before calls and fields of the
+//! class's own, `+` converting numbers in concatenations, sorted imports, and
+//! labels only where a jump needs one. `javac -Xlint:all -Werror` passes on the
+//! output.
 //!
 //! The pipeline: tmpl's lowerings, the program partitioned by reach
 //! ([`temper_tmpl::reach::partition`]: what only tests reach in the test

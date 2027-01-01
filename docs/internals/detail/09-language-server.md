@@ -276,7 +276,7 @@ native `temper` carries these crates, not the wasm.
 
 **Cons:** three dependencies (with serde's derive macros through
 `lsp-types`) in a project that had one;
-[notes/code-style.md](../../../notes/code-style.md#dependencies) still
+[code-style.md](../../contributing/code-style.md#dependencies) still
 says one.
 
 **Status:** added (2026-11-07).

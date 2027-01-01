@@ -1,4 +1,4 @@
-//! Profiles: what a target handles natively (notes/tmpl/profiles.md).
+//! Profiles: what a target handles natively (docs/internals/tmpl/profiles.md).
 //!
 //! A backend's profile picks the shared lowerings it gets: the features
 //! it keeps natively, and how it writes generators.

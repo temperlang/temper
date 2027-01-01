@@ -1,5 +1,6 @@
 //! The canonical text form: complete, deterministic, and Temper-like, but
-//! never mistaken for Temper (notes/tmpl/formats.md, Level 3).
+//! never mistaken for Temper (docs/internals/tmpl/formats.md, "The text
+//! format").
 //!
 //! [`write()`] leaves out the types that the local rules give back, which
 //! [`read`] restores and checks. Reading then writing gives the same

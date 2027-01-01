@@ -387,7 +387,7 @@ A character a target doesn't allow becomes `_` plus its hex code, and
 that name is then treated as any other candidate.
 
 **Python's first variant,** Kotlin-compatible (Decided 2026-10-29),
-uses the conventions api-compat.md records: snake_case values,
+uses the conventions [public-api.md](../../contributing/public-api.md) records: snake_case values,
 functions, methods, and properties; types keep their case; reserved
 words get a trailing `_` (`from_`); and internal top levels get a
 leading `_`. Its reserved list is Python's keywords plus the builtins

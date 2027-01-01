@@ -14,7 +14,7 @@
 //! defined, so it may call any); a static function is a
 //! `@staticmethod`. Private and protected members start with `_`.
 //!
-//! Protocols (notes/tmpl/surface.md, "Operators and protocols"): a
+//! Protocols (docs/internals/tmpl/surface.md, "Operators and protocols"): a
 //! plain `toString()` is also `__str__`, and an `@operator("==")` method
 //! is also `__eq__`, so `==` calls it. Where a class inherits default
 //! members of one name from several interfaces, Temper's choice (the

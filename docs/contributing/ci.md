@@ -51,11 +51,10 @@ before a push), and the others run by what they read:
 
 | Changed | Runs |
 | --- | --- |
-| only `notes/` | `lint, core`, without `core`'s tests |
-| only `docs/`, `README.md`, and `notes/` | `lint, core` and `release, playground`: the REPL transcripts in the docs (`core`), the docs' examples, and the docs site |
+| only `docs/` and `README.md` | `lint, core` and `release, playground`: the REPL transcripts in the docs (`core`), the docs' examples, and the docs site |
 | anything else | everything |
 
-So notes alone skip the builds; anything outside `notes/`, `docs/`, and
+So anything outside `docs/` and
 `README.md`, even another Markdown file, runs everything, as do a new
 branch and a base that can't be fetched. A skipped job counts as passed
 for a required check (a workflow-level `paths-ignore` would leave
@@ -88,8 +87,7 @@ which ccache can't cache. The `netresponse` tests' generated C++ names
 the port of a server the test starts, so their files miss every run.
 
 **Rough timings:** 3 to 8 minutes a job in November 2026's runs, so a
-run takes about as long as `java, csharp, cpp`, the longest. A change to notes alone runs only
-`lint, core`'s lints and checks, a few minutes. GitHub's standard
+run takes about as long as `java, csharp, cpp`, the longest. GitHub's standard
 runners are free for public repositories, so the job count is about
 time, not cost.
 

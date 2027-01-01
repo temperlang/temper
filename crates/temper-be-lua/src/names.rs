@@ -1,4 +1,4 @@
-//! Lua's `NamingRules`, for the first variant (notes/tmpl/names.md,
+//! Lua's `NamingRules`, for the first variant (docs/internals/tmpl/names.md,
 //! "`NamingRules`"): names keep their case, as Kotlin Temper's Lua backend
 //! keeps them (`halfAndHalf`); Lua's keywords and the names the translator
 //! prints take a trailing `_`, as Kotlin's keywords do; characters Lua

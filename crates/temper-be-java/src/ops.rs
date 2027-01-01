@@ -1,5 +1,5 @@
 //! Java's spelling of the 69 operators on builtin types, indexed by
-//! [`Op`] (notes/tmpl/nodes.md, "Ops, and core as declarations").
+//! [`Op`] (docs/internals/tmpl/nodes.md, "Ops, and core as declarations").
 //!
 //! As Kotlin's Java backend spells them (its `JavaSupportNetwork.kt`),
 //! where that's right: `Int32` and `Int64` are `int` and `long`, whose

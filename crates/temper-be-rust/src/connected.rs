@@ -1,8 +1,8 @@
 //! The connection tables: how core's connected declarations and types are
-//! written, by qname, with Kotlin's strings as keys (notes/tmpl/names.md,
-//! "Connected declarations"). Each entry matches what Kotlin's Rust
-//! backend gives for it (its `RustSupportNetwork.kt`), or a prettier
-//! equivalent: `println!("fib(1)={}", …)` with literals in the format
+//! written, by qname, with Kotlin's strings as keys
+//! (docs/internals/tmpl/names.md, "Connected declarations"). Each entry matches
+//! what Kotlin's Rust backend gives for it (its `RustSupportNetwork.kt`), or a
+//! prettier equivalent: `println!("fib(1)={}", …)` with literals in the format
 //! string, never `println!("{}", "…")`, and `n.to_string()` for
 //! `int_to_string(n, None)`.
 
@@ -770,7 +770,8 @@ fn string_index_eq(t: &mut Translator<'_>, args: &[NodeId], _: Want) -> Result<E
 /// std's connected keys this backend connects, sorted, as Kotlin's
 /// Rust support network (`RustSupportNetwork.kt`) lists them; its other std
 /// `@connected` members use their Temper bodies. Which std keys a backend
-/// connects is its own (notes/tmpl/names.md, "Across libraries and backends").
+/// connects is its own (docs/internals/tmpl/names.md, "Across libraries and
+/// backends").
 pub const STD: &[&str] = &[
     "std/collections.type BitVector",
     "std/collections.type BitVector.constructor()",

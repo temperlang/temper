@@ -9,7 +9,7 @@
 //! wanted, and `Downcast` where an `is` check narrowed a local. Another
 //! library's classes and interfaces, with their type parameters and
 //! supertypes, declare only the members code uses, and their
-//! constructors, the first time each is used (notes/tmpl/modules.md).
+//! constructors, the first time each is used (docs/internals/tmpl/modules.md).
 //!
 //! Not yet: generic classes, connected members, parameters' defaults,
 //! a function or method as a value, supertypes from core (as

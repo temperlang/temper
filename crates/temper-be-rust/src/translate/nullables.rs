@@ -13,7 +13,7 @@
 //! `T` to a nullable type flattens its `T?`s, `Option<Option<A>>`s
 //! (`.flatten()`, `.map(Some)`), and a null check on a bare `T` is
 //! refused, as Rust can't tell whether a `T` is an `Option`
-//! (notes/tmpl/nodes.md, "Nullable type parameters").
+//! (docs/internals/tmpl/nodes.md, "Nullable type parameters").
 //! `==` with a side that may be null compares the `Option`s, which Rust
 //! does by value, or `x.is_none()` against `null`; `Float64`'s, which
 //! orders NaN as Temper does, zips them.

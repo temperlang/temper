@@ -1,4 +1,4 @@
-//! Java's `NamingRules`, for the first variant (notes/tmpl/names.md,
+//! Java's `NamingRules`, for the first variant (docs/internals/tmpl/names.md,
 //! "`NamingRules`"): names keep their case, as Kotlin Temper's Java
 //! backend keeps them (`halfAndHalf`); reserved words and the names the
 //! translator prints take a trailing `_`; and locals are block-scoped

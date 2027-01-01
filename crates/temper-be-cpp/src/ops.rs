@@ -1,5 +1,5 @@
 //! C++'s spelling of the 69 operators on builtin types, indexed by [`Op`]
-//! (notes/tmpl/nodes.md, "Ops, and core as declarations").
+//! (docs/internals/tmpl/nodes.md, "Ops, and core as declarations").
 //!
 //! As Kotlin's C++ backend spells them (its `CppSupportNetwork.kt`),
 //! where that's right: `Int32` and `Int64` arithmetic goes through the

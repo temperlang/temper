@@ -29,7 +29,7 @@ This repository is Temper's compiler, written in Rust. Start with:
 - Keep it simple: one tree, a settle loop instead of stages, and errors
   as values that still reach code generation.
 - No explicit lifetimes where avoidable: ids into arenas, borrows on
-  the stack, copies when cheap ([code style](../../notes/code-style.md)).
+  the stack, copies when cheap ([code style](code-style.md)).
 - Few dependencies, each widely used and quick to compile.
 - No unsafe code outside `temper-os` (and `temper-wasm`'s exports):
   [below](#unsafe-code).
@@ -43,7 +43,7 @@ This repository is Temper's compiler, written in Rust. Start with:
 | `temper-syntax` | Source to trees: literate files, lexing, parsing, the grammar step |
 | `temper-frontend` | Libraries to settled trees: the settle loop, typing, the interpreter, and tmpl translation |
 | `temper-analysis` | Editor queries over a settled library: diagnostics, hover, definition, and completion; depends on the frontend only |
-| `temper-tmpl` | tmpl, the backend IR ([notes/tmpl/](../../notes/tmpl/README.md)), with shared lowerings such as coroutines |
+| `temper-tmpl` | tmpl, the backend IR ([tmpl/](../internals/tmpl/README.md)), with shared lowerings such as coroutines |
 | `temper-be-*` | One crate per backend, tmpl in and source out, and how its language runs tests, each depending only on `temper-tmpl` |
 | `temper-be-testkit` | What the backends' tests share: programs, goldens, and tool discovery |
 | `temper-funtests` | Temper's functional tests, in its `cases/` |
@@ -59,7 +59,7 @@ Also: `lib/std/` and `lib/core/` (Temper's std library and core, in
 Temper, which the frontend builds in), `docs/` (these docs), `compat/`
 (scripts comparing with Temper's first compiler, fuzzing, timing, and
 checking the docs), `editors/` (the VS Code extension), `site/` (the
-playground), and `notes/`. Each backend crate keeps its
+playground). Each backend crate keeps its
 language's runtime in `runtime/`.
 
 ## Building

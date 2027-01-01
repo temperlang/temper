@@ -56,7 +56,8 @@ pub const CLASS_INTERFACE: u32 = 1 << 16;
 pub const CLASS_AUTO_EQ: u32 = 1 << 17;
 /// An interface marked `@fun`, as `@fun interface Pred(x: String):
 /// Boolean;`: a named function type, whose values are functions of its
-/// `apply`'s signature (notes/typing.md, "Fun interfaces").
+/// `apply`'s signature (docs/internals/detail/03-typing-rules.md, "Fun
+/// interfaces").
 pub const CLASS_FUN: u32 = 1 << 18;
 /// A class marked `@connected`, whose host code each backend supplies, or,
 /// in user code, whose Temper implementation, if complete, serves as the
@@ -68,7 +69,8 @@ pub const CLASS_CONNECTED: u32 = 1 << 19;
 pub const CLASS_CONNECTED_LIST: u32 = 1 << 28;
 /// A `sealed interface`, whose subtypes are the classes and interfaces
 /// of its library that extend it, so `when` checks that cover them all
-/// need no `else` (notes/typing.md, "Sealed types and `when`").
+/// need no `else` (docs/internals/detail/03-typing-rules.md, "Joins, and sealed
+/// types and `when`").
 pub const CLASS_SEALED: u32 = 1 << 29;
 /// A `@data` class that keeps to `@data`'s rules: plain data, whose
 /// properties are its constructor's parameters, all public, with no

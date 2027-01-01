@@ -14,8 +14,8 @@
 //!
 //! No printing crate is shared among backends yet: Python's tree and
 //! printer (in temper-be-py) share no layout rules with this one beyond
-//! indentation, so a shared crate would hold little (notes/tmpl/overview.md,
-//! "Boundaries").
+//! indentation, so a shared crate would hold little
+//! (docs/internals/tmpl/overview.md, "Boundaries").
 
 const MAX: usize = 100;
 const CALL_WIDTH: usize = 60;

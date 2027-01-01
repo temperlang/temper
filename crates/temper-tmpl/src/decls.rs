@@ -1,4 +1,5 @@
-//! Declarations and interned strings (notes/tmpl/names.md, Level 3).
+//! Declarations and interned strings (docs/internals/tmpl/names.md,
+//! "Declarations").
 
 use crate::ids::{DeclId, Span, StrId, TypeId};
 use std::collections::HashMap;
@@ -145,12 +146,13 @@ impl Facts {
     pub const AUTO: Facts = Facts(1024);
     /// A `@fun` interface: a named function type, whose one member is its
     /// abstract `apply` method, and whose values are functions
-    /// (notes/tmpl/types.md, "Function values").
+    /// (docs/internals/tmpl/types.md, "Function values").
     pub const FUN: Facts = Facts(2048);
     /// A generator's function literal, whose body may `Await` and `Yield`:
     /// its value is a factory, typed `fn (…): SafeGenerator<Y>`, whose
     /// calls make a generator that runs the body a step at a time, and its
-    /// body's `return`s have no value (notes/tmpl/nodes.md, "Coroutines").
+    /// body's `return`s have no value (docs/internals/tmpl/nodes.md,
+    /// "Coroutines").
     pub const GENERATOR: Facts = Facts(4096);
     /// Marked `@keepTest`: kept for tests' host code, as `KEEP` is for the
     /// library's, so its name is claimed first too, and tests reach it.
@@ -189,7 +191,7 @@ pub struct Decl {
     pub doc: StrId,
     /// An override of its derived qname: what follows the module's path,
     /// as `f().x=#1`; [`StrId::NONE`] almost always
-    /// (notes/tmpl/names.md, "Qnames").
+    /// (docs/internals/tmpl/names.md, "Qnames").
     pub qname: StrId,
     /// The whole declaration.
     pub span: Span,

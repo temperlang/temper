@@ -3,7 +3,7 @@
 //! implement its own `@connected` functions and classes, and which of
 //! those each backend takes from host code rather than from their Temper
 //! implementations, as Kotlin Temper's `ConnectedChoice.kt` decides
-//! (notes/tmpl/names.md, "Connected declarations").
+//! (docs/internals/tmpl/names.md, "Connected declarations").
 //!
 //! - A connected declaration without a Temper implementation (a bodiless
 //!   function, or a class of bodiless methods) always uses host code.

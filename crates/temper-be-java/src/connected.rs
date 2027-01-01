@@ -1,7 +1,7 @@
 //! The connection tables: how core's connected declarations and types are
-//! written, by qname, with Kotlin's strings as keys (notes/tmpl/names.md,
-//! "Connected declarations"). Each entry matches what Kotlin's Java
-//! backend gives for it (its `JavaSupportNetwork.kt`).
+//! written, by qname, with Kotlin's strings as keys
+//! (docs/internals/tmpl/names.md, "Connected declarations"). Each entry matches
+//! what Kotlin's Java backend gives for it (its `JavaSupportNetwork.kt`).
 
 use crate::NotYet;
 use crate::translate::Translator;
@@ -1306,7 +1306,8 @@ fn string_builder_clear(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr,
 /// std's connected keys this backend connects, sorted, as Kotlin's
 /// Java support network (`JavaSupportNetwork.kt`) lists them; its other std
 /// `@connected` members use their Temper bodies. Which std keys a backend
-/// connects is its own (notes/tmpl/names.md, "Across libraries and backends").
+/// connects is its own (docs/internals/tmpl/names.md, "Across libraries and
+/// backends").
 pub const STD: &[&str] = &[
     "std/collections.type BitVector",
     "std/collections.type BitVector.constructor()",

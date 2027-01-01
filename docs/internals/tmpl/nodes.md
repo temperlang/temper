@@ -155,7 +155,7 @@ The method keeps its own name (`eq`, `compareTo`); whether a backend
 also presents it as its host's equality protocol is a surface question
 ([surface.md](surface.md)).
 
-**Gaps in tempest's typing today** (typing.md, "Operators defined in
+**Gaps in tempest's typing today** ([03-typing-rules.md](../detail/03-typing-rules.md), "Operators defined in
 Temper"; ../history/milestone-4.md, "Operators defined by methods"), for slice 7:
 
 - **Not every `==` is resolved.** Typing checks a class's operator

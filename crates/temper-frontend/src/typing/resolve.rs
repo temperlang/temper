@@ -1,8 +1,8 @@
 //! What each call, operator and member read resolves to, recorded once
-//! checking is done (notes/typing.md, "Resolutions"), so that tmpl's
-//! translation reads it rather than resolving again: a declaration (the
-//! `eq` a class's `@auto("==")` makes among them, since the frontend
-//! generates it as a member), a builtin by its key, a null check, or a
+//! checking is done (docs/internals/detail/03-typing-rules.md, "Resolutions"),
+//! so that tmpl's translation reads it rather than resolving again: a
+//! declaration (the `eq` a class's `@auto("==")` makes among them, since the
+//! frontend generates it as a member), a builtin by its key, a null check, or a
 //! call of a function value.
 //!
 //! Builtin keys are named as temper-tmpl's key table names them
@@ -19,7 +19,7 @@
 //! interface's method marked `@operator("==")`, its own or the nearest
 //! inherited one, as the `eq` its `@auto("==")` makes; to a builtin
 //! type's own key, with either side maybe nullable; and with `null` on
-//! either side, to a null check (notes/tmpl/nodes.md, "Equality"). One
+//! either side, to a null check (docs/internals/tmpl/nodes.md, "Equality"). One
 //! with nothing to call but identity, as for a type parameter's value,
 //! is noted as such ([`super::Typing::identity_eq`]) and left unresolved.
 

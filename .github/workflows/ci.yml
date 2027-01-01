@@ -48,11 +48,10 @@
 #   build and the playground (type checked, bundled, and smoke tested in
 #   headless Chromium).
 #
-# A change to notes/ alone runs only `lint`; one to docs/ or README.md
-# alone, `lint` (with `core`'s steps, for the docs' REPL transcripts)
-# and `release`, which test the docs; anything else, everything
-# (`changes` says why, and docs/contributing/ci.md). Skipped jobs pass,
-# as required checks.
+# A change to docs/ or README.md alone runs `lint` (with `core`'s steps, for the
+# docs' REPL transcripts) and `release`, which test the docs; anything else,
+# everything (`changes` says why, and docs/contributing/ci.md). Skipped jobs
+# pass, as required checks.
 #
 # The other platforms `temper` is released for (Linux Arm64, macOS
 # Arm64, and Windows x64 and Arm64) are tested by nightly.yml. The
@@ -94,15 +93,14 @@ jobs:
   # What changed, by path, against the pull request's base or the commit
   # before the push, as two outputs, each "true" or "false":
   #
-  # - `code`: anything but notes/, docs/, and README.md;
+  # - `code`: anything but docs/ and README.md;
   # - `docs`: `code`, or docs/ or README.md, which `core`'s REPL
   #   transcripts test, and `release`'s docs' examples and docs site; or
   #   blog, the submodule, which the docs site builds.
   #
-  # notes/ is read only by `lint` (its links), which always
-  # runs. With nothing to compare with (a new branch, or a base that
-  # can't be fetched), both are "true". The other jobs check for
-  # "false", not "true", so if this job fails they run.
+  # `lint` always runs. With nothing to compare with (a new branch, or a base
+  # that can't be fetched), both are "true". The other jobs check for "false",
+  # not "true", so if this job fails they run.
   changes:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -129,7 +127,7 @@ jobs:
             docs=false
             while IFS= read -r file; do
               case "$file" in
-                "" | notes/*) ;;
+                "") ;;
                 docs/* | README.md | blog) docs=true ;;
                 *) code=true; docs=true ;;
               esac
@@ -194,7 +192,7 @@ jobs:
               yaml.safe_load(open(f))
               print("ok", f)
           ' .github/workflows/*.yml .github/actions/*/action.yml
-      # Each docs/ and notes/ link leads to a file or heading that
+      # Each docs/ link leads to a file or heading that
       # exists, and each link to code links a file that defines the item
       # it names.
       - name: Docs' links

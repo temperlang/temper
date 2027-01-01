@@ -1,5 +1,5 @@
 //! `Never<T>` as `T`: a shared lowering, which each backend calls with its
-//! own profile ([`Features::NEVER`]; notes/tmpl/types.md, "Never").
+//! own profile ([`Features::NEVER`]; docs/internals/tmpl/types.md, "Never").
 //!
 //! The frontend gives a function that never returns normally its declared
 //! `Never<T>` result, and each call of it that type. A target with a

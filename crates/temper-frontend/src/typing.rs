@@ -191,7 +191,8 @@ impl Typing {
 
     /// An expression's type as its place sees it: for null, which has no
     /// type of its own, the nullable type its place wants, if typing
-    /// knows it (notes/typing.md, "Null"); else [`Typing::expr`]'s.
+    /// knows it (docs/internals/detail/03-typing-rules.md, "Null"); else
+    /// [`Typing::expr`]'s.
     pub fn in_place(&self, node: NodeId) -> Option<TypeId> {
         match self.expr(node)? {
             NULL => self.null_places.get(&node).copied(),
@@ -216,7 +217,8 @@ impl Typing {
     }
 
     /// Why an `==` or `!=` would compare identities, if it would, having
-    /// no equality to call (notes/typing.md, "Resolutions").
+    /// no equality to call (docs/internals/detail/03-typing-rules.md,
+    /// "Resolutions").
     pub fn identity_eq(&self, node: NodeId) -> Option<&'static str> {
         self.identity_eqs.get(&node).copied()
     }
@@ -889,8 +891,8 @@ impl Settle {
 
     /// The type parameters a function declares, as `T` in `let f<T>(x:
     /// T)`. References to it, and calls that aren't solved
-    /// ([`generic_calls`]), see them as unknown (notes/typing.md,
-    /// "Generic calls").
+    /// ([`generic_calls`]), see them as unknown
+    /// (docs/internals/detail/03-typing-rules.md, "Generic calls").
     fn own_formals(&self, f: NodeId) -> Vec<SymbolId> {
         let tree = &self.lib.tree;
         (core::type_params(tree, f).iter())
@@ -1719,7 +1721,7 @@ impl Settle {
 
     /// Whether a declaration's only values are null, from its
     /// initializer, or else what's assigned to it first, which leaves it
-    /// no type (notes/typing.md, "Null").
+    /// no type (docs/internals/detail/03-typing-rules.md, "Null").
     fn only_null(&mut self, decl: NodeId, init: Option<NodeId>) -> bool {
         match init {
             Some(init) => self.known_type(init) == NULL,
