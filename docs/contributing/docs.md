@@ -327,7 +327,9 @@ drawing every diagram, uncached, about seven more. CI
 ([pages.yml](../../.github/workflows/pages.yml)) does the same on each
 push to `main` that changes the docs, the blog, or the playground, with
 the Kelpto commit in site/docs' [`kelpto-ref`](../../site/docs/kelpto-ref); move
-that forward to pick up Kelpto's fixes. CI
+that forward to pick up Kelpto's fixes, or to a commit that builds with
+a branch's language change (the one that branch pins Kelpto to in
+`.github/nightly-libraries.json`). CI
 ([ci.yml](../../.github/workflows/ci.yml)) builds it too, diagrams and
 link check included, on every push and pull request.
 
