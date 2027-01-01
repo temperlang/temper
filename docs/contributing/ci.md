@@ -322,6 +322,10 @@ the GitHub release, a pre-release for an alpha, beta, or rc tag
   versions, so a change fails there, not in the tests.
 - **VS Code,** for the extension's tests, by `VSCODE_VERSION` in
   [editors/vscode/build.py](../../editors/vscode/build.py).
+- **Kelpto,** which renders the docs site, by commit in
+  [site/docs/kelpto-ref](../../site/docs/kelpto-ref); a branch whose
+  language change breaks Kelpto moves it to the commit that branch pins
+  Kelpto to in `.github/nightly-libraries.json` ([the site](docs.md#the-site)).
 - **The version comparators** (ci.yml's `Version comparators` step):
   `packaging` 25.0 and node-semver 7.7.2, by exact version, into the
   job's temp directory; LuaRocks' sources at v3.11.1's commit; Maven

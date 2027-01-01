@@ -193,7 +193,11 @@ def build_kelpto(src: Path, temper: Path) -> Path:
         shutil.copytree(src / lib, WORK / lib)
     run = subprocess.run([str(temper), "build", "-b", "py", "-w", str(WORK)], capture_output=True, text=True)
     if run.returncode != 0 or not py.is_dir():
-        sys.exit(f"build.py: temper build -b py failed for Kelpto:\n{run.stdout}{run.stderr}")
+        sys.exit(
+            f"build.py: temper build -b py failed for Kelpto:\n{run.stdout}{run.stderr}"
+            "build.py: if this temper changed the language, move site/docs/kelpto-ref"
+            " to a Kelpto commit that builds with it, as .github/nightly-libraries.json's kelpto"
+        )
     stamp.write_text(digest.hexdigest())
     return py
 
