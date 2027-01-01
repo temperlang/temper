@@ -27,6 +27,7 @@ means, see the [language reference](../../language/README.md).
   - [Dynamic values, and errors that fail where they run](#dynamic-values-and-errors-that-fail-where-they-run)
   - [Limits: fuel, call depth, and nesting](#limits-fuel-call-depth-and-nesting)
   - [Builtins and connected code](#builtins-and-connected-code)
+  - [What runs at compile time: an allowlist](#what-runs-at-compile-time-an-allowlist)
   - [Async: a run queue after the top level](#async-a-run-queue-after-the-top-level)
   - [Tests report through std's own runner](#tests-report-through-stds-own-runner)
 - [The main types and functions](#the-main-types-and-functions)
@@ -79,8 +80,7 @@ typing's facts directly. tmpl is for backends.
 **Pros:** it runs whatever settles, including code `to_tmpl` doesn't
 cover yet (those are `NotYet` there, never here), and code with errors.
 And the settle loop will need to evaluate code before anything is
-settled enough for tmpl: constants and macros written in Temper
-([notes/compile-time.md](../../../notes/compile-time.md)).
+settled enough for tmpl: constants and macros written in Temper.
 
 **Cons:** two paths give code its meaning: the interpreter, and
 `to_tmpl` plus seven backends. They can drift. A few known differences
@@ -337,6 +337,40 @@ in continuation-passing style, so its native stack grows with the
 input: a repeat over 300,000 characters overflows and aborts the
 process.
 
+### What runs at compile time: an allowlist
+
+**Chosen:** the interpreter runs before run time in two places only:
+[content tags](02-settle-loop.md#content-tags-worked-out-after-settling),
+and libraries' configs, whose top-level statements run as finding
+libraries settles them ([`config`](../../../crates/temper-frontend/src/config.rs)).
+Constant folding and macros are Rust. Both run only what
+[`compile_time`](../../../crates/temper-frontend/src/interp/compile_time.rs)
+allows, and anything else is refused as "not yet", so the use it was
+for is left to run time and nothing outside the interpreter happens:
+
+- **Allowed:** a library's own Temper code; core's types and the
+  builtins `builtin_allowed` names one by one (not `async`); and std's
+  pure modules, `ALLOWED_STD_MODULES`: `regex`, `json`, `temporal`, and
+  `collections`. Console output is dropped.
+- **Refused:** `DENIED_MEMBERS` (`Date.today()`); every other std
+  module, as `net` and `testing`, and any added later; every
+  `@connected` function or class outside the allowed modules, a
+  library's own included; native jobs; and `async` blocks.
+- **Limits:** steps, where each byte a call makes (a string's text, a
+  list's or builder's items) costs a step too (`compile_time::bytes`),
+  so the budget bounds memory as well as time; and call depth. Each
+  content-tag use, and each module's top level run for one, gets its
+  own budget; each config one for all its statements (`CONFIG_FUEL`).
+
+**Pros:** effects (network, clock, randomness, I/O) happen only in
+`run`, `test`, and generated code, so a build is deterministic. A new
+connected function or std module is refused until it's added on
+purpose; `compile_time_allowlist` in
+[`settle.rs`](../../../crates/temper-frontend/tests/settle.rs) prints
+the lists, so a change shows in review.
+
+**Cons:** configs can't import anything yet.
+
 ### Async: a run queue after the top level
 
 **Chosen:** `async { … }` makes the block's generator and queues it
@@ -518,10 +552,11 @@ binary.
 - **Two semantics.** Interpreter and backends can disagree, in
   programs with errors (above). A tmpl interpreter as an
   oracle is planned, not built.
-- **Compile-time evaluation isn't built.** The plan in
-  [compile-time.md](../../../notes/compile-time.md) puts the
-  interpreter in its own crate with one entry point; today it lives in
-  `temper-frontend` (which also holds the regex engine and an HTTP
-  client), and runs only after settling.
+- **General compile-time evaluation isn't built.** The interpreter
+  runs before run time only for content tags and configs
+  ([above](#what-runs-at-compile-time-an-allowlist)), after settling;
+  constants and macros written in Temper would need it during
+  settling. It lives in `temper-frontend`, which also holds the regex
+  engine and an HTTP client.
 - **One thread.** `Rc` and `RefCell` throughout; a parallel test runner
   would run libraries in separate interpreters, which works today.

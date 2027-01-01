@@ -87,7 +87,7 @@ Its style, so it's never mistaken for Temper:
 
 - Every declaration is written `name#id`; compiler-made ones are
   `~role#id`. References are `name#id` too, the name checked by the
-  reader ([question 18](open-questions.md)).
+  reader.
 - Declarations always carry their types; expressions carry them only
   where the local rules don't give them back, as `(e): T`.
 - Control nodes use Temper's syntax (`if`, `while`, `for`, `&&`,
@@ -199,7 +199,7 @@ The temporary's hint comes from the constructor parameter it feeds,
 locals are then `points`, `text`, `x`, `wanted`, `i`, and `p`, with no
 numbers. Had `firstIndex` already a local `x` alive here, the temporary
 would be `parsed`, not `x2`. Evaluation order needs no other
-temporary, since `0` is pure. With [question 14](open-questions.md) decided,
+temporary, since `0` is pure. With hosts' equality protocols,
 `eq#8` presents as `__eq__` too, and the translator may print `p ==
 wanted`; `%Int32.add` prints as `i + 1` only where value ranges rule
 out overflow.
@@ -225,8 +225,7 @@ properties-to-methods pass rewrites only reads from outside `Point`.
 Proposed throughout, apart from what Level 2 decided; detailed enough
 to write `text::write`, `text::read`, and `text::view`. Subset B adds
 classes, annotations, and conversions (`uses` came early, with core's
-declarations, below)
-([roadmap.md](roadmap.md#level-3-after-subset-a)).
+declarations, below).
 
 ### Tokens
 
@@ -296,8 +295,7 @@ literal     := "true" | "false" | INT32 | INT64 | FLOAT64 | STRING | "void"
   and read back as that block.
 - **Written types:** the writer writes `(e): T` exactly where the
   local rules don't give the type back. The reader accepts a redundant
-  one and checks it, which helps hand-written tests. Under [question
-  25](open-questions.md), `IfValue` and `BlockValue` would drop theirs.
+  one and checks it, which helps hand-written tests. A fifth local rule would let `IfValue` and `BlockValue` drop theirs.
 - **Reading:** the reader builds through the `Builder`, so it checks
   as it goes; a node's kind follows from its form and, for `ref = …`,
   from the declaration's kind. Declarations may be used before they're
@@ -306,7 +304,7 @@ literal     := "true" | "false" | INT32 | INT64 | FLOAT64 | STRING | "void"
 - **Ids:** a declaration keeps its `DeclId` from the builder to the
   last pass; a pass appends the declarations it adds and leaves a
   removed one as a tombstone, so lowered text differs from starting
-  text only where it changed ([question 24](open-questions.md)). The reader requires each
+  text only where it changed. The reader requires each
   id to be defined once and treats unused ids as tombstones.
 - **Layout:** two-space indents, one statement per line, `{` on the
   same line, a blank line between items, and no line wrapping, so
@@ -569,7 +567,7 @@ views; golden tests keep both ([testing.md](testing.md)).
 ### Example
 
 The Level 2 example predates subset A's details; with them, its
-`String#92` is plain `String` ([question 26](open-questions.md)). Temper source:
+`String#92` is plain `String`. Temper source:
 
 ```temper
 var calls = 0;

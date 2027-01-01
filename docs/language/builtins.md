@@ -1138,6 +1138,61 @@ of the same size with the opposite bits.
 
 ## Types
 
+### What code may do with core's types
+
+Core's declarations in `lib/core/` say what each type allows, and the
+compiler reads them there:
+
+- **`new`** makes a class with a public constructor. Interfaces can't
+  be made, and classes whose values come from literals or core's
+  functions have private constructors. A user's class's private
+  constructor is enforced the same way: `new C()` outside `C` is an
+  error.
+- **Extending:** only unsealed interfaces; a class is final, a sealed
+  interface is extended only in its own module, and nothing extends a
+  `@fun` interface.
+- **`is` and `as`** are refused where a type is
+  `@mayDowncastTo(false)`, where a type argument would need a run-time
+  check, and for `@connected` (host) types, unless reached from a
+  sealed supertype. `Bubble` and `Void` aren't `AnyValue`s, and
+  `Never<T>` has no values.
+- **Type arguments** may be any type but `Void`, within the
+  parameter's bound; a map key must be a `MapKey` (`Int32` or
+  `String`).
+- **Statics:** `String.fromCodePoint`, `String.fromCodePoints`,
+  `String.begin`, `StringIndex.none`, `Float64.e`, `Float64.pi`, and
+  `List.of`.
+
+| Type | `new` | Extend | `is`, `as` from `AnyValue` | Map key |
+| --- | --- | --- | --- | --- |
+| `AnyValue` | no, interface | yes | yes | no |
+| `Boolean`, `Float64`, `Int64` | no | no | no | no |
+| `Int` (`Int32`), `String` | no | no | no | yes |
+| `Bubble`, `Void` | no | no | no, not an `AnyValue` | no |
+| `Console` | no (`getConsole(name)`, `console`) | yes | no, connected | no |
+| `DoneResult<T>` | no (`doneResult()`) | no | no, type arguments | no |
+| `Empty` | no (`empty()`) | no | no, connected | no |
+| `Equatable<T>`, `GeneratorResult<T>`, `Listed<T>`, `MapKey<T>`, `Mapped<K, V>` | no, interface | no, sealed | no, type arguments | no |
+| `Generator<T>`, `SafeGenerator<T>` | no, interface | yes | no, type arguments | no |
+| `GeneratorFn` | no, interface | yes | yes | no |
+| `List<T>` | no (`[…]`, `List.of`) | no | no | no |
+| `ListBuilder<T>`, `MapBuilder<K, V>` | `()` | no | no | no |
+| `Map<K, V>` | `(entries)` | no | no | no |
+| `Never<T>` | no, interface | no, sealed | no, it has no values | no |
+| `NoStringIndex` | no (`StringIndex.none`) | no | no, connected | no |
+| `Pair<K, V>` | `(key, value)` | no | no, type arguments | no |
+| `Promise<T>` | no (`PromiseBuilder`) | no | no, type arguments | no |
+| `PromiseBuilder<T>` | `()` | no | no, type arguments | no |
+| `StringBuilder` | `()` | no | no, connected | no |
+| `StringIndex` | no (`String.begin`, methods) | no | no, connected | no |
+| `StringIndexOption` | no, interface | no, sealed | no, connected | no |
+| `Type` | no | no | yes | no |
+| `ValueResult<T>` | `(value)` | no | no, type arguments | no |
+| `Accumulator`, `Comparator`, `Consumer`, `EntryConsumer`, `EntryMapper`, `Mapper`, `Predicate`, `Supplier` | no, `@fun` interface (`Mapper(f)` converts) | no | no | no |
+
+[`core_capabilities.rs`](../../crates/temper-frontend/tests/core_capabilities.rs)
+checks every row.
+
 ### *Boolean*
 The name `Boolean` refers to the builtin type, [*Boolean*](types.md#class-boolean).
 

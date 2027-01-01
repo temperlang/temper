@@ -90,7 +90,8 @@ pub fn renamed(path: &str, name: &str) -> Option<&'static str> {
 /// std's [`MODULES`] as one tmpl program, the library `std`, at the
 /// version its config gives; or why not, as text. Its `@connected`
 /// members keep their Temper bodies: each backend connects those its own
-/// table has and translates the rest (notes/tmpl/open-questions.md, 48).
+/// table has and translates the rest (notes/tmpl/names.md, "Across
+/// libraries and backends").
 pub fn program(sources: &crate::sources::Sources) -> Result<temper_tmpl::Program, String> {
     let cache = &mut crate::library_cache::LibraryCache::new();
     program_in(cache, sources, &[]).map_err(|e| e.to_string())

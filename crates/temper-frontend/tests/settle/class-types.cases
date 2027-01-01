@@ -1728,7 +1728,7 @@ Failed: Type formal <K extends MapKey<K>> cannot bind to I? which does not fit u
 // Several Temper types may connect to one host type, so only a sealed
 // supertype, which tells its subtypes apart, may check for one, through
 // sealed supertypes only: `E` is an `S` only through `NS`, which isn't
-// sealed. Core's connected types as users' (notes/core-capabilities.md).
+// sealed. Core's connected types as users' (docs/language/builtins.md).
 @connected
 export sealed interface S {}
 @connected

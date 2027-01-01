@@ -3,7 +3,7 @@
 //! with `is` and `as`, use it as a type argument and a map key, and call
 //! its static members, naming it or an alias of it. Allowed uses settle
 //! with no diagnostics; others get a clear error.
-//! notes/core-capabilities.md gives the reasons; core's declarations
+//! docs/language/builtins.md gives the table; core's declarations
 //! (`lib/core/`) carry them: an interface or a class without a
 //! public constructor can't be made, only unsealed interfaces can be
 //! extended, and `@mayDowncastTo(false)` refuses `is`. The table covers
@@ -71,7 +71,7 @@ enum Key {
 }
 
 /// Each type user code can name, as written with type arguments, and
-/// what it may do with it (notes/core-capabilities.md).
+/// what it may do with it (docs/language/builtins.md).
 #[rustfmt::skip]
 const ROWS: &[(&str, New, Ext, Cast, Key)] = &[
     ("Accumulator<Int, Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
@@ -119,7 +119,7 @@ const ROWS: &[(&str, New, Ext, Cast, Key)] = &[
 ];
 
 /// Core's exported types that user code can't name at all, as it can't
-/// in Kotlin Temper either for some (notes/core-capabilities.md).
+/// in Kotlin Temper either for some.
 const UNNAMED: &[&str] = &["Function", "Invalid", "Problem"];
 
 /// Static members user code may read or call, each with its use.

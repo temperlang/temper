@@ -1909,8 +1909,7 @@ so tmpl's translation doesn't resolve again (notes/tmpl/nodes.md,
 `==` with nothing to call but identity, as for a type parameter's value,
 `AnyValue`, a function, or a class or interface with no `==` typing can
 find, is noted (`Typing::identity_eq`) and left unresolved: these are
-the uses that would become errors (Decided, notes/tmpl/open-questions.md,
-question 13). `is` and `as` aren't calls to resolve.
+the uses that would become errors. `is` and `as` aren't calls to resolve.
 
 ## Checking semantics and messages
 

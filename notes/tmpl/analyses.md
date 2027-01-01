@@ -33,8 +33,7 @@ program it came from; stored facts are rechecked by recomputing them.
 - **Value ranges:** where `Int32` arithmetic can't overflow, for JS,
   Lua, and Python helpers.
 - **Liveness and last use:** for letting locals with lifetimes that
-  don't overlap share a name, and later for Rust's clones ([question
-  3](open-questions.md)).
+  don't overlap share a name, and later for Rust's clones.
 - **Naming hints** (`naming::hints`): candidate names for any
   expression a pass hoists or copies ([names.md](names.md)), so every pass and backend
   names what it adds well, and function bodies read as hand-written.
@@ -154,7 +153,7 @@ needs these:
 - **May-bubble:** which calls and functions may bubble, for F3 and F4
   and for stored marks.
 - **Module state:** which module `let`s each function reads and
-  writes, directly or through calls; for F5, [question 19](open-questions.md)'s warning,
+  writes, directly or through calls; for F5, the warning for one read through a call,
   Python's `global`, and later init guards.
 - **Definite assignment:** for `Let`s without initializers (R5), and
   for Java, Rust, and C# later.

@@ -328,7 +328,7 @@ pub(super) fn declared_class(type_name: &str) -> Option<&'static CoreClass> {
 
 /// What core's declaration of a builtin type lets other libraries do with
 /// it, read from its declaration, so that core alone says what's enabled
-/// (notes/core-capabilities.md).
+/// (docs/language/builtins.md, "What code may do with core's types").
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CoreShape {
     /// The name core declares it by, as `Int32` for `Int`.

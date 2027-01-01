@@ -26,6 +26,7 @@ and names mean, see the [language reference](../../language/README.md).
   - [`@json`'s members generated as Temper text](#jsons-members-generated-as-temper-text)
   - [Imported modules settled with the importer, once per process](#imported-modules-settled-with-the-importer-once-per-process)
   - [Top levels in dependency order](#top-levels-in-dependency-order)
+  - [Content tags worked out after settling](#content-tags-worked-out-after-settling)
 - [The main types and functions](#the-main-types-and-functions)
 - [Tests](#tests)
 - [Known weaknesses and planned changes](#known-weaknesses-and-planned-changes)
@@ -224,8 +225,6 @@ say one loop; it's one scheduler, run twice, with passes around it. A
 macro can't wait on a type in round 1, so Temper-written macros and
 on-demand compile-time evaluation, which Kotlin's interpretive dance
 does, need typing to interleave with expansion first.
-[notes/compile-time.md](../../../notes/compile-time.md) plans that, and
-names a `temper-eval` crate that doesn't exist yet.
 
 **Why:** typing came in milestone 4, after the loop, and the second
 round was the smallest step. It's a known gap, to say plainly.
@@ -438,6 +437,48 @@ declarations it reads and their assignments, otherwise in source order,
 a cycle broken where the walk enters it. The settled tree is reordered
 to match, so it prints in the order it runs. This is Kotlin's language
 behavior, copied.
+
+### Content tags worked out after settling
+
+**Chosen:** a tagged string, as a library's `html"<a href='${u}'>"`,
+settles to appends on an accumulator, which would propagate the
+language's contexts at run time. Where the accumulator's class
+implements an interface named `ContextualAutoescapingAccumulator`, one
+pass at the end of `settle`, once the tree is typed and ordered
+([`optimize_autoescaping`](../../../crates/temper-frontend/src/autoescape.rs)),
+runs the class's propagation over the fixed parts on the interpreter,
+within [the compile-time allowlist](04-interpreter.md#what-runs-at-compile-time-an-allowlist),
+and rewrites the block to append each fixed part's effects and call
+the escapers it picked directly. The interpreter, tmpl, and every
+backend see the rewritten code.
+
+The walk is structured, over the tree: blocks in order, an `if` as two
+branches, a loop's body once, jumps joined at their targets. Where
+paths join, or a loop comes back to its start, the states must be the
+same by the class's `sameStatePredicate`, so the convention needs that
+predicate to be exact equality. A path that leaves the tagged string
+(`return`, `bubble()`, `panic()`, or a jump out) is dropped, since no
+later append runs on it. The new nodes are typed like the rest; if
+anything doesn't hold, the rewrite is undone, so the pass never adds an
+error. What the library reports through its callout becomes a
+diagnostic at the level it gives (hints in a test's body).
+
+**Pros:** generated code calls escapers directly, with no run-time
+propagation. Anything the pass can't prove (an accumulator used other
+than by its appends and `.accumulated`, appends in closures other than
+`for … of` bodies or in conditions, a fixed part that isn't a
+constant, a value code can't make again, a run past its steps) is
+left as written, which is always safe.
+
+**Cons:** it's one hard-coded pass, matched by an interface's name,
+where the general answer is a macro written in Temper in the library.
+`exportAnalyses`' data files aren't written, as no backend makes data
+files. A branch or loop inside a nested language (`<script>`, a URL or
+CSS attribute) folds only if the library's predicate compares those
+states by value.
+
+**Kotlin Temper** has the same pass (`OptimizeContextualAutoescapingBlocks`)
+with the same conventions, so libraries written for it fold here too.
 
 ## The main types and functions
 

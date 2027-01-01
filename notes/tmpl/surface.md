@@ -55,7 +55,7 @@ and profile:
 - **Iteration:** a generator presented as the host's iterator
   (`Iterator`, `IEnumerable`, Python generators, Rust `Iterator`).
 - **Equality:** whether the `@operator("==")` method also implements
-  the host's protocol (Decided 2026-10-29, [question 14](open-questions.md);
+  the host's protocol (Decided 2026-10-29;
   Level 3, below), and `!=` with it where needed.
 - **Mutability:** whether a Rust class wrapper needs a lock
   (api-compat.md proposal 4), from mutability.md's analysis.
@@ -83,7 +83,7 @@ Option<Protocol>`, set by the frontend from what the source says:
 |---|---|---|
 | `Eq` | `@operator("==")`, or a synthesized `@auto("==")` method | |
 | `Compare` | `@operator("<=>")` | |
-| `Show` | a public `toString(): String` method ([question 33](open-questions.md)) | |
+| `Show` | a public `toString(): String` method | |
 | `Index`, `IndexSet` | | `get` and `set` marked as `[]`, once Temper has it |
 | `Iterate` | | a method that gives an iterator, for `for … of` |
 | `Hash` | | once Temper has hashing |
@@ -108,7 +108,7 @@ pub enum Define {
 }
 ```
 
-First variants' hooks, Proposed (`Eq` as decided in [question 14](open-questions.md)):
+First variants' hooks, Proposed (`Eq` as decided):
 
 | Protocol | C++ | C# | Java | JavaScript | Lua | Python | Rust |
 |---|---|---|---|---|---|---|---|
@@ -131,12 +131,12 @@ Notes:
   backend: Rust derives `Debug` from fields, since `assert_eq!` and
   `{:?}` need it; Python's first variant keeps the default `__repr__`,
   and an idiomatic variant may build one from fields. A source-level
-  debug hook is [question 31](open-questions.md).
+  debug hook is still open.
 - **Rust's `Index`** returns a reference, which doesn't fit Temper's
   `get`, so Rust keeps the method; Java, JS, and Lua have no fitting
   hook (Lua's `__index` would hide methods).
 - **New protocols** add a `Protocol` variant and table rows; no pass
-  changes ([question 32](open-questions.md)).
+  changes.
 
 Subset A has no classes, so its surface is exported functions and
 module `let`s, named by `NamingRules`, with positional-only

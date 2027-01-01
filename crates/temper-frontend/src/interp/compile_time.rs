@@ -20,8 +20,9 @@ use std::rc::Rc;
 use temper_syntax::names::NameId;
 use temper_syntax::tree::NodeId;
 
-/// What compile-time runs may use, by module (notes/compile-time.md,
-/// "What runs at compile time"): a library's own Temper code and core's
+/// What compile-time runs may use, by module
+/// (docs/internals/detail/04-interpreter.md, "What runs at compile
+/// time"): a library's own Temper code and core's
 /// builtin types, and of std, only the pure modules listed here. Of those,
 /// [`DENIED_MEMBERS`] are refused too, as clock reads. Every other std
 /// module, as `net` (which would send requests), `testing`, and any

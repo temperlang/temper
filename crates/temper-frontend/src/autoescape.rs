@@ -1,6 +1,7 @@
 //! Contextual autoescaping worked out at compile time, as Kotlin Temper's
-//! `OptimizeContextualAutoescapingBlocks` does (notes/compile-time.md,
-//! "Content tags"): a tagged string, as a library's `html"…"`,
+//! `OptimizeContextualAutoescapingBlocks` does
+//! (docs/internals/detail/02-settle-loop.md, "Content tags worked out
+//! after settling"): a tagged string, as a library's `html"…"`,
 //! settles to
 //!
 //! ```text

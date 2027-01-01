@@ -92,7 +92,9 @@ itself: [its tests, in detail](detail/04-interpreter.md#tests).
 - [`run-temper`](../../crates/temper-frontend/src/bin/run-temper.rs): a small tool that settles files and runs them, or prints the settled tree (`--tree`), the tmpl (`--tmpl`), or settle steps (`--steps`).
 
 Later, the same interpreter is meant to evaluate constants and macros
-written in Temper during settling ([notes/compile-time.md](../../notes/compile-time.md)).
+written in Temper during settling; today it runs before run time only
+for content tags and configs, within an allowlist
+([in detail](detail/04-interpreter.md#what-runs-at-compile-time-an-allowlist)).
 
 ## In detail
 

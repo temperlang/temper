@@ -984,7 +984,7 @@ impl Validator {
                 } => self.member(p, member, d, decl, params, Some(body)),
                 Node::AbstractMethod { decl: d, params } => {
                     // A class's connected method may have none: each
-                    // backend's connection is its body (open question 48).
+                    // backend's connection is its body (notes/tmpl/names.md).
                     let connected =
                         p.decls.contains(d) && p.decls.get(d).facts.contains(Facts::CONNECTED);
                     if kind != DeclKind::Interface && !connected {

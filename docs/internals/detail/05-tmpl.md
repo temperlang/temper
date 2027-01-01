@@ -298,8 +298,7 @@ properties (`bubbleStrategy`, `coroutineStrategy`,
 `functionTypeStrategy`, `computedJumpStrategy`), read during TmpL
 translation. **Status:** the shape is this compiler's; a shared
 `prepare(program, profile)` with hoisting is planned
-([notes/tmpl/roadmap.md](../../../notes/tmpl/roadmap.md), "Lowering
-that backends duplicate").
+([below](#known-weaknesses-and-plans)).
 
 ### Naming as one shared pass
 
@@ -606,12 +605,26 @@ each pass without any language's tools.
   construction. Plan: one `prepare(program, profile)` in tmpl that runs
   them in a fixed order and validates after each in debug builds and
   tests, as profiles.md designs, as its own restructuring change.
-- **Hoisting is in every backend.** `spill` is step 1 of the planned
-  `hoist` pass; steps 2 and 3 (statements out of expressions, values
-  delivered to their target) are still done seven ways
-  ([roadmap.md](../../../notes/tmpl/roadmap.md) lists each backend's
-  copy). Then profiles could honestly say which backends keep
-  statements inside expressions.
+- **Lowering that backends still duplicate.** What more than one
+  backend needs belongs in tmpl. Shared so far: coroutines, cells for
+  captured `var` parameters, and `spill`, which C#, C++, and Lua run.
+  Still duplicated, each to move in its own restructuring change:
+  - *Hoisting.* `spill` is step 1 of the planned `hoist` pass; steps 2
+    and 3 (statements out of expressions, values delivered to their
+    target) are done seven ways: JS's `pre` list, Java's `spilled` and
+    `spill_before`, C#'s `hoist` set and `sink`, C++'s `pending` and
+    `statement_value`, and Lua's, Python's, and Rust's own. Then
+    profiles could honestly say which backends keep statements inside
+    expressions.
+  - *Values that need statements where none can go.* C++ calls a
+    lambda at once (`Expr::Run`); C# and Java wrap lambdas in their own
+    `translate/functions.rs`. The hoist pass reaching into function
+    literals would do for all three.
+  - *Order of evaluation.* C++'s `effects.rs` extends tmpl's
+    `analysis::Effects` with classes, virtual calls, and core's reads;
+    one analysis in tmpl, with each backend's pure connected
+    declarations as data, would serve any backend whose operands run
+    in any order.
 - **Lowered programs aren't checked in builds,** and `Program::profile`
   is never set by a pass, so a lowered program doesn't say what it was
   lowered for.

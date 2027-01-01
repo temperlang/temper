@@ -2,7 +2,7 @@
 //! own is `@connected` in core, as core says where it reads its
 //! declarations (`temper_frontend::typing::core_shape`), so `is` and `as`
 //! can't target one that several Temper types may share the host type
-//! of (notes/core-capabilities.md), or `@fun`, which they never target,
+//! of (docs/language/builtins.md), or `@fun`, which they never target,
 //! as Java's `Mapper`, the JDK's `Function`, or C#'s `Comparator`,
 //! `Comparison`. Those types are what each backend's sources name, as
 //! `"core.type StringBuilder"`, found by scanning them,

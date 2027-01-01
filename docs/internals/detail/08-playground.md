@@ -360,7 +360,7 @@ diagnostics in std's files carry no position.
 [`repl`](../../../crates/temper-wasm/src/repl.rs) keeps one
 [`ReplSession`](../../../crates/temper-frontend/src/repl.rs) in the
 instance, for the playground's REPL tab
-([notes/online-repl.md](../../../notes/online-repl.md)), with the CLI
+([below](#the-repl-tab)), with the CLI
 REPL's transcript text:
 
 | Export | Takes | Gives |
@@ -541,6 +541,14 @@ sequenceDiagram
   `interactive#N` in an event's text, for an input with a block other
   than its own, is a button that scrolls to that block, flashes it, and
   puts its text in the cell (input 0's, the editor's, isn't put in).
+- **Isolation:** the REPL never runs what's typed as JavaScript. The
+  interpreter runs it in wasm, in a worker with no DOM, cookies, or
+  page storage, whose only imports are `host_now` and `host_log`; std's
+  `net` fails there, as the wasm build has no web client. `translate`
+  shows code and doesn't run it. Output is set as text, never as HTML,
+  and permalinks hold only the editor's code, so a shared link never
+  runs REPL inputs. Limits are the visitor's own tab's: steps per
+  input, the memory cap, the transcript's size, and Stop.
 
 ## Main types and functions
 

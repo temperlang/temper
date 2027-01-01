@@ -150,8 +150,8 @@ pub fn interface(p: &Program, backend: &Backend) -> Interface {
 
 /// A library built alone, with std's interface for a backend where it
 /// uses std, so it spells the names std's own naming gives
-/// (notes/tmpl/open-questions.md, 46); `std` gives std as tmpl, asked for
-/// only then.
+/// (notes/tmpl/names.md, "Across libraries and backends"); `std` gives
+/// std as tmpl, asked for only then.
 pub fn with_std<'s>(
     mut p: Program,
     backend: &Backend,

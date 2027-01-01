@@ -41,7 +41,7 @@ declarations in source order, its init list, and its tests.
   `InitLet`, each top-level statement, and each class's static
   initializers where the class appears. Type and function declarations
   aren't in it. An initializer that reads a module value initialized
-  later is an error; through a call, a warning ([question 19](open-questions.md)).
+  later is an error; through a call, a warning.
 - **Tests** are a separate list of `Test` declarations, run after
   init.
 
@@ -123,9 +123,9 @@ pub struct Module {
   implies), each declared the first time code uses it, `@connected`
   ones marked connected, with their parameters' names; a template's
   `toString()` declares the one it calls.
-- **One library per program** ([open-questions.md](open-questions.md),
-  47): each library is its own tmpl program, as each becomes its own
-  package; its dependencies come in only as interfaces: the `uses`
+- **One library per program**
+  ([names.md](names.md#across-libraries-and-backends)): each library
+  is its own tmpl program, as each becomes its own package; its dependencies come in only as interfaces: the `uses`
   sections' declarations, and for each backend, the names the
   dependency's own naming gave them (`Program::interfaces`, set by the
   build; [names.md](names.md), "With modules").
@@ -139,10 +139,10 @@ pub struct Module {
   fewer, which a backend's tests used until it translated all of std,
   as every one does since 2026-11-04). Its naming
   gives its interface, which builds, the testkit, and the wasm build
-  hand to programs that use std, as any library's (open question 46);
+  hand to programs that use std, as any library's;
   no name of std's is derived again. Its `@connected` members keep
   their bodies; each backend connects those its own table has
-  ([open-questions.md](open-questions.md), 48): a bodiless connected
+  ([names.md](names.md#across-libraries-and-backends)): a bodiless connected
   method of a class is an `AbstractMethod`, and a static one a
   `BodilessFunction` (rule C1 allows both in a class when connected),
   and a backend leaves a member it connects out of the class

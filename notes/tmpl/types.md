@@ -69,8 +69,7 @@ pub enum Scalar { Void, Boolean, Int32, Int64, Float64, String, AnyValue }
   declarations as Level 2 had them: every program has them, they need
   no link key, and text writes them bare (`Int32`, not `Int32#7`).
   Generic builtin types (`List`, `Map`, …) stay external declarations,
-  linked by qname, since they have type parameters and members to link
-  ([question 26](open-questions.md)).
+  linked by qname, since they have type parameters and members to link.
 - **Temper's `Int` is `Int32`,** in text and everywhere else.
 - **A function declaration's type is its signature,** a `Function`
   entry: parameter types, result, and whether it may bubble. This

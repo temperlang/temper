@@ -1,5 +1,5 @@
 //! What other libraries may do with builtin types, as core declares them
-//! ([`super::core_shape`]; notes/core-capabilities.md): `new` makes only
+//! ([`super::core_shape`]; docs/language/builtins.md): `new` makes only
 //! a class with a public constructor, and only unsealed interfaces are
 //! extended outside core. Each is checked on the type that `new`'s class
 //! or a supertype evaluates to, so an alias, as `let I = Int32;`, is

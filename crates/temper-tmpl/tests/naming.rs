@@ -334,8 +334,9 @@ module app#0 {
 
 #[test]
 fn other_libraries_names_are_their_own_namings() {
-    // Open question 46: a dependent spells what the dependency's own
-    // naming gave each declaration, from its interface.
+    // A dependent spells what the dependency's own naming gave each
+    // declaration, from its interface (notes/tmpl/names.md, "Across
+    // libraries and backends").
     let dep = text::read(DEPENDENCY).unwrap_or_else(|e| panic!("{e}"));
     let dep_names = assign(&dep, &RULES);
     assert_eq!(dep_names.get(DeclId(1)), "if_");

@@ -706,7 +706,7 @@ pub fn program(case: &Case) -> Program {
 /// A case's program for a backend whose naming follows `rules`, given
 /// its dependencies' interfaces: each shared library it imports, built
 /// as its own program, and named by the same rules
-/// (notes/tmpl/open-questions.md, 46 and 47).
+/// (notes/tmpl/names.md, "Across libraries and backends").
 pub fn program_for(case: &Case, rules: &NamingRules) -> Program {
     let mut program = program(case);
     program.interfaces = interfaces(case, rules);
@@ -730,7 +730,7 @@ pub fn std_program() -> Program {
 /// The interfaces of std and of the shared libraries a case imports, and
 /// of those they import, for a backend whose naming follows `rules`:
 /// std's from its own naming, as any library's
-/// (notes/tmpl/open-questions.md, 46).
+/// (notes/tmpl/names.md, "Across libraries and backends").
 pub fn interfaces(case: &Case, rules: &NamingRules) -> Vec<Interface> {
     let std = std_program();
     let mut out: Vec<Interface> = vec![Interface::of(&std, &assign(&std, rules))];

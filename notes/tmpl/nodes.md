@@ -135,19 +135,18 @@ has no generic `==` node:
 - **A comparison with `null`** is `IsNull` (or `IsNotNull`), never a
   call.
 - **Identity** is `Identical(a, b)`, only for class and interface
-  types, and only where the source asks for it (Decided 2026-10-29,
-  [question 12](open-questions.md)). Backends
+  types, and only where the source asks for it (Decided 2026-10-29). Backends
   map it to `is` (Python), `===` (JS), `ReferenceEquals` (C#), `==` on
   references (Java), `Arc::ptr_eq` (Rust), pointer comparison (C++), and
   `rawequal` (Lua).
 - **`!=`** is `Op(Boolean.not)` around the equality, which a
   translator may print as `!=`.
-- **Nullable on both sides** (Decided 2026-10-29, [question 15](open-questions.md)): `EqNullable(a, b)`
+- **Nullable on both sides** (Decided 2026-10-29): `EqNullable(a, b)`
   names the equality for the non-null values (an `Op` or a
   method) and means `IsNull(a) ? IsNull(b) : !IsNull(b) && eq(a!, b!)`.
   A pass expands it where the profile says the target's own `==` isn't
   null-safe.
-- **Comparisons** (Proposed, [question 16](open-questions.md)): builtin types have their own
+- **Comparisons** (Proposed): builtin types have their own
   operators (`String.lt`, `Int32.cmp`); a class's `a < b` is
   `Op(Int32.lt, CallMethod(compareTo), 0)` with the method marked
   `@operator("<=>")`.
@@ -165,7 +164,7 @@ Temper"; ../history/milestone-4.md, "Operators defined by methods"), for slice 7
   with an unknown supertype, is neither checked nor resolved (as in
   Kotlin), and the interpreter then compares by identity: the generic
   identity `==` this design removes. Each must become a resolved call or an error
-  (Decided 2026-10-29, [question 13](open-questions.md)) before `to_tmpl`
+  (Decided 2026-10-29) before `to_tmpl`
   can translate it.
 - **Done:** typing records the choice (`Typing::resolved`, 2026-10-29),
   the frontend generates `@auto("==")`'s `eq` as a real member, as
@@ -175,18 +174,17 @@ Temper"; ../history/milestone-4.md, "Operators defined by methods"), for slice 7
 - **Identity, for now:** `to_tmpl` translates a class's or interface's
   `==` with no method to call as `Identical`, where typing notes it
   (`Typing::identity_eq`); Kotlin's typing rejects most of these
-  already, and the rest are to become errors (question 13).
+  already, and the rest are to become errors.
 - **Nullable operands:** typing skips `==` with a nullable side, as
   Kotlin does; `to_tmpl` must produce `IsNull` or `EqNullable` from
   the operands' types.
 - **No identity operation** exists in Temper, the interpreter, or
-  typing ([question 12](open-questions.md)).
+  typing.
 
 ## Level 3: Each node's fields and invariants
 
 Subset A (basics) first; everything here is Proposed unless marked
-Decided. [roadmap.md](roadmap.md#level-3-after-subset-a) sketches what
-subsets B, C, and D add.
+Decided. Subsets B, C, and D add the rest.
 
 ### The node record
 
@@ -243,7 +241,7 @@ Statements (no type):
 | `ExprStatement` | an expression | |
 
 Expressions, with where their type comes from (the local rules are
-[formats.md](formats.md#level-1-formats)'s, plus [question 17](open-questions.md)'s fourth):
+[formats.md](formats.md#level-1-formats)'s, plus a fourth):
 
 | Kind | Children | Payload and flags | Type |
 |---|---|---|---|
@@ -268,7 +266,7 @@ Changes from Level 2's names: module `let`s, `var` or not, are read by
 `var`, and only a `var` is written); every loop declares a label,
 compiler-made (`~loop`) when the source has none, so `Break` and
 `Continue` always name one; and `Error` is typed as its place wants,
-not `Never` of it ([questions 28, 29, and 27](open-questions.md)).
+not `Never` of it.
 
 Invariants, per kind (the validator's rule codes are below):
 
@@ -293,8 +291,7 @@ Invariants, per kind (the validator's rule codes are below):
   operator may bubble.
 - **Bubbling:** in subset A, a call that may bubble has no handler
   (`orelse` comes with B), so its function must be marked may-bubble.
-  In an init block, it fails the module's initialization
-  ([question 35](open-questions.md)).
+  In an init block, it fails the module's initialization.
 - **`IfValue`'s branches** and **`BlockValue`'s value** have the
   node's own type.
 - **`Error`** is valid anywhere, with any type (Level 1, above).
@@ -323,7 +320,7 @@ pub struct SourceFile {
   at the source construct that caused it.
 - **Columns:** source maps count UTF-16 units, so a backend converts
   byte columns using `wide_lines`; ASCII lines need no text, and the
-  sources needn't be present ([question 34](open-questions.md)).
+  sources needn't be present.
 - **Unknown spans** come only from reading text without its spans
   section; such a program is marked as having no spans, and backends
   then write no source map.
@@ -537,8 +534,7 @@ values, and the conversions between `@fun` interfaces and function types
   locals and parameters of what's around it that its body, or a literal
   in it, reads or assigns, in `DeclId` order. They're stored, so text
   and passes show them, and checked by recomputation
-  (`analysis::captures`, rule D5), as [question 2](open-questions.md)
-  recommends.
+  (`analysis::captures`, rule D5).
 - **Assigned captures aren't marked:** `analysis::assigned_captures`
   gives the captured locals that some `Assign` writes, which backends
   whose closures copy what they capture keep in cells (Rust, Java, C++;
@@ -736,7 +732,7 @@ Proposed, replacing subset A's 113-key table:
 - **An explicit `a.eq(b)` on a builtin type** is its `Op`, as `==` is,
   though core declares `Int32.eq` as a connected `@operator("==")`
   method.
-- **Scalar types stay fixed type entries** ([question 26](open-questions.md)):
+- **Scalar types stay fixed type entries**:
   core's class declaration for one, such as `Int32`, is an external
   declaration owning its members, linked to the fixed entry by its
   qname.
@@ -771,7 +767,7 @@ many times. Golden tests list problems as `RULE @node: message`.
   isn't `Void`. F3: `MAY_BUBBLE` is set exactly when the callee may
   bubble. F4: a call that may bubble has a handler, or its function
   may bubble. F5: an initializer doesn't read a module `let` that's
-  initialized later (through a call, it's a warning, [question 19](open-questions.md)).
+  initialized later (through a call, it's a warning).
 - **D, declarations.** D1: every compiler-made declaration has a hint
   with at least one candidate. D2: owners form a tree rooted at
   modules. D3: every type an export mentions is exported or external.
@@ -829,7 +825,7 @@ As built (2026-10-29, Proposed), with core's declarations:
 - **Virtual isn't stored:** a `CallMethod` is virtual exactly when its
   method's owner is an interface (`Program::is_virtual`), so there's no
   `VIRTUAL` flag to keep in step.
-- **Room for failure kinds** ([question 44](open-questions.md)): a
+- **Room for failure kinds**: a
   signature's `bubbles` and a node's `MAY_BUBBLE` stay booleans, and a
   failure kind would be an added, optional field beside them (a
   `Nominal` declaration, by qname); nothing here depends on `Bubble`

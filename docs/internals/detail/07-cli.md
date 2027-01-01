@@ -41,6 +41,7 @@ them, and what's weak or planned.
   - [run](#run)
   - [init](#init)
   - [serve, or lsp](#serve-or-lsp)
+  - [repl](#repl)
 - [Main types and functions](#main-types-and-functions)
 - [Dynamic backends (planned)](#dynamic-backends-planned)
 - [Parity with Kotlin's temper](#parity-with-kotlins-temper)
@@ -722,6 +723,46 @@ Kotlin's console writes it to stderr.
 [`serve`](../../../crates/temper-lsp/src/lib.rs), with `--std DIR` if
 given; [page 9's detail](09-language-server.md) covers the rest.
 
+### repl
+
+The REPL ([its page](../../tools/repl.md)) is one module, `-repl-`,
+that grows by an input at a time, rather than a module per input:
+
+- **Settling:** [`Incremental`](../../../crates/temper-frontend/src/settle/incremental.rs)
+  settles one round per input. Each input is a file of the module, in a
+  scope (a segment) whose parent is the previous input's, so a later
+  declaration shadows an earlier one, and a top-level `let` is visible
+  from its end, as a block's local (`let s = "${s}!"` reads the earlier
+  `s`). A round's typing and checks walk only its own files
+  (`Settle::round_roots`); earlier rounds never settle again. A panic
+  while settling abandons the round (`abandon_round`), and the input
+  keeps its number.
+- **Running:** [`Runner`](../../../crates/temper-frontend/src/interp/repl.rs)
+  keeps one interpreter: globals grow with each segment, lowered code
+  stays cached, and the async run queue lasts across inputs. A top-level
+  `await` lowers as an `async` body. Steps run in slices of 65,536,
+  with an interrupt flag checked between them, which is how Ctrl-C
+  ends an input. A failed input's declarations
+  stay, failing when read, with why.
+- **Sessions:** [`ReplSession`](../../../crates/temper-frontend/src/repl.rs)
+  is in the frontend, so the CLI and the playground share it: `feed`
+  settles and runs an input, giving events (diagnostics, logs, the
+  result) in order, and `Chunker` splits lines into inputs by the lexer,
+  so typed, pasted, and piped text split alike. `help`, `describe`,
+  `translate`, and `runTests` are Temper functions declared before input
+  0 ([`specials`](../../../crates/temper-frontend/src/repl/specials.rs)),
+  each calling a connected function no input can name; what needs tmpl
+  or backends comes through `ReplTools`, which temper-driver implements.
+  `translate` builds one module from the inputs it needs, a name
+  declared again renamed `x__2`.
+- **The terminal** ([`repl`](../../../crates/tempest/src/repl.rs)):
+  rustyline, with only `custom-bindings`, when stdin and stdout are
+  terminals, else plain line reading. Color is plain SGR codes. History
+  is opened once through one checked descriptor (an owner-only
+  directory and file, no links followed), which rustyline never
+  reopens. What the REPL prints of its own, and logs on a terminal, has
+  control and invisible characters escaped (`escape_controls`).
+
 ## Main types and functions
 
 | Item | Where | What |
@@ -803,7 +844,7 @@ What has to change first, found while writing this:
 | `serve --port N` | `serve`, `lsp` | stdio, not a TCP port the client opens (`--port` says so); no semantic tokens ([page 9's detail](09-language-server.md#kotlins-language-server)) |
 | `version`, `license`, `licenses`, `help` | the same | `licenses` lists Rust crates; `--version` too |
 | `watch` | says it's not yet | Planned: a loop around `build` or `test` ([page 8's detail](08-playground.md#watch-planned)) |
-| `repl` | `repl` | One growing module settled an input at a time ([the REPL](../../tools/repl.md)); no line editing, `describe`, `translate`, `help`, or `-b` yet |
+| `repl` | `repl` | One growing module settled an input at a time ([above](#repl)); no `-b` yet |
 | `doc` | says it's not yet | Documentation for the libraries |
 | backends `cppv`, `data`, `java8`, `mypyc` | say they're not yet | Variants and `data` files tmpl's backends don't cover |
 
@@ -876,8 +917,7 @@ and a panic's exit code (no input is known to panic).
 - **Two spellings of the std step** (`with_std` and `build`'s own).
 - **Tool helpers in `temper-tmpl`**, which could move to a small crate
   of their own.
-- **Parity:** `watch` and `doc`; the REPL's line editing, functions,
-  and `-b`; Kotlin's `cppv`, `data`,
+- **Parity:** `watch` and `doc`; the REPL's `-b`; Kotlin's `cppv`, `data`,
   `java8`, and `mypyc` backends; `serve --port`.
 - **Dynamic backends:** naming, host files, and the descriptor first
   ([above](#dynamic-backends-planned)).

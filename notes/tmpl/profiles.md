@@ -64,7 +64,7 @@ kept; otherwise lowered):
 | Labeled `break` and `continue` | no: flags or restructuring | native | Java, JS native; C# by `goto`; Lua by `repeat … until true` and flags |
 | `Switch` (`SWITCH`, built 2026-11-06 for state machines) | no: `if` chains | native (`match`) | C++, Java native (Java's `long` ones as `if` chains); C#, JS, Lua `if` chains until one needs it |
 | Generators | native | no: state machine | C#, JS, Lua (coroutines) native; C++, Java state machine |
-| `async` | native | native ([question 20](open-questions.md)) | C#, JS native; others state machine |
+| `async` | native | native | C#, JS native; others state machine |
 | Assigned captures | native (`nonlocal`) | no: cells | C#, JS, Lua native; C++, Java cells |
 | Properties | native (`@property`) | no: methods | C#, JS native; C++, Java, Lua methods |
 | `Void` as a value | no | native (`()`) | JS, Lua native |
@@ -173,7 +173,7 @@ it's lowered for.
 Subset A's features, for `py`: everything native except statements
 inside expressions. Its choices: exceptions, plain function types,
 eager init, and plain module `var`s. Unlike the Level 2 table, Python
-keeps `Void` as a value natively, as `None` ([question 30](open-questions.md)).
+keeps `Void` as a value natively, as `None`.
 
 As built (2026-10-30, in `crates/temper-be-py`): a variant is a
 `Variant { name, profile, rules, runtime_version }`, and the first is

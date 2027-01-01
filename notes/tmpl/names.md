@@ -66,8 +66,7 @@ achievable:
   names in source order, then compiler-made names. On a conflict it
   tries the hint's next candidate, then, in function-scoped targets,
   sharing the name with a local whose lifetime doesn't overlap and
-  isn't captured (liveness, [analyses.md](analyses.md)), and only then the shortest suffix
-  ([question 23](open-questions.md)).
+  isn't captured (liveness, [analyses.md](analyses.md)), and only then the shortest suffix.
 
 The naming pass returns a `NameMap` from `DeclId` to string; tmpl
 itself stores no output names.
@@ -294,10 +293,10 @@ Proposed:
   may list the backends that have host code
   (`@connected(["cpp", "rust"])`); listed backends call host code, and
   unlisted ones, and the interpreter, use the body. With no list, every
-  backend needs host code, as today (Decided 2026-10-29, [question
-  41](open-questions.md)). In user code, top-level functions and, since
-  Kotlin's #642 (connected fallback types), classes with a complete
-  Temper implementation, which a backend that takes host code makes a
+  backend needs host code, as today (Decided 2026-10-29).
+  In user code, top-level functions and, since Kotlin's #642
+  (connected fallback types), classes with a complete Temper
+  implementation, which a backend that takes host code makes a
   name for the host's class. As built (2026-11-02): the build gives the
   program its host files and `--no-connected` (`Program.host`), and
   `temper_tmpl::host::uses_host` makes Kotlin's per-backend choice. Host code depends on those names, so connected and `@keep`
@@ -312,7 +311,7 @@ Proposed:
   the member's key (`qname::std_key`, as `std/testing.type Test.bail()`),
   through `qname::by_connection(p, decl, connects_std)`; a member it
   doesn't connect uses its body. Backends are pluggable
-  ([open-questions.md](open-questions.md), 48).
+  ([below](#across-libraries-and-backends)).
 - **Operators aren't connected:** each variant spells every `Op`
   ([nodes.md](nodes.md#level-3-ops-and-core-as-declarations)) in a
   table indexed by `Op`, complete by construction.
@@ -555,7 +554,7 @@ the Python backend's first variant:
 - **With modules** (2026-10-30): other libraries' declarations (std's
   and the work root's, but core's) are named as their own library named
   them, so a reference spells the name the other library gave it: since
-  2026-11-03, from its `naming::Interface` (open question 46), the names
+  2026-11-03, from its `naming::Interface`, the names
   its naming gave its module-level declarations and their members, by
   qname without the index, which the build gives each program for its
   backend (`Program::interfaces`: `tempest build` names libraries in
@@ -569,8 +568,32 @@ the Python backend's first variant:
   declarations it refers to, as they do its module's. Tests' functions,
   parameters, and locals are named as functions' are. Those names
   come from the other library's own naming, never derived again
-  ([open-questions.md](open-questions.md), 46).
+  ([below](#across-libraries-and-backends)).
 - **Not yet:** `temper.keep` (earlier choices read back), hints'
   parameter and field candidates (`naming::hints` has the callee's or
   read declaration's name, the type's, and `value`), and the
   suffix-count golden.
+
+## Across libraries and backends
+
+Three rules that code cites by this heading:
+
+- **Other libraries' names:** a reference to another library's
+  declaration spells the name that library's own naming gave it (its
+  `NameMap`, from the same build or the library cache), never one
+  derived again from the qname, so clash renames, connected names, and
+  any later naming override carry over. The testkit's `renamed`
+  program tests it with an export the dependency's naming changed.
+- **One library per program:** each library is its own tmpl program,
+  translated on its own, as each becomes its own package in each
+  language. Its dependencies come in only as interfaces (exports,
+  types, and chosen names), the same whether built from source in the
+  same run or read from the library cache. A whole-program mode may
+  come later as an optimization, but never decides names or meaning.
+- **Backends are pluggable:** neither the frontend nor tmpl lists or
+  counts backends, or says which backends connect what. tmpl marks a
+  std member connected by its key (`qname::std_key`) and keeps its
+  Temper body when it has one; each backend owns its connection table,
+  connecting the std keys its table has and translating the body for
+  the rest, with a clear "not yet" if there's neither. Adding a backend
+  is adding a crate with its own table; nothing upstream changes.

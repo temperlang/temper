@@ -187,12 +187,13 @@ impl NameMap {
 /// What a library's dependents need of its naming for one backend: the
 /// name its own naming gave each declaration they may refer to, its
 /// module-level declarations and their members, by qname
-/// (notes/tmpl/open-questions.md, 46 and 47). A dependent's naming pass
-/// spells those names, never deriving them again, so conflict renames,
-/// connected names, and any later naming override carry over. Built by
-/// [`Interface::of`] from the library's own program and [`NameMap`],
-/// whether it was built in the same run or read from the library cache;
-/// a build gives a program its dependencies' as [`Program::interfaces`].
+/// (notes/tmpl/names.md, "Across libraries and backends"). A
+/// dependent's naming pass spells those names, never deriving them
+/// again, so conflict renames, connected names, and any later naming
+/// override carry over. Built by [`Interface::of`] from the library's
+/// own program and [`NameMap`], whether it was built in the same run or
+/// read from the library cache; a build gives a program its
+/// dependencies' as [`Program::interfaces`].
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Interface {
     /// The library, as qnames write it (`std` for `temper-std`).

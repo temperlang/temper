@@ -770,7 +770,7 @@ fn string_index_eq(t: &mut Translator<'_>, args: &[NodeId], _: Want) -> Result<E
 /// std's connected keys this backend connects, sorted, as Kotlin's
 /// Rust support network (`RustSupportNetwork.kt`) lists them; its other std
 /// `@connected` members use their Temper bodies. Which std keys a backend
-/// connects is its own (notes/tmpl/open-questions.md, 48).
+/// connects is its own (notes/tmpl/names.md, "Across libraries and backends").
 pub const STD: &[&str] = &[
     "std/collections.type BitVector",
     "std/collections.type BitVector.constructor()",

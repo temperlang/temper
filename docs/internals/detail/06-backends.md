@@ -116,9 +116,10 @@ profiles don't yet describe what each translator does
 ([the pipeline](#the-pipeline-each-backend-runs)).
 
 **Kotlin Temper** chooses through each backend's `SupportNetwork`
-while building its per-backend TmpL. **Status:** the principle "what
-more than one backend needs belongs in tmpl" is the user's, 2026-11-06
-([notes/tmpl/roadmap.md](../../../notes/tmpl/roadmap.md)).
+while building its per-backend TmpL. **Status:** the principle is that what
+more than one backend needs belongs in tmpl; [tmpl's known
+weaknesses](05-tmpl.md#known-weaknesses-and-plans) list what's still
+duplicated.
 
 ### One naming pass, rules as data
 
@@ -631,9 +632,8 @@ through each `tools.rs` in the backends' own test suites.
   version ([Versions](#versions-one-version-spelled-for-each-ecosystem)),
   which no registry has until the first tagged release publishes them.
 - **Untested MSRV and older targets.** One CI job on Rust 1.71.1, or a
-  newer MSRV (api-compat.md, proposed change 11); C#'s `net48` and .NET
-  8 are a to-do in [roadmap.md](../../../notes/tmpl/roadmap.md)
-  ("State").
+  newer MSRV (api-compat.md, proposed change 11); C# targets `net6.0`
+  alone; a `net48` target and a move to .NET 8 are still to do.
 - **Hoisting in every translator.** The rest of the planned `hoist`
   pass would let translators handle only statements and plain
   expressions; then profiles could say truthfully which backends keep

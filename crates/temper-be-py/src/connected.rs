@@ -761,7 +761,7 @@ fn string_index_eq(mut args: Vec<Option<Expr>>, _: Import) -> Translated {
 /// std's connected keys this backend connects, sorted, as Kotlin's
 /// Python support network (`PySupportNetwork.kt`) lists them; its other std
 /// `@connected` members use their Temper bodies. Which std keys a backend
-/// connects is its own (notes/tmpl/open-questions.md, 48).
+/// connects is its own (notes/tmpl/names.md, "Across libraries and backends").
 pub const STD: &[&str] = &[
     "std/collections.type BitVector",
     "std/collections.type BitVector.constructor()",

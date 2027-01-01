@@ -13,7 +13,7 @@ section 8 ("Naming").
 ## How the levels work
 
 A fractal design: each topic file grows by level, and each level
-unlocks code ([roadmap.md](roadmap.md)).
+unlocks code.
 
 - **Level 1** (2026-10-29) is purpose, boundaries, the API's shape,
   core decisions, targets, formats, versioning, and testing.
@@ -33,8 +33,6 @@ is **Proposed**, for review.
 
 ## Files
 
-- [roadmap.md](roadmap.md): the levels and subsets, lowering that
-  backends still duplicate, and what's open.
 - [overview.md](overview.md): purpose, boundaries, the crate's API,
   core decisions, and lessons from Kotlin Temper's tmpl.
 - [nodes.md](nodes.md): node families, equality, and invariants.
@@ -49,5 +47,3 @@ is **Proposed**, for review.
   worked example.
 - targets.md: primary targets and the stress list.
 - [testing.md](testing.md): round trips, goldens, and fuzzing.
-- [open-questions.md](open-questions.md): numbered questions with
-  recommendations.

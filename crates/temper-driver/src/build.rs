@@ -218,7 +218,7 @@ pub fn build(
         }
     }
     // Each library after those it uses, so each backend names it with
-    // their interfaces (notes/tmpl/open-questions.md, 46 and 47).
+    // their interfaces (notes/tmpl/names.md, "Across libraries and backends").
     let order = dependency_order(&programs);
     // std, as a library of its own, named by each backend before the
     // libraries that use it.

@@ -8,7 +8,7 @@ builtins, which members keep, as Kotlin's (JS `get` and `set`, Python
 body: `int`, which the later `-> int` would read. `init` and `print`
 are also names Rust and Lua print, but not on members. `imports-library` uses them, spelling each as
 this library's own naming spelled it, from its interface, never
-deriving it again (notes/tmpl/open-questions.md, 46).
+deriving it again (notes/tmpl/names.md, "Across libraries and backends").
 
     export let lambda(n: Int): Int { n + 1 }
     export let native = 2;

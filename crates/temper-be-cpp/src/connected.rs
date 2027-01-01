@@ -750,7 +750,7 @@ fn date_day_of_week(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, Not
 /// std's connected keys this backend connects, sorted, as Kotlin's
 /// C++ support network (`CppSupportNetwork.kt`) lists them; its other std
 /// `@connected` members use their Temper bodies. Which std keys a backend
-/// connects is its own (notes/tmpl/open-questions.md, 48).
+/// connects is its own (notes/tmpl/names.md, "Across libraries and backends").
 pub const STD: &[&str] = &[
     "std/collections.type BitVector",
     "std/collections.type BitVector.constructor()",

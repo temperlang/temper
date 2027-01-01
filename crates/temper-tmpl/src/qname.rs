@@ -416,11 +416,11 @@ pub fn resolves_by_qname(p: &Program, decl: DeclId) -> bool {
 /// table: any of core's external ones, and std's connected ones whose
 /// key ([`std_key`]) the backend's own table has, as `connects` says, in
 /// std's own program or another's. Backends are pluggable
-/// (notes/tmpl/open-questions.md, 48): which std keys each connects is
-/// the backend's alone, as Kotlin's support networks keep it; a std
-/// member the backend doesn't connect uses its Temper body. Everything
-/// else, user code's included, is used as the program's own is, by the
-/// names its own naming gave it.
+/// (notes/tmpl/names.md, "Across libraries and backends"): which std
+/// keys each connects is the backend's alone, as Kotlin's support
+/// networks keep it; a std member the backend doesn't connect uses its
+/// Temper body. Everything else, user code's included, is used as the
+/// program's own is, by the names its own naming gave it.
 pub fn by_connection(p: &Program, decl: DeclId, connects: fn(&str) -> bool) -> bool {
     match library_of(p, decl) {
         "core" => is_external(p, decl),
