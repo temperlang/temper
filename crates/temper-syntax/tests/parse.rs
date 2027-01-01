@@ -167,12 +167,11 @@ fn check_properties(text: &str, kind: SourceKind, parsed: &Parsed) -> Result<(),
     Ok(())
 }
 
-/// Inputs on which Kotlin Temper's parser fails (kotlin-differences.md,
-/// "Kotlin bugs found"): nesting that overflows its stack, at about 300
-/// nested calls or a 1000-term sum, and nesting that takes it exponential
-/// time, about 14 s for 22 nested `(`. Each parses here, run in a thread
-/// with a test's usual stack, quickly: the nested ones would take hours
-/// at Kotlin's rate.
+/// Regression inputs on which Kotlin Temper's parser failed: nesting
+/// that overflows its stack, at about 300 nested calls or a 1000-term
+/// sum, and nesting that takes it exponential time, about 14 s for 22
+/// nested `(`. Each parses here, run in a thread with a test's usual
+/// stack, quickly: the nested ones would take hours at Kotlin's rate.
 #[test]
 fn deep_and_nested_inputs_parse() {
     let calls = format!("{}x{}", "f(".repeat(400), ")".repeat(400));

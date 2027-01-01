@@ -154,9 +154,6 @@ references. How a block is read before it's visited is in
 - [`Library`](../../crates/temper-frontend/src/library.rs): the arena all of this rewrites, with diagnostics as values.
 - Tests: `crates/temper-frontend/tests/settle/*.cases` ([all the tests](detail/02-settle-loop.md#tests)).
 
-More: [notes/design.md](../../notes/design.md), section 5, and
-[notes/history/milestone-3.md](../../notes/history/milestone-3.md).
-
 **In detail:** [The settle loop in detail](detail/02-settle-loop.md):
 each decision with its alternatives and Kotlin Temper's way, imports,
 the main types, the tests, and known weaknesses.

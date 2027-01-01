@@ -7,8 +7,6 @@ and records the results on the `stats` branch: a branch of data alone,
 and its charts, whose
 [README](https://github.com/temperlang/temper/blob/stats/README.md)
 says what each column and metric means. `main` gets no commits for it.
-Why the numbers moved, and what to try next, is in
-[notes/size-and-speed.md](../../notes/size-and-speed.md).
 
 ## What's measured
 

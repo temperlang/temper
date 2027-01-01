@@ -7,7 +7,7 @@
 //! passing, returning or storing it, and no function capturing it. And
 //! every path by which the constructor returns normally sets every field,
 //! since the new instance escapes there. Kotlin Temper doesn't check this
-//! yet (notes/kotlin-differences.md); it reports only a field without an
+//! yet; it reports only a field without an
 //! initializer in a class without a constructor, with the message used
 //! here.
 //!

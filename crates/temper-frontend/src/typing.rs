@@ -1,6 +1,5 @@
-//! Static types, the first slice of milestone 4 (notes/history/milestone-4.md):
-//! declared and inferred types of declarations as facts in the settle
-//! loop, and the type errors Kotlin Temper reports for literals, locals,
+//! Static types: declared and inferred types of declarations as facts in
+//! the settle loop, and the type errors Kotlin Temper reports for literals, locals,
 //! parameters, calls of known functions, conditions and returns.
 //!
 //! Typing starts once expansion has settled, as a second round of the
@@ -1279,7 +1278,7 @@ impl Settle {
     /// Reports a private member used outside the class that declares it,
     /// as `c.secret` or `C.secret`, which Kotlin Temper's typer rejects
     /// ("Member secret defined in C not publicly accessible"); code in the
-    /// class may use it on any instance (kotlin-differences.md). Also a
+    /// class may use it on any instance. Also a
     /// static member that isn't there, as `C.nope` ("No member nope in
     /// C"), which [`Settle::check_member_exists`] leaves alone, and a
     /// property of a type that's never a function called as a method, as
@@ -1375,7 +1374,7 @@ impl Settle {
     /// ([`Settle::check_member_access`]), for the class `new`'s type names,
     /// through an alias too: "C is not a concrete type with a public
     /// constructor", as for core's. Stricter than Kotlin Temper, which
-    /// doesn't check (kotlin-differences.md). Core's own code makes its
+    /// doesn't check. Core's own code makes its
     /// own classes' values, as `new` of a builtin type allows
     /// ([`Settle::check_builtin_new`]), but not another file's.
     fn check_private_new(&mut self, call: NodeId, classes: &[NodeId]) {
@@ -2050,7 +2049,7 @@ impl Settle {
     /// or of a type parameter's bounded by one, whose members are its
     /// bound's, or of an `AnyValue`, which has none; not of an interface's
     /// value, as Kotlin lets `this.toString()` be in one, nor of a nullable
-    /// value (Kotlin's message there is odd; kotlin-differences.md), nor a
+    /// value (Kotlin's message there is odd), nor a
     /// static member, as `C.key`, nor a destructuring's, nor a call where an
     /// `@extension("key")` is visible, declared or imported, that typing
     /// left a method call after reporting why ([`instance_extensions`]),

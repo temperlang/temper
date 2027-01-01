@@ -603,9 +603,7 @@ The page's About, in the site's header, gives the wasm's size.
 
 ## Watch (planned)
 
-`watch` doesn't exist yet. The design
-([notes/design.md](../../../notes/design.md#11-cli-watch-and-language-server))
-leans to the simplest thing: if building a library takes tens of
+`watch` doesn't exist yet. The design leans to the simplest thing: if building a library takes tens of
 milliseconds, `watch` is a loop that reruns `build` or `test` on each
 change, printing what [`Analysis::diagnostics`](../../../crates/temper-analysis/src/lib.rs)
 gives, and keeps nothing in memory between runs.
@@ -620,8 +618,7 @@ flowchart LR
 
 **Why it might be enough:** each build allocates its own arenas and drops
 them, so memory stays flat by construction; Kotlin's watch mode kept
-earlier builds alive, which design.md names as a reason not to keep
-anything. **What it needs:** a way to notice changes (a file-watching
+earlier builds alive, a reason not to keep anything. **What it needs:** a way to notice changes (a file-watching
 crate, which the dependency policy names as a likely candidate, or
 polling), and test orchestration callable from the driver rather than
 spread over three crates ([page 7's detail](07-cli.md#a-thin-command-over-library-crates)).

@@ -51,8 +51,7 @@
 //!   (`tests/module_names.py`). The cases that log run in one
 //!   interpreter (`tests/bulk_runner.py`), and any that doesn't log what
 //!   it expects runs again alone, whose result counts; with
-//!   `TEMPER_PY_BULK=0`, each runs alone (notes/test-speed.md,
-//!   "Python's functional tests in bulk").
+//!   `TEMPER_PY_BULK=0`, each runs alone.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

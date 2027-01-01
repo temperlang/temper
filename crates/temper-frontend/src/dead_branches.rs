@@ -3,8 +3,7 @@
 //! `if` away before it looks names up, so what's in the branch is never
 //! reported, and the library builds. Tempest reports the branch's errors,
 //! as errors, and recovers by dropping the branch, so the code generated
-//! past them runs as Kotlin's does ([`Settle::drop_dead_branches`];
-//! notes/kotlin-differences.md).
+//! past them runs as Kotlin's does ([`Settle::drop_dead_branches`]).
 //!
 //! Likewise `missing != null`, with `missing` undeclared: Kotlin types an
 //! undeclared name as not null, so the check folds to `true` (and

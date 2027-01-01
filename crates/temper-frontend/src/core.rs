@@ -1,6 +1,5 @@
-//! The core constructs that macros reduce everything to
-//! (notes/history/milestone-3.md), as node kinds of the shared tree, with their
-//! layouts:
+//! The core constructs that macros reduce everything to, as node kinds of
+//! the shared tree, with their layouts:
 //!
 //! | Kind | Children | Data |
 //! |---|---|---|
@@ -61,8 +60,7 @@ pub const CLASS_AUTO_EQ: u32 = 1 << 17;
 pub const CLASS_FUN: u32 = 1 << 18;
 /// A class marked `@connected`, whose host code each backend supplies, or,
 /// in user code, whose Temper implementation, if complete, serves as the
-/// fallback for the interpreter and for backends without host code
-/// (notes/kotlin-differences.md, "A user's `@connected` type").
+/// fallback for the interpreter and for backends without host code.
 pub const CLASS_CONNECTED: u32 = 1 << 19;
 /// A `@connected` class that lists the backends with host code, as
 /// `@connected(["cpp", "rust"])`, so the others need its Temper

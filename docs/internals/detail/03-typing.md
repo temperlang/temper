@@ -140,9 +140,8 @@ tests, without false errors along the way; errors don't cascade.
 **Cons:** a gap in typing is silent: code typing doesn't understand is
 simply not checked. `run-temper --untyped` and `compat/count_untyped.py`
 measure what's left, per file, so it's visible, but nothing fails a
-build on it. [notes/design.md](../../../notes/design.md), section 6,
-still says an error node takes the expected type or `Never`; the code
-gives it unknown.
+build on it. An error node's type is unknown, not the expected type
+or `Never`.
 
 ### Side tables, not fields on nodes
 
@@ -250,9 +249,7 @@ that waits on the type wanted, decides the class from it, and rewrites
 itself into a constructor call, publishing `Fact::ObjectLiteral`. It's
 the one macro that waits on types, which is what the loop is for.
 
-**Pros:** object literals replace named arguments
-([notes/language.md](../../../notes/language.md), "Object literals, not
-named arguments") without guessing classes from property names alone;
+**Pros:** object literals replace named arguments without guessing classes from property names alone;
 `[]` and `{ x => … }` need no annotations where the type is plain.
 
 **Cons:** the type wanted comes from parents, so typing builds a parent
@@ -264,9 +261,7 @@ back (`trailing_blocks`).
 ### Language changes typing makes
 
 Some decisions change which programs compile, so they differ from
-Kotlin Temper on purpose, each with tests. Where they stand
-([notes/kotlin-differences.md](../../../notes/kotlin-differences.md),
-"Changes we recommend to Temper"):
+Kotlin Temper on purpose, each with tests. Where they stand:
 
 | Change | Status |
 |---|---|
@@ -289,8 +284,7 @@ walks each file, checking each node after its children
 ([`check`](../../../crates/temper-frontend/src/typing.rs)), as Kotlin's
 `TypeChecker` does, so deeper errors come first. Messages and positions
 match Kotlin's by default ("Cannot assign to String from Int32"), and
-fix only clearly bad ones, each listed in
-notes/kotlin-differences.md. Topic checks live in their own files:
+fix only clearly bad ones. Topic checks live in their own files:
 [`check_overrides`](../../../crates/temper-frontend/src/typing/overrides.rs),
 [`check_bubbles`](../../../crates/temper-frontend/src/typing/bubbles.rs),
 [`check_rtti`](../../../crates/temper-frontend/src/typing/rtti.rs),
@@ -538,7 +532,7 @@ properties are public by default".
 |---|---|---|
 | Types | unit tests in [`types.rs`](../../../crates/temper-frontend/src/types.rs) | Subtyping, function types, builtin supertypes against core, generic subtypes, users' generic supertypes |
 | Core's members | unit tests in [`core_members.rs`](../../../crates/temper-frontend/src/typing/core_members.rs) | Signatures read from core, generic ones, the list editors complete from |
-| Typing cases | [`types.cases`](../../../crates/temper-frontend/tests/settle/types.cases) (33), [`class-types.cases`](../../../crates/temper-frontend/tests/settle/class-types.cases) (17), [`flow.cases`](../../../crates/temper-frontend/tests/settle/flow.cases) (7), [`fields-first.cases`](../../../crates/temper-frontend/tests/settle/fields-first.cases) (11) | Each slice's types and errors as snapshots, many named "as Kotlin Temper reports them"; each language change has a case named in notes/kotlin-differences.md |
+| Typing cases | [`types.cases`](../../../crates/temper-frontend/tests/settle/types.cases) (33), [`class-types.cases`](../../../crates/temper-frontend/tests/settle/class-types.cases) (17), [`flow.cases`](../../../crates/temper-frontend/tests/settle/flow.cases) (7), [`fields-first.cases`](../../../crates/temper-frontend/tests/settle/fields-first.cases) (11) | Each slice's types and errors as snapshots, many named "as Kotlin Temper reports them"; each language change has its own cases |
 | Integration | [`settle.rs`](../../../crates/temper-frontend/tests/settle.rs): `every_expression_is_typed`, `calls_resolve_to_what_they_call`, `fun_values_take_their_interface`, `imported_extensions_called_where_imported` | No expression left untyped or call unresolved in a program using most of what's typed; resolutions by kind; an imported `@extension` called, under its name or an alias, only where it's imported |
 | Coverage | `compat/count_untyped.py` over the functional tests, std, and real libraries | What's still unknown, unresolved, or relying on identity, per file |
 | Downstream | tmpl goldens in `crates/temper-frontend/tests/to_tmpl/`, the functional tests on every backend under strict checkers (pyright, mypy, `tsc --strict`, clippy) | Types that reach generated code: a wrong type shows up as a type error in a statically typed backend |
@@ -573,5 +567,3 @@ properties are public by default".
 - **Language changes to settle with the team:** nominal `@fun`
   interfaces, wider narrowing, and invariance, listed as proposals with
   their tests ([above](#language-changes-typing-makes)).
-- **design.md is stale** on error nodes' types (it says the expected
-  type or `Never`; it's unknown).

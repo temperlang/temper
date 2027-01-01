@@ -93,8 +93,8 @@ we have; unmeasured beyond them.
 `temper build`, and answers hover, definition, and completion from the
 build's results; much the same idea.
 
-**Status:** design.md §11 ("completions, hover and go-to-definition come
-from bindings and types already computed by the settle loop").
+**Status:** this compiler's: completions, hover, and go-to-definition
+come from bindings and types the settle loop already computed.
 
 ### A crate over the frontend only
 
@@ -346,8 +346,7 @@ nothing until something open changes.
 scratch, as `temper build` would.
 
 **Alternatives:** settle only what changed, reusing the rest; or the
-library cache, which would at least keep imported libraries settled
-([notes/library-cache.md](../../../notes/library-cache.md)).
+library cache, which would at least keep imported libraries settled.
 
 **Pros:** nothing to invalidate, so nothing stale; memory stays flat,
 since each settle's arena replaces the last.

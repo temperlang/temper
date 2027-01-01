@@ -1003,8 +1003,7 @@ fn date_day(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
 }
 
 /// `((int)d.DayOfWeek + 6) % 7 + 1`: ISO's weekday, Sunday 7 where .NET's
-/// is 0. Kotlin's `TemporalSupport.IsoWeekdayNum` gives Sunday 0
-/// (notes/kotlin-differences.md).
+/// is 0. Kotlin's `TemporalSupport.IsoWeekdayNum` gave Sunday 0.
 fn date_day_of_week(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let day = one(t, args, "Date.dayOfWeek")?.member("DayOfWeek");
     let day = Expr::Cast("int".into(), Box::new(day));

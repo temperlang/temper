@@ -2,8 +2,8 @@
 # whenever it's run by hand from the Actions tab, and recorded on the
 # `stats` branch: an orphan branch of data alone (size-and-speed.csv,
 # its charts, and a README saying what the columns mean), so `main`
-# gets no commits for it. notes/size-and-speed.md and the docs site
-# (pages.yml) show the charts from there.
+# gets no commits for it. The docs site (pages.yml) shows the charts
+# from there.
 #
 # Measured on one runner, one step after another (docs/contributing/
 # size-and-speed.md):

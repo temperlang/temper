@@ -63,7 +63,7 @@ Proposed:
   encoded) and the model's (what nodes and fields mean). Text and binary
   share the model version.
 - **At first, exact match only:** a cache is valid only for the compiler
-  that wrote it ([library-cache.md](../library-cache.md)), so the model can
+  that wrote it (library-cache.md), so the model can
   change freely until tempest's backends settle.
 - **Later, for published caches:** new node kinds and fields only with
   defaults; meaning changes bump the major version. Recorded in

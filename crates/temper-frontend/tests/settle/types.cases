@@ -5021,8 +5021,8 @@ error `{ x: 1, y: 2 }`: Multiple types have matching constructors: Point, Spot
 Failed: Point has no property `yy`; did you mean `y`?
 
 === where Kotlin Temper's errors are missing, misplaced, or wrong
-// Pins of Kotlin Temper bugs (notes/kotlin-differences.md, "Bugs in
-// Kotlin Temper"): an `if` value that doesn't fit is reported at the
+// Regression pins for bugs in Kotlin Temper's type errors: an `if`
+// value that doesn't fit is reported at the
 // `if` (Kotlin: an empty position at the end of the first branch), and a
 // narrowed use's error at the use (Kotlin: the branch's end); a function
 // argument at top level is checked though the callee never calls it

@@ -4,7 +4,7 @@
 > `docs/` (or in code comments); this file's useful parts will be merged
 > there and the file deleted.
 
-Part of the [rewrite plan](README.md).
+Part of the rewrite plan.
 
 Temper runs code at compile time: macros (built-in and written in Temper),
 constants, and the evaluation that inlining and some typing decisions rely on.

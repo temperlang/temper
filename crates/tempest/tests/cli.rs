@@ -120,7 +120,7 @@ fn help() {
         assert!(out.contains(flag), "{flag}: {out}");
     }
     // The work root as Kotlin's code finds it, which its help text
-    // words the other way around (notes/kotlin-differences.md).
+    // words the other way around.
     let rule = "for the nearest\n            directory holding a temper.out directory, or else the\n            farthest holding a config.temper.md.";
     assert!(out.contains(rule), "{out}");
     assert_eq!(
@@ -2573,8 +2573,7 @@ fn missing_operator_is_one_error() {
 /// Kotlin Temper: each is reported, and fails only where it runs, so
 /// every backend's code is written, the tests that don't reach an error
 /// pass, and the exit status is 1; a type-only error runs on as written
-/// on the interpreter and Python (notes/kotlin-differences.md, "Keep on
-/// trucking").
+/// on the interpreter and Python.
 #[test]
 #[cfg(feature = "py")]
 fn errors_fail_only_where_they_run() {

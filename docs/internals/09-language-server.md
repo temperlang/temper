@@ -103,7 +103,7 @@ Each is a method of `Analysis`, shared by the server and the playground:
   since a call being typed hasn't settled into a call yet.
 
 Formatting isn't a query of `Analysis`: it's
-[`temper fmt`](../../notes/fmt.md)'s, over the open text alone, reusing
+[`temper fmt`](../tools/fmt.md)'s, over the open text alone, reusing
 its unit's parse when that's current. Its edits are the runs of changed
 lines ([`line_edits`](../../crates/temper-lsp/src/lib.rs)), lined up by
 their tokens, which formatting keeps: each piece is lines holding the

@@ -124,8 +124,6 @@ and [two copies](detail/01-syntax.md#two-copies-the-parse-tree-and-the-working-t
 - Tests: `crates/temper-syntax/tests/parse/` and `tests/ast/` hold the
   cases, many of them taken from Temper's own tests ([all the tests](detail/01-syntax.md#tests)).
 
-More: [notes/design.md](../../notes/design.md), sections 3 and 4.
-
 **In detail:** [Syntax in detail](detail/01-syntax.md): each decision
 with its alternatives and Kotlin Temper's way, the main types, the
 tests, and known weaknesses.

@@ -33,6 +33,11 @@ Some differences include:
 - Temper's `import` and `export` syntax, which allows connecting modules
   together is different.
 
+Names may use letters beyond ASCII, but each must already be in Unicode
+NFKC form: `ﬁx`, spelled with the `ﬁ` ligature, is an error
+("`ﬁx` isn't in NFKC form from U+FB01 on"), not another spelling of
+`fix`.
+
 
 The grammar below explains the main syntactic categories.
 It's meant to be advisory, to help learners discover features by following

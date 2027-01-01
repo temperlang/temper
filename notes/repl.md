@@ -4,7 +4,7 @@
 > `docs/` (or in code comments); this file's useful parts will be merged
 > there and the file deleted.
 
-Part of the [rewrite plan](README.md). A study of Kotlin's `temper repl`
+Part of the rewrite plan. A study of Kotlin's `temper repl`
 (on main 41a4ff9e, 2026-11-09), from its source, its tests, its docs, and
 runs with piped input, and what tempest would need for one. Written
 before the decisions below, which override it where they differ.

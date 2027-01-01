@@ -262,7 +262,7 @@ New with that round, all Proposed:
     language; its dependencies come in only as interfaces (exports,
     types, and chosen names), the same whether built from source in
     the same run or read from the library cache
-    ([library-cache.md](../library-cache.md)). **Decided
+    (library-cache.md). **Decided
     (2026-11-03).** A whole-program mode (for apps that bundle
     everything, say) may come later as an optimization, but never
     decides names or meaning.

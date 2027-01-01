@@ -1320,6 +1320,13 @@ Source: [*TypeDefinitionMacro.kt*](https://github.com/temperlang/temper/blob/kot
 
 Re parenthetical declarations, see also: [`@noProperty` decorator](#noproperty-decorator)
 
+**Fields first:** a constructor, and the property initializers before
+it, use `this` only to set properties and to read those already set,
+until every property is set on every path. Before then, calling a
+method on `this`, or passing, returning, storing, or capturing it, is
+an error ("Calling this.sum() before b is set"), and so is a path that
+returns without setting every property.
+
 Be aware that [`<` space sensitivity](#syntactic-corner-case--ambiguity) requires
 leaving no space between the type name and the start of the `<...>` type parameter list.
 

@@ -84,9 +84,7 @@ settled enough for tmpl: constants and macros written in Temper
 
 **Cons:** two paths give code its meaning: the interpreter, and
 `to_tmpl` plus seven backends. They can drift. A few known differences
-are written down in
-[kotlin-differences.md](../../../notes/kotlin-differences.md) ("Keep on
-trucking"): a body that ends without a value returns `void` here but
+(for programs with errors): a body that ends without a value returns `void` here but
 fails in generated code, and a non-Boolean condition fails here where a
 dynamic language tests its truthiness. The shared test programs check
 every backend against the interpreter's log ([Tests](#tests)), which
@@ -96,10 +94,8 @@ catches most drift, but not all.
 both runs programs and partially evaluates them during compilation
 stages (`Interpreter.kt`, `InterpretiveDance.kt`).
 
-**Status:** this compiler's, recorded in
-[history/milestone-3.md](../../../notes/history/milestone-3.md)
-("Interpreters and backend crates"). A small tmpl interpreter is
-planned there as an oracle for lowerings (run before and after a pass,
+**Status:** this compiler's. A small tmpl interpreter is
+planned as an oracle for lowerings (run before and after a pass,
 compare), not as a replacement.
 
 ### Flat ops, lowered late, per function
@@ -127,11 +123,8 @@ itself recurses on expression depth (bounded, below). A stack machine
 moves more values than a register machine would; nobody has measured
 whether that matters here.
 
-**Status:** decided with the user on 2026-10-24
-([history/milestone-3.md](../../../notes/history/milestone-3.md), "The
-interpreter: flat frames"). Measured at 180–370 ns a call or loop turn,
-down from 600 ns–1 µs for the tree walk
-([size-and-speed.md](../../../notes/size-and-speed.md), "Interpreter").
+**Status:** this compiler's (2026-10-24). Measured at 180–370 ns a call
+or loop turn, down from 600 ns–1 µs for the tree walk.
 
 ### Calls on the Rust stack; generators own their frame
 
@@ -191,8 +184,7 @@ allocates per call.
 
 **Kotlin Temper:** its environments are chained maps. Its Python output
 shares one variable across loop passes (its issue #264); this compiler's
-interpreter and backends keep one per pass, with tests
-([kotlin-differences.md](../../../notes/kotlin-differences.md)).
+interpreter and backends keep one per pass, with tests.
 
 ### Failures as values, caught by table
 
@@ -254,9 +246,8 @@ builds the same span map on its own
 ([`Translator::error_at`](../../../crates/temper-frontend/src/to_tmpl.rs)).
 
 **Kotlin Temper:** its interpreter is dynamically typed too, and runs
-ill-typed code. **Status:** "type-only errors run on" was the user's
-call, 2026-11-06 ([kotlin-differences.md](../../../notes/kotlin-differences.md),
-"Type-only errors run on, where the language can").
+ill-typed code. **Status:** type-only errors run on, where the
+language can (2026-11-06).
 
 ### Limits: fuel, call depth, and nesting
 
@@ -376,8 +367,7 @@ sequenceDiagram
 
 **Pros:** deterministic, single-threaded, and as Kotlin's interpreter
 orders it (`Promises.kt`, `AsyncFn.kt`). This compiler reports the first
-failing block, where Kotlin's is silent
-([kotlin-differences.md](../../../notes/kotlin-differences.md)).
+failing block, where Kotlin's is silent.
 
 **Cons:** `net`'s requests block the queue while they run; fine for
 tests, not for real I/O. Everything is `Rc` and `RefCell`, so a run is
@@ -497,8 +487,7 @@ would give.
 On the loops, calls, closures, and `fib` in `benchmarks/interp/`, the
 interpreter was 7–15 times faster than Kotlin's on a warm JVM before
 flat frames (measured by a comparison script since removed with Kotlin
-Temper), and flat frames cut the cost of a call or loop turn by about two thirds
-([size-and-speed.md](../../../notes/size-and-speed.md), "Interpreter").
+Temper), and flat frames cut the cost of a call or loop turn by about two thirds.
 On Ordable's property tests, the interpreter roughly matches Python's
 generated code and takes 2–3 times Lua's time. Peak memory for a test
 run is about 12 MiB. Flat frames added about 48 KiB to the release
@@ -526,8 +515,8 @@ binary.
 - **Names matched as text.** Lowering skips type arguments by the key's
   name, `typeArg`, and connecteds are matched by class and member names.
   Plan: constants checked by a test, as for tmpl's operators.
-- **Two semantics.** Interpreter and backends can disagree; the known
-  cases are listed in kotlin-differences.md. A tmpl interpreter as an
+- **Two semantics.** Interpreter and backends can disagree, in
+  programs with errors (above). A tmpl interpreter as an
   oracle is planned, not built.
 - **Compile-time evaluation isn't built.** The plan in
   [compile-time.md](../../../notes/compile-time.md) puts the

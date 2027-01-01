@@ -4,7 +4,7 @@
 > `docs/` (or in code comments); this file's useful parts will be merged
 > there and the file deleted.
 
-Part of the [rewrite plan](README.md). The goal is code that people can read
+Part of the rewrite plan. The goal is code that people can read
 and change easily, so these rules favor clarity over cleverness.
 
 ## Ownership and lifetimes

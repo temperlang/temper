@@ -189,9 +189,7 @@ How `watch` might look, and what it needs first:
 - [`build.rs`](../../crates/temper-wasm/build.rs): a 16 MiB stack for the wasm build.
 - Older single-purpose calls, `parse`, `run`, and `generate`, are in the same file.
 
-More: [site/playground/README.md](../../site/playground/README.md), and
-[notes/design.md](../../notes/design.md), section 11, on watch and the
-language server.
+More: [site/playground/README.md](../../site/playground/README.md).
 
 **In detail:** [Wasm and the playground in detail](detail/08-playground.md):
 each decision with its alternatives, the wasm API and the page's

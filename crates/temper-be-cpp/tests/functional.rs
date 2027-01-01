@@ -50,8 +50,7 @@
 //!   `lifetimes` frees objects and lists in use). The sanitizers' build
 //!   of every library compiles several files to one object
 //!   ([`compile_bulk`]), since the plain build has checked each alone;
-//!   with `TEMPER_CPP_BULK=0`, each compiles alone there too
-//!   (notes/test-speed.md, "C++'s functional tests in bulk").
+//!   with `TEMPER_CPP_BULK=0`, each compiles alone there too.
 //!   `TEMPER_CXXFLAGS` adds options to every build but ThreadSanitizer's,
 //!   as the nightly workflow's sanitized job does. Every library is built in
 //!   one directory, so `imports-library` finds `modules` beside it, but

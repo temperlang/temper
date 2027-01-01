@@ -19,9 +19,6 @@
 //! to check a backend's connections against the bodies; `dir/cases.txt`
 //! names its tests. A backend that can't yet translate a case stops the
 //! whole library, so drop those cases first.
-//!
-//! The inventory of core's bodies, how each runs in the interpreter and
-//! on backends, and what the runs found, is in `notes/core-bodies.md`.
 
 use std::collections::BTreeMap;
 use temper_frontend::interp::core_bodies::members;
@@ -508,8 +505,7 @@ fn assigns(text: &str, name: &str) -> bool {
 }
 
 /// Core's bodies that aren't `@connected`, which no backend's host code
-/// stands in for, each with what the interpreter runs for it and why
-/// (notes/core-bodies.md, "What the interpreter runs").
+/// stands in for, each with what the interpreter runs for it and why.
 const UNCONNECTED: &[(&str, &str)] = &[
     ("Empty.constructor", "private: empty() is a builtin value"),
     (

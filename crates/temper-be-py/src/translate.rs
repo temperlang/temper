@@ -2926,8 +2926,8 @@ fn not(e: Expr) -> Expr {
 }
 
 /// `panic()`: raised past any `orelse`, which catches only `Exception`s.
-/// Kotlin's raises `RuntimeError`, as `bubble()` does, so an `orelse`
-/// caught it (notes/kotlin-differences.md).
+/// Kotlin's raised `RuntimeError`, as `bubble()` does, so an `orelse`
+/// caught it.
 fn panic() -> Stmt {
     Stmt::Raise(Expr::builtin("BaseException").call(vec![Expr::Str("panic".into())]))
 }

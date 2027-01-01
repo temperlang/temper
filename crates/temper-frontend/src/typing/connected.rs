@@ -1,6 +1,5 @@
 //! A user's `@connected` class, as Kotlin Temper's `TypeDeclChecker`
-//! checks one (notes/kotlin-differences.md, "A user's `@connected`
-//! type"). Its methods can't have default arguments, since host code
+//! checks one. Its methods can't have default arguments, since host code
 //! implements the same methods. It may have a complete Temper
 //! implementation, a body for every method, which the interpreter and
 //! backends without host code use instead, but not a partial one; and if

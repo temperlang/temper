@@ -60,7 +60,7 @@ local table_unpack = unpack or table.unpack
 -- `length`, as core's docs say reading or writing there does, with the
 -- message every backend gives for a list; for a string, in its own units
 -- (here UTF-8 bytes). Unlike other backends', `orelse` still catches it,
--- as it does `panic()` (notes/kotlin-differences.md).
+-- as it does `panic()`, since this runtime's panic is its bubble.
 local function index_out_of_bounds(index, length)
     error("index " .. tostring(index) .. " out of bounds for length " .. tostring(length), 2)
 end

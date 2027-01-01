@@ -3,8 +3,7 @@
 //! The formatter keeps every token as written, and every line break
 //! outside bracketed lists and blocks, and rewrites only the space
 //! between tokens: indentation, spacing on a line, trailing space and
-//! blank lines. The rules, with examples, are in `docs/tools/fmt.md`; the
-//! design and its history, in `notes/fmt.md`.
+//! blank lines. The rules, with examples, are in `docs/tools/fmt.md`.
 //!
 //! How it works:
 //!

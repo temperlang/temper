@@ -136,9 +136,8 @@ translator hoists what:
   own tools and strict checkers, and skip with a message when a tool is
   missing ([the tests, in detail](detail/06-backends.md#tests)).
 
-More: [notes/design.md](../../notes/design.md), section 9, and
-[notes/api-compat.md](../../notes/api-compat.md) on the public API each
-backend keeps.
+More: [notes/api-compat.md](../../notes/api-compat.md) on the public API
+each backend keeps.
 
 ## In detail
 

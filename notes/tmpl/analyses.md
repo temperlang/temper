@@ -29,7 +29,7 @@ program it came from; stored facts are rechecked by recomputing them.
   order.
 - **Definite assignment:** for `Let`s without initializers (Java, Rust,
   and C# reject reads they can't prove assigned).
-- **Mutability** ([mutability.md](mutability.md)).
+- **Mutability** (mutability.md).
 - **Value ranges:** where `Int32` arithmetic can't overflow, for JS,
   Lua, and Python helpers.
 - **Liveness and last use:** for letting locals with lifetimes that

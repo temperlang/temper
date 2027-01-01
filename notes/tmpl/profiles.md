@@ -29,7 +29,7 @@ only a tmpl post-pass (../history/milestone-3.md, flat frames).
 - **Lowered output is still tmpl,** checked by the validator against the
   profile after every pass in debug builds and tests.
 - **Low-level nodes are defined when a target needs them.** Error codes,
-  closure conversion and `goto`-like jumps serve only the [stress list](targets.md)
+  closure conversion and `goto`-like jumps serve only the stress list
   today; the model leaves room rather than carrying dead code.
 
 ## Level 2: Profiles: features and choices

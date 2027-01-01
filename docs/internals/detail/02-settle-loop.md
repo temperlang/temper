@@ -103,8 +103,7 @@ a fixed point.
 
 **Why:** Temper's macros can declare names other statements need, and
 can need types before they know what to produce, so any fixed stage
-order is wrong for some program ([notes/design.md](../../../notes/design.md),
-section 5). This compiler's design, not yet presented to the team.
+order is wrong for some program. This compiler's design, not yet presented to the team.
 
 ### A scheduler that knows nothing of Temper
 
@@ -347,8 +346,8 @@ environment (`BuiltinEnvironment.kt`), resolved like any name.
 **Cons:** a user's own `export` or `connected` doesn't shadow the
 builtin, as it would in Kotlin; a misspelled decorator is silently
 ignored; and a declaration's modifiers are spread over eight sets
-rather than one record, which [notes/design.md](../../../notes/design.md)
-("Declaration facts in one place") asks for. A few other places match
+rather than one record, which the design asked for (declaration
+facts in one place). A few other places match
 text the same way: `rgx` in [`call`](../../../crates/temper-frontend/src/settle.rs)
 and `label` in [`enter_block`](../../../crates/temper-frontend/src/settle.rs).
 
@@ -406,8 +405,7 @@ before; nine showcase libraries in one work root 75 MiB, against 81).
 
 **Alternatives:** settle each library once and give importers only its
 exported interface, as the design describes ("Imports across
-libraries"), and as [notes/library-cache.md](../../../notes/library-cache.md)
-sketches. That needs library-qualified ids in scopes, typing, tmpl, and
+libraries"). That needs library-qualified ids in scopes, typing, tmpl, and
 the interpreter, which all follow `NodeId`s into imported bodies.
 
 **Pros:** one arena, one loop, and the same code path for one file or
@@ -556,8 +554,8 @@ behavior, copied.
 - **One arena per command** ([above](#imported-modules-settled-with-the-importer-once-per-process)): `build`, `test`, and `run`
   settle each module once, but the arena only grows, and the language
   server and the playground still settle dependencies per library.
-  Separate compilation (importing an interface,
-  [notes/library-cache.md](../../../notes/library-cache.md)) is later.
+  Separate compilation (importing an interface, or a cache of
+  frontend results shared across processes) is later.
 - **Waits aren't explained.** [`Engine::chain`](../../../crates/temper-frontend/src/engine.rs)
   answers "why is this waiting?", but only its unit test calls it: a
   forced item's error and `OutOfSteps` don't name the chain or cycle, as

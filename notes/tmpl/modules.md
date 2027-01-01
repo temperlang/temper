@@ -111,7 +111,7 @@ pub struct Module {
   writes don't show there. Backends read another module's `var` as it is
   when read (Python through the module, `alias.calls`), so the copy is
   exact. Kotlin's backends disagree with each other here
-  ([kotlin-differences.md](../kotlin-differences.md)).
+  (kotlin-differences.md).
 - **Other libraries' modules** are `Module` declarations owned by their
   `uses` library, named by their paths there (empty for the root), and
   own what's used of them: functions, module `let`s and `var`s, classes,

@@ -4,13 +4,13 @@
 > `docs/` (or in code comments); this file's useful parts will be merged
 > there and the file deleted.
 
-Part of the [rewrite plan](README.md).
+Part of the rewrite plan.
 
 Typing works in two layers that cooperate inside the settle loop:
 
 1. **Declared and inferred types** of declarations and expressions, as
    constraints solved when their inputs are known (see the settle loop in
-   [design.md](design.md)).
+   design.md).
 2. **Flow facts**: what's known at each *use* of a variable, such as "not null
    here", "is a `Circle` here", or "between 0 and 255 here". These come from
    structured passes over a function body, with no control-flow graph.
@@ -91,7 +91,7 @@ itself doesn't change.
 ## Null-check and `is` narrowing: the rules
 
 What tempest does today (`flow.rs`); the status and how it was checked
-are in [milestone-4.md](history/milestone-4.md). A *fact* says a declaration
+are in milestone-4.md. A *fact* says a declaration
 isn't null, and maybe that it's of a type `T`, from `a is T`. A use of
 `a: String?` where a fact holds is a `String`; a use of `i: I` where a
 fact with `T` holds is a `T` (`narrowed` in `typing.rs`), as in Kotlin
@@ -203,7 +203,7 @@ libraries that relied on variance.
   element type from the type wanted).
 
 Kotlin Temper honors `@out` and `@in`, and should drop them
-([kotlin-differences.md](kotlin-differences.md)).
+(kotlin-differences.md).
 
 ### To explore later: variance without runtime variance
 
@@ -244,7 +244,7 @@ invariant.
 ## Generic types
 
 What tempest does today (`types.rs`, `typing.rs`), the first step of
-milestone 4's generics slice; status in [milestone-4.md](history/milestone-4.md).
+milestone 4's generics slice; status in milestone-4.md.
 
 - **Written types:** `List<Int>`, `Map<String, Int>` and `Box<String>`
   for a user's `class Box<T>` are generic types given arguments, shown
@@ -354,7 +354,7 @@ signature with the receiver's type arguments put in for its class's type
 parameters; and a builtin generic type's generic method, as `ls.map(f)`
 for core's `Listed.map<O>(transform: Mapper<T, O>): List<O>`, likewise,
 with the method inherited as the receiver's type sees it ("Builtin
-types' members", below); status in [milestone-4.md](history/milestone-4.md).
+types' members", below); status in milestone-4.md.
 
 - **Solving:** type arguments bind the leading type parameters, `T` to
   `Int32` in `id<Int>(x)`; those they leave, as `B` in `pair<Int>(1,
@@ -369,7 +369,7 @@ types' members", below); status in [milestone-4.md](history/milestone-4.md).
   `ListBuilder<Int32>` or, for `Holder<T>`, a `StrHolder`, `class
   StrHolder extends Holder<String>` (Kotlin can't bind `T` from a
   non-generic class's supertype, a bug:
-  [kotlin-differences.md](kotlin-differences.md#bugs-in-kotlin-temper)), `T?`
+  kotlin-differences.md), `T?`
   from `Int32?` or `Int32`, and function types' parameters and results.
   A type parameter matched to two different types binds to their join
   ("Joins", below), or `AnyValue` (made nullable if either is) where
@@ -536,7 +536,7 @@ types' members", below); status in [milestone-4.md](history/milestone-4.md).
   bound names the function's type parameters.
   A method's explicit type arguments bind
   as a function's do, where Kotlin fails
-  ([kotlin-differences.md](kotlin-differences.md#bugs-in-kotlin-temper)).
+  (kotlin-differences.md).
 - **A function literal binds by its declared types,** where it declares
   its result type, as Kotlin does, so `ls.map { (x): String => … }` is
   a `List<String>`; one that doesn't isn't used. A type parameter that
@@ -577,7 +577,7 @@ Decided 2026-10-29:
 ## List literals and target typing
 
 What tempest does today (`typing/targets.rs`), the start of milestone 4's
-target typing slice; status in [milestone-4.md](history/milestone-4.md). Kotlin
+target typing slice; status in milestone-4.md. Kotlin
 Temper sees a list literal as a call of `<listT extends AnyValue>(listT,
 listT, …) -> List<listT>`, solved per call.
 
@@ -650,7 +650,7 @@ listT, …) -> List<listT>`, solved per call.
 
 What tempest does today (`typing/targets.rs`), the second step of
 milestone 4's target typing slice; status in
-[milestone-4.md](history/milestone-4.md). These are Kotlin Temper's rules
+milestone-4.md. These are Kotlin Temper's rules
 (`Typer.preTypeFunTree`, `applicationOrderForActuals`):
 
 - **Where a trailing block goes:** where a call's last argument is a
@@ -665,7 +665,7 @@ milestone 4's target typing slice; status in
   String = "d", g: Done? = null)`, for `@fun interface Done(): Void`,
   passes the block as `g`
   (Kotlin crashes on this, a bug:
-  [kotlin-differences.md](kotlin-differences.md#bugs-in-kotlin-temper)).
+  kotlin-differences.md).
   Any function literal last counts, in parentheses too, as in Kotlin.
   Typing places the arguments of every call it checks so: functions',
   methods', and constructors', and generic ones, past any type
@@ -679,7 +679,7 @@ milestone 4's target typing slice; status in
   it is optional, so `takeTwo(2) { … }`, for `takeTwo(p: Pred, n:
   Int)`, would be an error rather than passing `2` as `n`. Kotlin's rule
   stays while Kotlin's tests rely on it; to reassess later
-  ([testing-and-milestones.md](testing-and-milestones.md), "Risks and
+  (testing-and-milestones.md, "Risks and
   open questions"). Function types count as well as `@fun` interfaces
   for now, though Temper plans to keep only named fun interfaces.
 - **The type wanted** by a function literal is its place's, as for other
@@ -730,7 +730,7 @@ milestone 4's target typing slice; status in
   a declared return type whose result isn't the one wanted is "Expected
   subtype of Int32, but got String", at the result, where Kotlin's
   position is empty, at the start of the body
-  ([kotlin-differences.md](kotlin-differences.md#changes-we-recommend-to-temper)).
+  (kotlin-differences.md).
   Its result is its body's last expression, through nested blocks, as
   one value, so an `if`'s branches are joined: `if (c) { "a" } else
   { 2 }` has no type tempest knows, where Kotlin says "but got
@@ -760,14 +760,14 @@ milestone 4's target typing slice; status in
   results first, so `fn (x) { if (x > 0) { return x; } return null; }`
   is "but got Int32?" at the first `return` there, and at the `null`
   here
-  ([kotlin-differences.md](kotlin-differences.md#changes-we-recommend-to-temper)).
+  (kotlin-differences.md).
   A `return` in a block lambda, `{ x => return 1; }`, returns from the
   lambda in tempest, as from a `fn` literal, and is checked so; in
   Kotlin it's an "unrealized goal" that would leave the function around
   the lambda, which works only where the lambda is inlined, at an
   `@inlineUnrealizedGoal` parameter, as `forEach`'s, and is "Expected
   function type, but got Function" elsewhere
-  ([kotlin-differences.md](kotlin-differences.md#language-and-types)).
+  (kotlin-differences.md).
 - **Bubbling in a literal** without a declared return type: where the
   function type wanted doesn't `throw Bubble`, what may bubble in its
   body is "Cannot bubble from a function without Bubble in its return
@@ -788,7 +788,7 @@ milestone 4's target typing slice; status in
 
 What tempest does today (`typing/object_literals.rs`), a step of
 milestone 4's target typing slice; status in
-[milestone-4.md](history/milestone-4.md). Kotlin Temper picks an object
+milestone-4.md. Kotlin Temper picks an object
 literal's class by names alone, while macros expand
 (`ConvertObjectLiteralNew`); tempest decides it by the type wanted and
 the names together (language.md, "Object literals, not named arguments"):
@@ -844,7 +844,7 @@ quote some messages from before 2026-12-02, which now show them in
 words.
 
 What tempest does today (`fn_subtype` in `types.rs`); status in
-[milestone-4.md](history/milestone-4.md). Kotlin Temper compares function types
+milestone-4.md. Kotlin Temper compares function types
 part by part, its parameters contravariant and its result covariant, as
 interfaces keyed by how many required and optional parameters they take
 and whether they may bubble. Tempest reports a function type `S` where a
@@ -912,7 +912,7 @@ and `@fun` interfaces, each interface with its `apply`'s shape,
 
 What tempest does today (`fun_subtype` in `types.rs`,
 `typing/fun_interfaces.rs`, and `typing/targets.rs`); status in
-[milestone-4.md](history/milestone-4.md). An interface marked `@fun`, as `@fun
+milestone-4.md. An interface marked `@fun`, as `@fun
 interface Mapper<A, B>(a: A): B;`, is a named function type (language.md,
 "Function types and fun interfaces"): its type stands for its `apply`'s
 signature, with the type's arguments put in, so a `Mapper<Int32,
@@ -1092,7 +1092,7 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   wanted binds its type parameters as the function type it stands for
   would ("Generic calls", above), so `applyM(1, isPos)`, for `let
   applyM<A, B>(x: A, m: Mapper<A, B>): B`, is a `Boolean`. Kotlin fails
-  there ([kotlin-differences.md](kotlin-differences.md#bugs-in-kotlin-temper)).
+  there (kotlin-differences.md).
 - **Declaration rules,** as Kotlin documents them (its `FunDecorator.kt`)
   but doesn't check, so backends may make one a named interface or a
   plain function type: "@fun may mark only an interface, not class C";
@@ -1225,7 +1225,7 @@ for subject of .isEmpty", "… not Empty?").
   (`Fact::Type`), published once its initializer's type is known;
   declared types need no waiting. Anything not worked out is unknown and
   causes no error, so typing can grow a piece at a time. Status and
-  differences from Kotlin are in [milestone-4.md](history/milestone-4.md).
+  differences from Kotlin are in milestone-4.md.
 
 ## Type aliases
 
@@ -1285,7 +1285,7 @@ scan; other checks, of `==`, don't count. Otherwise a missing `else` is
 ## Builtins' signatures
 
 What tempest does today (`typing/signatures.rs`), as Kotlin Temper does;
-status in [milestone-4.md](history/milestone-4.md). Operators have variants, in
+status in milestone-4.md. Operators have variants, in
 this order (Kotlin's `BuiltinOperatorSpecs.kt`):
 
 - `+`, `-` and `*`: `(Int32, Int32) -> Int32`, then `Int64` and
@@ -1511,7 +1511,7 @@ typing", above). Module-level code and `test` bodies may bubble.
 ## Classes' types
 
 What tempest does today (`typing/members.rs`), as Kotlin Temper does;
-status in [milestone-4.md](history/milestone-4.md).
+status in milestone-4.md.
 
 **Values.** A class or interface without type parameters is a type:
 `new C(…)` is a `C`, and so is `this` in `C`'s members. A generic
@@ -1587,7 +1587,7 @@ written rather than Kotlin's `C__0`:
   `g(x: T): T` is `g(x: List<U>): List<U>`, which `L`'s `g` must be.
   Only compared where both signatures are fully known. Kotlin checks
   this only in a module with exports; tempest checks every module
-  ([kotlin-differences.md](kotlin-differences.md)).
+  (kotlin-differences.md).
 - **Generic methods:** an interface's own method that isn't static can't
   have type parameters, as it may be overridden: "Illegal type parameter
   T. Overridable methods don't allow generics", at an empty position at
@@ -1598,7 +1598,7 @@ written rather than Kotlin's `C__0`:
   `h<U>(x: U): U` overrides `h<T>(x: T): T`; their bounds aren't
   compared. Kotlin compares type parameters by identity, so it also
   reports every such override as differing
-  ([kotlin-differences.md](kotlin-differences.md#changes-we-recommend-to-temper)).
+  (kotlin-differences.md).
   One with a different number of type parameters differs.
 
 ## Overloads
@@ -1643,7 +1643,7 @@ Decided 2026-11-06, as Kotlin Temper does (`Typer.kt`,
 
 Decided by the Temper team, 2026-11-02, as Swift's two-phase
 initialization: a constructor doesn't use `this` until every field is
-set. Kotlin Temper doesn't check it yet ([kotlin-differences.md](kotlin-differences.md)),
+set. Kotlin Temper doesn't check it yet (kotlin-differences.md),
 and its Rust backend builds the instance at the constructor's first
 use of `this`, so a field set after that doesn't compile; other
 backends read the unset field. Tempest checks it after typing
@@ -1708,7 +1708,7 @@ run. An `orelse`'s fallback starts with what held where its body may
 fail, so `(x = i) orelse …` assigns `x`. A function's own locals are
 checked, its enclosing function's aren't (as in Kotlin), but a `for …
 of` body's are, as tmpl loops over it
-([kotlin-differences.md](kotlin-differences.md)). Each read reported
+(kotlin-differences.md). Each read reported
 counts as assigning, so a path reports a local once.
 
 ## Run-time type checks
@@ -1716,7 +1716,7 @@ counts as assigning, so a path reports a local once.
 What tempest reports for `x is T` and `x as T` (`typing/rtti.rs`), as
 Kotlin Temper's `TypeFuns.kt` (`problems`) does, in its words and at its
 positions: the check's span, or in `when (x) { is T -> … }`, `T`'s.
-Status in [milestone-4.md](history/milestone-4.md). Let `S` be `x`'s type, from
+Status in milestone-4.md. Let `S` be `x`'s type, from
 flow facts where they narrow it, or for a name Kotlin folds to a
 literal (`let s: AnyValue = "a"`), the literal's type, and `T` the
 target with any `?` dropped. Rules 1 to 5 judge the check's non-null
@@ -1727,7 +1727,7 @@ a function type; otherwise nothing is reported. Where `S` is a type
 parameter's, as `x: T`, the rules judge `x` by `T`'s bound, all that's
 known of its value at run time, though messages name `S` ("from T"):
 so `x is Dog` for `T extends Animal` is a downcast, allowed, where
-Kotlin says the types are unrelated ([kotlin-differences.md](kotlin-differences.md#bugs-in-kotlin-temper)).
+Kotlin says the types are unrelated (kotlin-differences.md).
 In order, the first that applies:
 
 1. **Can never succeed:** `S`, made non-null, and `T` are both final
@@ -1770,7 +1770,7 @@ In order, the first that applies:
    invariant ("Type parameters are invariant", above). Other downcasts
    are fine. Kotlin's wording ends at "checks" for
    both erasure errors; tempest says why
-   ([kotlin-differences.md](kotlin-differences.md#changes-we-recommend-to-temper)).
+   (kotlin-differences.md).
 6. **Unnecessary,** as information: every `S` passes the target as
    written, `T` or `T?`, that is `S` (non-null) is a subtype of `T`, and
    `S` isn't nullable or the target is; for `is`, or for `as` only where
@@ -1846,7 +1846,7 @@ comes through generics, as `a[0]` for `a: List<Void>` (slice 5).
 
 ## Every expression typed
 
-Slice 7's goal ([milestone-4.md](history/milestone-4.md)), since tmpl needs
+Slice 7's goal (milestone-4.md), since tmpl needs
 each expression's type (`typing/exprs.rs`). Once checking is done,
 typing works out every expression's type, so `Typing::expr` gives it,
 and resolves every call ("Resolutions", below).
@@ -1929,12 +1929,12 @@ The type checker's behavior and its error messages should match Kotlin
 Temper's wherever practical. Sources to compare against: the frontend stage
 tests, the backend tests, the REPL tests, and running Kotlin Temper itself,
 including its REPL, on the same inputs. See
-[testing-and-milestones.md](testing-and-milestones.md).
+testing-and-milestones.md.
 
 **Positions and wording are worth improving.** Kotlin has been more
 careful with error positions in some places than others. Match its
 messages and positions by default, but where one is clearly bad (an
 empty position, a span past the function's end, a message that counts a
 hidden argument), point at the right place and say the right thing,
-and list the change in [kotlin-differences.md](kotlin-differences.md).
+and list the change in kotlin-differences.md.
 Where it's only arguable, keep Kotlin's and note it there for review.

@@ -6,10 +6,9 @@ while gathering the docs here (2026-11-07). Each is flagged in place
 with a `> **Note:**` that links here. Resolve one by fixing the docs,
 the compiler, or both; then remove its note and its entry.
 
-Where this compiler differs from the previous one on purpose, or works
-around its bugs, is in
-[notes/kotlin-differences.md](../notes/kotlin-differences.md); this
-page doesn't repeat those.
+Where this compiler deliberately differs from the previous one, the
+[release notes](release-notes/README.md) say so; this page doesn't
+repeat those.
 
 | | Where | In short | Suggested |
 |---|---|---|---|
@@ -191,9 +190,9 @@ fence, so the checker, which runs in CI, counts it as known.
 | [builtins](language/builtins.md#builtins-keyword) | Subclassing `Console`; `builtins.console` | "Console has not been declared" |
 | [builtins](language/builtins.md#assignment--builtin), [`++`](language/builtins.md#-operator-increment), and [`--`](language/builtins.md#---operator-decrement) | Logging a top-level `var` around assignments | See [I20](#i20-top-level-statements-run-out-of-order); both compilers agree |
 
-**Suggested:** fix the compiler for each, or record a deliberate difference
-in [notes/kotlin-differences.md](../notes/kotlin-differences.md), and
-remove its `known` comment and its row here.
+**Suggested:** fix the compiler for each, or document a deliberate
+difference in the language docs and the release notes, and remove its
+`known` comment and its row here.
 
 ### I16: A function expression used as a declaration
 
@@ -241,10 +240,8 @@ remove its `known` comment and its row here.
 - **Both compilers:** log the value after every assignment, twice,
   since a module's top-level readers of a `var` wait for every
   statement that assigns it; inside a function, they log as shown.
-- **Suggested:** settle top-level order, which
-  [notes/kotlin-differences.md](../notes/kotlin-differences.md) ("Top-level
-  statements in source order") calls broken; until then, move the
-  examples into a function.
+- **Suggested:** settle top-level order, so top-level statements run
+  in source order; until then, move the examples into a function.
 
 ### I21: `Date.yearsBetween` with the later date first
 

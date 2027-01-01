@@ -1,6 +1,6 @@
 //! The naming pass: every declaration of the program's own gets an output
 //! name, pretty and numbered only to resolve a real conflict
-//! (notes/tmpl/names.md, "The naming pass"; design.md section 8).
+//! (notes/tmpl/names.md, "The naming pass").
 //!
 //! For function-scoped targets, a function's parameters and locals share one scope, as
 //! Python's do, and two of them may share a name when neither is alive

@@ -34,7 +34,7 @@ it (Proposed):
   for Rust; then the other backends' profiles.
 
 **Interleaving with milestone 4** (Proposed). Milestone 4's remaining
-critical path ([milestone-4.md](../history/milestone-4.md), "Order and
+critical path (milestone-4.md, "Order and
 decisions") runs in alternating chunks with tmpl's, since `to_tmpl`
 needs every expression of a test typed:
 

@@ -386,8 +386,8 @@ pub fn write_located_diagnostic(s: &Settled, d: &Diagnostic, out: &mut String) {
 /// libraries, and their diagnostics, so each is reported once, by the
 /// first settle that finds it, and counted under the library whose file
 /// it's in, not under each library importing it. (Settling each library
-/// once, giving importers its interface, would avoid finding them again;
-/// notes/library-cache.md.)
+/// once, giving importers its interface, would avoid finding them
+/// again.)
 #[derive(Default)]
 pub struct Reported {
     /// Reports hints too, as `-v` asks; else they're skipped.

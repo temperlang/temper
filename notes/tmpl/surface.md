@@ -58,7 +58,7 @@ and profile:
   the host's protocol (Decided 2026-10-29, [question 14](open-questions.md);
   Level 3, below), and `!=` with it where needed.
 - **Mutability:** whether a Rust class wrapper needs a lock
-  (api-compat.md proposal 4), from [mutability.md](mutability.md)'s analysis.
+  (api-compat.md proposal 4), from mutability.md's analysis.
 
 Profiles carry the per-variant choices as data in their `surface`
 section (a Kotlin-compatible Python variant keeps Kotlin's shapes; an

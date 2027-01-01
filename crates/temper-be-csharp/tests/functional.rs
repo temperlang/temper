@@ -488,7 +488,7 @@ fn missing_host_code() {
 /// unconstrained, at a call that gives it something C# writes otherwise
 /// (`Pair<Int, AnyValue?>`, `List<Int?>`, `Mapper<Int?, Int>`): not yet,
 /// naming the workaround, where C#'s compiler would fail, since the
-/// callee's `T?` is `Optional<T>` (notes/kotlin-differences.md). Still
+/// callee's `T?` is `Optional<T>`. Still
 /// fine: a generic caller's own unconstrained `B?`, which is
 /// `Optional<B>` on both sides, and a result read at once, which C#
 /// never names.

@@ -22,7 +22,7 @@
 //! call's argument error is reported, as Kotlin does ("Expected subtype
 //! of Int32, but got String"); among several, no fit, or more than one
 //! fitting as well in one scope, is "No callee matches" (Kotlin quietly
-//! calls the first of equals; kotlin-differences.md).
+//! calls the first of equals).
 //!
 //! Type arguments, `x.name<T>(…)`, stay with the call, `f<T>(x, …)`,
 //! as Kotlin looks through them; they give either all the extension's

@@ -324,8 +324,7 @@ needs names before a lowering runs the pass twice (C++, for its
 order-of-evaluation analysis before `spill`).
 
 **Kotlin Temper** names per backend, numbering many names
-(`values__139`). **Status:** this compiler's ([design.md](../../../notes/design.md),
-section 8); keeping public names exactly Kotlin's is required for
+(`values__139`). **Status:** this compiler's; keeping public names exactly Kotlin's is required for
 compatibility ([notes/api-compat.md](../../../notes/api-compat.md)).
 
 ### Qnames in Kotlin's format
@@ -623,8 +622,7 @@ each pass without any language's tools.
   seven backends' are copies of one struct, each with its own
   `Display`. One shared type in tmpl would do.
 - **Each importer re-settles its dependencies,** owned by path prefix
-  in `homes`. The planned library cache settles each library once and
-  gives importers its interface
-  ([notes/library-cache.md](../../../notes/library-cache.md)).
+  in `homes`. A library cache could settle each library once and
+  give importers its interface.
 - **Size.** The crate is about twice its planned size, mostly the text
   reader and the validator; worth a look once the model settles.

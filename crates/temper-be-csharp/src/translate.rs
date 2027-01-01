@@ -3503,7 +3503,7 @@ impl<'a> Translator<'a> {
     /// has it, `given` as the call does). C# writes the callee's as
     /// `Optional<T>`, and the caller's as `X?`, and nothing converts
     /// `KeyValuePair<int, Optional<int>>` to `KeyValuePair<int, int?>`,
-    /// so C#'s compiler would fail (notes/kotlin-differences.md). A
+    /// so C#'s compiler would fail. A
     /// top-level `T?` is wrapped and unwrapped ([`Self::optional_args`]).
     fn nested_optionals(&self, callee: DeclId, declared: TypeId, given: TypeId) -> R<()> {
         let Some(t) = self.nested_optional(declared, given, false) else {

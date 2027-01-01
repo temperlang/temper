@@ -140,9 +140,7 @@ Kotlin's `build` lacks; `--std DIR` is this compiler's own; and `--version`
 works, as Kotlin's doesn't. Each is in
 [the command line](../../tools/cli.md).
 
-**Status:** design.md asks for Kotlin's "flags and output formats, so
-scripts keep working"
-([notes/design.md](../../../notes/design.md#11-cli-watch-and-language-server));
+**Status:** Kotlin's flags and output formats, so scripts keep working;
 met for the commands this compiler has ([parity](#parity-with-kotlins-temper)).
 
 ### Exit codes
@@ -156,8 +154,7 @@ without the X backend"; an unknown one is 2
 
 **Kotlin:** 0 or 1 (`GENERIC_ERROR_EXIT_CODE`), and 127 for a usage
 error, kotlinx-cli's, which shells otherwise use for "command not
-found"; this compiler keeps 2, as most Unix tools do
-([notes/kotlin-differences.md](../../../notes/kotlin-differences.md)).
+found"; this compiler keeps 2, as most Unix tools do.
 
 A panic, a bug in Temper, is 101, as Rust's own panics exit:
 [`main`](../../../crates/tempest/src/main.rs) runs the command on a
@@ -224,7 +221,7 @@ means little for a memory layer.
 over a `RealFileSystem` in a `LayeredFileSystem`
 (`ServerBuildManager.kt`).
 
-**Status:** this compiler's choice, from design.md §11.
+**Status:** this compiler's choice.
 
 ### Finding libraries as Kotlin does, ignore files as git does
 
@@ -373,8 +370,8 @@ Gradle, with proprietary backends added from submodules), loaded
 reflectively, and changeable with the `TEMPER_PLUGINS` environment
 variable (`supported-backends/SupportedBackends.kt`).
 
-**Status:** this compiler's choice; that backends are pluggable and the
-frontend never lists them is in [notes/design.md](../../../notes/design.md).
+**Status:** this compiler's choice: backends are pluggable, and the
+frontend never lists them.
 
 ### A backend is a struct of function pointers
 
@@ -444,8 +441,7 @@ with its dependencies' interfaces.
 
 **Alternatives:** settle each library apart, with the modules it
 imports, as before 2026-12-03 (and as the language server still
-does); or hand importers an exported interface
-([notes/library-cache.md](../../../notes/library-cache.md)).
+does); or hand importers an exported interface.
 
 **Pros:** each module is parsed and settled once per command, std's
 included: Kelpto's ten libraries settled 962,530 steps before and
@@ -509,9 +505,7 @@ with `--verbose` every gap ([`gaps`](../../../crates/temper-frontend/src/to_tmpl
 goes further in type errors, which run where the language allows
 (4272843).
 
-**Status:** Kotlin's behavior; see
-[notes/kotlin-differences.md](../../../notes/kotlin-differences.md) for
-where this compiler keeps more local.
+**Status:** Kotlin's behavior, with errors kept more local here.
 
 ### Tests on the interpreter by default
 
@@ -534,8 +528,7 @@ adds them so a runaway test fails rather than filling memory
 ### Each language's own tools, without package managers where possible
 
 **Chosen:** `test -b BACKEND` builds as `build` does, then runs each
-library's tests with what that backend's `tools` module says
-([notes/test-speed.md](../../../notes/test-speed.md#tempest-test--b)):
+library's tests with what that backend's `tools` module says:
 
 | Backend | Runs | Overridden by |
 |---|---|---|

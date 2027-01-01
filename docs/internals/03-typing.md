@@ -110,8 +110,8 @@ is in [language changes typing makes](detail/03-typing.md#language-changes-typin
 - Tests: `crates/temper-frontend/tests/settle/types.cases`, `flow.cases`, and `class-types.cases` ([all the tests](detail/03-typing.md#tests)).
 
 More: [notes/typing.md](../../notes/typing.md) has the rules in full, and
-[notes/language.md](../../notes/language.md) the language decisions they
-follow.
+the [language reference](../language/types.md) the rules as users see
+them.
 
 **In detail:** [Typing in detail](detail/03-typing.md): each decision
 with its alternatives and Kotlin Temper's way, the main types, the

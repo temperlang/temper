@@ -88,8 +88,7 @@ which ccache can't cache. The `netresponse` tests' generated C++ names
 the port of a server the test starts, so their files miss every run.
 
 **Rough timings:** 3 to 8 minutes a job in November 2026's runs, so a
-run takes about as long as `java, csharp, cpp`, the longest
-(notes/test-speed.md, "C++ in CI"). A change to notes alone runs only
+run takes about as long as `java, csharp, cpp`, the longest. A change to notes alone runs only
 `lint, core`'s lints and checks, a few minutes. GitHub's standard
 runners are free for public repositories, so the job count is about
 time, not cost.

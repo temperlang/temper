@@ -4,7 +4,7 @@
 > `docs/` (or in code comments); this file's useful parts will be merged
 > there and the file deleted.
 
-Part of the [rewrite plan](README.md).
+Part of the rewrite plan.
 
 Generated libraries must keep today's **public surface**, so existing users
 can't tell the difference. Private and non-exported members, function bodies,
@@ -89,7 +89,7 @@ that does all this against generated code, run by its functional tests.
 ## What's free to change everywhere
 
 Private and local names (which should all become source names, numbered
-only on real conflicts; see [design.md](design.md), Naming); temporaries and
+only on real conflicts; see design.md, Naming); temporaries and
 labels; private struct layouts (such as Rust's `XStruct`); static storage
 names; how function bodies are written; helper functions; file-internal
 organization not visible to importers.
@@ -157,7 +157,7 @@ package `__init__.py` does `from .<root> import *` and imports every module.
 keep their case. Reserved words get `_` (`from_`; `to` stays `to`). Internal
 top levels get a leading `_`. Tempest differs: parameters and locals named
 like builtins keep their names (`help=`, not Kotlin's `help_=`)
-([kotlin-differences.md](kotlin-differences.md)).
+(kotlin-differences.md).
 
 **Keep:** module layout, names after snake_case conversion, constructor
 keyword names, properties, `Future`, exception types.
@@ -378,7 +378,7 @@ Ordered by value; each needs the team's sign-off.
      implements `std::future::Future<Output = Result<T>>`, polled with
      only `std::task`: wakers kept beside the waiters and woken on
      resolve (runtime [change 0003](../docs/internals/detail/06-backends.md#changes-from-kotlin-tempers-runtimes)). It adds no bounds, so `Send` follows the contents, as an
-     actor model would want ([actors.md](actors.md)): a `Promise<T>` is
+     actor model would want (actors.md): a `Promise<T>` is
      `Send + 'static` and `Unpin` when `T` is, which today's `Arc` output
      makes it, and a `Promise<Rc<i32>>` still awaits on one thread
      (temper-core's tests check both). Temper's `async` blocks are state
@@ -490,6 +490,6 @@ getter, and C++'s single namespace if item 9 is declined.
    may pass by name, read `Option(help_=…)`. Tempest's keep the name
    (`help=`), escaping only keywords, and reach a builtin a function's
    own names hide through `builtins`, so the API never depends on a
-   body ([kotlin-differences.md](kotlin-differences.md), "Python
+   body (kotlin-differences.md, "Python
    parameters named like builtins"). Callers using `help_=` must use
    `help=`; Kotlin's be-py would follow.

@@ -92,12 +92,10 @@ its language's conventions (rustfmt's widths, PEP 8's blank lines,
 Lua's `end`s), which share little.
 
 **Cons:** seven printers repeat helpers: float literals in four or
-more, string concatenation parts in six, host wrappers in six. The
-"shared document builder" in the size plan
-([size-and-speed.md](../../../notes/size-and-speed.md)) wasn't built.
+more, string concatenation parts in six, host wrappers in six. A shared
+document builder, first planned, wasn't built.
 
-**Status:** this compiler's ([design.md](../../../notes/design.md),
-section 9).
+**Status:** this compiler's.
 
 ### Profiles pick the shared lowerings
 

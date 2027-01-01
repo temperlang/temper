@@ -732,8 +732,8 @@ fn float64_near(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet>
 }
 
 /// `(core::Date::getDayOfWeek(d) + 6) % 7 + 1`: ISO's weekday, Sunday 7,
-/// where the runtime's, as Kotlin's, gives Sunday 0
-/// (notes/kotlin-differences.md); 7 stays 7 should the runtime's change.
+/// where the runtime's, as Kotlin's, gives Sunday 0; 7 stays 7 should the
+/// runtime's change.
 fn date_day_of_week(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let [d] = args else {
         return Err(NotYet {

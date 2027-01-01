@@ -4,7 +4,7 @@
 > `docs/` (or in code comments); this file's useful parts will be merged
 > there and the file deleted.
 
-Part of the [rewrite plan](../README.md). tmpl is the one form between
+Part of the rewrite plan. tmpl is the one form between
 the frontend and every backend: a settled, typed, fully explicit
 program that a backend can translate without asking anything of the
 frontend. It refines design.md section 7 ("tmpl, the backend IR") and
@@ -43,11 +43,11 @@ is **Proposed**, for review.
 - [modules.md](modules.md): imports, exports, and initialization.
 - [profiles.md](profiles.md): profiles, features, and lowering passes.
 - [surface.md](surface.md): the public surface and per-backend choices.
-- [mutability.md](mutability.md): mutable state and isolation facts.
+- mutability.md: mutable state and isolation facts.
 - [analyses.md](analyses.md): analyses shared by passes.
 - [formats.md](formats.md): text, viewer, and binary, versioning, and a
   worked example.
-- [targets.md](targets.md): primary targets and the stress list.
+- targets.md: primary targets and the stress list.
 - [testing.md](testing.md): round trips, goldens, and fuzzing.
 - [open-questions.md](open-questions.md): numbered questions with
   recommendations.

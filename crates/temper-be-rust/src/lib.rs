@@ -123,8 +123,7 @@ impl std::error::Error for NotYet {}
 /// `regex`'s support began as Kotlin's; `temporal`'s and `net`'s
 /// are tempest's own: `today()` from Rust's std where Kotlin's uses the
 /// `time` crate, and `send_request` on a thread of its own, with `ureq`
-/// but no gzip, where Kotlin's blocks a turn
-/// (notes/kotlin-differences.md).
+/// but no gzip, where Kotlin's blocks a turn.
 pub const STD_SUPPORT: &[StdSupport] = &[
     StdSupport {
         module: "regex",

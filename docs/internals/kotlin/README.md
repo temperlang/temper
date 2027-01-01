@@ -15,6 +15,5 @@ both compilers live; this compiler works differently, as the rest of
   This compiler has no generated trees; its backends write source from
   [tmpl](../05-tmpl.md) directly.
 
-How this compiler differs from the Kotlin compiler, on purpose and where the
-Kotlin compiler has bugs, is in
-[notes/kotlin-differences.md](../../../notes/kotlin-differences.md).
+Where this compiler deliberately differs from the Kotlin compiler, the
+[release notes](../../release-notes/README.md) say so.

@@ -128,12 +128,12 @@ functions, the tests that pin it, and known weaknesses:
 [the playground](detail/08-playground.md), and
 [the language server and editors](detail/09-language-server.md).
 
-The design notes explain the why: [notes/README.md](../../notes/README.md)
-for the goals, [notes/design.md](../../notes/design.md) for the whole
-design, [notes/typing.md](../../notes/typing.md) for typing, and
+The design notes hold the full rules:
+[notes/typing.md](../../notes/typing.md) for typing, and
 [notes/tmpl/](../../notes/tmpl/README.md) for tmpl. The Kotlin
 compiler's own backend guide and output grammars are kept in
-[kotlin/](kotlin/README.md).
+[kotlin/](kotlin/README.md). [Known issues](known-issues.md) lists bugs
+found but not yet fixed.
 
 Links to code go to a file and name the type or function to look for
 there. CI checks that each file still defines what its link names, and

@@ -12,7 +12,7 @@ tmpl is the one form between the frontend and every backend: a settled,
 typed, fully explicit program that a backend can translate without
 asking anything of the frontend. It is also:
 
-- **The library cache's body** ([library-cache.md](../library-cache.md)):
+- **The library cache's body** (library-cache.md):
   the starting tmpl, before any backend's lowering, is the stable form a
   built library can ship.
 - **A readable debugging and test format,** through its text form.

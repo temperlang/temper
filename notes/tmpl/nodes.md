@@ -776,7 +776,7 @@ many times. Golden tests list problems as `RULE @node: message`.
   with at least one candidate. D2: owners form a tree rooted at
   modules. D3: every type an export mentions is exported or external.
   D4: `@imu` and `@partialImu` marks hold (subset B,
-  [mutability.md](mutability.md)). D5: stored facts (may-bubble marks,
+  mutability.md). D5: stored facts (may-bubble marks,
   and from subset B captures) match their recomputation.
 - **Q, qnames and connected** (Proposed 2026-10-29, built;
   [names.md](names.md#level-3-qnames)). Q1: qnames are unique within a

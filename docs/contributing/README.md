@@ -14,9 +14,6 @@ This repository is Temper's compiler, written in Rust. Start with:
 
 - [How the compiler works](../internals/README.md): each stage, with
   diagrams and links into the code.
-- [Design notes](../../notes/README.md): the plan, the decisions behind
-  it, and [where it differs from Temper's first
-  compiler](../../notes/kotlin-differences.md).
 - [Writing these docs](docs.md): their conventions, how their examples
   are checked, and the plan for rendering them.
 - [CI and supply chain](ci.md): what CI pins, and how to bump it.
@@ -89,7 +86,8 @@ runs every crate's tests, needing no other checkout.
 how to run a few. Backends' tests compare goldens of generated code (`UPDATE_SNAPSHOTS=1` accepts
 changes) and run the generated code with each language's own tools,
 skipping with a message when a tool is missing;
-[test speed](../../notes/test-speed.md) has the details. To run those
+[the command's internals](../internals/detail/07-cli.md#each-languages-own-tools-without-package-managers-where-possible)
+has the details. To run those
 too, install the languages' tools: a C++ compiler and CMake, the .NET 6
 SDK or later, a JDK 17 or later with Maven, Node.js with npm, Lua 5.4
 or LuaJIT with LuaRocks, Python 3.11 or later, and Rust.
@@ -112,8 +110,7 @@ and under sanitizers, and runs real libraries' tests on every backend,
 with Java's null checks, and type-checks their generated Python against
 a ratchet of allowed errors
 ([CI](ci.md#real-libraries-java-and-python-types-nightly)), from a
-list (`.github/nightly-libraries.json`;
-[test speed](../../notes/test-speed.md), "Real libraries, nightly").
+list (`.github/nightly-libraries.json`).
 [CI and supply chain](ci.md) says what CI pins (actions, crates, and
 the checkers of generated code), why, and how to bump a pin.
 

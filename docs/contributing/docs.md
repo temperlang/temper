@@ -16,7 +16,7 @@ unchanged, make the [docs site](https://temperlang.dev/)
 | [contributing/](README.md) | Working on the compiler, and these docs |
 | [internals/](../internals/README.md) | How the compiler works, stage by stage |
 | [release-notes/](../release-notes/README.md) | What changed, release by release |
-| [`../notes/`](../../notes/README.md) | Design notes and plans, kept apart from the docs |
+| `../notes/` | Older design notes, being folded into internals/ and contributing/ |
 
 Each folder's `README.md` is its index. Images go in
 [images/](../images/); keep them small, and give each a real `alt`

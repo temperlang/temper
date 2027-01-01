@@ -258,7 +258,7 @@ export const panic = bubble;
  * core's docs say reading or writing there does: an `Error` with the
  * message every backend gives for a list; for a string, in its own units
  * (UTF-16). Unlike other backends', `orelse` still catches it, as it does
- * `panic()` (notes/kotlin-differences.md).
+ * `panic()`, since this runtime's panic is its bubble.
  *
  * @param {number} index
  * @param {number} length

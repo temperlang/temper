@@ -73,9 +73,8 @@ comment ([`Grammar`](../../../crates/temper-syntax/src/grammar.rs)).
 
 **Alternatives:**
 
-- One new parser straight to the working tree, as
-  [notes/size-and-speed.md](../../../notes/size-and-speed.md) first
-  planned ("no separate CST, AST or grammar DSL", 4–6k lines).
+- One new parser straight to the working tree, as first planned (no
+  separate CST, AST or grammar DSL, 4–6k lines).
 - A parser generator (lalrpop, tree-sitter) or a lossless-tree library
   (rowan).
 
@@ -131,8 +130,7 @@ parse-only kind can appear where the settle loop expects core
 constructs; the settle loop treats that as `unreachable!`. A node has no
 parent link; passes that need one build their own (typing's `parents`).
 
-**Why:** the design's main bet on speed and memory
-([notes/design.md](../../../notes/design.md), section 3). This compiler's
+**Why:** the design's main bet on speed and memory. This compiler's
 choice.
 
 ### Two copies: the parse tree and the working tree
@@ -189,9 +187,8 @@ source with lookahead, one token at a time.
 their order is visible in one function.
 
 **Cons:** five copies of the token vector per file. The adapters take
-about 12 of the 57 ms that lexing and parsing all 815 corpus files took
-(notes/size-and-speed.md, "Measured so far"), and one streaming pass is
-the first idea listed there for speed.
+about 12 of the 57 ms that lexing and parsing all 815 corpus files took,
+and one streaming pass is the first idea for speed (Known weaknesses).
 
 **Why:** clarity first, while matching Kotlin exactly; speed later.
 
@@ -225,10 +222,7 @@ program.
 place), and then the follow-on errors are odd. There's no fuzzer
 comparing recovery with an intended fix, only properties.
 
-**Why:** errors as values end to end. This compiler's choice (2026-11-06),
-recommended for Kotlin too
-([notes/kotlin-differences.md](../../../notes/kotlin-differences.md),
-"Bracket recovery").
+**Why:** errors as values end to end. This compiler's choice (2026-11-06).
 
 ### Missing operators
 
@@ -255,9 +249,7 @@ parses as before.
 message names an operator, and the function is still lost.
 
 **Why:** errors as values, as for bracket recovery. This compiler's choice
-(2026-11-09), recommended for Kotlin too
-([notes/kotlin-differences.md](../../../notes/kotlin-differences.md),
-"Missing operators").
+(2026-11-09).
 
 ### Errors as values, and bounded depth
 
@@ -320,7 +312,7 @@ each name into the library's [`Names`](../../../crates/temper-syntax/src/names.r
 and re-pointing values and error nodes.
 
 **Alternative:** build the grammar step's output straight into the
-library's arena, which notes/size-and-speed.md lists as an idea.
+library's arena, an idea for speed (Known weaknesses).
 
 **Pros:** temper-syntax stays independent of the library (it has no
 dependencies at all), and its trees are complete values the tools and
@@ -490,7 +482,7 @@ output, to be reviewed as a diff.
 
 - **Speed is untuned.** The grammar step is a straight port of Kotlin's
   combinators, trying alternatives in turn, and costs about as much as
-  the parser. Ideas, in notes/size-and-speed.md: dispatch on the next
+  the parser. Ideas: dispatch on the next
   part's operator, keep values out of events until lifting, one
   streaming adapter pass, and building straight into the library's
   arena.
@@ -507,7 +499,7 @@ output, to be reviewed as a diff.
   ([settle loop, decorators](02-settle-loop.md#decorators-matched-by-name)).
 - **Deliberate differences from Kotlin:** multi-quoted strings, spans
   that cover all of a node's parts, and the nesting limit, each with
-  cases and described in notes/kotlin-differences.md. Object spreads
+  cases. Object spreads
   (#694) add two, with cases:
   - **An object literal may start with a spread,** `{ ...old, a: 1 }`,
     a property `\... old` ([typing, object spread](03-typing.md#object-spread));

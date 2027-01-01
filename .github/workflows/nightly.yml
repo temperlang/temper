@@ -27,7 +27,7 @@
 # generated C++ headers compiled alone, including only the runtime they
 # use (.github/ci-tools/check_library_cpp.py); per-push
 # CI (ci.yml) tests `temper test` and `build` on small fixtures instead
-# (notes/test-speed.md, "Real libraries, nightly").
+# (docs/contributing/ci.md).
 #
 # And `temper fmt`'s fuzzing with a new seed each night (`fmt-fuzz`).
 #

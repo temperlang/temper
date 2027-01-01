@@ -1,9 +1,9 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Counts the expressions typing leaves of unknown type, slice 7's measure
-(notes/history/milestone-4.md), with the calls it leaves unresolved and the `==`
-uses that rely on identity, per file and in total.
+"""Counts the expressions typing leaves of unknown type, with the calls it
+leaves unresolved and the `==` uses that rely on identity, per file and in
+total.
 
 Covers the functional tests (crates/temper-funtests/cases/), each built
 as check_functional.py builds it (std's files it imports aren't counted
