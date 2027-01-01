@@ -258,6 +258,9 @@ pub enum Message {
     /// Ours (RFC 698): `or` anywhere but between a `when` arm's
     /// alternatives, as a name too, which is written nym`or`.
     OrOutsideArm,
+    /// Ours (RFC 698): `and` or `not`, reserved for later, as a name,
+    /// which is written nym`and` or nym`not`.
+    ReservedWord(&'static str),
     /// Ours (RFC 698): `,` between a `when` arm's alternatives, as in `1,
     /// 2 -> a`.
     CommaBetweenAlternatives,
@@ -308,6 +311,7 @@ impl Message {
             Message::AssignmentArm => "AssignmentArm",
             Message::ArmOutsideWhen => "ArmOutsideWhen",
             Message::OrOutsideArm => "OrOutsideArm",
+            Message::ReservedWord(_) => "ReservedWord",
             Message::CommaBetweenAlternatives => "CommaBetweenAlternatives",
             Message::MissingAlternative(_) => "MissingAlternative",
             Message::JumpBeforeComma(_) => "JumpBeforeComma",
@@ -396,6 +400,9 @@ impl Message {
             }
             Message::CommaBetweenAlternatives => {
                 "Use `or` between a `when` arm's alternatives, not `,`".into()
+            }
+            Message::ReservedWord(word) => {
+                format!("`{word}` is reserved; as a name, write nym`{word}`")
             }
             Message::MissingAlternative(place) => format!("Expected an alternative {place}"),
             Message::JumpBeforeComma(keyword) => {

@@ -160,6 +160,9 @@ const CLOSE_BRACKETS: &[&str] = &[")", "}", "]", ">"];
 const CLOSE_OR_COMMA: &[&str] = &[")", "}", "]", ">", ","];
 const CLOSE_OR_SEMI: &[&str] = &[")", "}", "]", ">", ";"];
 const RESERVED: &[&str] = &["nym", "this", "super"];
+/// Words kept for later operators (RFC 698's `when-arm-commas`): a bare
+/// one as a name is an error, though it lifts as the name.
+const RESERVED_FOR_LATER: &[&str] = &["and", "not"];
 
 use Operator as O;
 const EXTENDS_LIKE: &[Operator] = &[
@@ -679,17 +682,19 @@ impl Grammar {
         let q = self.token_tree(p, fin, |part, text| {
             part.token == TokenKind::Word && !RESERVED.contains(&text)
         })?;
-        self.word_or(p);
+        self.word_keyword(p);
         Some(q)
     }
 
-    /// The error for a bare `or` at `p` as a name or a member's, which
-    /// the parser makes it where an operand must go, as in `f(or)` or
-    /// `x.or`: a keyword (RFC 698), still lifting as the name, but
-    /// written nym`or`.
-    fn word_or(&mut self, p: usize) {
+    /// The error for a bare keyword at `p` as a name or a member's, still
+    /// lifting as the name, but written nym`or`, nym`and`, or nym`not`
+    /// (RFC 698): `or`, which the parser makes a name where an operand
+    /// must go, as in `f(or)` or `x.or`, and words reserved for later.
+    fn word_keyword(&mut self, p: usize) {
         if self.tok(p, "or").is_some() {
             self.report(Message::OrOutsideArm, p);
+        } else if let Some(&word) = RESERVED_FOR_LATER.iter().find(|w| self.tok(p, w).is_some()) {
+            self.report(Message::ReservedWord(word), p);
         }
     }
 
@@ -3955,7 +3960,7 @@ impl Grammar {
     fn symbol_value(&mut self, p: usize) -> R {
         let word = self.open_op(p, O::Leaf)?;
         let p = self.token_tree(word, Fin::Value, |part, _| part.token == TokenKind::Word)?;
-        self.word_or(word);
+        self.word_keyword(word);
         self.close(p)
     }
 

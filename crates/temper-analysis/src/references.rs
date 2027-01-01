@@ -22,6 +22,7 @@ pub struct Edit {
 pub const KEYWORDS: &[&str] = &[
     "as",
     "assert",
+    "and",
     "async",
     "await",
     "break",
@@ -45,6 +46,7 @@ pub const KEYWORDS: &[&str] = &[
     "is",
     "let",
     "new",
+    "not",
     "null",
     "of",
     "or",

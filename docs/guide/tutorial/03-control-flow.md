@@ -225,13 +225,14 @@ shapes.map { (shape): String =>
 ```
 
 In place of `switch`, Temper has `when` blocks, with arms separated by
-`,`:
+`,` and an arm's alternatives joined by `or`:
 
 <!-- repl: paste -->
 ```temper
 let lengthSuffix(length: Int): String {
   when (length) {
     1 -> "",
+    // `or` separates alternatives: this arm is for 0 and for 2.
     0 or 2 -> "s",
     // Numbers less than 0 or greater than 2 exist?
     else -> "s???",

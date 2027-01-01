@@ -5,9 +5,10 @@
 import { StreamLanguage, type StreamParser, type StringStream } from "@codemirror/language";
 
 const KEYWORDS = new Set([
-  "as", "assert", "async", "await", "break", "bubble", "case", "class", "const",
-  "continue", "do", "else", "export", "extends", "fn", "for", "get", "if", "import",
-  "in", "interface", "is", "let", "new", "of", "or", "orelse", "panic", "private",
+  "and", "as", "assert", "async", "await", "break", "bubble", "case", "class",
+  "const", "continue", "do", "else", "export", "extends", "fn", "for", "get", "if",
+  "import", "in", "interface", "is", "let", "new", "not", "of", "or", "orelse",
+  "panic", "private",
   "protected", "public", "return", "sealed", "set", "static", "super", "test",
   "this", "throws", "var", "when", "while", "yield",
 ]);

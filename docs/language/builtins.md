@@ -3258,12 +3258,18 @@ maybeLength("ab") == 2 &&
 Some words have special syntactic meanings in Temper, and so may not be used as identifiers.
 
 ```ebnf
-ReservedWord := "nym" | "builtins" | "or" | "this" | "super"
+ReservedWord := "nym" | "builtins" | "or" | "and" | "not" | "this" | "super"
 ```
 
 There are fewer of these than in many other languages, as many constructs are provided via
 [Builtin Functions and Constants](#constants).  The Temper language will probably evolve to disallow masking certain
 builtins, effectively reserving those words from use as declaration names.
+
+### `and` and `not` keywords
+
+`and` and `not` are reserved for later, with no meaning yet. As a name,
+either is an error: write ``nym`and` `` or ``nym`not` ``, as with
+[`or`](#or-keyword).
 
 ### `builtins` keyword
 It's a direct reference to a name in the module's context environment record.

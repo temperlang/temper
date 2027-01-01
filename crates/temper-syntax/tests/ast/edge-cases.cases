@@ -1587,6 +1587,57 @@ error `or`#3: `or` only separates a `when` arm's alternatives; as a name, write 
 error `or`#4: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
 error `or`#5: `or` only separates a `when` arm's alternatives; as a name, write nym`or`
 
+=== and and not are reserved: a bare one as a name is an error that suggests nym, and lifts as the name
+f(and, not);
+x.and(y);
+let not = 1;
+let nym`and` = nym`not`;
+--- ast
+(Block
+  (Call f and not)
+  (Call (Call %. x \and) y)
+  (Decl ^not \init 1)
+  (Decl ^and \init not)
+  #void)
+error `and`#1: `and` is reserved; as a name, write nym`and`
+error `not`#1: `not` is reserved; as a name, write nym`not`
+error `and`#2: `and` is reserved; as a name, write nym`and`
+error `not`#2: `not` is reserved; as a name, write nym`not`
+
+=== a bare and or not names nothing: labels, properties, imports, class members, declarations, and patterns are the same error
+and: for (;;) { break and; }
+let b = { not: 1 };
+let { and } = import("./z");
+class E { public not(): Void {} }
+let and(): Void {}
+class not {}
+when (x) { and -> a, else -> b }
+x?.not;
+--- ast
+(Block
+  (Block \label ^and (Call for (Fun (Block (Call break \label and) #void))))
+  (Decl ^b \init (Call new #void \not 1))
+  (Decl (Call %{} ^and) \init (Call import "./z"))
+  (Call
+    class
+    \word
+    ^E
+    (Fun (Block (Call @ public (Call not \outType Void (Fun (Block)))))))
+  (Call let \word ^and \outType Void (Fun (Block)))
+  (Call class \word ^not (Fun (Block)))
+  (Call when x (Fun (Block \case and a \default b)))
+  (Call %?. x \not)
+  #void)
+error `and`#1: `and` is reserved; as a name, write nym`and`
+error `and`#2: `and` is reserved; as a name, write nym`and`
+error `not`#1: `not` is reserved; as a name, write nym`not`
+error `and`#3: `and` is reserved; as a name, write nym`and`
+error `not`#2: `not` is reserved; as a name, write nym`not`
+error `and`#4: `and` is reserved; as a name, write nym`and`
+error `not`#3: `not` is reserved; as a name, write nym`not`
+error `and`#5: `and` is reserved; as a name, write nym`and`
+error `not`#4: `not` is reserved; as a name, write nym`not`
+
 === nym`or` is a name anywhere: arguments, parameters, members, lets, and after operators
 f(nym`or`);
 g { (nym`or`: Or): Void => nym`or`.found(); };
