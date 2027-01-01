@@ -1,5 +1,6 @@
 {
     "name": "defaults",
+    "version": "0.0.0-unversioned",
     "type": "module",
     "exports": {
         "./helpers": "./helpers.js",

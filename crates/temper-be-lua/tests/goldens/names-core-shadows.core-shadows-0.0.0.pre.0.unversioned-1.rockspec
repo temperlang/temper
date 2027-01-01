@@ -1,13 +1,13 @@
-package = 'work'
-version = 'dev-1'
+package = 'core-shadows'
+version = '0.0.0.pre.0.unversioned-1'
 rockspec_format = '3.0'
 description = {
 }
 build = {
     type = 'builtin',
     modules = {
-        ['work'] = 'init.lua',
-        ['work._support'] = '_support.lua',
+        ['core-shadows'] = 'init.lua',
+        ['core-shadows.mine'] = 'mine.lua',
     },
 }
 dependencies = {
@@ -15,5 +15,5 @@ dependencies = {
     'temper-core == 0.0.0.alpha.0.0',
 }
 source = {
-    url = 'file://work.zip',
+    url = 'file://core-shadows.zip',
 }

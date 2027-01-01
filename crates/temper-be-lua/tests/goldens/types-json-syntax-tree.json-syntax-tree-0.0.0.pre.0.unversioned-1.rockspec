@@ -1,12 +1,12 @@
-package = 'match'
-version = 'dev-1'
+package = 'json-syntax-tree'
+version = '0.0.0.pre.0.unversioned-1'
 rockspec_format = '3.0'
 description = {
 }
 build = {
     type = 'builtin',
     modules = {
-        ['match'] = 'init.lua',
+        ['json-syntax-tree'] = 'init.lua',
     },
 }
 dependencies = {
@@ -15,5 +15,5 @@ dependencies = {
     'std == 0.0.0.alpha.0.0',
 }
 source = {
-    url = 'file://match.zip',
+    url = 'file://json-syntax-tree.zip',
 }

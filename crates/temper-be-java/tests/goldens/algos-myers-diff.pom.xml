@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>myers_diff</groupId>
   <artifactId>myers-diff</artifactId>
-  <version>0.0.1</version>
+  <version>0.0.0-SNAPSHOT</version>
   <name>myers-diff</name>
   <description>myers-diff</description>
   <properties>

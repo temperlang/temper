@@ -1,5 +1,6 @@
 {
     "name": "core-shadows",
+    "version": "0.0.0-unversioned",
     "type": "module",
     "exports": {
         "./mine": "./mine.js",

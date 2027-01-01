@@ -1,5 +1,6 @@
 {
     "name": "reach",
+    "version": "0.0.0-unversioned",
     "type": "module",
     "exports": {
         "./reach": "./reach.js",

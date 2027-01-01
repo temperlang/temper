@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>write_back_through_field</groupId>
   <artifactId>write-back-through-field</artifactId>
-  <version>0.0.1</version>
+  <version>0.0.0-SNAPSHOT</version>
   <name>write-back-through-field</name>
   <description>write-back-through-field</description>
   <properties>

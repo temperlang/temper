@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>hello_from_class_to_top</groupId>
   <artifactId>hello-from-class-to-top</artifactId>
-  <version>0.0.1</version>
+  <version>0.0.0-SNAPSHOT</version>
   <name>hello-from-class-to-top</name>
   <description>hello-from-class-to-top</description>
   <properties>

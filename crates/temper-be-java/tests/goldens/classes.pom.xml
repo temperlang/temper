@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>classes</groupId>
   <artifactId>classes</artifactId>
-  <version>0.0.1</version>
+  <version>0.0.0-SNAPSHOT</version>
   <name>classes</name>
   <description>classes</description>
   <properties>

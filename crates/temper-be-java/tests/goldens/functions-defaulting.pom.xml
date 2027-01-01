@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>defaulting</groupId>
   <artifactId>defaulting</artifactId>
-  <version>0.0.1</version>
+  <version>0.0.0-SNAPSHOT</version>
   <name>defaulting</name>
   <description>defaulting</description>
   <properties>

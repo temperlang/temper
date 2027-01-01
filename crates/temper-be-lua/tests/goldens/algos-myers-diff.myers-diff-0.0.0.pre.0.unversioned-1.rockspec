@@ -1,12 +1,12 @@
-package = 'core-classes'
-version = 'dev-1'
+package = 'myers-diff'
+version = '0.0.0.pre.0.unversioned-1'
 rockspec_format = '3.0'
 description = {
 }
 build = {
     type = 'builtin',
     modules = {
-        ['core-classes'] = 'init.lua',
+        ['myers-diff'] = 'init.lua',
     },
 }
 dependencies = {
@@ -15,5 +15,5 @@ dependencies = {
     'std == 0.0.0.alpha.0.0',
 }
 source = {
-    url = 'file://core-classes.zip',
+    url = 'file://myers-diff.zip',
 }

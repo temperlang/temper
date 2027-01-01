@@ -1,6 +1,6 @@
 [package]
 name = "defaults"
-version = "0.0.1"
+version = "0.0.0-unversioned"
 edition = "2021"
 rust-version = "1.71.1"
 

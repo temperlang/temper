@@ -1,13 +1,12 @@
-package = 'work'
-version = 'dev-1'
+package = 'repeats'
+version = '0.0.0-1'
 rockspec_format = '3.0'
 description = {
 }
 build = {
     type = 'builtin',
     modules = {
-        ['work'] = 'init.lua',
-        ['work._support'] = '_support.lua',
+        ['repeats'] = 'init.lua',
     },
 }
 dependencies = {
@@ -15,5 +14,5 @@ dependencies = {
     'temper-core == 0.0.0.alpha.0.0',
 }
 source = {
-    url = 'file://work.zip',
+    url = 'file://repeats.zip',
 }

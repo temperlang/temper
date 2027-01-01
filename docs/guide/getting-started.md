@@ -138,7 +138,7 @@ This command creates several output files, including the following:
 ./temper.out/js/hello/hello.js
 
 # Lua
-./temper.out/lua/hello/hello-dev-1.rockspec
+./temper.out/lua/hello/hello-0.0.0.pre.0.unversioned-1.rockspec
 ./temper.out/lua/hello/init.lua
 
 # Python
@@ -220,8 +220,9 @@ add the following to `repositories`:
 And the following to `dependencies`:
 
 ```groovy
-    // Default Maven IDs come from the Temper library name.
-    implementation 'hello:hello:0.0.1'
+    // Default Maven IDs come from the Temper library name, and a library
+    // whose config gives no version is 0.0.0-SNAPSHOT to Maven.
+    implementation 'hello:hello:0.0.0-SNAPSHOT'
 ```
 
 Also, run `mvn install` inside `hello/temper.out/java/temper-core`, and then

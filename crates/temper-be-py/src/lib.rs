@@ -202,7 +202,7 @@ fn dependencies(p: &Program, tests: bool) -> String {
         let name = translate::library_name(p, name);
         let name = name.as_str();
         lines.push(match version {
-            "0.0.0" | "" => name.to_string(),
+            v if temper_tmpl::is_unversioned(v) => name.to_string(),
             v => format!(
                 "{name}=={}",
                 temper_tmpl::spell_version(v, Spelling::Python)

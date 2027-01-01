@@ -427,7 +427,7 @@ let twice(n: Int): Int { n * 2 }
 describe(0, "tmpl")
 --- transcript
 interactive#0: void
-tmpl 1 model 1 library interactive 0.0.0
+tmpl 1 model 1 library interactive 0.0.0-unversioned
 
 module interactive#0 {
   keep fn twice#1(n#2: Int32): Int32 {

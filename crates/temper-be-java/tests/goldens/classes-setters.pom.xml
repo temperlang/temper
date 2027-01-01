@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>setters</groupId>
   <artifactId>setters</artifactId>
-  <version>0.0.1</version>
+  <version>0.0.0-SNAPSHOT</version>
   <name>setters</name>
   <description>setters</description>
   <properties>

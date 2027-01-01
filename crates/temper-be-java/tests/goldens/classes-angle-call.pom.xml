@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>angle_call</groupId>
   <artifactId>angle-call</artifactId>
-  <version>0.0.1</version>
+  <version>0.0.0-SNAPSHOT</version>
   <name>angle-call</name>
   <description>angle-call</description>
   <properties>
