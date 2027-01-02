@@ -312,8 +312,13 @@ function firstSame(a, b) {
 
 /** @template T */
 export class Holder extends type() {
-  /** @type {T} */
-  held = /** @type {any} */ (undefined);
+  constructor() {
+    super();
+    if (false) {
+      /** @type {T} */
+      this.held = /** @type {any} */ (undefined);
+    }
+  }
 }
 
 /** @template T */

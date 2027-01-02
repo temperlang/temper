@@ -1,4 +1,4 @@
-import { type } from "@temperlang/core";
+import { markAbstract, type, unimplementedMethod } from "@temperlang/core";
 import {
   base,
   checked,
@@ -22,9 +22,13 @@ function addArea(shape) {
 }
 
 class TestShape extends type() {
-  /** @type {() => number} */
-  area = /** @type {any} */ (undefined);
+  /** @returns {number} */
+  area() {
+    return unimplementedMethod("TestShape.area");
+  }
 }
+
+markAbstract(TestShape, "area");
 
 class TestSquare extends type(TestShape) {
   /** @type {number} */

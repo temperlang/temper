@@ -1276,8 +1276,13 @@ class Climber extends type() {
 }
 
 class Named extends type() {
-  /** @type {string} */
-  name = /** @type {any} */ (undefined);
+  constructor() {
+    super();
+    if (false) {
+      /** @type {string} */
+      this.name = /** @type {any} */ (undefined);
+    }
+  }
 }
 
 class Dog extends type(Named) {

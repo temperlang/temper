@@ -1,4 +1,9 @@
-import { listedGet, type } from "@temperlang/core";
+import {
+  listedGet,
+  markAbstract,
+  type,
+  unimplementedMethod,
+} from "@temperlang/core";
 
 class C extends type() {
   /**
@@ -90,9 +95,13 @@ class Money extends type() {
 }
 
 class Sink extends type() {
-  /** @type {() => number} */
-  end = /** @type {any} */ (undefined);
+  /** @returns {number} */
+  end() {
+    return unimplementedMethod("Sink.end");
+  }
 }
+
+markAbstract(Sink, "end");
 
 class TenSink extends type(Sink) {
   /** @returns {number} */

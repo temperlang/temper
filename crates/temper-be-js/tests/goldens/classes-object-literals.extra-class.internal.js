@@ -1,9 +1,13 @@
-import { type } from "@temperlang/core";
+import { markAbstract, type, unimplementedMethod } from "@temperlang/core";
 
 export class Stringable extends type() {
-  /** @type {() => string} */
-  toString = /** @type {any} */ (undefined);
+  /** @returns {string} */
+  toString() {
+    return unimplementedMethod("Stringable.toString");
+  }
 }
+
+markAbstract(Stringable, "toString");
 
 export class Circle extends type(Stringable) {
   /** @type {number} */

@@ -1,8 +1,13 @@
 import { type } from "@temperlang/core";
 
 class Slappy extends type() {
-  /** @type {number} */
-  thingums = /** @type {any} */ (undefined);
+  constructor() {
+    super();
+    if (false) {
+      /** @type {number} */
+      this.thingums = /** @type {any} */ (undefined);
+    }
+  }
 }
 
 class Slippy extends type(Slappy) {
@@ -40,10 +45,18 @@ class A extends type() {
 }
 
 class B extends type(A) {
-  /** @type {() => string} */
-  a = /** @type {any} */ (undefined);
-  /** @type {string} */
-  thing = /** @type {any} */ (undefined);
+  constructor() {
+    super();
+    if (false) {
+      /** @type {string} */
+      this.thing = /** @type {any} */ (undefined);
+    }
+  }
+
+  /** @returns {string} */
+  a() {
+    return A.prototype.a.call(this);
+  }
 }
 
 class C extends type(A) {
@@ -78,8 +91,10 @@ class ASplit extends type() {
 }
 
 class BSplit extends type(ASplit) {
-  /** @type {() => string} */
-  a = /** @type {any} */ (undefined);
+  /** @returns {string} */
+  a() {
+    return ASplit.prototype.a.call(this);
+  }
 }
 
 class CSplit extends type() {
@@ -111,13 +126,17 @@ class B1Deep extends type(ADeep) {
 }
 
 class B2Deep extends type(B1Deep) {
-  /** @type {() => string} */
-  a = /** @type {any} */ (undefined);
+  /** @returns {string} */
+  a() {
+    return B1Deep.prototype.a.call(this);
+  }
 }
 
 class CDeep extends type(ADeep) {
-  /** @type {() => string} */
-  a = /** @type {any} */ (undefined);
+  /** @returns {string} */
+  a() {
+    return ADeep.prototype.a.call(this);
+  }
 }
 
 class DDeep extends type(B2Deep, CDeep) {

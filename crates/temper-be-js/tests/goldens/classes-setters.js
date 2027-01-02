@@ -48,8 +48,13 @@ class Bar extends type() {
 }
 
 export class Whatever extends type() {
-  /** @type {number} */
-  something = /** @type {any} */ (undefined);
+  constructor() {
+    super();
+    if (false) {
+      /** @type {number} */
+      this.something = /** @type {any} */ (undefined);
+    }
+  }
 }
 
 export class ConcreteWhatever extends type(Whatever) {

@@ -1,4 +1,11 @@
-import { listedGet, modIntInt, stringSplit, type } from "@temperlang/core";
+import {
+  listedGet,
+  markAbstract,
+  modIntInt,
+  stringSplit,
+  type,
+  unimplementedMethod,
+} from "@temperlang/core";
 
 /**
  * @param {string} problem
@@ -190,9 +197,13 @@ export class Buffer extends type() {
 }
 
 export class Effect extends type() {
-  /** @type {(c: Buffer) => void} */
-  enactOn = /** @type {any} */ (undefined);
+  /** @param {Buffer} c */
+  enactOn(c) {
+    unimplementedMethod("Effect.enactOn");
+  }
 }
+
+markAbstract(Effect, "enactOn");
 
 export class AppendParseEffect extends type(Effect) {
   /** @type {string} */
@@ -301,10 +312,16 @@ export class Propagator extends type() {
  */
 
 export class Escaper extends type() {
-  /** @type {(x: string) => string} */
-  applyString = /** @type {any} */ (undefined);
+  /**
+   * @param {string} x
+   * @returns {string}
+   */
+  applyString(x) {
+    return unimplementedMethod("Escaper.applyString");
+  }
 }
 
+markAbstract(Escaper, "applyString");
 /** @type {TextEscaper} */
 let TextEscaper$instance;
 
@@ -417,8 +434,13 @@ export class Picker extends type() {
 }
 
 export class ContextualAutoescapingAccumulator extends type() {
-  /** @type {string} */
-  accumulated = /** @type {any} */ (undefined);
+  constructor() {
+    super();
+    if (false) {
+      /** @type {string} */
+      this.accumulated = /** @type {any} */ (undefined);
+    }
+  }
 }
 
 export class Quoting extends type(ContextualAutoescapingAccumulator) {

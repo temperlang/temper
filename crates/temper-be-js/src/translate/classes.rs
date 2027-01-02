@@ -17,14 +17,25 @@
 //! does: the nearest, breadth-first, and among equally near ones, the
 //! first in `extends` order (`C.prototype.a.call(this)`).
 //!
-//! For TypeScript's checker, an interface declares its abstract members
-//! as fields with their types, initialized to an `undefined` cast to
-//! `any`, which nothing stores: nothing makes an interface's instance,
-//! and the mixin copies only its prototype. It declares the methods it
-//! inherits from interfaces above it again, abstract or not, with the
-//! type arguments it supplies them (`Labeled<L, T> extends Holder<T>`
-//! declares `Holder`'s `held` as a `T`, its own). (TypeScript 7 no longer reads
-//! a declaration without a value, `/** @type {number} */ this.area;`.)
+//! Host classes implement an interface as `class Mine extends Transport`,
+//! or `extends type(A, B)`, so what an interface declares must neither
+//! hide their members nor keep TypeScript from taking them:
+//!
+//! - An abstract method is a method that throws (`unimplementedMethod`),
+//!   as TypeScript lets no method override a field. `markAbstract`, after
+//!   the class, tells the mixin, which copies none over one with a body.
+//! - An abstract property is declared where nothing runs, in an `if
+//!   (false)` in the constructor, so TypeScript knows its type, and no
+//!   object has it. (TypeScript 7 no longer reads a declaration without a
+//!   value, `/** @type {number} */ this.area;`, so it assigns an
+//!   `undefined` cast to `any`.)
+//!
+//! TypeScript doesn't see what the mixin copies, so an interface declares
+//! the members it inherits from interfaces above it again, with the type
+//! arguments it supplies them (`Labeled<L, T> extends Holder<T>` declares
+//! `Holder`'s `held` as a `T`, its own). There, a method with a default
+//! body forwards to it.
+//!
 //! TypeScript doesn't see what the mixin copies, so an upcast or downcast
 //! to a type with members the value's type doesn't declare is cast
 //! through `unknown`.
@@ -79,6 +90,13 @@ impl Translator<'_> {
             let class = self.class(item);
             body.append(&mut self.static_lets);
             body.push(class?);
+            let stubs = std::mem::take(&mut self.stubs);
+            if !stubs.is_empty() {
+                self.imports.insert("markAbstract");
+                let args = [Expr::name(self.name(decl))].into_iter();
+                let args = args.chain(stubs.into_iter().map(Expr::Str)).collect();
+                body.push(Stmt::Expr(Expr::name("markAbstract").call(args)));
+            }
         }
         Ok(())
     }
@@ -526,9 +544,10 @@ impl Translator<'_> {
         let interface = p.decls.get(class).kind == DeclKind::Interface;
         let (mut fields, mut constructor, mut accessors, mut methods) =
             (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-        // An interface's abstract properties, declared once for a getter
-        // and its setter.
+        // An interface's abstract members, declared once for a getter and
+        // its setter, whose properties only TypeScript sees.
         let mut declared = HashSet::new();
+        let mut properties = Vec::new();
         let mut all: Vec<(NodeId, Option<DeclId>)> =
             p.nodes.list(members).iter().map(|&m| (m, None)).collect();
         // A class whose constructor this backend connects is made by the
@@ -645,7 +664,8 @@ impl Translator<'_> {
                         body: vec![Stmt::Return(Some(Expr::name(storage)))],
                     });
                 }
-                // An inherited default body too, which the mixin copies.
+                // An inherited member with a default body too, which
+                // TypeScript doesn't see that the mixin copies.
                 Node::AbstractMethod { decl, params } | Node::Method { decl, params, .. }
                     if inherited || matches!(p.nodes.get(m), Node::AbstractMethod { .. }) =>
                 {
@@ -659,18 +679,13 @@ impl Translator<'_> {
                             Some(&t) => self.ty(t)?,
                             None => return not_yet("a setter without a value"),
                         },
-                        (_, Some(sig)) => {
-                            let result = self.ty(sig.result)?;
-                            let ps: Vec<String> = (self.params(params)?.into_iter())
-                                .map(|(n, t)| format!("{n}: {t}"))
-                                .collect();
-                            format!("({}) => {result}", ps.join(", "))
+                        (_, Some(_)) => {
+                            let declared = self.declared_method(class, span, decl, params)?;
+                            methods.push(declared);
+                            continue;
                         }
                         (_, None) => return not_yet("a method without a signature"),
                     };
-                    // A value TypeScript takes as any type, which nothing
-                    // stores, since nothing makes an interface's instance.
-                    let nothing = Expr::Cast("any".into(), Box::new(Expr::Undefined));
                     // An inherited copy maps nothing, as its span; its
                     // name maps where it's declared.
                     let name_span = if inherited {
@@ -678,14 +693,12 @@ impl Translator<'_> {
                     } else {
                         p.decls.get(decl).name_span
                     };
-                    fields.push(Member::Field {
+                    properties.push(Stmt::DeclareProperty {
                         span,
-                        is_static: false,
                         name,
                         name_span,
                         source_name: p.name(decl).to_string(),
                         ty,
-                        value: Some(nothing),
                     });
                 }
                 Node::Method { decl, params, body } => {
@@ -757,6 +770,9 @@ impl Translator<'_> {
             }
         }
         self.type_args.clear();
+        if !properties.is_empty() {
+            constructor.push(declaring_constructor(properties));
+        }
         if !interface {
             for winner in self.forwarded(class) {
                 methods.push(self.forwarder(winner)?);
@@ -766,6 +782,89 @@ impl Translator<'_> {
         fields.extend(accessors);
         fields.extend(methods);
         Ok(fields)
+    }
+
+    /// An interface's method without a body of its own there: one that
+    /// throws, if it's abstract, which `markAbstract` then names, or one
+    /// that forwards to the default body that an interface above has.
+    fn declared_method(
+        &mut self,
+        iface: DeclId,
+        span: Span,
+        decl: DeclId,
+        params: temper_tmpl::Kids,
+    ) -> R<Member> {
+        let p = self.p;
+        let name = self.name(decl);
+        let mut all: Vec<(String, String)> = (self.templates(decl)?.into_iter())
+            .map(|t| ("@template".to_string(), t))
+            .collect();
+        let params = self.params(params)?;
+        all.extend(params.iter().cloned());
+        let result = match p.signature(decl) {
+            Some(sig) if sig.result != TypeId::VOID => Some(self.ty(sig.result)?),
+            _ => None,
+        };
+        let body = match self.default_above(iface, &name) {
+            Some(winner) => {
+                let prototype = self
+                    .class_ref(p.decls.get(winner).owner)
+                    .member("prototype");
+                forwarding_call(prototype, &name, &params, result.is_some())
+            }
+            None => {
+                self.imports.insert("unimplementedMethod");
+                self.stubs.push(name.clone());
+                let what = format!("{}.{name}", self.name(iface));
+                let call = Expr::name("unimplementedMethod").call(vec![Expr::Str(what)]);
+                match result {
+                    Some(_) => Stmt::Return(Some(call)),
+                    None => Stmt::Expr(call),
+                }
+            }
+        };
+        let own = p.decls.get(decl).owner == iface;
+        Ok(Member::Method {
+            span,
+            is_static: false,
+            kind: MethodKind::Method,
+            name,
+            name_span: if own {
+                p.decls.get(decl).name_span
+            } else {
+                Span::UNKNOWN
+            },
+            source_name: p.name(decl).to_string(),
+            params: all,
+            result,
+            body: vec![body],
+        })
+    }
+
+    /// The default body that a method of an interface has from those above
+    /// it: the nearest's, breadth-first, as [`Translator::forwarded`]
+    /// picks a class's.
+    fn default_above(&self, iface: DeclId, name: &str) -> Option<DeclId> {
+        let p = self.p;
+        (ancestors(p, iface).into_iter())
+            .filter(|&up| up != iface)
+            .filter_map(|up| match p.nodes.get(*self.class_nodes.get(&up)?) {
+                Node::Interface { members, .. } => Some(members),
+                _ => None,
+            })
+            .flat_map(|members| p.nodes.list(members))
+            .find_map(|&m| match p.nodes.get(m) {
+                Node::Method { decl, .. }
+                    if self.name(decl) == name
+                        && !matches!(
+                            p.decls.get(decl).kind,
+                            DeclKind::Getter | DeclKind::Setter
+                        ) =>
+                {
+                    Some(decl)
+                }
+                _ => None,
+            })
     }
 
     /// A public constructor's factory, as Kotlin's: with two or more
@@ -949,17 +1048,10 @@ impl Translator<'_> {
                     ))],
                 )
             }
-            _ => {
-                let mut args = vec![this];
-                args.extend(params.iter().map(|(n, _)| Expr::name(n.clone())));
-                let call = prototype.member(name.clone()).method("call", args);
-                let stmt = if result.is_some() {
-                    Stmt::Return(Some(call))
-                } else {
-                    Stmt::Expr(call)
-                };
-                (MethodKind::Method, vec![stmt])
-            }
+            _ => (
+                MethodKind::Method,
+                vec![forwarding_call(prototype, &name, &params, result.is_some())],
+            ),
         };
         Ok(Member::Method {
             span: Span::UNKNOWN,
@@ -972,5 +1064,46 @@ impl Translator<'_> {
             result,
             body,
         })
+    }
+}
+
+/// `C.prototype.a.call(this, x)`, returned if it has a result.
+fn forwarding_call(
+    prototype: Expr,
+    name: &str,
+    params: &[(String, String)],
+    returns: bool,
+) -> Stmt {
+    let mut args = vec![Expr::This];
+    args.extend((params.iter()).map(|(n, _)| Expr::name(crate::tree::param_name(n))));
+    let call = prototype.member(name).method("call", args);
+    match returns {
+        true => Stmt::Return(Some(call)),
+        false => Stmt::Expr(call),
+    }
+}
+
+/// An interface's constructor, which declares its abstract properties for
+/// TypeScript where nothing runs, so an object of a host class that extends
+/// the interface has only its class's own: `constructor() { super(); if
+/// (false) { … } }`.
+fn declaring_constructor(properties: Vec<Stmt>) -> Member {
+    Member::Method {
+        span: Span::UNKNOWN,
+        is_static: false,
+        kind: MethodKind::Constructor,
+        name: "constructor".into(),
+        name_span: Span::UNKNOWN,
+        source_name: String::new(),
+        params: Vec::new(),
+        result: None,
+        body: vec![
+            Stmt::Expr(Expr::name("super").call(Vec::new())),
+            Stmt::If {
+                cond: Expr::Bool(false),
+                then: properties,
+                els: Vec::new(),
+            },
+        ],
     }
 }

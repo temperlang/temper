@@ -48,6 +48,7 @@
 - [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
 - [🆕 `temper fmt`](#-temper-fmt)
 - [🚨Breaking change: `\x` escapes are ASCII](#breaking-change-x-escapes-are-ascii)
+- [JavaScript: extend an interface to implement it](#javascript-extend-an-interface-to-implement-it)
 
 ## 🆕 `temper bundle`
 
@@ -1037,3 +1038,20 @@ Bad escapes are also reported where they are, with what's wrong: an
 unknown one, as `\q`; one cut short; or a UTF-16 surrogate, which a
 string can't hold, where the error for `\uD83D\uDE00` suggests
 `\u{1F600}`. They were errors before, reported only as malformed code.
+
+## JavaScript: extend an interface to implement it
+
+Your own JavaScript and TypeScript classes can now implement a Temper
+interface by extending it, `class SerialTransport extends Transport`
+([JavaScript](../backends/README.md#javascript-js)). Before, the fields
+that declared the interface's abstract members hid the class's own
+methods, so a call failed with "read is not a function", and TypeScript
+rejected the class. Only `extends type(Transport)` worked, which still
+does.
+
+An abstract method that a class doesn't define now throws an error that
+names it, as "Transport.read is abstract".
+
+Also, a class that inherits two default bodies for a method with an
+optional parameter now passes that parameter on as it was given. It
+passed an array of it.

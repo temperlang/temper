@@ -1,8 +1,13 @@
 import { requireInstanceOf, requireNotNull, type } from "@temperlang/core";
 
 class Apple extends type() {
-  /** @type {string} */
-  name = /** @type {any} */ (undefined);
+  constructor() {
+    super();
+    if (false) {
+      /** @type {string} */
+      this.name = /** @type {any} */ (undefined);
+    }
+  }
 }
 
 class Fuji extends type(Apple) {
