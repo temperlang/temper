@@ -91,6 +91,22 @@ pub(crate) fn index(p: &Program) -> HashMap<DeclId, NodeId> {
 /// [`Translator::plan_accessors`] says.
 const UNUSED: &str = "#[allow(dead_code)]\n";
 const UNUSED_PUB: &str = "#[allow(dead_code)]\npub";
+const UNUSED_FIELD: &str = "#[allow(dead_code)]";
+
+/// The fields that the library's parts read, not only its tests': another
+/// field that no getter reads is marked `#[allow(dead_code)]`, as an
+/// enum's `name` where only its `ordinal` is read.
+pub(crate) fn read_fields(p: &Program) -> HashSet<DeclId> {
+    let mut read = HashSet::new();
+    for root in p.modules.iter().flat_map(super::library_roots) {
+        walk(p, root, &mut |id| {
+            if let Node::GetField { field, .. } = p.nodes.get(id) {
+                read.insert(field);
+            }
+        });
+    }
+    read
+}
 
 /// A member's kind for overriding: a getter, a setter, or a method.
 fn slot(kind: DeclKind) -> DeclKind {
@@ -591,7 +607,9 @@ impl<'a> Translator<'a> {
                     } else {
                         rust_ty.clone()
                     };
-                    fields.push(("", field.clone(), stored));
+                    let read = self.getters.contains(&decl) || self.read_fields.contains(&decl);
+                    let vis = if read { "" } else { UNUSED_FIELD };
+                    fields.push((vis, field.clone(), stored));
                     let fvis = self.member_vis(decl);
                     if self.getters.contains(&decl) {
                         let place = Expr::path("self").field("0").field(&field);

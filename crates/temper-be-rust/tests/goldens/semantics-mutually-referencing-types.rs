@@ -17,6 +17,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
 }
 
 struct BarStruct {
+    #[allow(dead_code)]
     x: Option<Foo>,
 }
 

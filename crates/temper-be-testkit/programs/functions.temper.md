@@ -668,3 +668,21 @@ mapped d0.5 i3 l1 1.0 5 9
 mapped 2.0 0 2 0.5 20 2 0.25 4 6 d1.5 i2 l3 1.0 5 9
 tested 1 2 2 true false true true 0.5 3 7 2 3
 ```
+
+A function that ends in a loop that only returns, and a `panic()` that's
+never reached:
+
+    let firstOver(limit: Int): Int {
+      var i = 1;
+      while (true) {
+        if (i > limit) { return i; }
+        i *= 2;
+      }
+      panic()
+    }
+
+    console.log("over ${firstOver(20)}");
+
+```log
+over 32
+```

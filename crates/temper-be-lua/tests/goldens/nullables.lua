@@ -149,6 +149,39 @@ local function varying()
   temper.log(tostring(not temper.is_null(maybe)))
 end
 
+---@class nullables.Limit
+---@field label string
+---@field most integer|temper.Null
+---@field differs fun(self: nullables.Limit, n: integer): boolean
+---@field isAt fun(self: nullables.Limit, n: integer): boolean
+
+---@class nullables.Limit.type: temper.Type
+---@operator call: nullables.Limit
+local Limit = temper.type("nullables.Limit")
+
+---@param this nullables.Limit
+---@param label string
+function Limit.constructor(this, label)
+  this.label = label
+  this.most = 50
+end
+
+---@param this nullables.Limit
+---@param n integer
+---@return boolean
+function Limit.methods.differs(this, n)
+  local subject = this.most
+  return (temper.is_null(subject) and 0 or (subject --[[@as integer]])) ~= n
+end
+
+---@param this nullables.Limit
+---@param n integer
+---@return boolean
+function Limit.methods.isAt(this, n)
+  local subject = this.most
+  return (temper.is_null(subject) and 0 or (subject --[[@as integer]])) == n
+end
+
 temper.log(describe(temper.null))
 temper.log(describe(41))
 local subject = firstWord("hi")
@@ -182,6 +215,10 @@ end) then
 end
 temper.log(tostring(fallback))
 temper.log(reason(1, temper.null) .. " " .. reason(-1, temper.null) .. " " .. reason(-1, "bad"))
+local limit = Limit("depth")
+temper.log(tostring(limit:differs(50)) .. " " .. tostring(limit:isAt(50)))
+limit.most = temper.null
+temper.log(tostring(limit:differs(50)) .. " " .. tostring(limit:isAt(0)))
 
 return {
   Node = Node,

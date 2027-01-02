@@ -407,7 +407,7 @@ pub enum Item {
         tests: Vec<(String, Block)>,
     },
     /// A struct with named fields, after its attributes (`#[derive(Clone)]`):
-    /// each field's visibility, name, and type.
+    /// each field's visibility, or an attribute, name, and type.
     Struct {
         attrs: Vec<String>,
         vis: &'static str,
@@ -660,7 +660,11 @@ fn item_at(item: &Item, indent: usize) -> String {
             }
             out.push_str(&format!("{head} {{\n"));
             for (fvis, fname, ty) in fields {
-                out.push_str(&format!("{pad}    {}{fname}: {ty},\n", vis_text(fvis)));
+                // An attribute is on a line of its own.
+                match fvis.starts_with('#') {
+                    true => out.push_str(&format!("{pad}    {fvis}\n{pad}    {fname}: {ty},\n")),
+                    false => out.push_str(&format!("{pad}    {}{fname}: {ty},\n", vis_text(fvis))),
+                }
             }
             out.push_str(&format!("{pad}}}\n"));
             out
@@ -1023,7 +1027,10 @@ fn bin_parts(op: Bin, a: &Expr, b: &Expr) -> (bool, bool) {
     let compare = p == COMPARE;
     // `a as i32 < b` would start generic arguments.
     let cast_lt = matches!(a, Expr::Cast(..)) && matches!(op, Bin::Lt | Bin::Shl);
-    let left = a.prec() < p || (compare && a.prec() == p) || cast_lt;
+    // A statement that starts with a block ends with it: `{ … } == b` at the
+    // end of a function.
+    let block = matches!(a, Expr::Block(_));
+    let left = a.prec() < p || (compare && a.prec() == p) || cast_lt || block;
     let right = b.prec() <= p;
     (left, right)
 }

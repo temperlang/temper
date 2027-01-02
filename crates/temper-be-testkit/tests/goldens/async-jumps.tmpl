@@ -1,0 +1,179 @@
+tmpl 1 model 1 library `async-jumps` 0.0.0
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class Promise<R> {}
+  class PromiseBuilder<R~2> {
+    connected constructor constructor(): PromiseBuilder<R~2>;
+    connected method breakPromise(): Void;
+    connected method complete(completion: R~2): Void;
+    connected get promise(): Promise<R~2>;
+  }
+  connected fn async(generatorFactory: fn (): SafeGenerator<Empty>): Void;
+  interface SafeGenerator<YIELD> extends Generator<YIELD> {}
+  interface Generator<YIELD~2> {}
+  class Empty {}
+  class ValueResult<YIELD~3> extends GeneratorResult<YIELD~3> {
+    connected constructor constructor~2(value: YIELD~3): ValueResult<YIELD~3>;
+  }
+  interface GeneratorResult<YIELD~4> {}
+  connected fn doneResult<YIELD~5>(): DoneResult<YIELD~5>;
+  class DoneResult<YIELD~6> extends GeneratorResult<YIELD~6> {}
+  connected fn empty(): Empty;
+  connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
+  connected fn awakeUpon<T>(promise: Promise<T>, generator: SafeGenerator<Empty>): Void;
+  connected fn getPromiseResultSync<T~2>(promise: Promise<T~2>): T~2 throws Bubble;
+  interface Console {
+    connected method log(message: String): Void;
+  }
+  class Int32 {
+    connected method toString(radix?: Int32): String;
+  }
+  class List<T~3> extends Listed<T~3> {
+    connected get length(): Int32;
+    connected method get(index: Int32): T~3;
+  }
+  interface Listed<T~4> {}
+  connected fn getConsole(name?: String): Console;
+}
+
+module `async-jumps` {
+  let ~console: Console;
+
+  fn soon(n: Int32): Promise<Int32> {
+    let pb: PromiseBuilder<Int32> = new constructor<Int32>();
+    async((fn generator ~fn(): SafeGenerator<Empty> [n, pb] {
+      if (%Int32.lt(n, 0)) {
+        pb.breakPromise();
+      } else {
+        pb.complete(%Int32.mul(n, 2));
+      }
+    }): fn (): SafeGenerator<Empty>);
+    return pb.promise();
+  }
+
+  fn returning(n~2: Int32): Void {
+    async((fn generator ~fn~2(): SafeGenerator<Empty> [n~2] {
+      var got: Int32;
+      var ~held: Int32? = (null): Int32?;
+      (orelse((value { ~held = (asNullable((await(soon(n~2))^): Int32)): Int32?; void }): Void, void)): Void;
+      if (isNull(~held)) {
+        ~console.log(%String.cat(%String.cat("returning ", n~2.toString(omitted)), ": broken"));
+        return;
+      } else {
+        got = (nonNull(~held)): Int32;
+      }
+      ~console.log(%String.cat(%String.cat(%String.cat("returning ", n~2.toString(omitted)), ": got "), got.toString(omitted)));
+    }): fn (): SafeGenerator<Empty>);
+  }
+
+  fn branching(n~3: Int32): Void {
+    async((fn generator ~fn~3(): SafeGenerator<Empty> [n~3] {
+      let first: Int32 = (orelse((await(soon(1))^): Int32, %Int32.neg(1))): Int32;
+      var size: String;
+      if (%Int32.gt(n~3, first)) {
+        ~console.log(%String.cat(%String.cat("branching ", n~3.toString(omitted)), ": big"));
+        return;
+      } else {
+        size = "small";
+      }
+      ~console.log(%String.cat(%String.cat(%String.cat("branching ", n~3.toString(omitted)), ": "), size));
+    }): fn (): SafeGenerator<Empty>);
+  }
+
+  fn bubbling(n~4: Int32): Void {
+    async((fn generator ~fn~4(): SafeGenerator<Empty> [n~4] {
+      (orelse((value { let got~2: Int32 = (orelse((await(soon(n~4))^): Int32, (value { ~console.log(%String.cat(%String.cat("bubbling ", n~4.toString(omitted)), ": broken")); (bubble()^): Int32 }): Int32)): Int32; ~console.log(%String.cat(%String.cat(%String.cat("bubbling ", n~4.toString(omitted)), ": got "), got~2.toString(omitted))); void }): Void, ~console.log(%String.cat(%String.cat("bubbling ", n~4.toString(omitted)), ": caught")))): Void;
+    }): fn (): SafeGenerator<Empty>);
+  }
+
+  fn shown(n~5: Int32?): String {
+    if (isNull(n~5)) {
+      return "none";
+    } else {
+      return ((nonNull(n~5)): Int32).toString(omitted);
+    }
+  }
+
+  fn panicking(n~6: Int32): Void {
+    async((fn generator ~fn~5(): SafeGenerator<Empty> [n~6] {
+      let got~3: Int32? = (asNullable((orelse((await(soon(n~6))^): Int32, (value { ~console.log("unreached"); (panic()): Int32 }): Int32)): Int32)): Int32?;
+      ~console.log(%String.cat(%String.cat(%String.cat("panicking ", n~6.toString(omitted)), ": got "), shown(got~3)));
+    }): fn (): SafeGenerator<Empty>);
+  }
+
+  fn summing(last: Int32): Void {
+    async((fn generator ~fn~6(): SafeGenerator<Empty> [last] {
+      var sum: Int32 = 0;
+      (orelse((value { { var i: Int32 = 3; ~loop: while (%Int32.ge(i, last)) { let got~4: Int32 = (await(soon(i))^): Int32; sum = %Int32.add(sum, got~4); i = %Int32.sub(i, 1); } } if (%Int32.gt(sum, 11)) { let got~5: Int32 = (await(soon(50))^): Int32; sum = %Int32.add(sum, got~5); } void }): Void, (value { sum = %Int32.neg(sum); void }): Void)): Void;
+      ~console.log(%String.cat(%String.cat(%String.cat("summing to ", last.toString(omitted)), ": "), sum.toString(omitted)));
+    }): fn (): SafeGenerator<Empty>);
+  }
+
+  class Meter {
+    private let name: String;
+    var total: Int32;
+    constructor constructor~3(name~2: String): Meter {
+      this.name = name~2;
+      this.total = 0;
+    }
+    method add(n~7: Int32): Void {
+      async((fn generator ~fn~7(): SafeGenerator<Empty> [n~7] {
+        let got~6: Int32 = (orelse((await(soon(n~7))^): Int32, 0)): Int32;
+        this.total = %Int32.add(this.total, got~6);
+        ~console.log(%String.cat(%String.cat(this.name, " "), this.total.toString(omitted)));
+      }): fn (): SafeGenerator<Empty>);
+    }
+  }
+
+  fun interface Step {
+    abstract method apply(): Void;
+  }
+
+  fn pause(): Promise<Int32> {
+    return soon(1);
+  }
+
+  init {
+    init ~console = getConsole(omitted);
+    async((fn generator ~fn~8(): SafeGenerator<Empty> {
+      let steps: List<Step> = (list((fn ~fn~9(): Void {
+        returning(1);
+      }): Step, (fn ~fn~10(): Void {
+        returning(%Int32.neg(1));
+      }): Step, (fn ~fn~11(): Void {
+        branching(1);
+      }): Step, (fn ~fn~12(): Void {
+        branching(3);
+      }): Step, (fn ~fn~13(): Void {
+        bubbling(1);
+      }): Step, (fn ~fn~14(): Void {
+        bubbling(%Int32.neg(1));
+      }): Step, (fn ~fn~15(): Void {
+        panicking(1);
+      }): Step, (fn ~fn~16(): Void {
+        summing(1);
+      }): Step, (fn ~fn~17(): Void {
+        summing(%Int32.neg(1));
+      }): Step, (fn ~fn~18(): Void {
+        new constructor~3("meter").add(4);
+      }): Step)): List<Step>;
+      var turns: Int32 = 0;
+      {
+        var i~2: Int32 = 0;
+        ~loop~2: while (%Int32.lt(i~2, steps.length())) {
+          steps.get(i~2)();
+          {
+            var j: Int32 = 0;
+            ~loop~3: while (%Int32.lt(j, 12)) {
+              let more: Int32 = (orelse((await(pause())^): Int32, 0)): Int32;
+              turns = %Int32.add(turns, more);
+              j = %Int32.add(j, 1);
+            }
+          }
+          i~2 = %Int32.add(i~2, 1);
+        }
+      }
+      ~console.log(%String.cat(%String.cat("after ", turns.toString(omitted)), " turns"));
+    }): fn (): SafeGenerator<Empty>);
+  }
+}

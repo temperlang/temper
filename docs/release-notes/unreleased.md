@@ -9,6 +9,7 @@
 - [🚨Breaking change: Rest parameter syntax removed.](#breaking-change-rest-parameter-syntax-removed)
 - [Auto operator implementation](#auto-operator-implementation)
 - [Rust resumes every block awaiting a promise](#rust-resumes-every-block-awaiting-a-promise)
+- [Fixes around `async` blocks](#fixes-around-async-blocks)
 - [Decorators for immutable types](#decorators-for-immutable-types)
 - [🚨Breaking change: type parameter variance removed](#breaking-change-type-parameter-variance-removed)
 - [🚨Breaking change: Multiline string syntax (yes, again)](#breaking-change-multiline-string-syntax-yes-again)
@@ -368,6 +369,18 @@ On the Rust backend, a promise used to remember only the last `async` block
 that awaited it, so when two blocks awaited the same promise, only one of them
 resumed. Now every waiting block resumes, in the order it started waiting.
 A `breakPromise` after `complete` no longer replaces the first result.
+
+## Fixes around `async` blocks
+
+- An `await`'s `orelse` may `return`, as in
+  `let n = await p orelse do { log(); return; };`, which gave Rust and Java
+  that didn't compile.
+- C#: an `orelse` around an `await` may declare one name in two scopes, hold a
+  loop that awaits, and have an `orelse` inside it. A `bubble()` may stand in
+  an `async` block.
+- Rust: an `async` block in a method may use `this`.
+- JavaScript: an `async` block starts in the next turn without `setTimeout`'s
+  wait, which was 1 to 15 milliseconds for each.
 
 ## Decorators for immutable types
 

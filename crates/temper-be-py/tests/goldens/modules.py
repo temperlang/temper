@@ -14,6 +14,7 @@ from modules.helpers import (
 )
 from modules.helpers.deep import greet as _greet
 from modules.machine import describe as _describe
+from modules.parts.regex import Wheel as _Wheel
 from modules.state import Both as _Both, Spot as _Spot, Tag as _Tag
 from temper_core import (
     LoggingConsole as _LoggingConsole,
@@ -73,3 +74,4 @@ _both: _Both[str | None] = _Both(_spread3.first, 'c')
 _names: str = f"{'-' if (_subject := _tag.name) is None else _subject} {'-' if (_subject2 := _both.first) is None else _subject2} {'-' if (_subject3 := _both.second) is None else _subject3}"
 _console.log(f'spot {_moved.x} {_moved.y} {_names} {_tag.with_(1)}')
 _console.log(_garage())
+_console.log(str(_Wheel().spokes()))

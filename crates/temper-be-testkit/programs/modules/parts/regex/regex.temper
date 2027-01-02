@@ -1,1 +1,7 @@
+let { Dot, oneOrMore } = import("std/regex");
+
 export let wheels(): Int { 4 }
+
+export class Wheel() {
+  public spokes(): Int { wheels() + oneOrMore(Dot).min }
+}

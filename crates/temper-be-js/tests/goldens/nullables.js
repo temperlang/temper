@@ -185,6 +185,46 @@ export class Node extends type() {
   }
 }
 
+class Limit extends type() {
+  /** @type {string} */
+  #label;
+  /** @type {number | null} */
+  #most;
+
+  /** @param {string} label */
+  constructor(label) {
+    super();
+    this.#label = label;
+    this.#most = 50;
+  }
+
+  /** @returns {number | null} */
+  get most() {
+    return this.#most;
+  }
+
+  /** @param {number | null} value */
+  set most(value) {
+    this.#most = value;
+  }
+
+  /**
+   * @param {number} n
+   * @returns {boolean}
+   */
+  differs(n) {
+    return (this.#most ?? 0) !== n;
+  }
+
+  /**
+   * @param {number} n
+   * @returns {boolean}
+   */
+  isAt(n) {
+    return (this.#most ?? 0) === n;
+  }
+}
+
 console.log(describe(null));
 console.log(describe(41));
 console.log(firstWord("hi") ?? "nothing");
@@ -216,3 +256,7 @@ try {
 }
 console.log(fallback.toString());
 console.log(`${reason(1, null)} ${reason(-1, null)} ${reason(-1, "bad")}`);
+const limit = new Limit("depth");
+console.log(`${limit.differs(50)} ${limit.isAt(50)}`);
+limit.most = null;
+console.log(`${limit.differs(50)} ${limit.isAt(0)}`);

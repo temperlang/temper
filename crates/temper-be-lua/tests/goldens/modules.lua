@@ -1,5 +1,4 @@
 local temper = require("temper-core")
-require("modules/parts/regex")
 local greet = require("modules/helpers/deep").greet
 local twice = require("modules/helpers").twice
 local intDoubled = require("modules/helpers").intDoubled
@@ -12,6 +11,7 @@ local ratioOf = require("modules/core").ratioOf
 local Spot = require("modules/state").Spot
 local Tag = require("modules/state").Tag
 local Both = require("modules/state").Both
+local Wheel = require("modules/parts/regex").Wheel
 local describe = require("modules/machine").describe
 local garage = require("modules/garage").garage
 
@@ -77,5 +77,6 @@ local subject3 = both.second
 local names = (temper.is_null(subject) and "-" or (subject --[[@as string]])) .. " " .. (temper.is_null(subject2) and "-" or (subject2 --[[@as string]])) .. " " .. (temper.is_null(subject3) and "-" or (subject3 --[[@as string]]))
 temper.log("spot " .. moved.x .. " " .. moved.y .. " " .. names .. " " .. tag:with(1))
 temper.log(garage())
+temper.log(tostring(Wheel():spokes()))
 
 return { sum = sum, ruled = ruled }

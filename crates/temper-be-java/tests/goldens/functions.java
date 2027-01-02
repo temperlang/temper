@@ -618,6 +618,16 @@ public final class FunctionsGlobal {
         console.log("tested " + Core.listFilterDouble(halves, pD).size() + " " + Core.listFilterInt(counts, pI).size() + " " + Core.listFilterObj(longs, pL::test).size() + " " + pD.test(0.5) + " " + pI.test(1) + " " + pL.test(2L) + " " + sB.getAsBoolean() + " " + Core.float64ToString(sD.getAsDouble()) + " " + sI.getAsInt() + " " + Long.toString(sL.getAsLong()) + " " + Core.listFilterObj(longs, maybeL == null ? (n2 -> true) : maybeL::test).size() + " " + Core.listFilterObj(longs, noL == null ? (n3 -> true) : noL::test).size());
     }
 
+    static int firstOver(int limit) {
+        int i = 1;
+        while (true) {
+            if (i > limit) {
+                return i;
+            }
+            i = i * 2;
+        }
+    }
+
     static {
         console = Core.getConsole(Logger.getLogger("functions"));
         Counter counter = makeCounter(10);
@@ -880,5 +890,6 @@ public final class FunctionsGlobal {
         Flip<String, Integer> shownInt = i -> Integer.toString(i);
         console.log("shapes " + flipped(flip) + " " + tagged(tag) + " " + tagged(x -> x * 5) + " " + new TagBox().run(tag) + " " + nameWith(namer, new Dog("rex")) + " " + shownInt.apply(5));
         specialized();
+        console.log("over " + firstOver(20));
     }
 }

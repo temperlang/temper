@@ -127,5 +127,9 @@ public final class NullablesGlobal {
         }
         console.log(Integer.toString(fallback));
         console.log(reason(1, null) + " " + reason(-1, null) + " " + reason(-1, "bad"));
+        Limit limit = new Limit("depth");
+        console.log(limit.differs(50) + " " + limit.isAt(50));
+        limit.most = null;
+        console.log(limit.differs(50) + " " + limit.isAt(0));
     }
 }

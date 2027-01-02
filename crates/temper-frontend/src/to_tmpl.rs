@@ -2633,9 +2633,9 @@ impl Translator<'_> {
         if let Some((&last, rest)) = children.split_last() {
             for &child in rest {
                 self.stmt(child, out)?;
-                // Nothing after an error, or a call that never returns,
-                // runs, and Java and Rust reject it.
-                if self.fails(child) || self.never_returns(child) {
+                // Nothing after a loop that never ends, an error, or a call
+                // that never returns, runs, and Java and Rust reject it.
+                if self.never_ends(child) || self.fails(child) || self.never_returns(child) {
                     return Ok(());
                 }
             }

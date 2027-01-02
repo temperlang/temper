@@ -690,6 +690,19 @@ public static class FunctionsGlobal
         console.Log(string.Create(CultureInfo.InvariantCulture, $"tested {Listed.Filter(halves, pD).Count} {Listed.Filter(counts, pI).Count} {Listed.Filter(longs, pL).Count} {(pD(0.5) ? "true" : "false")} {(pI(1) ? "true" : "false")} {(pL(2L) ? "true" : "false")} {(sB() ? "true" : "false")} {FormatFloat64(sD())} {sI()} {sL()} {Listed.Filter(longs, maybeL == null ? ((long n2) => true) : maybeL).Count} {Listed.Filter(longs, noL == null ? ((long n3) => true) : noL).Count}"));
     }
 
+    internal static int FirstOver(int limit)
+    {
+        int i = 1;
+        while (true)
+        {
+            if (i > limit)
+            {
+                return i;
+            }
+            i = i * 2;
+        }
+    }
+
     internal static string FormatFloat64(double d)
     {
         if (double.IsInfinity(d))
@@ -950,5 +963,6 @@ public static class FunctionsGlobal
         Func<int, string> shownInt = (int i) => i.ToString(CultureInfo.InvariantCulture);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"shapes {Flipped(flip)} {Tagged<bool>(tag)} {Tagged<string>((int x) => x * 5)} {new TagBox().Run<bool>(tag)} {NameWith(namer, new Dog("rex"))} {shownInt(5)}"));
         Specialized();
+        console.Log("over " + FirstOver(20).ToString(CultureInfo.InvariantCulture));
     }
 }

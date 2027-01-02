@@ -9,6 +9,7 @@ public final class RegexMain {
         Core.initSimpleLogging();
         Core.beginTopLevel();
         try {
+            Class.forName("temper.std.regex.RegexGlobal");
             Class.forName("modules.parts.regex.RegexGlobal");
         } finally {
             Core.endTopLevel();

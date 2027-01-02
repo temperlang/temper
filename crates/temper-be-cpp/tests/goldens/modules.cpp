@@ -429,6 +429,8 @@ void global_init_state() {
 #pragma once
 
 #include <cstdint>
+#include <memory>
+#include <std/regex.hpp>
 
 namespace modules {
 
@@ -437,6 +439,13 @@ namespace modules {
 // optional.
 void global_init_regex();
 
+struct Wheel;
+
+struct Wheel : public std::enable_shared_from_this<Wheel> {
+  static std::shared_ptr<Wheel> make();
+  int32_t spokes() const;
+};
+
 int32_t wheels();
 
 }  // namespace modules
@@ -444,13 +453,34 @@ int32_t wheels();
 // parts/regex.cpp
 #include <modules/parts/regex.hpp>
 
+#include <temper-core/module_init.hpp>
+#include <temper-core/casting.hpp>
+#include <temper-core/int.hpp>
+
 namespace modules {
 
+namespace core = temper::core;
+
 int32_t wheels() {
+  global_init_regex();
   return 4;
 }
 
-void global_init_regex() {}
+std::shared_ptr<Wheel> Wheel::make() {
+  global_init_regex();
+  std::shared_ptr<Wheel> self = std::make_shared<Wheel>();
+  return self;
+}
+
+int32_t Wheel::spokes() const {
+  return core::Int::add(wheels(), temper_std::oneOrMore(core::to_base<temper_std::RegexNode>(temper_std::temper_globals::Dot.value))->min);
+}
+
+void global_init_regex() {
+  core::init_once([] {
+    temper_std::global_init_regex();
+  });
+}
 
 }  // namespace modules
 
@@ -594,6 +624,7 @@ void global_init_garage() {
 #include <modules/helpers.hpp>
 #include <modules/core.hpp>
 #include <modules/state.hpp>
+#include <modules/parts/regex.hpp>
 #include <modules/machine.hpp>
 #include <modules/garage.hpp>
 
@@ -665,6 +696,7 @@ void global_init_init() {
     global_init_helpers();
     global_init_core();
     global_init_state();
+    global_init_regex();
     global_init_machine();
     global_init_garage();
     std::shared_ptr<core::Console::Type> console2 = core::Console::get_console();
@@ -700,6 +732,7 @@ void global_init_init() {
     core::Str names = (subject == nullptr ? TEMPER_STR("-") : subject.value) + " " + (subject2 == nullptr ? TEMPER_STR("-") : subject2.value) + " " + (subject3 == nullptr ? TEMPER_STR("-") : subject3.value);
     core::Console::log(console2, "spot " + std::to_string(moved->x) + " " + std::to_string(moved->y) + " " + names + " " + std::to_string(tag->with(1)));
     core::Console::log(console2, garage());
+    core::Console::log(console2, std::to_string(Wheel::make()->spokes()));
   });
 }
 

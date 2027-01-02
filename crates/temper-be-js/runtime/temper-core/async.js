@@ -1,10 +1,34 @@
+/**
+ * Runs `f` in a later turn, after what's queued as microtasks, as
+ * `setTimeout` does, but without its wait: Node clamps that to a
+ * millisecond, Windows's clock may make it 15, and browsers clamp nested
+ * ones to 4, which each `async` block would pay. Hosts
+ * without `setImmediate`, browsers, have a message channel.
+ * @type {(f: () => void) => void}
+ */
+const nextTurn = (() => {
+  if (typeof setImmediate === "function") {
+    return (/** @type {() => void} */ f) => { setImmediate(f); };
+  }
+  if (typeof MessageChannel === "function") {
+    /** @type {(() => void)[]} */
+    const turns = [];
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => { turns.shift()?.(); };
+    return (/** @type {() => void} */ f) => {
+      turns.push(f);
+      channel.port2.postMessage(null);
+    };
+  }
+  return (/** @type {() => void} */ f) => { setTimeout(f); };
+})();
 
 /**
  * @param generatorFactory {() => Generator<unknown>}
  */
 export const runAsync = (generatorFactory) => {
   let generator = generatorFactory();
-  setTimeout(() => { generator.next() });
+  nextTurn(() => { generator.next() });
 }
 
 /**
@@ -56,7 +80,7 @@ export class PromiseBuilder {
     );
     // A Temper program may break a promise before any block awaits it,
     // for example from top-level code while the awaiting block waits for
-    // its `setTimeout` in `runAsync`. Node treats a rejection that has no
+    // its turn in `runAsync`. Node treats a rejection that has no
     // handler when the microtask queue drains as fatal. This handler marks
     // the promise as handled; an `await` attached later still sees the
     // rejection through its own `then`.

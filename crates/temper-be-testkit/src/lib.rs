@@ -299,7 +299,8 @@ pub fn without_net(cases: &mut [Case]) {
 /// functions, methods, and constructors, and called from another module
 /// (two modules, so in a directory of its own); `async-turns` `async`
 /// blocks that share a counter, which run one turn at a time, and a
-/// `complete` that returns before its waiter resumes; `libraries` what
+/// `complete` that returns before its waiter resumes; `async-jumps`
+/// `async` blocks that leave from where a value would be; `libraries` what
 /// real libraries use that the others don't; `errors` code with errors
 /// (type errors, undeclared names and types, misspelled members, a
 /// missing bracket), whose errors each fail where they run and whose
@@ -331,7 +332,7 @@ pub fn without_net(cases: &mut [Case]) {
 /// `generic-references` generic functions and methods as values, each
 /// specialized to the `@fun` interface its place wants, as hosts'
 /// function values can't be generic.
-pub const PROGRAMS: [&str; 28] = [
+pub const PROGRAMS: [&str; 29] = [
     "classes",
     "spreads",
     "nullables",
@@ -347,6 +348,7 @@ pub const PROGRAMS: [&str; 28] = [
     "testing",
     "renamed",
     "async-turns",
+    "async-jumps",
     "libraries",
     "errors",
     "triple",
