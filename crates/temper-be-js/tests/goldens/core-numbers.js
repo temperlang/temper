@@ -2,6 +2,8 @@ import {
   clampInt64,
   eqFloat64,
   float64Near,
+  int64ToFloat64Unsafe,
+  int64ToInt32Unsafe,
   listedReduceFromIndex,
 } from "@temperlang/core";
 
@@ -34,4 +36,5 @@ console.log(`${float64Near(inf, 1.0)} ${float64Near(inf, ninf)} ${float64Near(in
 console.log(`${float64Near(1.0, 1.5, nan, 1.0)} ${float64Near(1.0, 1.5, 1.0, nan)} ${float64Near(1.0, 1.0, nan, nan)} ${float64Near(-0.0, 0.0, 0.0, 0.0)}`);
 console.log(`${float64Near(1.0, 1.0 + 1e-10)} ${float64Near(1.0, 1.1)} ${float64Near(1.0, 1.1, 0.2)} ${float64Near(0.0, 1e-300, 1e-9, 1e-12)}`);
 console.log(`${eqFloat64(Math.max(nan, 1.0), nan)} ${eqFloat64(Math.max(1.0, nan), nan)} ${eqFloat64(Math.min(nan, 1.0), nan)} ${eqFloat64(Math.min(1.0, nan), nan)}`);
+console.log(`${eqFloat64(int64ToFloat64Unsafe(4294967295n), 4294967295.0)} ${int64ToInt32Unsafe(4294967295n)}`);
 console.log(listedReduceFromIndex(/** @type {number[]} */ (digits), 0, -1, (s, n) => (s + 1) | 0).toString());

@@ -32,9 +32,12 @@ void global_init_deep() {}
 // helpers.hpp
 #pragma once
 
+#include <temper-core/any_value.hpp>
+#include <temper-core/str.hpp>
 #include <temper-core/module_init.hpp>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <modules/helpers/deep.hpp>
 
 namespace modules {
@@ -44,7 +47,21 @@ namespace modules {
 // optional.
 void global_init_helpers();
 
+struct Vessel;
+struct Tank;
+
 using Rule = std::function<int32_t(int32_t x)>;
+
+struct Vessel : public virtual temper::core::AnyValueBase {
+  virtual temper::core::Str get_name() const = 0;
+};
+
+struct Tank : public virtual Vessel {
+  virtual int32_t get_size() const = 0;
+  virtual int32_t get_level() = 0;
+  virtual void set_level(int32_t value) = 0;
+  virtual int32_t drain() const = 0;
+};
 
 // Storage, which the library reads and its init sets; read values
 // through the accessors below.
@@ -62,6 +79,7 @@ int32_t twice(int32_t x);
 int32_t intDoubled(int32_t x);
 int32_t applied(Rule const & rule, int32_t x);
 Rule ruleOf(int32_t k);
+int32_t filled(std::shared_ptr<Tank> const & tank);
 int32_t bump();
 
 }  // namespace modules
@@ -69,10 +87,8 @@ int32_t bump();
 // helpers.cpp
 #include <modules/helpers.hpp>
 
-#include <temper-core/str.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
-#include <memory>
 #include <mutex>
 
 namespace modules {
@@ -123,6 +139,12 @@ int32_t applied(Rule const & rule, int32_t x) {
 Rule ruleOf(int32_t k) {
   global_init_helpers();
   return [=](int32_t x) -> int32_t { return core::Int::add(x, k); };
+}
+
+int32_t filled(std::shared_ptr<Tank> const & tank) {
+  global_init_helpers();
+  tank->set_level(tank->get_size());
+  return core::Int::add(tank->drain(), tank->get_level());
 }
 
 int32_t bump() {
@@ -429,6 +451,8 @@ void global_init_state() {
 #pragma once
 
 #include <cstdint>
+#include <memory>
+#include <std/regex.hpp>
 
 namespace modules {
 
@@ -437,6 +461,13 @@ namespace modules {
 // optional.
 void global_init_regex();
 
+struct Wheel;
+
+struct Wheel : public std::enable_shared_from_this<Wheel> {
+  static std::shared_ptr<Wheel> make();
+  int32_t spokes() const;
+};
+
 int32_t wheels();
 
 }  // namespace modules
@@ -444,13 +475,34 @@ int32_t wheels();
 // parts/regex.cpp
 #include <modules/parts/regex.hpp>
 
+#include <temper-core/module_init.hpp>
+#include <temper-core/casting.hpp>
+#include <temper-core/int.hpp>
+
 namespace modules {
 
+namespace core = temper::core;
+
 int32_t wheels() {
+  global_init_regex();
   return 4;
 }
 
-void global_init_regex() {}
+std::shared_ptr<Wheel> Wheel::make() {
+  global_init_regex();
+  std::shared_ptr<Wheel> self = std::make_shared<Wheel>();
+  return self;
+}
+
+int32_t Wheel::spokes() const {
+  return core::Int::add(wheels(), temper_std::oneOrMore(core::to_base<temper_std::RegexNode>(temper_std::temper_globals::Dot.value))->min);
+}
+
+void global_init_regex() {
+  core::init_once([] {
+    temper_std::global_init_regex();
+  });
+}
 
 }  // namespace modules
 
@@ -594,6 +646,7 @@ void global_init_garage() {
 #include <modules/helpers.hpp>
 #include <modules/core.hpp>
 #include <modules/state.hpp>
+#include <modules/parts/regex.hpp>
 #include <modules/machine.hpp>
 #include <modules/garage.hpp>
 
@@ -665,6 +718,7 @@ void global_init_init() {
     global_init_helpers();
     global_init_core();
     global_init_state();
+    global_init_regex();
     global_init_machine();
     global_init_garage();
     std::shared_ptr<core::Console::Type> console2 = core::Console::get_console();
@@ -700,6 +754,7 @@ void global_init_init() {
     core::Str names = (subject == nullptr ? TEMPER_STR("-") : subject.value) + " " + (subject2 == nullptr ? TEMPER_STR("-") : subject2.value) + " " + (subject3 == nullptr ? TEMPER_STR("-") : subject3.value);
     core::Console::log(console2, "spot " + std::to_string(moved->x) + " " + std::to_string(moved->y) + " " + names + " " + std::to_string(tag->with(1)));
     core::Console::log(console2, garage());
+    core::Console::log(console2, std::to_string(Wheel::make()->spokes()));
   });
 }
 

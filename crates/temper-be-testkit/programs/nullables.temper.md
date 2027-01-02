@@ -97,3 +97,41 @@ negative
 0
 ok fails bad
 ```
+
+A `var` property's `??` compared at the end of a function, and a
+private property that nothing reads:
+
+    class Limit(private label: String) {
+      public var most: Int? = 50;
+      public differs(n: Int): Boolean { (most ?? 0) != n }
+      public isAt(n: Int): Boolean { (most ?? 0) == n }
+    }
+
+    let limit = new Limit("depth");
+    console.log("${limit.differs(50)} ${limit.isAt(50)}");
+    limit.most = null;
+    console.log("${limit.differs(50)} ${limit.isAt(0)}");
+
+```log
+false true
+true true
+```
+
+Results that nothing uses, null or not:
+
+    let evenHalf(n: Int): Int? {
+      console.log("halving ${n}");
+      if (n % 2 == 0) { n / 2 } else { null }
+    }
+    evenHalf(3);
+    evenHalf(4);
+    let both(n: Int): Int { evenHalf(n); evenHalf(n + 1); n }
+    console.log("both ${both(5)}");
+
+```log
+halving 3
+halving 4
+halving 5
+halving 6
+both 5
+```

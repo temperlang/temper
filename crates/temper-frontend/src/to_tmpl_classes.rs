@@ -150,16 +150,22 @@ impl Translator<'_> {
         let members = core::class_parts(&self.s.library.tree, class).2.to_vec();
         let types = self.class_supers(class)?;
         self.b.set_supers(decl, &types);
-        // Another library's interface it extends, with every instance
-        // member, which backends implementing it need, not only those
-        // this library calls.
-        for &t in &types {
+        // Another library's interfaces it extends, and those they do, with
+        // every instance member, which backends implementing them need,
+        // not only those this library calls.
+        let mut supers = types.clone();
+        let mut done = Vec::new();
+        while let Some(t) = supers.pop() {
             let sup = match self.b.program().types.get(t) {
                 temper_tmpl::TypeData::Nominal { decl: d, .. } => Some(d),
                 _ => None,
             };
-            if let Some(sup) = sup.filter(|&d| self.external_types.values().any(|&e| e == d)) {
+            if let Some(sup) = sup.filter(|&d| self.external_types.values().any(|&e| e == d))
+                && !done.contains(&sup)
+            {
+                done.push(sup);
                 self.external_members(sup, class)?;
+                supers.extend_from_slice(self.b.program().decls.supers(sup));
             }
         }
         let mut ctor_params = Vec::new();
@@ -756,6 +762,10 @@ impl Translator<'_> {
             self.b.set_span(made, span, true);
             return made;
         }
+        // A result that nothing uses may be null.
+        if have_null && want == TypeId::VOID {
+            return value;
+        }
         if have_null && !want_null {
             // Typing accepted it, so flow facts (a null check) narrowed it.
             let made = self.b.non_null(value);
@@ -954,7 +964,8 @@ impl Translator<'_> {
     }
 
     /// Declares another library's class's or interface's instance
-    /// members (methods, getters, and setters), if not yet declared.
+    /// members (methods, getters, setters, and an interface's
+    /// properties), if not yet declared.
     fn external_members(&mut self, decl: DeclId, at: FNode) -> Tx<()> {
         let symbol = (self.external_types.iter())
             .find(|&(_, &d)| d == decl)
@@ -966,7 +977,8 @@ impl Translator<'_> {
         for m in members {
             let data = self.data(m);
             let role = data & ROLE_MASK;
-            if matches!(role, ROLE_METHOD | ROLE_GETTER | ROLE_SETTER) && data & MEMBER_STATIC == 0
+            if matches!(role, 0 | ROLE_METHOD | ROLE_GETTER | ROLE_SETTER)
+                && data & MEMBER_STATIC == 0
             {
                 self.member(m, at)?;
             }

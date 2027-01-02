@@ -111,3 +111,13 @@ imports all of `state`'s exports too.
 ```log
 diesel 2 parts 2 state 3
 ```
+
+`parts/regex`'s `Wheel` calls functions of both modules named `regex`, its
+own and std's, whose Java classes of functions are both `RegexGlobal`.
+
+    let { Wheel } = import("./parts/regex");
+    console.log("${new Wheel().spokes()}");
+
+```log
+5
+```

@@ -1556,10 +1556,10 @@ pub(crate) fn backwards(xs: impl temper_core::ToList<i32>) -> i32 {
     let xs = xs.to_list();
     let mut t: i32 = 0;
     let mut i = temper_core::ListedTrait::len(&xs);
-    while {
+    while ({
         i = i.wrapping_sub(1);
         i
-    } >= 0
+    }) >= 0
     {
         t = t
             .wrapping_mul(10)

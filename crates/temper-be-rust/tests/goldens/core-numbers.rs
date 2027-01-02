@@ -81,6 +81,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 temper_core::float64::cmp(temper_core::float64::min(1.0, nan), nan) == 0
             );
             println!(
+                "{} {}",
+                temper_core::float64::cmp(4294967295.0, 4294967295.0) == 0,
+                4294967295i64 as i32
+            );
+            println!(
                 "{}",
                 temper_core::listed::reduce_from_index(
                     &digits(),

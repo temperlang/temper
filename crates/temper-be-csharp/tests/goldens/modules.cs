@@ -3,6 +3,7 @@ using Modules.Garage;
 using Modules.Helpers;
 using Modules.Helpers.Deep;
 using Modules.Machine;
+using Modules.Parts.Regex;
 using Modules.State;
 using System.Globalization;
 using TemperLang.Core;
@@ -60,5 +61,6 @@ public static class ModulesGlobal
         string names = (subject == null ? "-" : subject) + " " + (subject2 == null ? "-" : subject2) + " " + (subject3 == null ? "-" : subject3);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"spot {moved.X} {moved.Y} {names} {tag.With(1)}"));
         console.Log(GarageGlobal.Garage());
+        console.Log(new Wheel().Spokes().ToString(CultureInfo.InvariantCulture));
     }
 }

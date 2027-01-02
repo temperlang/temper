@@ -1028,6 +1028,16 @@ module functions {
     }): Predicate<Int64> else (nonNull(noL)): Predicate<Int64>): Predicate<Int64>).length().toString(omitted)));
   }
 
+  fn firstOver(limit~3: Int32): Int32 {
+    var i~4: Int32 = 1;
+    ~loop~10: while (true) {
+      if (%Int32.gt(i~4, limit~3)) {
+        return i~4;
+      }
+      i~4 = %Int32.mul(i~4, 2);
+    }
+  }
+
   init {
     init ~console = getConsole(omitted);
     init counter = makeCounter(10);
@@ -1058,7 +1068,7 @@ module functions {
     {
       let ~length~6: Int32 = ns.length();
       var ~i~6: Int32 = 0;
-      ~loop~10: while (%Int32.lt(~i~6, ~length~6)) {
+      ~loop~11: while (%Int32.lt(~i~6, ~length~6)) {
         let n~40: Int32 = ns.get(~i~6);
         ~i~6 = %Int32.add(~i~6, 1);
         total = %Int32.add(total, n~40);
@@ -1070,13 +1080,13 @@ module functions {
     ~console.log(button.press());
     init makers = new constructor<Counter>();
     {
-      var i~4: Int32 = 0;
-      ~loop~11: while (%Int32.lt(i~4, 3)) {
-        let k~14: Int32 = %Int32.mul(i~4, 10);
+      var i~5: Int32 = 0;
+      ~loop~12: while (%Int32.lt(i~5, 3)) {
+        let k~14: Int32 = %Int32.mul(i~5, 10);
         makers.add((fn ~fn~83(): Int32 [k~14] {
           return k~14;
         }): Counter, omitted);
-        i~4 = %Int32.add(i~4, 1);
+        i~5 = %Int32.add(i~5, 1);
       }
     }
     ~console.log(makers.join(" ", (fn ~fn~84(c~4: Counter): String {
@@ -1085,9 +1095,9 @@ module functions {
     drive(5, (fn generator ~fn~85(): SafeGenerator<Empty> {
       let fs: ListBuilder<Counter> = new constructor<Counter>();
       {
-        var i~5: Int32 = 0;
-        ~loop~12: while (%Int32.lt(i~5, 3)) {
-          let j~4: Int32 = %Int32.mul(i~5, 10);
+        var i~6: Int32 = 0;
+        ~loop~13: while (%Int32.lt(i~6, 3)) {
+          let j~4: Int32 = %Int32.mul(i~6, 10);
           fs.add((fn ~fn~86(): Int32 [j~4] {
             return j~4;
           }): Counter, omitted);
@@ -1095,7 +1105,7 @@ module functions {
           fs.add((fn ~fn~87(): Int32 [j~4] {
             return %Int32.add(j~4, 1);
           }): Counter, omitted);
-          i~5 = %Int32.add(i~5, 1);
+          i~6 = %Int32.add(i~6, 1);
         }
       }
       ~console.log(fs.join(" ", (fn ~fn~88(c~5: Counter): String {
@@ -1268,7 +1278,7 @@ module functions {
       let ~list: List<Int32> = (list(1, 2)): List<Int32>;
       let ~length~7: Int32 = ~list.length();
       var ~i~7: Int32 = 0;
-      ~loop~13: while (%Int32.lt(~i~7, ~length~7)) {
+      ~loop~14: while (%Int32.lt(~i~7, ~length~7)) {
         let n~60: Int32 = ~list.get(~i~7);
         ~i~7 = %Int32.add(~i~7, 1);
       }
@@ -1277,7 +1287,7 @@ module functions {
       let ~list~2: List<Int32> = (list(20000, 0)): List<Int32>;
       let ~length~8: Int32 = ~list~2.length();
       var ~i~8: Int32 = 0;
-      ~loop~14: while (%Int32.lt(~i~8, ~length~8)) {
+      ~loop~15: while (%Int32.lt(~i~8, ~length~8)) {
         let n~61: Int32 = ~list~2.get(~i~8);
         ~i~8 = %Int32.add(~i~8, 1);
         bumpedBy(n~61);
@@ -1304,12 +1314,13 @@ module functions {
     init namer = (fn ~fn~130(d~3: Dog): String {
       return %String.cat(%String.cat("<", d~3.name~2), ">");
     }): Namer<Dog>;
-    init shownInt = (fn ~fn~131(i~6: Int32): String {
-      return i~6.toString(omitted);
+    init shownInt = (fn ~fn~131(i~7: Int32): String {
+      return i~7.toString(omitted);
     }): Flip<String, Int32>;
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("shapes ", flipped(flip).toString(omitted)), " "), tagged<Boolean>(tag).toString(omitted)), " "), tagged<String>((fn ~fn~132(x~54: Int32): Int32 {
       return %Int32.mul(x~54, 5);
     }): Tagged<String>).toString(omitted)), " "), new constructor~11().run<Boolean>(tag).toString(omitted)), " "), nameWith<Dog>(namer, new constructor~10("rex"))), " "), shownInt(5)));
     specialized();
+    ~console.log(%String.cat("over ", firstOver(20).toString(omitted)));
   }
 }

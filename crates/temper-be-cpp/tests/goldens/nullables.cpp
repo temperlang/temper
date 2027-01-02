@@ -14,6 +14,7 @@ namespace nullables {
 void global_init_init();
 
 struct Node;
+struct Limit;
 
 struct Node : public std::enable_shared_from_this<Node> {
   int32_t value;
@@ -22,6 +23,15 @@ struct Node : public std::enable_shared_from_this<Node> {
   int32_t last() const;
   int32_t get_value() const;
   std::shared_ptr<Node> get_next() const;
+};
+
+struct Limit : public std::enable_shared_from_this<Limit> {
+  temper::core::Str label;
+  temper::core::NullableParam<int32_t> most;
+  static std::shared_ptr<Limit> make(temper::core::Str const & label);
+  bool differs(int32_t n) const;
+  bool isAt(int32_t n) const;
+  temper::core::NullableParam<int32_t> get_most();
 };
 
 temper::core::Str describe(temper::core::NullableParam<int32_t> x);
@@ -163,6 +173,42 @@ static void varying() {
   core::Console::log(temper_globals::console.value, core::Boolean::toString(maybe != nullptr));
 }
 
+std::shared_ptr<Limit> Limit::make(core::Str const & label) {
+  std::shared_ptr<Limit> self = std::make_shared<Limit>();
+  self->label = label;
+  self->most = 50;
+  return self;
+}
+
+bool Limit::differs(int32_t n) const {
+  core::NullableParam<int32_t> subject = this->most;
+  return (subject == nullptr ? 0 : subject.value) != n;
+}
+
+bool Limit::isAt(int32_t n) const {
+  core::NullableParam<int32_t> subject = this->most;
+  return (subject == nullptr ? 0 : subject.value) == n;
+}
+
+core::NullableParam<int32_t> Limit::get_most() {
+  return this->most;
+}
+
+static core::NullableParam<int32_t> evenHalf(int32_t n) {
+  core::Console::log(temper_globals::console.value, "halving " + std::to_string(n));
+  if (n % 2 == 0) {
+    return n / 2;
+  } else {
+    return nullptr;
+  }
+}
+
+static int32_t both(int32_t n) {
+  evenHalf(n);
+  evenHalf(core::Int::add(n, 1));
+  return n;
+}
+
 void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
@@ -202,6 +248,13 @@ void global_init_init() {
     }
     core::Console::log(temper_globals::console.value, std::to_string(fallback));
     core::Console::log(temper_globals::console.value, nullables::reason(1, nullptr) + " " + nullables::reason(-1, nullptr) + " " + nullables::reason(-1, TEMPER_STR("bad")));
+    std::shared_ptr<Limit> limit = Limit::make(TEMPER_STR("depth"));
+    core::Console::log(temper_globals::console.value, core::Boolean::toString(limit->differs(50)) + " " + core::Boolean::toString(limit->isAt(50)));
+    limit->most = nullptr;
+    core::Console::log(temper_globals::console.value, core::Boolean::toString(limit->differs(50)) + " " + core::Boolean::toString(limit->isAt(0)));
+    evenHalf(3);
+    evenHalf(4);
+    core::Console::log(temper_globals::console.value, "both " + std::to_string(both(5)));
   });
 }
 

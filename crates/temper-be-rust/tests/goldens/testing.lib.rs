@@ -8,6 +8,8 @@ pub use r#mod::*;
 pub fn init(config: Option<temper_core::Config>) -> temper_core::Result<temper_core::AsyncRunner> {
     support::CONFIG.get_or_init(|| config.unwrap_or_default());
     support::initializing(|| -> temper_core::Result<()> {
+        #[cfg(test)]
+        temper_std::init(Some(support::config().clone()))?;
         r#mod::init()?;
         Ok(())
     })?;

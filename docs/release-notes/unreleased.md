@@ -9,6 +9,7 @@
 - [🚨Breaking change: Rest parameter syntax removed.](#breaking-change-rest-parameter-syntax-removed)
 - [Auto operator implementation](#auto-operator-implementation)
 - [Rust resumes every block awaiting a promise](#rust-resumes-every-block-awaiting-a-promise)
+- [Fixes around `async` blocks](#fixes-around-async-blocks)
 - [Decorators for immutable types](#decorators-for-immutable-types)
 - [🚨Breaking change: type parameter variance removed](#breaking-change-type-parameter-variance-removed)
 - [🚨Breaking change: Multiline string syntax (yes, again)](#breaking-change-multiline-string-syntax-yes-again)
@@ -27,6 +28,7 @@
 - [🚨Breaking change: `builtins.X` removed](#breaking-change-builtinsx-removed)
 - [🚨Breaking change: `Void` is never a value; type arguments fit their bounds](#breaking-change-void-is-never-a-value-type-arguments-fit-their-bounds)
 - [Rust crates depend on `temper-std` only when they use it](#rust-crates-depend-on-temper-std-only-when-they-use-it)
+- [Rust: fixes between libraries](#rust-fixes-between-libraries)
 - [`++ls[i]` gives the new value](#lsi-gives-the-new-value)
 - [Unassigned locals in `for … of` bodies are errors](#unassigned-locals-in-for--of-bodies-are-errors)
 - [`@json` adapters](#json-adapters)
@@ -369,6 +371,21 @@ that awaited it, so when two blocks awaited the same promise, only one of them
 resumed. Now every waiting block resumes, in the order it started waiting.
 A `breakPromise` after `complete` no longer replaces the first result.
 
+## Fixes around `async` blocks
+
+- An `await`'s `orelse` may `return`, as in
+  `let n = await p orelse do { log(); return; };`, which gave Rust and Java
+  that didn't compile.
+- C#: an `orelse` around an `await` may declare one name in two scopes, hold a
+  loop that awaits, and have an `orelse` inside it. A `bubble()` may stand in
+  an `async` block.
+- Rust: an `async` block in a method may use `this`.
+- `this.x = await p orelse 0;` translates for Rust, Java, C#, and C++, which
+  stopped at an `await` assigned to a property. What they still don't take in
+  an `async` block is reported with its file and line.
+- JavaScript: an `async` block starts in the next turn without `setTimeout`'s
+  wait, which was 1 to 15 milliseconds for each.
+
 ## Decorators for immutable types
 
 The following decorators are now built into Temper. These tags are commitments
@@ -640,6 +657,16 @@ library doesn't use std, where it always did before. A project with a
 committed `Cargo.lock` that builds such a crate sees `temper-std` drop
 out of it once.
 
+## Rust: fixes between libraries
+
+- A class may implement an interface of another library that has
+  properties, or that extends one of that library's. The `impl` lacked
+  the properties' functions, and the inherited interface's members, so
+  rustc rejected it.
+- A library that only tests import runs its `async` blocks on the test's
+  runner. They went to a runner of its own, which nothing ran, so the
+  test never saw them finish.
+
 ## `++ls[i]` gives the new value
 
 `++ls[i]` and `--ls[i]` on a `ListBuilder` or `MapBuilder` now give the
@@ -720,6 +747,12 @@ writes them, or from a release's packages
   a non-null value, as `this.x ?? d` is; it was an error.
 - A function literal or function reference where another library's
   `@fun` interface is wanted translates for every backend.
+- A call whose nullable result nothing uses, as `find(0);`, runs in Rust
+  when the result is null, where it panicked, and translates for C++.
+- In Rust, `toFloat64Unsafe()` and `toInt32Unsafe()` of an `Int64` literal
+  too large for an `Int32` compile.
+- TypeScript takes `new Pair(…)` of `@temperlang/core`, which it saw only as
+  a type.
 - In a library with errors, a value whose type an error left unknown,
   as a parameter of an undeclared type, fails where it runs when it's
   in a string template or has a method called, instead of keeping the

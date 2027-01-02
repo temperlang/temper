@@ -718,6 +718,14 @@ def _specialized() -> None:
     _console.log(f'tested {len(_list_filter(halves, p_d))} {len(_list_filter(counts, p_i))} {len(_list_filter(longs, p_l))} {_boolean_to_string(p_d(0.5))} {_boolean_to_string(p_i(1))} {_boolean_to_string(p_l(2))} {_boolean_to_string(s_b())} {_float64_to_string(s_d())} {s_i()} {str(s_l())} {len(_list_filter(longs, (lambda n: True) if maybe_l is None else maybe_l))} {len(_list_filter(longs, (lambda n: True) if no_l is None else no_l))}')
 
 
+def _first_over(limit: int, /) -> int:
+    i = 1
+    while True:
+        if i > limit:
+            return i
+        i = _int_mul(i, 2)
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _counter: _Counter = _make_counter(10)
 _counter()
@@ -954,3 +962,4 @@ _namer: _Namer[_Dog] = lambda d: f'<{d.name}>'
 _shown_int: _Callable[[int], str] = lambda i: str(i)
 _console.log(f"shapes {_flipped(_flip)} {_tagged(_tag)} {_tagged(lambda x: _int_mul(x, 5))} {_TagBox().run(_tag)} {_name_with(_namer, _Dog('rex'))} {_shown_int(5)}")
 _specialized()
+_console.log(f'over {_first_over(20)}')

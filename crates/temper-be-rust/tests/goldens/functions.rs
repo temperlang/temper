@@ -517,6 +517,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 shown_int(5)
             );
             specialized();
+            println!("over {}", first_over(20));
             Ok(())
         })
         .clone()
@@ -1744,4 +1745,14 @@ pub(crate) fn specialized() {
             }),
         ))
     );
+}
+
+pub(crate) fn first_over(limit: i32) -> i32 {
+    let mut i: i32 = 1;
+    loop {
+        if i > limit {
+            return i;
+        }
+        i = i.wrapping_mul(2);
+    }
 }

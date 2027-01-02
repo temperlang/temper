@@ -905,6 +905,16 @@ static void specialized() {
   core::Console::log(temper_globals::console.value, "tested " + std::to_string(value39) + " " + std::to_string(value40) + " " + std::to_string(value41) + " " + core::Boolean::toString(boolean) + " " + core::Boolean::toString(value42) + " " + core::Boolean::toString(value43) + " " + core::Boolean::toString(value44) + " " + value45 + " " + std::to_string(value46) + " " + std::to_string(value47) + " " + std::to_string(value48) + " " + std::to_string(core::List::length<int64_t>(core::List::filter(longs, noL == nullptr ? [](int64_t) -> bool { return true; } : noL.value))));
 }
 
+static int32_t firstOver(int32_t limit) {
+  int32_t i = 1;
+  while (true) {
+    if (i > limit) {
+      return i;
+    }
+    i = core::Int::mul(i, 2);
+  }
+}
+
 void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
@@ -1187,6 +1197,7 @@ void global_init_init() {
     core::Str value53 = functions_program::nameWith<std::shared_ptr<Dog>>(namer, Dog::make(TEMPER_STR("rex")));
     core::Console::log(temper_globals::console.value, "shapes " + std::to_string(value49) + " " + std::to_string(value50) + " " + std::to_string(value51) + " " + std::to_string(value52) + " " + value53 + " " + shownInt(5));
     specialized();
+    core::Console::log(temper_globals::console.value, "over " + std::to_string(firstOver(20)));
   });
 }
 

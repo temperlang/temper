@@ -1,3 +1,4 @@
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
 from collections.abc import Callable as _Callable
 from modules.helpers.deep import greet as _greet
 from temper_core import (
@@ -14,6 +15,9 @@ __all__ = (
     'Rule',
     'applied',
     'rule_of',
+    'Vessel',
+    'Tank',
+    'filled',
     'calls',
     'bump',
 )
@@ -37,6 +41,43 @@ def applied(rule: Rule, x: int, /) -> int:
 
 def rule_of(k: int, /) -> Rule:
     return lambda x: _int_add(x, k)
+
+
+class Vessel(metaclass=_ABCMeta):
+    __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def name(self, /) -> str:
+        ...
+
+
+class Tank(Vessel):
+    __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def size(self, /) -> int:
+        ...
+
+    @property
+    @_abstractmethod
+    def level(self, /) -> int:
+        ...
+
+    @level.setter
+    @_abstractmethod
+    def level(self, value: int, /) -> None:
+        ...
+
+    @_abstractmethod
+    def drain(self, /) -> int:
+        ...
+
+
+def filled(tank: Tank, /) -> int:
+    tank.level = tank.size
+    return _int_add(tank.drain(), tank.level)
 
 
 def bump() -> int:

@@ -1,6 +1,7 @@
 import {
   bubble,
   divIntInt,
+  modIntInt,
   panic,
   stringToInt32,
   type,
@@ -140,6 +141,29 @@ function varying() {
   console.log((maybe != null).toString());
 }
 
+/**
+ * @param {number} n
+ * @returns {number | null}
+ */
+function evenHalf(n) {
+  console.log(`halving ${n}`);
+  if (modIntInt(n, 2) === 0) {
+    return (n / 2) | 0;
+  } else {
+    return null;
+  }
+}
+
+/**
+ * @param {number} n
+ * @returns {number}
+ */
+function both(n) {
+  evenHalf(n);
+  evenHalf((n + 1) | 0);
+  return n;
+}
+
 export class Node extends type() {
   /** @type {number} */
   #value;
@@ -185,6 +209,46 @@ export class Node extends type() {
   }
 }
 
+class Limit extends type() {
+  /** @type {string} */
+  #label;
+  /** @type {number | null} */
+  #most;
+
+  /** @param {string} label */
+  constructor(label) {
+    super();
+    this.#label = label;
+    this.#most = 50;
+  }
+
+  /** @returns {number | null} */
+  get most() {
+    return this.#most;
+  }
+
+  /** @param {number | null} value */
+  set most(value) {
+    this.#most = value;
+  }
+
+  /**
+   * @param {number} n
+   * @returns {boolean}
+   */
+  differs(n) {
+    return (this.#most ?? 0) !== n;
+  }
+
+  /**
+   * @param {number} n
+   * @returns {boolean}
+   */
+  isAt(n) {
+    return (this.#most ?? 0) === n;
+  }
+}
+
 console.log(describe(null));
 console.log(describe(41));
 console.log(firstWord("hi") ?? "nothing");
@@ -216,3 +280,10 @@ try {
 }
 console.log(fallback.toString());
 console.log(`${reason(1, null)} ${reason(-1, null)} ${reason(-1, "bad")}`);
+const limit = new Limit("depth");
+console.log(`${limit.differs(50)} ${limit.isAt(50)}`);
+limit.most = null;
+console.log(`${limit.differs(50)} ${limit.isAt(0)}`);
+evenHalf(3);
+evenHalf(4);
+console.log(`both ${both(5)}`);

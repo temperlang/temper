@@ -43,6 +43,10 @@ interpreter gives.
     console.log("${1.0.near(1.0 + 1e-10)} ${1.0.near(1.1)} ${1.0.near(1.1, 0.2)} ${0.0.near(1e-300, 1e-9, 1e-12)}");
     console.log("${nan.max(1.0) == nan} ${1.0.max(nan) == nan} ${nan.min(1.0) == nan} ${1.0.min(nan) == nan}");
 
+An `Int64` literal too large for 32 bits, converted:
+
+    console.log("${4294967295i64.toFloat64Unsafe() == 4294967295.0} ${4294967295i64.toInt32Unsafe()}");
+
 A negative index fails, ending the run, so it goes last. Its
 accumulator only counts, so a helper that wrongly starts at `-1`, at the
 last item, or at the first logs a count rather than failing:
@@ -59,4 +63,5 @@ false false false true false false
 false false true true
 true false true true
 true true true true
+true -1
 ```

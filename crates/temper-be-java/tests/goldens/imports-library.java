@@ -40,6 +40,7 @@ public final class ImportsLibraryGlobal {
         Rule added = HelpersGlobal.ruleOf(2);
         List<Rule> rules = List.<Rule>of(added, HelpersGlobal.ruleOf(3));
         console.log("ruleOf " + added.apply(1) + " " + HelpersGlobal.applied(Core.listGet(rules, 1), 1));
+        console.log("filled " + HelpersGlobal.filled(new Barrel("b", 8, 0)) + " " + HelpersGlobal.filled(new Drum()));
         Checked checked = new Checked(RenamedGlobal.lambda(RenamedGlobal.native_));
         console.log("renamed " + checked.delete() + " " + checked.getLocal() + " " + checked.end);
         Builtins b = new Builtins(4);

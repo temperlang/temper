@@ -1,4 +1,4 @@
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
 pub(crate) fn init() -> temper_core::Result<()> {
@@ -54,6 +54,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 reason(-1, None::<Arc<String>>),
                 reason(-1, Some("bad"))
             );
+            let limit = Limit::new("depth");
+            println!("{} {}", limit.differs(50), limit.is_at(50));
+            *limit.0.most.write().unwrap() = None;
+            println!("{} {}", limit.differs(50), limit.is_at(0));
+            even_half(3);
+            even_half(4);
+            println!("both {}", both(5));
             Ok(())
         })
         .clone()
@@ -163,6 +170,60 @@ pub(crate) fn varying() {
     println!("{}", maybe.is_none());
     maybe = Some(3);
     println!("{}", maybe.is_some());
+}
+
+struct LimitStruct {
+    #[allow(dead_code)]
+    label: Arc<String>,
+    most: RwLock<Option<i32>>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Limit(Arc<LimitStruct>);
+
+impl Limit {
+    pub fn new(label: impl ToArcString) -> Limit {
+        let label = label.to_arc_string();
+        Limit(Arc::new(LimitStruct {
+            label,
+            most: RwLock::new(Some(50)),
+        }))
+    }
+
+    pub fn differs(&self, n: i32) -> bool {
+        ({
+            let subject = self.most();
+            subject.unwrap_or(0)
+        }) != n
+    }
+
+    pub fn is_at(&self, n: i32) -> bool {
+        ({
+            let subject = self.most();
+            subject.unwrap_or(0)
+        }) == n
+    }
+
+    pub fn most(&self) -> Option<i32> {
+        *self.0.most.read().unwrap()
+    }
+}
+
+temper_core::impl_any_value_trait!(Limit, []);
+
+pub(crate) fn even_half(n: i32) -> Option<i32> {
+    println!("halving {n}");
+    if n.wrapping_rem(2) == 0 {
+        Some(n.wrapping_div(2))
+    } else {
+        None
+    }
+}
+
+pub(crate) fn both(n: i32) -> i32 {
+    even_half(n);
+    even_half(n.wrapping_add(1));
+    n
 }
 
 pub mod builders {

@@ -37,6 +37,7 @@ public static class ImportsLibraryGlobal
         Rule added = HelpersGlobal.RuleOf(2);
         IReadOnlyList<Rule> rules = Listed.CreateReadOnlyList<Rule>(added, HelpersGlobal.RuleOf(3));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"ruleOf {added(1)} {HelpersGlobal.Applied(Listed.Get(rules, 1), 1)}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"filled {HelpersGlobal.Filled(new Barrel("b", 8, 0))} {HelpersGlobal.Filled(new Drum())}"));
         Checked @checked = new Checked(RenamedGlobal.Lambda(RenamedGlobal.Native));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"renamed {@checked.Delete()} {@checked.Local} {@checked.End}"));
         Builtins b = new Builtins(4);

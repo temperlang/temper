@@ -124,13 +124,33 @@ public static class NullablesGlobal
         console.Log(maybe != null ? "true" : "false");
     }
 
+    internal static int? EvenHalf(int n)
+    {
+        console.Log("halving " + n.ToString(CultureInfo.InvariantCulture));
+        if (Core.ModSafe(n, 2) == 0)
+        {
+            return Core.DivSafe(n, 2);
+        }
+        else
+        {
+            return null;
+        }
+    }
+
+    internal static int Both(int n)
+    {
+        EvenHalf(n);
+        EvenHalf(n + 1);
+        return n;
+    }
+
     static NullablesGlobal()
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("Nullables");
         console.Log(Describe(null));
         console.Log(Describe(41));
-        string? subject = FirstWord("hi");
-        console.Log(subject == null ? "nothing" : subject);
+        string? subject4 = FirstWord("hi");
+        console.Log(subject4 == null ? "nothing" : subject4);
         string? subject2 = FirstWord("");
         console.Log(subject2 == null ? "nothing" : subject2);
         console.Log((Same(null, null) ? "true" : "false") + " " + (Same("a", null) ? "true" : "false") + " " + (Same(null, "a") ? "true" : "false") + " " + (Same("a", "a") ? "true" : "false"));
@@ -166,5 +186,12 @@ public static class NullablesGlobal
         }
         console.Log(fallback.ToString(CultureInfo.InvariantCulture));
         console.Log(Reason(1, null) + " " + Reason(-1, null) + " " + Reason(-1, "bad"));
+        Limit limit = new Limit("depth");
+        console.Log((limit.Differs(50) ? "true" : "false") + " " + (limit.IsAt(50) ? "true" : "false"));
+        limit.Most = null;
+        console.Log((limit.Differs(50) ? "true" : "false") + " " + (limit.IsAt(0) ? "true" : "false"));
+        EvenHalf(3);
+        EvenHalf(4);
+        console.Log("both " + Both(5).ToString(CultureInfo.InvariantCulture));
     }
 }

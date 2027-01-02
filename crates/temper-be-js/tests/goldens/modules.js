@@ -4,6 +4,7 @@ import { garage } from "./garage.js";
 import { applied, base, bump, calls, intDoubled, twice } from "./helpers.js";
 import { greet } from "./helpers/deep.js";
 import { describe } from "./machine.js";
+import { Wheel } from "./parts/regex.js";
 import { Both, Spot, Tag } from "./state.js";
 
 /**
@@ -97,3 +98,4 @@ const both = t$4;
 const names = `${tag.name ?? "-"} ${both.first ?? "-"} ${both.second ?? "-"}`;
 console.log(`spot ${moved.x} ${moved.y} ${names} ${tag.with_(1)}`);
 console.log(garage());
+console.log(new Wheel().spokes().toString());

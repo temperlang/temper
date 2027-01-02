@@ -1021,6 +1021,20 @@ function specialized() {
 }
 
 /**
+ * @param {number} limit
+ * @returns {number}
+ */
+function firstOver(limit) {
+  let i = 1;
+  while (true) {
+    if (i > limit) {
+      return i;
+    }
+    i = Math.imul(i, 2);
+  }
+}
+
+/**
  * @callback Counter
  * @returns {number}
  */
@@ -1636,3 +1650,4 @@ const namer = (d) => `<${d.name}>`;
 const shownInt = (i) => i.toString();
 console.log(`shapes ${flipped(flip)} ${tagged(tag)} ${tagged((x) => Math.imul(x, 5))} ${new TagBox().run(tag)} ${nameWith(namer, new Dog("rex"))} ${shownInt(5)}`);
 specialized();
+console.log(`over ${firstOver(20)}`);

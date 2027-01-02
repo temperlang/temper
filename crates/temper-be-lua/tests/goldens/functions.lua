@@ -1073,6 +1073,18 @@ function module.specialized()
   temper.log("tested " .. temper.list_length(temper.listed_filter(halves, pD)) .. " " .. temper.list_length(temper.listed_filter(counts, pI)) .. " " .. temper.list_length(temper.listed_filter(longs, pL)) .. " " .. tostring(pD(0.5)) .. " " .. tostring(pI(1)) .. " " .. tostring(pL(int64_2)) .. " " .. tostring(sB()) .. " " .. temper.float64_tostring(sD()) .. " " .. sI() .. " " .. temper.int64_tostring(sL()) .. " " .. temper.list_length(temper.listed_filter(longs, temper.is_null(maybeL) and function(n2) return true end or (maybeL --[[@as fun(arg0: integer): boolean]]))) .. " " .. temper.list_length(temper.listed_filter(longs, temper.is_null(noL) and function(n3) return true end or (noL --[[@as fun(arg0: integer): boolean]]))))
 end
 
+---@param limit integer
+---@return integer
+function module.firstOver(limit)
+  local i = 1
+  while true do
+    if i > limit then
+      return i
+    end
+    i = temper.int32_mul(i, 2)
+  end
+end
+
 local counter = makeCounter(10)
 counter()
 temper.log("count " .. counter())
@@ -1311,5 +1323,6 @@ module.namer = function(d) return "<" .. d.name .. ">" end
 module.shownInt = function(i) return tostring(i) end
 temper.log("shapes " .. module.flipped(module.flip) .. " " .. module.tagged(module.tag) .. " " .. module.tagged(function(x) return temper.int32_mul(x, 5) end) .. " " .. module.TagBox():run(module.tag) .. " " .. module.nameWith(module.namer, module.Dog("rex")) .. " " .. module.shownInt(5))
 module.specialized()
+temper.log("over " .. module.firstOver(20))
 
 return { halfOf = halfOf }

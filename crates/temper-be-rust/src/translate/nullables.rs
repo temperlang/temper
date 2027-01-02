@@ -431,6 +431,14 @@ impl Translator<'_> {
             }
             _ => body,
         };
+        // A body that ends by bubbling is its error: an `Ok(())` after a
+        // `return` of it would never run.
+        if ty == TypeId::VOID && matches!(p.nodes.get(value), Node::Bubble { .. }) {
+            let error = Expr::path("temper_core::Error::new").call(Vec::new());
+            let tail = Expr::path("Err::<(), temper_core::Error>").call(vec![error]);
+            let closure = Expr::Closure(Vec::new(), Block::new(stmts, Some(tail)));
+            return Ok(closure.call(Vec::new()));
+        }
         let v = if self.p.nodes.ty(value) == TypeId::VOID && ty == TypeId::VOID {
             // `void` itself is no statement (clippy's `no_effect`).
             if !matches!(p.nodes.get(value), Node::VoidLit {}) {
@@ -523,6 +531,27 @@ impl Translator<'_> {
             self.p.nodes.get(body),
             Node::Bubble { .. } | Node::Error { .. }
         ) {
+            let f = self.expr(fallback, Want::Owned)?;
+            out.push(Stmt::Expr(f));
+            return Ok(());
+        }
+        // Statements that don't bubble, and then a `bubble()`, are followed
+        // by the fallback, with no attempt to make.
+        if let Node::BlockValue { stmts, value } = self.p.nodes.get(body)
+            && matches!(self.p.nodes.get(value), Node::Bubble { .. })
+            && !self.p.nodes.list(stmts).iter().any(|&s| self.may_fail(s))
+            && !self.jumps(body)
+            && !self.has_error(body)
+        {
+            let mut tried = Vec::new();
+            for &s in self.p.nodes.list(stmts) {
+                self.stmt(s, &mut tried)?;
+            }
+            // Their locals aren't the fallback's.
+            if tried.iter().any(|s| matches!(s, Stmt::Let { .. })) {
+                tried = vec![Stmt::Expr(Expr::Block(Block::new(tried, None)))];
+            }
+            out.append(&mut tried);
             let f = self.expr(fallback, Want::Owned)?;
             out.push(Stmt::Expr(f));
             return Ok(());

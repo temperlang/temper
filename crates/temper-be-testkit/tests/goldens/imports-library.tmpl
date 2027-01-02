@@ -1,6 +1,25 @@
 tmpl 1 model 1 library `imports-library` 0.0.0
 
 uses modules 0.0.0 {
+  module helpers {
+    interface Tank extends Vessel {
+      get size(): Int32;
+      get level(): Int32;
+      set level~2(value: Int32): Void;
+      method drain(): Int32;
+    }
+    interface Vessel {
+      get name(): String;
+    }
+    fun interface Rule {
+      method apply(x: Int32): Int32;
+    }
+    fn twice(x: Int32): Int32;
+    let base: Int32;
+    fn applied(rule: Rule, x: Int32): Int32;
+    fn ruleOf(k: Int32): Rule;
+    fn filled(tank: Tank): Int32;
+  }
   module core {
     class Ratio {
       let n: Int32;
@@ -9,15 +28,6 @@ uses modules 0.0.0 {
       operator("==") method eq(other: Ratio): Boolean;
     }
     fn ratioOf(n: Int32, d: Int32): Ratio?;
-  }
-  module helpers {
-    fun interface Rule {
-      method apply(x: Int32): Int32;
-    }
-    fn twice(x: Int32): Int32;
-    let base: Int32;
-    fn applied(rule: Rule, x: Int32): Int32;
-    fn ruleOf(k: Int32): Rule;
   }
   module state {
     class Spot {
@@ -91,6 +101,43 @@ module `imports-library` {
 
   let rules: List<Rule>;
 
+  class Barrel extends Tank {
+    let name~2: String;
+    let size~2: Int32;
+    var level~3: Int32;
+    constructor constructor~5(name~3: String, size~3: Int32, level~4: Int32): Barrel {
+      this.name~2 = name~3;
+      this.size~2 = size~3;
+      this.level~3 = level~4;
+    }
+    method drain~2(): Int32 {
+      this.level~3 = %Int32.sub(this.level~3, 1);
+      return this.level~3;
+    }
+  }
+
+  class Drum extends Tank {
+    private var held: Int32;
+    constructor constructor~6(): Drum {
+      this.held = 0;
+    }
+    get name~4(): String {
+      return "d";
+    }
+    get size~4(): Int32 {
+      return 5;
+    }
+    get level~5(): Int32 {
+      return this.held;
+    }
+    set level~6(newLevel: Int32): Void {
+      this.held = newLevel;
+    }
+    method drain~3(): Int32 {
+      return 0;
+    }
+  }
+
   let checked: Checked;
 
   let b: Builtins;
@@ -109,6 +156,7 @@ module `imports-library` {
     init added = ruleOf(2);
     init rules = (list(added, ruleOf(3))): List<Rule>;
     ~console.log(%String.cat(%String.cat(%String.cat("ruleOf ", added(1).toString(omitted)), " "), applied(rules.get(1), 1).toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat("filled ", filled((upcast(new constructor~5("b", 8, 0))): Tank).toString(omitted)), " "), filled((upcast(new constructor~6())): Tank).toString(omitted)));
     init checked = new constructor~3(lambda(native));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("renamed ", checked.delete().toString(omitted)), " "), checked.local().toString(omitted)), " "), checked.end.toString(omitted)));
     init b = new constructor~4(4);

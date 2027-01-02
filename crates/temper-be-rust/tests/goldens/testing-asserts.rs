@@ -64,6 +64,7 @@ pub(crate) fn unit_vecs() -> temper_core::List<Vec2> {
 
 #[allow(dead_code)]
 struct KeptForHostStruct {
+    #[allow(dead_code)]
     n: i32,
 }
 
@@ -83,7 +84,9 @@ temper_core::impl_any_value_trait!(KeptForHost, []);
 
 #[cfg(test)]
 struct TestHelperStruct {
+    #[allow(dead_code)]
     i: i32,
+    #[allow(dead_code)]
     j: i32,
 }
 

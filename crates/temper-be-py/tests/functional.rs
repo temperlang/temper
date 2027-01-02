@@ -61,7 +61,7 @@ use temper_be_py::{OutFile, PY, translate};
 use temper_be_testkit::{self as kit, Case, Goldens};
 
 /// The shared programs that Python's translation covers so far.
-const PROGRAMS: [&str; 23] = [
+const PROGRAMS: [&str; 24] = [
     "classes",
     "spreads",
     "nullables",
@@ -73,6 +73,7 @@ const PROGRAMS: [&str; 23] = [
     "imports-library",
     "testing",
     "async-turns",
+    "async-jumps",
     "libraries",
     "errors",
     "triple",

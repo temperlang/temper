@@ -124,7 +124,7 @@ impl Translator<'_> {
         }
         let saved_this = self.this.clone();
         if self.uses_this(body) {
-            match self.this {
+            match self.this.clone() {
                 super::This::Class | super::This::Group => {
                     let value = self.this(Want::Owned)?;
                     clones.push(Stmt::Let {
@@ -135,7 +135,16 @@ impl Translator<'_> {
                     });
                     self.this = super::This::Local("this".into());
                 }
-                super::This::Local(_) => {}
+                // A literal in another, which each call of the outer makes
+                // again, so it takes a clone, as of a captured local.
+                super::This::Local(name) => {
+                    clones.push(Stmt::Let {
+                        name: name.clone(),
+                        mutable: false,
+                        ty: None,
+                        value: Some(Expr::path(name).method("clone", Vec::new())),
+                    });
+                }
                 _ => return not_yet("`this` in a function literal in an interface"),
             }
         }
