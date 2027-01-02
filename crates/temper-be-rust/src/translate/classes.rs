@@ -108,6 +108,19 @@ pub(crate) fn read_fields(p: &Program) -> HashSet<DeclId> {
     read
 }
 
+/// The methods, getters, and setters that another library's interface
+/// has in its `uses` section.
+fn external_members(p: &Program, iface: DeclId) -> impl Iterator<Item = DeclId> + '_ {
+    p.decls.ids().filter(move |&d| {
+        let decl = p.decls.get(d);
+        decl.owner == iface
+            && matches!(
+                decl.kind,
+                DeclKind::Method | DeclKind::Getter | DeclKind::Setter
+            )
+    })
+}
+
 /// A member's kind for overriding: a getter, a setter, or a method.
 fn slot(kind: DeclKind) -> DeclKind {
     match kind {
@@ -381,10 +394,14 @@ impl<'a> Translator<'a> {
             }
             // Fields that implement an interface's getters and setters.
             for iface in ancestors(p, class) {
-                for &m in self.member_nodes(iface) {
-                    let Some((d, _)) = self.member_decl(m) else {
-                        continue;
-                    };
+                // Another library's interface has declarations but no nodes.
+                let members: Vec<DeclId> = match is_external(p, iface) {
+                    true => external_members(p, iface).collect(),
+                    false => (self.member_nodes(iface).iter())
+                        .filter_map(|&m| Some(self.member_decl(m)?.0))
+                        .collect(),
+                };
+                for d in members {
                     if let Some(f) = self.provider(class, d)
                         && self.kind(f) == DeclKind::Field
                     {
@@ -978,7 +995,7 @@ impl<'a> Translator<'a> {
     }
 
     /// [`Self::class_trait_items`] for another library's interface: each
-    /// method its `uses` section declares, which the class must fill,
+    /// method, getter and setter its `uses` section declares, which the class must fill,
     /// calling the class's own; that library's defaults are its trait's.
     fn external_trait_items(
         &mut self,
@@ -988,9 +1005,7 @@ impl<'a> Translator<'a> {
         mut items: Vec<Member>,
     ) -> R<Vec<Member>> {
         let p = self.p;
-        let methods: Vec<DeclId> = (p.decls.ids())
-            .filter(|&d| p.decls.get(d).owner == iface && self.kind(d) == DeclKind::Method)
-            .collect();
+        let methods: Vec<DeclId> = external_members(p, iface).collect();
         for d in methods {
             let Some(own) = self.provider(class, d) else {
                 continue;
@@ -1013,7 +1028,11 @@ impl<'a> Translator<'a> {
                 args.push(Expr::path(&arg));
             }
             let result = self.result(sig.result, sig.bubbles)?;
-            let rust = self.member_name(own);
+            // As the trait names it: a property's own name isn't its setter's.
+            let rust = self.member_name(match self.kind(d) {
+                DeclKind::Method => own,
+                _ => d,
+            });
             if rust.is_empty() {
                 return not_yet(format!("{name}'s {}", p.name(d)));
             }

@@ -27,6 +27,11 @@ public final class HelpersGlobal {
         return x -> x + k;
     }
 
+    public static int filled(Tank tank) {
+        tank.setLevel(tank.getSize());
+        return tank.drain() + tank.getLevel();
+    }
+
     public static int bump() {
         synchronized (HelpersGlobal.class) {
             calls = calls + 1;

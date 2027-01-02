@@ -34,6 +34,23 @@ and in a list, whose types backends write by its name there.
     let rules = [added, ruleOf(3)];
     console.log("ruleOf ${added(1).toString()} ${applied(rules[1], 1).toString()}");
 
+A class here that implements another library's interface: a getter,
+once as a property and once as a method, and a setter.
+
+    let { Tank, filled } = import("modules/helpers");
+    class Barrel(public name: String, public size: Int, public var level: Int) extends Tank {
+      public drain(): Int { level -= 1; level }
+    }
+    class Drum() extends Tank {
+      private var held: Int = 0;
+      public get name(): String { "d" }
+      public get size(): Int { 5 }
+      public get level(): Int { held }
+      public set level(newLevel: Int): Void { held = newLevel; }
+      public drain(): Int { 0 }
+    }
+    console.log("filled ${filled(new Barrel("b", 8, 0)).toString()} ${filled(new Drum()).toString()}");
+
     let { lambda, native, Checked, Builtins } = import("renamed");
     let checked = new Checked(lambda(native));
     console.log(
@@ -69,6 +86,7 @@ both 29
 ratio true true false
 viaRule 5
 ruleOf 3 4
+filled 14 5
 renamed 6 5 3
 builtins 4 5 6 6 #4 40 41
 print 7

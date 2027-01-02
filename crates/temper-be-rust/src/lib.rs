@@ -483,11 +483,13 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
         format!("{package} = {{ path = \"../{path}\", version = {version}{features} }}\n")
     };
     let (mut dependencies, mut dev_dependencies) = (String::new(), String::new());
+    let mut used_by_tests = Vec::new();
     for (name, version) in p.dependencies() {
         if used.contains(&name) {
             dependencies.push_str(&dependency(name, version));
         } else {
             dev_dependencies.push_str(&dependency(name, version));
+            used_by_tests.push(name);
         }
     }
     // The crates its host code uses, as its config lists them, each at
@@ -567,6 +569,14 @@ temper-core = {{ path = "../temper-core", version = "={runtime}" }}
         let krate = translate::library_crate(p, name);
         inits.push_str(&format!(
             "        {krate}::init(Some(support::config().clone()))?;\n"
+        ));
+    }
+    // Those only tests use share the tests' runner too: one initialized on
+    // first use gets a runner of its own, which no test runs.
+    for name in &used_by_tests {
+        let krate = translate::library_crate(p, name);
+        inits.push_str(&format!(
+            "        #[cfg(test)]\n        {krate}::init(Some(support::config().clone()))?;\n"
         ));
     }
     for module in &p.modules {

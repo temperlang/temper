@@ -28,6 +28,7 @@
 - [🚨Breaking change: `builtins.X` removed](#breaking-change-builtinsx-removed)
 - [🚨Breaking change: `Void` is never a value; type arguments fit their bounds](#breaking-change-void-is-never-a-value-type-arguments-fit-their-bounds)
 - [Rust crates depend on `temper-std` only when they use it](#rust-crates-depend-on-temper-std-only-when-they-use-it)
+- [Rust: fixes between libraries](#rust-fixes-between-libraries)
 - [`++ls[i]` gives the new value](#lsi-gives-the-new-value)
 - [Unassigned locals in `for … of` bodies are errors](#unassigned-locals-in-for--of-bodies-are-errors)
 - [`@json` adapters](#json-adapters)
@@ -655,6 +656,16 @@ A generated Rust crate no longer depends on `temper-std` when its
 library doesn't use std, where it always did before. A project with a
 committed `Cargo.lock` that builds such a crate sees `temper-std` drop
 out of it once.
+
+## Rust: fixes between libraries
+
+- A class may implement an interface of another library that has
+  properties, or that extends one of that library's. The `impl` lacked
+  the properties' functions, and the inherited interface's members, so
+  rustc rejected it.
+- A library that only tests import runs its `async` blocks on the test's
+  runner. They went to a runner of its own, which nothing ran, so the
+  test never saw them finish.
 
 ## `++ls[i]` gives the new value
 

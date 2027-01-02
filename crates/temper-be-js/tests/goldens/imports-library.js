@@ -1,7 +1,7 @@
-import { listedGet } from "@temperlang/core";
+import { listedGet, type } from "@temperlang/core";
 import { sum } from "modules";
 import { Ratio, ratioOf } from "modules/core";
-import { applied, base, ruleOf, twice } from "modules/helpers";
+import { Tank, applied, base, filled, ruleOf, twice } from "modules/helpers";
 import { Spot } from "modules/state";
 import { Builtins, Checked, lambda, native } from "renamed";
 
@@ -19,6 +19,96 @@ export function both(n) {
  */
 export function viaRule(rule) {
   return applied(rule, 1);
+}
+
+class Barrel extends type(Tank) {
+  /** @type {string} */
+  #name;
+  /** @type {number} */
+  #size;
+  /** @type {number} */
+  #level;
+
+  /**
+   * @param {{ name: string, size: number, level: number }} props
+   * @returns {Barrel}
+   */
+  static new(props) {
+    return new Barrel(props.name, props.size, props.level);
+  }
+
+  /**
+   * @param {string} name
+   * @param {number} size
+   * @param {number} level
+   */
+  constructor(name, size, level) {
+    super();
+    this.#name = name;
+    this.#size = size;
+    this.#level = level;
+  }
+
+  /** @returns {string} */
+  get name() {
+    return this.#name;
+  }
+
+  /** @returns {number} */
+  get size() {
+    return this.#size;
+  }
+
+  /** @returns {number} */
+  get level() {
+    return this.#level;
+  }
+
+  /** @param {number} value */
+  set level(value) {
+    this.#level = value;
+  }
+
+  /** @returns {number} */
+  drain() {
+    this.#level = (this.#level - 1) | 0;
+    return this.#level;
+  }
+}
+
+class Drum extends type(Tank) {
+  /** @type {number} */
+  #held;
+
+  constructor() {
+    super();
+    this.#held = 0;
+  }
+
+  /** @returns {string} */
+  get name() {
+    return "d";
+  }
+
+  /** @returns {number} */
+  get size() {
+    return 5;
+  }
+
+  /** @returns {number} */
+  get level() {
+    return this.#held;
+  }
+
+  /** @param {number} newLevel */
+  set level(newLevel) {
+    this.#held = newLevel;
+  }
+
+  /** @returns {number} */
+  drain() {
+    return 0;
+  }
 }
 
 console.log(`both ${both(2)}`);
@@ -42,6 +132,7 @@ const added = ruleOf(2);
 /** @type {readonly import("modules/helpers").Rule[]} */
 const rules = Object.freeze([added, ruleOf(3)]);
 console.log(`ruleOf ${added(1)} ${applied(listedGet(/** @type {import("modules/helpers").Rule[]} */ (rules), 1), 1)}`);
+console.log(`filled ${filled(/** @type {Tank} */ (/** @type {unknown} */ (new Barrel("b", 8, 0))))} ${filled(/** @type {Tank} */ (/** @type {unknown} */ (new Drum())))}`);
 const checked = new Checked(lambda(native));
 console.log(`renamed ${checked.delete_()} ${checked.local} ${checked.end}`);
 const b = new Builtins(4);

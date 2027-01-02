@@ -3,11 +3,14 @@
  */
 
 export {
+  Vessel,
+  Tank,
   twice,
   intDoubled,
   base,
   applied,
   ruleOf,
+  filled,
   calls,
   bump,
 } from "./helpers.internal.js";

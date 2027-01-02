@@ -29,6 +29,27 @@ local function ruleOf(k)
   return function(x) return temper.int32_add(x, k) end
 end
 
+---@class modules.helpers.Vessel
+---@field name string
+
+---@class modules.helpers.Vessel.type: temper.Type
+local Vessel = temper.type("modules.helpers.Vessel")
+
+---@class modules.helpers.Tank: modules.helpers.Vessel
+---@field size integer
+---@field level integer
+---@field drain fun(self: modules.helpers.Tank): integer
+
+---@class modules.helpers.Tank.type: temper.Type
+local Tank = temper.type("modules.helpers.Tank", Vessel)
+
+---@param tank modules.helpers.Tank
+---@return integer
+local function filled(tank)
+  tank.level = tank.size
+  return temper.int32_add(tank:drain(), tank.level)
+end
+
 ---@return integer
 local function bump()
   exports.calls = temper.int32_add(exports.calls, 1)
@@ -44,5 +65,8 @@ exports.intDoubled = intDoubled
 exports.base = base
 exports.applied = applied
 exports.ruleOf = ruleOf
+exports.Vessel = Vessel
+exports.Tank = Tank
+exports.filled = filled
 exports.bump = bump
 return exports

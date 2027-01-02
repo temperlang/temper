@@ -32,9 +32,12 @@ void global_init_deep() {}
 // helpers.hpp
 #pragma once
 
+#include <temper-core/any_value.hpp>
+#include <temper-core/str.hpp>
 #include <temper-core/module_init.hpp>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <modules/helpers/deep.hpp>
 
 namespace modules {
@@ -44,7 +47,21 @@ namespace modules {
 // optional.
 void global_init_helpers();
 
+struct Vessel;
+struct Tank;
+
 using Rule = std::function<int32_t(int32_t x)>;
+
+struct Vessel : public virtual temper::core::AnyValueBase {
+  virtual temper::core::Str get_name() const = 0;
+};
+
+struct Tank : public virtual Vessel {
+  virtual int32_t get_size() const = 0;
+  virtual int32_t get_level() = 0;
+  virtual void set_level(int32_t value) = 0;
+  virtual int32_t drain() const = 0;
+};
 
 // Storage, which the library reads and its init sets; read values
 // through the accessors below.
@@ -62,6 +79,7 @@ int32_t twice(int32_t x);
 int32_t intDoubled(int32_t x);
 int32_t applied(Rule const & rule, int32_t x);
 Rule ruleOf(int32_t k);
+int32_t filled(std::shared_ptr<Tank> const & tank);
 int32_t bump();
 
 }  // namespace modules
@@ -69,10 +87,8 @@ int32_t bump();
 // helpers.cpp
 #include <modules/helpers.hpp>
 
-#include <temper-core/str.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
-#include <memory>
 #include <mutex>
 
 namespace modules {
@@ -123,6 +139,12 @@ int32_t applied(Rule const & rule, int32_t x) {
 Rule ruleOf(int32_t k) {
   global_init_helpers();
   return [=](int32_t x) -> int32_t { return core::Int::add(x, k); };
+}
+
+int32_t filled(std::shared_ptr<Tank> const & tank) {
+  global_init_helpers();
+  tank->set_level(tank->get_size());
+  return core::Int::add(tank->drain(), tank->get_level());
 }
 
 int32_t bump() {

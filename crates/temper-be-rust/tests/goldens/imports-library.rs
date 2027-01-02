@@ -1,4 +1,5 @@
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, OnceLock, RwLock};
+use temper_core::ToArcString;
 
 pub(crate) fn init() -> temper_core::Result<()> {
     static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
@@ -35,6 +36,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 "ruleOf {} {}",
                 added(1),
                 modules::helpers::applied(temper_core::ListedTrait::get(&rules, 1), 1)
+            );
+            println!(
+                "filled {} {}",
+                modules::helpers::filled(modules::helpers::Tank::new(Barrel::new("b", 8, 0))),
+                modules::helpers::filled(modules::helpers::Tank::new(Drum::new()))
             );
             let checked = renamed::Checked::new(renamed::lambda(renamed::native()));
             println!(
@@ -74,3 +80,154 @@ pub fn both(n: i32) -> i32 {
 pub fn via_rule(rule: modules::helpers::Rule) -> i32 {
     modules::helpers::applied(rule.clone(), 1)
 }
+
+struct BarrelStruct {
+    name: Arc<String>,
+    size: i32,
+    level: RwLock<i32>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Barrel(Arc<BarrelStruct>);
+
+impl Barrel {
+    pub fn new(name: impl ToArcString, size: i32, level: i32) -> Barrel {
+        let name = name.to_arc_string();
+        Barrel(Arc::new(BarrelStruct {
+            name,
+            size,
+            level: RwLock::new(level),
+        }))
+    }
+
+    pub fn drain(&self) -> i32 {
+        {
+            let mut level = self.0.level.write().unwrap();
+            *level = (*level).wrapping_sub(1);
+        }
+        self.level()
+    }
+
+    pub fn name(&self) -> Arc<String> {
+        self.0.name.clone()
+    }
+
+    pub fn size(&self) -> i32 {
+        self.0.size
+    }
+
+    pub fn level(&self) -> i32 {
+        *self.0.level.read().unwrap()
+    }
+
+    pub fn set_level(&self, value: i32) {
+        *self.0.level.write().unwrap() = value;
+    }
+}
+
+impl modules::helpers::TankTrait for Barrel {
+    fn clone_boxed(&self) -> modules::helpers::Tank {
+        modules::helpers::Tank::new(self.clone())
+    }
+
+    fn size(&self) -> i32 {
+        self.size()
+    }
+
+    fn level(&self) -> i32 {
+        self.level()
+    }
+
+    fn set_level(&self, value: i32) {
+        self.set_level(value)
+    }
+
+    fn drain(&self) -> i32 {
+        self.drain()
+    }
+}
+
+impl modules::helpers::VesselTrait for Barrel {
+    fn clone_boxed(&self) -> modules::helpers::Vessel {
+        modules::helpers::Vessel::new(self.clone())
+    }
+
+    fn name(&self) -> Arc<String> {
+        self.name()
+    }
+}
+
+temper_core::impl_any_value_trait!(Barrel, [modules::helpers::Tank, modules::helpers::Vessel]);
+
+struct DrumStruct {
+    held: RwLock<i32>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Drum(Arc<DrumStruct>);
+
+impl Drum {
+    pub fn new() -> Drum {
+        Drum(Arc::new(DrumStruct {
+            held: RwLock::new(0),
+        }))
+    }
+
+    pub fn name(&self) -> Arc<String> {
+        Arc::new("d".to_string())
+    }
+
+    pub fn size(&self) -> i32 {
+        5
+    }
+
+    pub fn level(&self) -> i32 {
+        self.held()
+    }
+
+    pub fn set_level(&self, new_level: i32) {
+        *self.0.held.write().unwrap() = new_level;
+    }
+
+    pub fn drain(&self) -> i32 {
+        0
+    }
+
+    fn held(&self) -> i32 {
+        *self.0.held.read().unwrap()
+    }
+}
+
+impl modules::helpers::TankTrait for Drum {
+    fn clone_boxed(&self) -> modules::helpers::Tank {
+        modules::helpers::Tank::new(self.clone())
+    }
+
+    fn size(&self) -> i32 {
+        self.size()
+    }
+
+    fn level(&self) -> i32 {
+        self.level()
+    }
+
+    fn set_level(&self, value: i32) {
+        self.set_level(value)
+    }
+
+    fn drain(&self) -> i32 {
+        self.drain()
+    }
+}
+
+impl modules::helpers::VesselTrait for Drum {
+    fn clone_boxed(&self) -> modules::helpers::Vessel {
+        modules::helpers::Vessel::new(self.clone())
+    }
+
+    fn name(&self) -> Arc<String> {
+        self.name()
+    }
+}
+
+temper_core::impl_any_value_trait!(Drum, [modules::helpers::Tank, modules::helpers::Vessel]);

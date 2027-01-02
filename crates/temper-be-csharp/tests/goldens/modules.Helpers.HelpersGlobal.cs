@@ -32,6 +32,12 @@ public static class HelpersGlobal
         return (int x) => x + k;
     }
 
+    public static int Filled(ITank tank)
+    {
+        tank.Level = tank.Size;
+        return tank.Drain() + tank.Level;
+    }
+
     public static int Bump()
     {
         lock (moduleLock)
