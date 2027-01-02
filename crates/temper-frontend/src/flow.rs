@@ -32,12 +32,14 @@ use temper_syntax::tree::{NodeId, NodeKind};
 /// `None` where control can't reach.
 type Env = Option<Vec<Known>>;
 
-/// A declaration known not to hold null, and if `is` is a type
-/// expression, as in `a is T`, to hold a `T`.
-#[derive(Clone, Copy)]
+/// A declaration known not to hold null, and to hold a `T` for each type
+/// expression in `is`, as in `a is T`, the last check's last. Uses take the
+/// last; those before it still hold where paths that end in other checks
+/// meet, as after a `when` with a case for each subtype.
+#[derive(Clone)]
 struct Known {
     decl: NodeId,
-    is: Option<NodeId>,
+    is: Vec<NodeId>,
 }
 
 /// What the pass finds.
@@ -55,21 +57,24 @@ struct Walk {
 }
 
 /// `env`, also knowing that `decl` isn't null, and if `is` is given, that
-/// it's of that type, in place of any type known before.
+/// it's of that type, which uses take rather than any known before.
 fn with(env: &Env, decl: Option<NodeId>, is: Option<NodeId>) -> Env {
     let mut env = env.clone();
     if let (Some(facts), Some(decl)) = (&mut env, decl) {
         match facts.iter_mut().find(|k| k.decl == decl) {
-            Some(known) => known.is = is.or(known.is),
-            None => facts.push(Known { decl, is }),
+            Some(known) => known.is.extend(is),
+            None => facts.push(Known {
+                decl,
+                is: is.into_iter().collect(),
+            }),
         }
     }
     env
 }
 
 impl Settle {
-    /// The facts of either of two paths: what both know, with a type
-    /// only where both know the same one.
+    /// The facts of either of two paths: what both know, with the types
+    /// that both checked first, in the same order.
     fn merge(&self, a: Env, b: Env) -> Env {
         match (a, b) {
             (None, env) | (env, None) => env,
@@ -78,13 +83,10 @@ impl Settle {
                     let Some(other) = b.iter().find(|k| k.decl == known.decl) else {
                         return false;
                     };
-                    let same = match (known.is, other.is) {
-                        (Some(x), Some(y)) => self.same_type_expr(x, y),
-                        _ => false,
-                    };
-                    if !same {
-                        known.is = None;
-                    }
+                    let same = (known.is.iter().zip(&other.is))
+                        .take_while(|&(&x, &y)| self.same_type_expr(x, y))
+                        .count();
+                    known.is.truncate(same);
                     true
                 });
                 Some(a)
@@ -114,7 +116,7 @@ impl Settle {
                     && let Some(known) = facts.iter().find(|k| k.decl == decl)
                 {
                     walk.non_null.insert(node);
-                    if let Some(ty) = known.is {
+                    if let Some(&ty) = known.is.last() {
                         walk.is_type.insert(node, ty);
                     }
                 }
