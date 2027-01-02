@@ -14,6 +14,7 @@ namespace async_jumps {
 void global_init_init();
 
 struct Meter;
+struct Gauge;
 
 using Step = std::function<void()>;
 
@@ -23,6 +24,13 @@ struct Meter : public std::enable_shared_from_this<Meter> {
   static std::shared_ptr<Meter> make(temper::core::Str const & name);
   void add(int32_t n);
   int32_t get_total();
+};
+
+struct Gauge : public std::enable_shared_from_this<Gauge> {
+  int32_t level;
+  static std::shared_ptr<Gauge> make(int32_t level);
+  void fill(int32_t n);
+  int32_t get_level();
 };
 
 }  // namespace async_jumps
@@ -460,6 +468,63 @@ int32_t Meter::get_total() {
   return this->total;
 }
 
+std::shared_ptr<Gauge> Gauge::make(int32_t level) {
+  std::shared_ptr<Gauge> self = std::make_shared<Gauge>();
+  self->level = level;
+  return self;
+}
+
+void Gauge::fill(int32_t n) {
+  std::shared_ptr<Gauge> self = shared_from_this();
+  auto fn = [=]() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
+    std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
+    std::shared_ptr<int32_t> t = std::make_shared<int32_t>(0);
+    std::shared_ptr<std::shared_ptr<core::Promise<int32_t>>> awaited = std::make_shared<std::shared_ptr<core::Promise<int32_t>>>(nullptr);
+    auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> generator) -> std::shared_ptr<core::GeneratorResult<std::shared_ptr<core::Empty>>> {
+      while (true) {
+        int32_t caseIndexLocal = (*caseIndex);
+        *caseIndex = -1;
+        switch (caseIndexLocal) {
+          case 0:
+            try {
+              *awaited = soon(n);
+              *caseIndex = 3;
+              core::awake_upon((*awaited), generator);
+              return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
+            } catch (core::TemperBubble const &) {
+              *caseIndex = 1;
+            }
+            break;
+          case 1:
+            *t = -1;
+            *caseIndex = 2;
+            break;
+          case 2:
+            self->level = (*t);
+            core::Console::log(temper_globals::console.value, "gauge " + std::to_string(self->level));
+            return core::doneResult();
+          case 3:
+            try {
+              *t = core::get_promise_result_sync((*awaited));
+              *caseIndex = 2;
+            } catch (core::TemperBubble const &) {
+              *caseIndex = 1;
+            }
+            break;
+          default:
+            return core::doneResult();
+        }
+      }
+    };
+    return core::safe_adapt_generator_fn<std::shared_ptr<core::Empty>>(convertedCoroutine);
+  };
+  core::async_run(fn);
+}
+
+int32_t Gauge::get_level() {
+  return this->level;
+}
+
 static std::shared_ptr<core::Promise<int32_t>> pause() {
   return soon(1);
 }
@@ -482,7 +547,7 @@ void global_init_init() {
           *caseIndex = -1;
           switch (caseIndexLocal) {
             case 0:
-              *steps = core::List::make<Step>([]() -> void { returning(1); }, []() -> void { returning(-1); }, []() -> void { branching(1); }, []() -> void { branching(3); }, []() -> void { bubbling(1); }, []() -> void { bubbling(-1); }, []() -> void { panicking(1); }, []() -> void { summing(1); }, []() -> void { summing(-1); }, []() -> void { Meter::make(TEMPER_STR("meter"))->add(4); });
+              *steps = core::List::make<Step>([]() -> void { returning(1); }, []() -> void { returning(-1); }, []() -> void { branching(1); }, []() -> void { branching(3); }, []() -> void { bubbling(1); }, []() -> void { bubbling(-1); }, []() -> void { panicking(1); }, []() -> void { summing(1); }, []() -> void { summing(-1); }, []() -> void { Meter::make(TEMPER_STR("meter"))->add(4); }, []() -> void { Gauge::make(0)->fill(6); });
               *turns = 0;
               *i = 0;
               *caseIndex = 1;

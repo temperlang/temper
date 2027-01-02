@@ -217,6 +217,48 @@ class Meter extends type() {
   }
 }
 
+class Gauge extends type() {
+  /** @type {number} */
+  #level;
+
+  /** @param {number} level */
+  constructor(level) {
+    super();
+    this.#level = level;
+  }
+
+  /** @returns {number} */
+  get level() {
+    return this.#level;
+  }
+
+  /** @param {number} value */
+  set level(value) {
+    this.#level = value;
+  }
+
+  /** @param {number} n */
+  fill(n) {
+    const self = this;
+    /**
+     * @param {(p: Promise<unknown>) => void} doAwait
+     * @returns {Generator<any>}
+     */
+    function* fn(doAwait) {
+      /** @type {number} */
+      let t$1;
+      try {
+        t$1 = yield doAwait(soon(n));
+      } catch {
+        t$1 = -1;
+      }
+      self.#level = t$1;
+      console.log(`gauge ${self.#level}`);
+    }
+    runAsync(adaptAwaiter(fn));
+  }
+}
+
 /**
  * @callback Step
  */
@@ -256,8 +298,11 @@ function* fn(doAwait) {
   function fn11() {
     new Meter("meter").add(4);
   }
+  function fn12() {
+    new Gauge(0).fill(6);
+  }
   /** @type {readonly Step[]} */
-  const steps = Object.freeze([fn2, fn3, fn4, fn5, fn6, fn7, fn8, fn9, fn10, fn11]);
+  const steps = Object.freeze([fn2, fn3, fn4, fn5, fn6, fn7, fn8, fn9, fn10, fn11, fn12]);
   let turns = 0;
   let i = 0;
   while (i < steps.length) {

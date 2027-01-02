@@ -379,6 +379,9 @@ A `breakPromise` after `complete` no longer replaces the first result.
   loop that awaits, and have an `orelse` inside it. A `bubble()` may stand in
   an `async` block.
 - Rust: an `async` block in a method may use `this`.
+- `this.x = await p orelse 0;` translates for Rust, Java, C#, and C++, which
+  stopped at an `await` assigned to a property. What they still don't take in
+  an `async` block is reported with its file and line.
 - JavaScript: an `async` block starts in the next turn without `setTimeout`'s
   wait, which was 1 to 15 milliseconds for each.
 

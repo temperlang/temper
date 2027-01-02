@@ -165,6 +165,37 @@ function Meter.methods.add(this, n)
   temper.async(temper.adapt_generator_fn(fn))
 end
 
+---@class async-jumps.Gauge
+---@field level integer
+---@field fill fun(self: async-jumps.Gauge, n: integer)
+
+---@class async-jumps.Gauge.type: temper.Type
+---@operator call: async-jumps.Gauge
+local Gauge = temper.type("async-jumps.Gauge")
+
+---@param this async-jumps.Gauge
+---@param level integer
+function Gauge.constructor(this, level)
+  this.level = level
+end
+
+---@param this async-jumps.Gauge
+---@param n integer
+function Gauge.methods.fill(this, n)
+  local function fn()
+    ---@type integer
+    local t
+    if not temper.pcall(function()
+      t = soon(n):await()
+    end) then
+      t = -1
+    end
+    this.level = t
+    temper.log("gauge " .. this.level)
+  end
+  temper.async(temper.adapt_generator_fn(fn))
+end
+
 ---@alias async-jumps.Step fun()
 
 ---@return temper.Promise
@@ -173,7 +204,7 @@ local function pause()
 end
 
 local function fn()
-  local steps = { function() returning(1) end, function() returning(-1) end, function() branching(1) end, function() branching(3) end, function() bubbling(1) end, function() bubbling(-1) end, function() panicking(1) end, function() summing(1) end, function() summing(-1) end, function() Meter("meter"):add(4) end }
+  local steps = { function() returning(1) end, function() returning(-1) end, function() branching(1) end, function() branching(3) end, function() bubbling(1) end, function() bubbling(-1) end, function() panicking(1) end, function() summing(1) end, function() summing(-1) end, function() Meter("meter"):add(4) end, function() Gauge(0):fill(6) end }
   local turns = 0
   do
     local i = 0

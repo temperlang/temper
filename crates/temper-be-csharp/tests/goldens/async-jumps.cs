@@ -370,9 +370,9 @@ public static class AsyncJumpsGlobal
     static AsyncJumpsGlobal()
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("AsyncJumps");
-        IEnumerable<Tuple<object?>> fnSteps8()
+        IEnumerable<Tuple<object?>> fnSteps9()
         {
-            IReadOnlyList<Step> steps = Listed.CreateReadOnlyList<Step>(() => Returning(1), () => Returning(-1), () => Branching(1), () => Branching(3), () => Bubbling(1), () => Bubbling(-1), () => Panicking(1), () => Summing(1), () => Summing(-1), () => new Meter("meter").Add(4));
+            IReadOnlyList<Step> steps = Listed.CreateReadOnlyList<Step>(() => Returning(1), () => Returning(-1), () => Branching(1), () => Branching(3), () => Bubbling(1), () => Bubbling(-1), () => Panicking(1), () => Summing(1), () => Summing(-1), () => new Meter("meter").Add(4), () => new Gauge(0).Fill(6));
             int turns = 0;
             int i = 0;
             while (i < steps.Count)
@@ -383,30 +383,30 @@ public static class AsyncJumpsGlobal
                 {
                     int more;
                     {
-                        Task<int> promise8;
+                        Task<int> promise9;
                         try
                         {
-                            promise8 = Pause();
+                            promise9 = Pause();
                         }
                         catch
                         {
-                            goto CATCH8;
+                            goto CATCH9;
                         }
-                        yield return global::TemperLang.Core.Async.AwakeUpon(promise8);
+                        yield return global::TemperLang.Core.Async.AwakeUpon(promise9);
                         try
                         {
-                            more = promise8.Result;
+                            more = promise9.Result;
                         }
                         catch
                         {
-                            goto CATCH8;
+                            goto CATCH9;
                         }
-                        goto OK8;
-                        CATCH8: ;
+                        goto OK9;
+                        CATCH9: ;
                         {
                             more = 0;
                         }
-                        OK8: ;
+                        OK9: ;
                     }
                     turns = turns + more;
                     j = j + 1;
@@ -417,7 +417,7 @@ public static class AsyncJumpsGlobal
         }
         IGenerator<Tuple<object?>> fn()
         {
-            return Core.AdaptGenerator<Tuple<object?>>(fnSteps8);
+            return Core.AdaptGenerator<Tuple<object?>>(fnSteps9);
         }
         global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn);
     }

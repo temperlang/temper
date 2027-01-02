@@ -498,7 +498,7 @@ public final class AsyncJumpsGlobal {
                     caseIndex.value = -1;
                     switch (caseIndexLocal) {
                         case 0:
-                            steps.value = List.<Step>of(() -> returning(1), () -> returning(-1), () -> branching(1), () -> branching(3), () -> bubbling(1), () -> bubbling(-1), () -> panicking(1), () -> summing(1), () -> summing(-1), () -> new Meter("meter").add(4));
+                            steps.value = List.<Step>of(() -> returning(1), () -> returning(-1), () -> branching(1), () -> branching(3), () -> bubbling(1), () -> bubbling(-1), () -> panicking(1), () -> summing(1), () -> summing(-1), () -> new Meter("meter").add(4), () -> new Gauge(0).fill(6));
                             turns.value = 0;
                             i.value = 0;
                             caseIndex.value = 1;

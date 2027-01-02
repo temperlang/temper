@@ -158,6 +158,34 @@ class _Meter:
         _async_launch(fn)
 
 
+class _Gauge:
+    __slots__ = ('_level',)
+    _level: int
+
+    def __init__(self, /, level: int) -> None:
+        self._level = level
+
+    @property
+    def level(self, /) -> int:
+        return self._level
+
+    @level.setter
+    def level(self, value: int, /) -> None:
+        self._level = value
+
+    def fill(self, n: int, /) -> None:
+        @_adapt_generator_factory
+        def fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+            t_0: int
+            try:
+                t_0 = yield do_await(_soon(n))
+            except Exception:
+                t_0 = -1
+            self._level = t_0
+            _console.log(f'gauge {self._level}')
+        _async_launch(fn)
+
+
 _Step: _TypeAlias = _Callable[[], None]
 
 
@@ -190,7 +218,9 @@ def _fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any,
         _summing(-1)
     def fn11() -> None:
         _Meter('meter').add(4)
-    steps: _Sequence[_Step] = (fn2, fn3, fn4, fn5, fn6, fn7, fn8, fn9, fn10, fn11)
+    def fn12() -> None:
+        _Gauge(0).fill(6)
+    steps: _Sequence[_Step] = (fn2, fn3, fn4, fn5, fn6, fn7, fn8, fn9, fn10, fn11, fn12)
     turns = 0
     i = 0
     while i < len(steps):

@@ -578,7 +578,26 @@ impl Machine<'_> {
         resume
     }
 
+    /// A statement, in states where it pauses. What isn't covered yet says
+    /// where: at the innermost statement with a span.
     fn stmt(&mut self, id: NodeId) -> R<()> {
+        let span = self.p().nodes.span(id);
+        self.stmt_states(id).map_err(|e| {
+            if e.contains(" at ") {
+                return e;
+            }
+            let file = match span.is_known() {
+                true => self.p().files.get(span.file.index()),
+                false => None,
+            };
+            match file.and_then(|f| Some((f, f.position(span.start)?))) {
+                Some((file, (line, _))) => format!("{e} at {}:{}", file.path, line + 1),
+                None => e,
+            }
+        })
+    }
+
+    fn stmt_states(&mut self, id: NodeId) -> R<()> {
         if !pauses(self.p(), id) {
             return self.keep(id);
         }
@@ -591,6 +610,10 @@ impl Machine<'_> {
             }
             Node::Assign { local, value } => self.value_into(value, Sink::Assign(local))?,
             Node::ExprStatement { expr } => self.value_into(expr, Sink::Discard)?,
+            Node::SetField { .. } => {
+                self.hold_pauses(id)?;
+                self.emit(id);
+            }
             Node::Yield { value } => {
                 let value = match value {
                     Some(v) if pauses(self.p(), v) => {
@@ -818,14 +841,21 @@ impl Machine<'_> {
                 self.await_into(promise, ty, sink)?;
             }
             _ => {
-                while let Some(found) = self.first_pause(e)? {
-                    let ty = self.p().nodes.ty(found);
-                    let moved = self.b.moved(found);
-                    let read = self.paused_value(moved, ty)?;
-                    self.b.replace_with(found, read);
-                }
+                self.hold_pauses(e)?;
                 self.put(e, sink);
             }
+        }
+        Ok(())
+    }
+
+    /// Puts each part of a node that pauses in a local first, in order, so
+    /// the node itself doesn't.
+    fn hold_pauses(&mut self, e: NodeId) -> R<()> {
+        while let Some(found) = self.first_pause(e)? {
+            let ty = self.p().nodes.ty(found);
+            let moved = self.b.moved(found);
+            let read = self.paused_value(moved, ty)?;
+            self.b.replace_with(found, read);
         }
         Ok(())
     }

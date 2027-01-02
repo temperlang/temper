@@ -92,6 +92,17 @@ An `async` block in a method uses `this`:
       }
     }
 
+An `await` straight into a property:
+
+    class Gauge(public var level: Int) {
+      public fill(n: Int): Void {
+        async { (): GeneratorResult<Empty> extends GeneratorFn =>
+          level = await soon(n) orelse -1;
+          console.log("gauge ${level}");
+        }
+      }
+    }
+
 Each call starts when the one before it has had time to end, so what's
 logged is in order on every backend:
 
@@ -110,6 +121,7 @@ logged is in order on every backend:
         fn (): Void { summing(1) },
         fn (): Void { summing(-1) },
         fn (): Void { new Meter("meter").add(4) },
+        fn (): Void { new Gauge(0).fill(6) },
       ];
       var turns = 0;
       for (var i = 0; i < steps.length; i += 1) {
@@ -134,5 +146,6 @@ panicking 1: got 2
 summing to 1: 112
 summing to -1: -12
 meter 8
-after 240 turns
+gauge 12
+after 264 turns
 ```

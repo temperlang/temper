@@ -125,6 +125,19 @@ module `async-jumps` {
     }
   }
 
+  class Gauge {
+    var level: Int32;
+    constructor constructor~4(level~2: Int32): Gauge {
+      this.level = level~2;
+    }
+    method fill(n~8: Int32): Void {
+      async((fn generator ~fn~8(): SafeGenerator<Empty> [n~8] {
+        this.level = (orelse((await(soon(n~8))^): Int32, %Int32.neg(1))): Int32;
+        ~console.log(%String.cat("gauge ", this.level.toString(omitted)));
+      }): fn (): SafeGenerator<Empty>);
+    }
+  }
+
   fun interface Step {
     abstract method apply(): Void;
   }
@@ -135,27 +148,29 @@ module `async-jumps` {
 
   init {
     init ~console = getConsole(omitted);
-    async((fn generator ~fn~8(): SafeGenerator<Empty> {
-      let steps: List<Step> = (list((fn ~fn~9(): Void {
+    async((fn generator ~fn~9(): SafeGenerator<Empty> {
+      let steps: List<Step> = (list((fn ~fn~10(): Void {
         returning(1);
-      }): Step, (fn ~fn~10(): Void {
-        returning(%Int32.neg(1));
       }): Step, (fn ~fn~11(): Void {
-        branching(1);
+        returning(%Int32.neg(1));
       }): Step, (fn ~fn~12(): Void {
-        branching(3);
+        branching(1);
       }): Step, (fn ~fn~13(): Void {
-        bubbling(1);
+        branching(3);
       }): Step, (fn ~fn~14(): Void {
-        bubbling(%Int32.neg(1));
+        bubbling(1);
       }): Step, (fn ~fn~15(): Void {
-        panicking(1);
+        bubbling(%Int32.neg(1));
       }): Step, (fn ~fn~16(): Void {
-        summing(1);
+        panicking(1);
       }): Step, (fn ~fn~17(): Void {
-        summing(%Int32.neg(1));
+        summing(1);
       }): Step, (fn ~fn~18(): Void {
+        summing(%Int32.neg(1));
+      }): Step, (fn ~fn~19(): Void {
         new constructor~3("meter").add(4);
+      }): Step, (fn ~fn~20(): Void {
+        new constructor~4(0).fill(6);
       }): Step)): List<Step>;
       var turns: Int32 = 0;
       {

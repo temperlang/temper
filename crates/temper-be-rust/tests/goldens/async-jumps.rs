@@ -59,6 +59,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                     Arc::new(move || {
                                         Meter::new("meter").add(4);
                                     }),
+                                    Arc::new(move || {
+                                        Gauge::new(0).fill(6);
+                                    }),
                                 ]));
                                 *turns.write().unwrap() = 0;
                                 *i.write().unwrap() = 0;
@@ -622,6 +625,88 @@ impl Meter {
 }
 
 temper_core::impl_any_value_trait!(Meter, []);
+
+struct GaugeStruct {
+    level: RwLock<i32>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Gauge(Arc<GaugeStruct>);
+
+impl Gauge {
+    pub fn new(level: i32) -> Gauge {
+        Gauge(Arc::new(GaugeStruct {
+            level: RwLock::new(level),
+        }))
+    }
+
+    pub fn fill(&self, n: i32) {
+        crate::support::run_async({
+            let this = self.clone();
+            Arc::new(move || {
+                let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let t: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let awaited: Arc<RwLock<Option<temper_core::Promise<i32>>>> =
+                    Arc::new(RwLock::new(None));
+                temper_core::SafeGenerator::from_fn({
+                    let case_index = case_index.clone();
+                    let t = t.clone();
+                    let awaited = awaited.clone();
+                    let this = this.clone();
+                    Arc::new(move |generator: temper_core::SafeGenerator<()>| loop {
+                        let case_index_local = temper_core::read_locked(&case_index);
+                        *case_index.write().unwrap() = -1;
+                        match case_index_local {
+                            0 => {
+                                *awaited.write().unwrap() = Some(soon(n));
+                                *case_index.write().unwrap() = 3;
+                                crate::support::awake_upon(
+                                    temper_core::read_locked(&awaited).unwrap(),
+                                    generator.clone(),
+                                );
+                                return Some(());
+                            }
+                            1 => {
+                                *t.write().unwrap() = -1;
+                                *case_index.write().unwrap() = 2;
+                            }
+                            2 => {
+                                *this.0.level.write().unwrap() = temper_core::read_locked(&t);
+                                println!("gauge {}", this.level());
+                                return None;
+                            }
+                            3 => {
+                                if (|| {
+                                    *t.write().unwrap() = temper_core::read_locked(&awaited)
+                                        .as_ref()
+                                        .unwrap()
+                                        .get()?;
+                                    *case_index.write().unwrap() = 2;
+                                    Ok::<_, temper_core::Error>(())
+                                })()
+                                .is_err()
+                                {
+                                    {
+                                        *case_index.write().unwrap() = 1;
+                                    };
+                                }
+                            }
+                            _ => {
+                                return None;
+                            }
+                        }
+                    })
+                })
+            })
+        });
+    }
+
+    pub fn level(&self) -> i32 {
+        *self.0.level.read().unwrap()
+    }
+}
+
+temper_core::impl_any_value_trait!(Gauge, []);
 
 pub(crate) type Step = Arc<dyn Fn() + Send + Sync>;
 
