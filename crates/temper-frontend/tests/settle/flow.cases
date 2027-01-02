@@ -1330,3 +1330,51 @@ error `stop()`#9: Cannot assign to Int32 from Void
 error `x`#9: x is not initialized along branches
 log 1 1 n p
 log 1 4 c 2 2
+
+=== an earlier is check holds after a when with cases for subtypes
+interface Shape {}
+class Dot extends Shape {}
+class Line extends Shape {}
+let size(s: Shape): Int { 1 }
+let after(v: AnyValue): Int {
+  if (!(v is Shape)) { return 0; }
+  let n = when (v) { is Dot -> 1; is Line -> 2; else -> 3 };
+  n + size(v)
+}
+let otherwise(v: AnyValue): Int {
+  let n = when (v) { is Dot -> 1; is Line -> 2; else -> 3 };
+  n + size(v)
+}
+console.log("${after(new Line())} ${after(1)}");
+--- settled
+(Block
+  (Interface ^Shape)
+  (Class ^Dot Shape)
+  (Class ^Line Shape)
+  (Let ^size (Fn (Let ^s Shape) Int (Block 1)))
+  (Let
+    ^after
+    (Fn
+      (Let ^v AnyValue)
+      Int
+      (Block
+        (If
+          (Call ! (Call is v Shape))
+          (Block (Return @`let after(v: AnyValue): … + size(v)\n}` 0) #void)
+          (Block))
+        (Let ^n (Block (If (Call is v Dot) 1 (If (Call is v Line) 2 3))))
+        (Call + n (Call size v)))))
+  (Let
+    ^otherwise
+    (Fn
+      (Let ^v~2 AnyValue)
+      Int
+      (Block
+        (Let ^n~2 (Block (If (Call is v~2 Dot) 1 (If (Call is v~2 Line) 2 3))))
+        (Call + n~2 (Call size v~2)))))
+  (Call
+    (Call . console \log)
+    (Call cat (Call after (Call new Line)) " " (Call after 1)))
+  #void)
+error `v`#7: Expected subtype of Shape, but got AnyValue
+log 3 0

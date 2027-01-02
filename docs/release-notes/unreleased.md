@@ -716,6 +716,9 @@ writes them, or from a release's packages
   that can't bubble is reported as "Cannot bubble from a function
   without Bubble in its return type", as Temper 0.6.0 reports it,
   instead of stopping translation.
+- After a `when` with an `is` case for each subtype, as `is Dot` and
+  `is Line`, a value checked before it with `is Shape` is still a `Shape`.
+  It went back to its declared type.
 - `x ?? d`, where `x` is a nullable member named bare in its class, is
   a non-null value, as `this.x ?? d` is; it was an error.
 - A function literal or function reference where another library's
@@ -889,6 +892,8 @@ as in Temper 0.6.0, where the backends failed on it.
   interface's value that has no method marked `@operator` for them, say
   so: "P does not support infix `==`; give it a method marked
   `@operator("==")`", instead of a mismatch with `Int32`'s signature.
+- `assert(a == b)` is that error too for such a class. It compared
+  identities, so it failed for equal objects.
 
 ## Fewer nested blocks in generated code
 

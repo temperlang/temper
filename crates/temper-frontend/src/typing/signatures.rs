@@ -440,7 +440,10 @@ impl Settle {
     /// nor where an operand's type isn't known, as an error leaves it.
     fn check_operator_operands(&mut self, call: NodeId, f: Function, args: &[NodeId]) {
         let variants = variants(f, args.len());
-        if variants.len() < 2 || matches!(f, Function::Eq | Function::Ne) {
+        if matches!(f, Function::Eq | Function::Ne) {
+            return self.check_temporaries_equal(call, f, args);
+        }
+        if variants.len() < 2 {
             return;
         }
         let mut types = Vec::with_capacity(args.len());
@@ -495,6 +498,25 @@ impl Settle {
                 Some(Message::NoSuchOperator(self.show(t), op.into(), method))
             }
             _ => None,
+        }
+    }
+
+    /// Reports `==` on a class without it where an operand is a compiler
+    /// temporary, which [`Settle::builtin_variant`] leaves alone, as
+    /// `assert(a == b)` makes of its operands. Null checks are fine.
+    fn check_temporaries_equal(&mut self, call: NodeId, f: Function, args: &[NodeId]) {
+        if !args.iter().any(|&arg| self.is_synthetic(arg)) {
+            return;
+        }
+        for &arg in args {
+            let t = self.known_type(arg);
+            if t == NULL || t == UNKNOWN || self.typing.types.base(t) != t {
+                return;
+            }
+        }
+        if let Some(message) = self.missing_operator(f, args) {
+            let span = self.lib.tree.span(call);
+            self.lib.report(Level::Error, message, span);
         }
     }
 
