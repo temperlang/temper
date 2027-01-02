@@ -2073,6 +2073,13 @@ impl<'a> Translator<'a> {
                 let [receiver] = args else {
                     return not_yet(format!("{qname} with arguments"));
                 };
+                // rustc takes a bare literal before `as` for an `i32`.
+                if let Node::Int64Lit { value } = self.p.nodes.get(*receiver) {
+                    return Ok(match ty {
+                        "f64" => float(value as f64),
+                        _ => Expr::Lit(format!("{value}i64")).cast(ty),
+                    });
+                }
                 Ok(self.expr(*receiver, Want::Owned)?.cast(ty))
             }
             Connection::Erased => not_yet(format!("{qname}'s result as a value")),

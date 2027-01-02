@@ -182,6 +182,25 @@ function Limit.methods.isAt(this, n)
   return (temper.is_null(subject) and 0 or (subject --[[@as integer]])) == n
 end
 
+---@param n integer
+---@return integer|temper.Null
+local function evenHalf(n)
+  temper.log("halving " .. n)
+  if temper.int32_mod(n, 2) == 0 then
+    return temper.int32_div(n, 2)
+  else
+    return temper.null
+  end
+end
+
+---@param n integer
+---@return integer
+local function both(n)
+  evenHalf(n)
+  evenHalf(temper.int32_add(n, 1))
+  return n
+end
+
 temper.log(describe(temper.null))
 temper.log(describe(41))
 local subject = firstWord("hi")
@@ -219,6 +238,9 @@ local limit = Limit("depth")
 temper.log(tostring(limit:differs(50)) .. " " .. tostring(limit:isAt(50)))
 limit.most = temper.null
 temper.log(tostring(limit:differs(50)) .. " " .. tostring(limit:isAt(0)))
+evenHalf(3)
+evenHalf(4)
+temper.log("both " .. both(5))
 
 return {
   Node = Node,

@@ -36,6 +36,7 @@ public final class CoreNumbersGlobal {
         console.log(Core.float64Near(1.0, 1.5, nan, 1.0) + " " + Core.float64Near(1.0, 1.5, 1.0, nan) + " " + Core.float64Near(1.0, 1.0, nan, nan) + " " + Core.float64Near(-0.0, 0.0, 0.0, 0.0));
         console.log(Core.float64Near(1.0, 1.0 + 1e-10) + " " + Core.float64Near(1.0, 1.1) + " " + Core.float64Near(1.0, 1.1, 0.2) + " " + Core.float64Near(0.0, 1e-300, 1e-9, 1e-12));
         console.log((Double.compare(Math.max(nan, 1.0), nan) == 0) + " " + (Double.compare(Math.max(1.0, nan), nan) == 0) + " " + (Double.compare(Math.min(nan, 1.0), nan) == 0) + " " + (Double.compare(Math.min(1.0, nan), nan) == 0));
+        console.log((Double.compare((double) 4294967295L, 4294967295.0) == 0) + " " + (int) 4294967295L);
         console.log(Integer.toString(Core.listedReduceIntToInt(Core.listFrom(digits, -1), 0, (s, n) -> s + 1)));
     }
 }

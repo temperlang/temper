@@ -10,6 +10,7 @@ from temper_core import (
     int64_mul as _int64_mul,
     int64_negate as _int64_negate,
     int64_sub as _int64_sub,
+    int64_to_int32_unsafe as _int64_to_int32_unsafe,
     int_add as _int_add,
     int_mul as _int_mul,
     int_negate as _int_negate,
@@ -46,4 +47,5 @@ _console.log(f'{_boolean_to_string(_float64_near(_inf, 1.0))} {_boolean_to_strin
 _console.log(f'{_boolean_to_string(_float64_near(1.0, 1.5, _nan, 1.0))} {_boolean_to_string(_float64_near(1.0, 1.5, 1.0, _nan))} {_boolean_to_string(_float64_near(1.0, 1.0, _nan, _nan))} {_boolean_to_string(_float64_near(-0.0, 0.0, 0.0, 0.0))}')
 _console.log(f'{_boolean_to_string(_float64_near(1.0, 1.0 + 1e-10))} {_boolean_to_string(_float64_near(1.0, 1.1))} {_boolean_to_string(_float64_near(1.0, 1.1, 0.2))} {_boolean_to_string(_float64_near(0.0, 1e-300, 1e-9, 1e-12))}')
 _console.log(f'{_boolean_to_string(_float_eq(_float64_max(_nan, 1.0), _nan))} {_boolean_to_string(_float_eq(_float64_max(1.0, _nan), _nan))} {_boolean_to_string(_float_eq(_float64_min(_nan, 1.0), _nan))} {_boolean_to_string(_float_eq(_float64_min(1.0, _nan), _nan))}')
+_console.log(f'{_boolean_to_string(_float_eq(float(4294967295), 4294967295.0))} {_int64_to_int32_unsafe(4294967295)}')
 _console.log(str(_listed_reduce_from_index(_digits, 0, -1, lambda s, n: _int_add(s, 1))))

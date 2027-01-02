@@ -747,6 +747,12 @@ writes them, or from a release's packages
   a non-null value, as `this.x ?? d` is; it was an error.
 - A function literal or function reference where another library's
   `@fun` interface is wanted translates for every backend.
+- A call whose nullable result nothing uses, as `find(0);`, runs in Rust
+  when the result is null, where it panicked, and translates for C++.
+- In Rust, `toFloat64Unsafe()` and `toInt32Unsafe()` of an `Int64` literal
+  too large for an `Int32` compile.
+- TypeScript takes `new Pair(…)` of `@temperlang/core`, which it saw only as
+  a type.
 - In a library with errors, a value whose type an error left unknown,
   as a parameter of an undeclared type, fails where it runs when it's
   in a string template or has a method called, instead of keeping the

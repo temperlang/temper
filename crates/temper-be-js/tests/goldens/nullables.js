@@ -1,6 +1,7 @@
 import {
   bubble,
   divIntInt,
+  modIntInt,
   panic,
   stringToInt32,
   type,
@@ -140,6 +141,29 @@ function varying() {
   console.log((maybe != null).toString());
 }
 
+/**
+ * @param {number} n
+ * @returns {number | null}
+ */
+function evenHalf(n) {
+  console.log(`halving ${n}`);
+  if (modIntInt(n, 2) === 0) {
+    return (n / 2) | 0;
+  } else {
+    return null;
+  }
+}
+
+/**
+ * @param {number} n
+ * @returns {number}
+ */
+function both(n) {
+  evenHalf(n);
+  evenHalf((n + 1) | 0);
+  return n;
+}
+
 export class Node extends type() {
   /** @type {number} */
   #value;
@@ -260,3 +284,6 @@ const limit = new Limit("depth");
 console.log(`${limit.differs(50)} ${limit.isAt(50)}`);
 limit.most = null;
 console.log(`${limit.differs(50)} ${limit.isAt(0)}`);
+evenHalf(3);
+evenHalf(4);
+console.log(`both ${both(5)}`);

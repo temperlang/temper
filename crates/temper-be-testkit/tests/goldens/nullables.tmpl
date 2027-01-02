@@ -126,6 +126,21 @@ module nullables {
 
   let limit: Limit;
 
+  fn evenHalf(n~7: Int32): Int32? {
+    ~console.log(%String.cat("halving ", n~7.toString(omitted)));
+    if (%Int32.eq(%Int32.modSafe(n~7, 2), 0)) {
+      return (asNullable(%Int32.divSafe(n~7, 2))): Int32?;
+    } else {
+      return (null): Int32?;
+    }
+  }
+
+  fn both(n~8: Int32): Int32 {
+    evenHalf(n~8);
+    evenHalf(%Int32.add(n~8, 1));
+    return n~8;
+  }
+
   init {
     init ~console = getConsole(omitted);
     ~console.log(describe((null): Int32?));
@@ -153,5 +168,8 @@ module nullables {
     ~console.log(%String.cat(%String.cat(limit.differs(50).toString~2(), " "), limit.isAt(50).toString~2()));
     limit.most = (null): Int32?;
     ~console.log(%String.cat(%String.cat(limit.differs(50).toString~2(), " "), limit.isAt(0).toString~2()));
+    evenHalf(3);
+    evenHalf(4);
+    ~console.log(%String.cat("both ", both(5).toString(omitted)));
   }
 }

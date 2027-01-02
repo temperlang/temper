@@ -1,5 +1,6 @@
 from temper_core import (
     LoggingConsole as _LoggingConsole,
+    arith_int_mod as _arith_int_mod,
     boolean_to_string as _boolean_to_string,
     int_add as _int_add,
     int_div as _int_div,
@@ -133,6 +134,20 @@ class _Limit:
         return (0 if (subject := self._most) is None else subject) == n
 
 
+def _even_half(n: int, /) -> int | None:
+    _console.log(f'halving {n}')
+    if _arith_int_mod(n, 2) == 0:
+        return _int_div(n, 2)
+    else:
+        return None
+
+
+def _both(n: int, /) -> int:
+    _even_half(n)
+    _even_half(_int_add(n, 1))
+    return n
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _console.log(describe(None))
 _console.log(describe(41))
@@ -165,3 +180,6 @@ _limit: _Limit = _Limit('depth')
 _console.log(f'{_boolean_to_string(_limit.differs(50))} {_boolean_to_string(_limit.is_at(50))}')
 _limit.most = None
 _console.log(f'{_boolean_to_string(_limit.differs(50))} {_boolean_to_string(_limit.is_at(0))}')
+_even_half(3)
+_even_half(4)
+_console.log(f'both {_both(5)}')

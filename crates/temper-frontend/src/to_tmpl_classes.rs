@@ -762,6 +762,10 @@ impl Translator<'_> {
             self.b.set_span(made, span, true);
             return made;
         }
+        // A result that nothing uses may be null.
+        if have_null && want == TypeId::VOID {
+            return value;
+        }
         if have_null && !want_null {
             // Typing accepted it, so flow facts (a null check) narrowed it.
             let made = self.b.non_null(value);

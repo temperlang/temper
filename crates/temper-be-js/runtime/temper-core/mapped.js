@@ -2,7 +2,7 @@ import { pairConstructor } from "./pair.js";
 import { bubble } from "./core.js";
 
 /**
- * @typedef {import("./pair.js").Pair} Pair
+ * @import {Pair} from "./pair.js"
  */
 
 /**

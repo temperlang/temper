@@ -58,6 +58,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!("{} {}", limit.differs(50), limit.is_at(50));
             *limit.0.most.write().unwrap() = None;
             println!("{} {}", limit.differs(50), limit.is_at(0));
+            even_half(3);
+            even_half(4);
+            println!("both {}", both(5));
             Ok(())
         })
         .clone()
@@ -207,6 +210,21 @@ impl Limit {
 }
 
 temper_core::impl_any_value_trait!(Limit, []);
+
+pub(crate) fn even_half(n: i32) -> Option<i32> {
+    println!("halving {n}");
+    if n.wrapping_rem(2) == 0 {
+        Some(n.wrapping_div(2))
+    } else {
+        None
+    }
+}
+
+pub(crate) fn both(n: i32) -> i32 {
+    even_half(n);
+    even_half(n.wrapping_add(1));
+    n
+}
 
 pub mod builders {
     use super::*;
